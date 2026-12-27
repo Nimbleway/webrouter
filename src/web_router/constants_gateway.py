@@ -51,13 +51,15 @@ GATEWAY_ACCEPTS: Final[dict[str, set[str]]] = {
     "open_browser": {"provider", "vendor", "timeout", "provider_options", "vendor_options"} | _SESSION_OPTIONS,
 }
 """The router methods Gateway mode serves, with the arguments each may set. Every other one is refused."""
+GOAL_METHODS: Final = {"search", "extract", "answer"}
+"""Those a direct router takes ``optimize_for`` on; no Gateway does."""
 GATEWAY_MODE_NAMES: Final = {*GATEWAY_ACCEPTS} | {"default_provider", "close", "aclose"}
 """The public names a router in Gateway mode has."""
 GATEWAY_MODE_OPTIONS: Final = {"provider", "gateway_url", "api_key"}
 """The constructor options a router in Gateway mode takes."""
 
-PROVIDER_OBJECT: Final = "a provider object"
-"""What a refusal calls a provider that is no name: it would run here."""
+PROVIDER_OBJECT: Final = "a backend object"
+"""What a refusal calls a vendor that is no name: it would run here."""
 SHARED_BUDGET_BLOCK: Final = "a SharedBudget block"
 ATTEMPT_HOOKS_BLOCK: Final = "attempt_hooks"
 MSG_GATEWAY_BOTH: Final = "gateway_url and api_key go together: pass both to call a Gateway, or neither."

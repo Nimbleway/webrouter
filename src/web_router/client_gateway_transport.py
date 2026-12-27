@@ -49,10 +49,11 @@ class _Transport:
         """
         if not isinstance(url, str) or not url.strip():
             raise ConfigurationError(MSG_GATEWAY_NO_URL)
-        if not api_key or not visible_ascii(api_key):
+        key = api_key.strip() if isinstance(api_key, str) else ""  # as a direct router reads a vendor's key
+        if not key or not visible_ascii(key):
             raise ConfigurationError(MSG_GATEWAY_KEY)
         self._url = checked_url(url, httpx, name=GATEWAY_URL_NAME).rstrip("/")
-        self._headers = with_user_agent(request_headers(api_key))
+        self._headers = with_user_agent(request_headers(key))
 
     def _request(self, method: str, request: NormalizedRequest, provider: str, timeout: float | None) -> httpx.Request:
         """The POST for ``request``, holding only what the caller set: the Gateway refuses some fields by name."""

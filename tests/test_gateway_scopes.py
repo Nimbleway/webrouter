@@ -38,7 +38,7 @@ def test_the_environments_cache_is_not_opened(router: type, tmp_path: Path, monk
 
 
 def test_a_provider_object_is_refused_at_construction() -> None:
-    with pytest.raises(ConfigurationError, match="a provider object"):
+    with pytest.raises(ConfigurationError, match="a backend object"):
         WebRouter(ExaProvider(api_key="k"), **GATEWAY)
 
 

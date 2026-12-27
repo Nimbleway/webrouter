@@ -13,8 +13,7 @@ import httpx
 import pytest
 
 from tests.providers import local_browser_helpers
-from web_router import AsyncWebRouter, LiveDataSource, Provider, WebRouter
-from web_router.client_names import CallNames
+from web_router import AsyncWebRouter, LiveDataSource, Provider, WebRouter, client_names
 from web_router.constants_gateway import GATEWAY_ACCEPTS, GATEWAY_MODE_NAMES
 from web_router.exceptions import ConfigurationError
 
@@ -37,13 +36,13 @@ REFUSED_NAMES = """benchmark benchmark_extract browse budget cache call_data_api
     live_data_sources log_spend plan reattach_browse reattach_research research run run_template submit_browse
     submit_research template templates vendor vendor_credential_source vendor_endpoint vendor_request vendors
     warmup"""
-OPTIONS = {"provider_options", "vendor_options", "optimize_for"}
+OPTIONS = {"provider_options", "vendor_options"}
 REFUSED_ARGUMENTS = {
-    "search": {*OPTIONS, "budget", "data_apis", "data_apis_only", "configured_only", "max_age"},
-    "extract": {*OPTIONS, "profile", "budget", "data_apis", "configured_only", "max_age"},
-    "answer": {*OPTIONS, "budget", "max_age"},
+    "search": {*OPTIONS, "optimize_for", "budget", "data_apis", "data_apis_only", "configured_only", "max_age"},
+    "extract": {*OPTIONS, "optimize_for", "profile", "budget", "data_apis", "configured_only", "max_age"},
+    "answer": {*OPTIONS, "optimize_for", "budget", "max_age"},
     "live_data": OPTIONS,
-    "open_browser": {"solve_captchas", "optimize_for"},
+    "open_browser": {"solve_captchas"},
 }
 REFUSED_OPTIONS: dict[str, Any] = {
     "provider_config": {"exa": {"api_key": "k"}},
@@ -157,8 +156,9 @@ def test_every_public_name_and_argument_is_decided(router: type) -> None:
             getattr(gateway, name)
         assert not hasattr(gateway, name)
     for method, accepted in GATEWAY_ACCEPTS.items():
-        arguments = {*signature(getattr(router, method)).parameters, *CallNames.__annotations__} - {"self", "names"}
-        assert arguments - accepted == REFUSED_ARGUMENTS[method]
+        taken = signature(getattr(router, method)).parameters
+        names = vars(client_names)[taken["names"].annotation.split("[")[1]]  # Unpack[CallNames[...]], or VendorNames
+        assert {*taken, *names.__annotations__} - {"self", "names"} - accepted == REFUSED_ARGUMENTS[method]
 
 
 @pytest.mark.parametrize("router", ROUTERS)

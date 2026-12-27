@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -75,12 +76,13 @@ def test_vendor_is_read_as_provider(sent: list[str], method: str, argument: str)
     ("method", "options", "error", "message"),
     [
         ("search", {"vendor": "local"}, ConfigurationError, "vendor='local'"),
-        ("search", {"vendor": object()}, ConfigurationError, "a provider object"),
+        ("search", {"vendor": object()}, ConfigurationError, "a backend object"),
         ("answer", {"vendor_options": {"a": 1}}, ConfigurationError, r"answer\(vendor_options=\)"),
         ("extract", {"optimize_for": "cost"}, ConfigurationError, r"extract\(optimize_for=\)"),
         ("open_browser", {"vendor": "steel"}, ConfigurationError, "not 'steel'"),
         ("search", {"vendor": "exa", "provider": "exa"}, TypeError, "not both"),
         ("search", {"vendr": "exa"}, TypeError, "vendr"),
+        ("live_data", {"optimize_for": None}, TypeError, "optimize_for"),
     ],
 )
 def test_a_vendor_name_no_gateway_can_honour_is_refused_unsent(
@@ -95,6 +97,16 @@ def test_a_vendor_name_no_gateway_can_honour_is_refused_unsent(
             if router is AsyncWebRouter:
                 asyncio.run(result)
     assert sent == []
+
+
+@pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
+def test_vendor_options_reach_the_local_browser(router: Any) -> None:
+    gateway = router(gateway_url="https://gateway.example.com", api_key="wr-key")
+    gateway._browsers = Mock(spec=gateway._browsers)
+    opened = gateway.open_browser(vendor="local", vendor_options={"a": 1})
+    if router is AsyncWebRouter:
+        asyncio.run(opened)
+    assert gateway._browsers.open_browser.call_args.kwargs == {"provider_options": {"a": 1}}
 
 
 def test_the_routers_default_and_a_sources_vendor_are_checked_too(sent: list[str]) -> None:

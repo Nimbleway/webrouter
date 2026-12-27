@@ -87,7 +87,7 @@ class _GatewayMode:
     def _given(self, method: str, args: tuple[Any, ...], options: dict[str, Any]) -> dict[str, Any]:
         """One call's arguments by name, bound as the direct method binds them; one the Gateway cannot honour raises."""
         direct = signature(getattr(WebRouter, method))
-        given, read = both_names(direct.bind(self, *args, **options).arguments)
+        given, read = both_names(method, direct.bind(self, *args, **options).arguments)
         accepted = GATEWAY_ACCEPTS[method]
         # A refused argument at its own default asks for nothing; ``is`` tells 0 from False. No data APIs are listed.
         harmless = {name: option.default for name, option in direct.parameters.items()} | {"data_apis": False}

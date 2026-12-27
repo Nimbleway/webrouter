@@ -11,6 +11,7 @@ from typing import Any
 
 from web_router.constants import DELEGATING_PROVIDERS, PROVIDER_AUTO, PROVIDER_LOCAL, PROVIDER_MAX
 from web_router.constants_gateway import (
+    GOAL_METHODS,
     MSG_GATEWAY_LIVE_DATA_NAME,
     MSG_GATEWAY_LOCAL_BROWSER,
     MSG_GATEWAY_PROVIDER_NAME,
@@ -22,15 +23,16 @@ from web_router.types import provider_name
 from web_router.types_vendor import vendor_names
 
 
-def both_names(bound: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def both_names(method: str, bound: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """A call's bound arguments as the caller named them, and with the vendor names read as the ``provider`` ones.
 
     Raises:
-        TypeError: for both names of one option, or a keyword no method takes.
+        TypeError: for both names of one option, or a keyword the method does not take.
     """
     given = {name: value for name, value in bound.items() if name not in {"self", "names"}}
     names = bound.get("names", {})
-    vendor: Any = {name: value for name, value in names.items() if name != "optimize_for"}
+    goal = {"optimize_for"} if method in GOAL_METHODS else set()
+    vendor: Any = {name: value for name, value in names.items() if name not in goal}
     provider, options = vendor_names(given.get("provider"), given.get("provider_options"), vendor)
     return given | names, given | {"provider": provider, "provider_options": options}
 

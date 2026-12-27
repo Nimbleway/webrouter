@@ -35,9 +35,10 @@ def call(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Cal
         monkeypatch.setattr(httpx.HTTPTransport, "handle_request", lambda _, sent: handler(sent))
         monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", ahandle)
         search = build_search_request("q", provider_options=None, max_results=3)
+        padded = f" {KEY}\n"  # as a secrets file may hold it; the header must carry it trimmed
         if request.param == "sync":
-            return GatewayTransport(URL, KEY).call("search", search, SearchResponse, "auto", timeout)
-        return asyncio.run(AsyncGatewayTransport(URL, KEY).call("search", search, SearchResponse, "auto", timeout))
+            return GatewayTransport(URL, padded).call("search", search, SearchResponse, "auto", timeout)
+        return asyncio.run(AsyncGatewayTransport(URL, padded).call("search", search, SearchResponse, "auto", timeout))
 
     return run
 
@@ -177,7 +178,8 @@ def test_a_call_out_of_time_before_it_is_sent_bills_nothing(call: Call, handler:
         ("", KEY, "needs its url"),
         ("http://gateway.example.com", KEY, "The Gateway's url must use https"),
         (URL, "", "api_key must be a non-empty"),
-        (URL, f"{PLANTED}\n", "api_key must be a non-empty"),
+        (URL, " \n", "api_key must be a non-empty"),
+        (URL, f"{PLANTED}\n{PLANTED}", "api_key must be a non-empty"),
     ],
 )
 def test_a_url_or_key_that_cannot_be_used_is_refused_unechoed(url: str, key: str, says: str) -> None:
