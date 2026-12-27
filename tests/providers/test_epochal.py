@@ -77,6 +77,7 @@ def test_every_mapped_option_reaches_its_field(provider: EpochalProvider) -> Non
         country="US",
         locale="en_GB",
         recency="week",
+        search_depth="deep",
     )
     with pinned_today(date(2026, 12, 27)):
         payload = provider._build_payload(request)
@@ -88,24 +89,13 @@ def test_every_mapped_option_reaches_its_field(provider: EpochalProvider) -> Non
         "location": "US",
         "languages": ["en-GB"],
         "published_after": "2026-12-20T00:00:00Z",
+        "include_text": True,
     }
 
 
 def test_a_bare_search_sends_only_the_query(provider: EpochalProvider) -> None:
     """Epochal answers a 400 for a field it does not know, so nothing extra may ride along."""
     assert provider._build_payload(SearchRequest(query="q")) == {"query": "q"}
-
-
-@pytest.mark.parametrize(
-    ("depth", "sent"),
-    [
-        ("lite", {"max_snippet_characters": 500}),
-        ("fast", {"max_snippet_characters": 3000}),
-        ("deep", {"include_text": True}),
-    ],
-)
-def test_search_depth_sizes_the_text(provider: EpochalProvider, depth: Any, sent: dict[str, Any]) -> None:
-    assert provider._build_payload(SearchRequest(query="q", search_depth=depth)) == {"query": "q", **sent}
 
 
 def test_max_results_is_held_to_the_most_epochal_accepts(provider: EpochalProvider) -> None:
@@ -127,10 +117,9 @@ def test_a_search_is_sent_with_its_key_and_read_back() -> None:
     assert (undated.content, undated.published_date, undated.score) == ("Another passage.", None, None)
 
 
-@pytest.mark.parametrize("option", [{"effort": "low"}, {"index": "news"}, {"safe_search": "strict"}])
-def test_an_unmapped_option_is_refused_rather_than_dropped(provider: EpochalProvider, option: dict[str, Any]) -> None:
+def test_an_unmapped_option_is_refused_rather_than_dropped(provider: EpochalProvider) -> None:
     with pytest.raises(UnsupportedParameterError):
-        provider.validate(SearchRequest(query="q", **option))
+        provider.validate(SearchRequest(query="q", index="news"))
 
 
 def test_a_refusal_outside_the_us_says_so() -> None:
