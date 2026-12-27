@@ -68,9 +68,13 @@ those calls is billed too, and research costs far more than a search. The
 [configuration guide](/configuration) lists the variable for each provider.
 
 `WEB_ROUTER_MCP_MAX_COST_USD` stops the server from making a paid call that would take its spending past
-that many US dollars. Free backends can still answer. DeepChat runs a separate server for each chat, so
-the limit applies to each chat, not to all of them together. It works from estimated prices, so your bill
-can end higher. The count restarts with the server, and there is no limit unless you set one.
+that many US dollars. DeepChat runs a separate server for each chat, so the limit applies to each chat, not
+to all of them together. It works from estimated prices, so your bill can end higher. The count restarts
+with the server, and there is no limit unless you set one.
+
+With a limit, WebRouter also skips each backend whose price it does not know. For search, that includes Exa,
+Perplexity, Parallel and some free backends. Near the limit, searches and page reads can fail even though
+free backends exist.
 
 ## When something does not work
 
