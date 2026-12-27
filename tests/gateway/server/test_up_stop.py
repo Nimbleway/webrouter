@@ -14,6 +14,7 @@ from tests.gateway.server.fake_up import STOP_VARIABLE
 from tests.gateway.server.test_up import STARTUP_SECONDS, _env
 from tests.gateway.server.test_up_recovery import _up
 from tests.gateway.storage.conftest import postgres_database
+from web_router_gateway.periodic import MSG_GAVE_UP
 
 __all__ = ["postgres_database"]
 
@@ -57,4 +58,4 @@ def test_a_stop_gives_up_on_jobs_waiting_on_locked_rows(postgres_database: str, 
         assert process.returncode == 0
         assert (_ledger(db), states(db)) == (before, [(50, "ops", "pending")])
     for job in ("recover abandoned budget holds", "send budget alerts"):
-        assert f"gave up waiting to {job}" in errors
+        assert MSG_GAVE_UP % job in errors

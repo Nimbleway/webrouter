@@ -39,4 +39,4 @@ async def test_a_stop_gives_up_on_a_stuck_step(
     await asyncio.wait([timer], timeout=5)
     release.set()
     assert timer.cancelled()
-    assert "gave up waiting to run the step" in caplog.text
+    assert periodic.MSG_GAVE_UP % "run the step" in caplog.text

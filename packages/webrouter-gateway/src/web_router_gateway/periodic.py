@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 STOP_SECONDS = 12.0
 """How long a stop waits for a step of the server's own: enough for a budget alert being sent, which takes at most
 10 seconds, to be recorded."""
+MSG_GAVE_UP = "gave up waiting to %s"
 
 
 async def every(
@@ -52,5 +53,5 @@ async def _bounded(what: str, step: Callable[..., object], *args: object) -> obj
     except asyncio.CancelledError:
         await asyncio.wait([running], timeout=STOP_SECONDS)
         if not running.done():
-            log.warning("gave up waiting to %s", what)
+            log.warning(MSG_GAVE_UP, what)
         raise

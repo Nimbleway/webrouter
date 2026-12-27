@@ -58,4 +58,4 @@ async def test_a_call_that_ends_during_its_renewals_logs_no_stop_warning(
     await asyncio.sleep(0.3)  # past the wait a stop would make
     release.set()
     assert stuck.keys() == {"holds", "claim"}
-    assert "gave up waiting" not in caplog.text
+    assert periodic.MSG_GAVE_UP % "" not in caplog.text
