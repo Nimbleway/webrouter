@@ -53,6 +53,7 @@ class LaneSet(Section):
 class Lane(Section):
     id: Id
     sets: tuple[LaneSet, ...] = Field(min_length=1)
+    limits: Limit = Limit()  # shared by every call of the teams on this lane
 
 
 class Team(Section):

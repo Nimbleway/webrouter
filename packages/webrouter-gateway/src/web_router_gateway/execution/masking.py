@@ -5,13 +5,16 @@ from __future__ import annotations
 import functools
 import types
 import typing
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic_core import PydanticUndefined, to_jsonable_python
 
 from web_router import AsyncWebRouter
-from web_router.mcp.masking import mask_configured, masking_too
+from web_router.mcp.masking import configured_masker, masking_too
+
+_Mask = Callable[[Any], Any]
 
 
 def masked(response: Any, router: AsyncWebRouter) -> Any:
@@ -24,29 +27,29 @@ def masked(response: Any, router: AsyncWebRouter) -> Any:
     ``zone`` named ``news`` is no secret there); any other, a date say, takes the field's default, never itself.
     """
     with masking_too(router._config, router._vendor_credentials):
-        return _model(response)
+        return _model(response, configured_masker())
 
 
-def _model(model: BaseModel) -> BaseModel:
+def _model(model: BaseModel, mask: _Mask) -> BaseModel:
     updates = {}
     for name in type(model).model_fields:
         value = getattr(model, name)
-        cleaned = _value(type(model), name, value)
+        cleaned = _value(type(model), name, value, mask)
         if cleaned is not value:
             updates[name] = cleaned
     return model.model_copy(update=updates) if updates else model
 
 
-def _value(owner: type[BaseModel], name: str, value: Any) -> Any:
+def _value(owner: type[BaseModel], name: str, value: Any, mask: _Mask) -> Any:
     """``value`` masked: a model the field declares is walked; anything else, a model in ``raw`` too, is payload."""
     declared = _models(owner.model_fields[name].annotation)
     if isinstance(value, declared):
-        return _model(value)
+        return _model(value, mask)
     if isinstance(value, list | tuple) and declared and all(isinstance(item, declared) for item in value):
-        items = [_model(item) for item in value]
+        items = [_model(item, mask) for item in value]
         return value if all(a is b for a, b in zip(items, value, strict=True)) else type(value)(items)
     served = to_jsonable_python(value)
-    cleaned = mask_configured(served)
+    cleaned = mask(served)
     if cleaned == served:
         return value
     try:
