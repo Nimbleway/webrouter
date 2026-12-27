@@ -54,8 +54,10 @@ The instance and the database run all the time, so they cost money with no traff
 1. Create the two secrets that this example reads but does not make:
 
    ```bash
-   openssl rand -base64 32 | tr -d '\n' | gcloud secrets create webrouter-gateway-master-key --data-file=-
-   openssl rand -hex 24 | tr -d '\n' | gcloud secrets create webrouter-gateway-database-password --data-file=-
+   key=$(openssl rand -base64 32) && printf '%s' "$key" |
+     gcloud secrets create webrouter-gateway-master-key --data-file=-; unset key
+   password=$(openssl rand -hex 24) && printf '%s' "$password" |
+     gcloud secrets create webrouter-gateway-database-password --data-file=-; unset password
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
@@ -141,9 +143,10 @@ change. On Cloud Run:
 1. Create a secret for the new key, and one that holds a copy of the old key:
 
    ```bash
-   openssl rand -base64 32 | tr -d '\n' | gcloud secrets create webrouter-gateway-master-key-2 --data-file=-
-   gcloud secrets versions access 1 --secret webrouter-gateway-master-key | tr -d '\n' |
-     gcloud secrets create webrouter-gateway-old-master-key --data-file=-
+   key=$(openssl rand -base64 32) && printf '%s' "$key" |
+     gcloud secrets create webrouter-gateway-master-key-2 --data-file=-; unset key
+   key=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key) && printf '%s' "$key" |
+     gcloud secrets create webrouter-gateway-old-master-key --data-file=-; unset key
    ```
 
    A new version of the first secret changes nothing, because `service.tf` reads version 1. The copy is needed
@@ -174,7 +177,7 @@ change. On Cloud Run:
 4. Wait at least two days. The Gateway's README counts 24 hours from when the old instance stops, and that can
    be some time after its last call. Then remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`. Run the same
    command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`. If
-   it succeeds, apply.
+   it succeeds, apply. Once the old key is gone, a retry of a call whose outcome is uncertain gets a 503.
 
 Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
 not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
