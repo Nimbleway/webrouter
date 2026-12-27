@@ -92,12 +92,12 @@ class McpRouting:
     ceiling: Budget = field(default_factory=Budget)
     router_config: Mapping[str, Any] | None = field(default=None, repr=False)
     """A built-in router's config, keys captured at startup; left out of the ``repr``, so no key is printed."""
-    relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
-    """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
-    read at startup so a value the switch does not take stops the server."""
     full_decision: bool = field(default_factory=lambda: switch(ENV_MCP_DECISION) == MCP_DECISION_FULL)
     """Whether a ``web_run`` result carries the whole decision record (``WEB_ROUTER_MCP_DECISION``), read at
     startup so a value the switch does not take stops the server."""
+    relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
+    """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
+    read at startup so a value the switch does not take stops the server."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
