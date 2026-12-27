@@ -32,8 +32,9 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass that is already
-running (see below), which on PostgreSQL can wait on a locked row.
+A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass (see below) or
+a [budget alert](#budget-alerts) check that is already running. On PostgreSQL either can wait on a locked row,
+and an alert being sent can take up to 10 seconds.
 Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
 `--stop-timeout` (or `stop_grace_period` in Compose) above 20.
 
@@ -186,9 +187,9 @@ credential_sets:
   - { id: default, members: [tavily-main] }
 ```
 
-- **Secrets are references, never values.** The database URL, the master key and every credential value
-  is `env:NAME` (an environment variable) or `file:/absolute/path` (a file whose
-  contents are the secret; one final line ending is dropped). A literal value there is refused, and an
+- **Secrets are references, never values.** This covers the database URL, the master key, every credential
+  value and every notification address. Each is `env:NAME` (an environment variable) or
+  `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
   prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
@@ -484,6 +485,49 @@ then run the command again.
 - After step 2, a replica that has only the old key answers calls that need a stored credential with a 503.
 - Rotation changes neither the vendor credentials nor the data keys that encrypt them. If the old master key
   leaked together with a copy of the database, replace the vendor credentials too.
+
+## Budget alerts
+
+`up` can post an alert when a budget's spend reaches a percentage of its limit:
+
+```yaml
+notifications:
+  percents: [50, 80, 100]   # the default
+  destinations:
+    - { id: ops-slack, kind: slack, url: env:SLACK_WEBHOOK_URL }
+    - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
+```
+
+- Each percentage is alerted once per budget, period, limit and destination. When several are waiting, only the
+  highest is sent. Every budget with a limit is covered.
+- A hard budget refuses a call that would pass its limit, so its spend can stop just below 100. Keep a lower
+  percentage in the list to hear about it.
+- Alerts are sent about once a minute from committed spend, by a background task. No call waits for
+  an alert to be sent.
+- A destination that cannot be reached, answers with an error, or takes more than 10 seconds, is tried again
+  every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
+- When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
+  repeat costs less than a missed alert. No new request is made once the destination's acceptance is recorded.
+- An alert interrupted while being sent, by a crash for example, is sent again after 5 minutes with the same `id`.
+- Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
+  `NO_PROXY` by the rules of Python's `urllib`. Write its entries as host names without a scheme: each also
+  covers its subdomains, and `*` counts only when it is the whole value.
+- `up` does not start when an address is missing, is not http or https, or holds a user name or password.
+- `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
+  `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
+  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
+- Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
+  catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
+  if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
+  24 hours. A destination given a new `id` counts as new.
+- Changing the limit of a lifetime budget starts its percentages again. One that spend has already reached
+  under the new limit is alerted in the next check. An alert still waiting for the old limit is held, and goes
+  out if that limit is set back.
+- Removing a key's budget stops its alerts, those still waiting too. They go on if you set the budget again,
+  even for a period that has ended. A team budget removed from `gateway.yaml` can still alert for its last period.
+- At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
+  a charge is later corrected down.
 
 ## Reuse boundary
 
