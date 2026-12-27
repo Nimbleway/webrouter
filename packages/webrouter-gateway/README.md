@@ -285,6 +285,8 @@ teams:
   calls in four. Each call draws its set at random, so a few calls can split unevenly.
 - **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
   names no `provider` can fall back to another vendor in the same set, never to another set.
+- **The Gateway's log names the set** when every vendor a call tried failed, or when the set's credentials
+  cannot be used, so you can tell which account to fix.
 - **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
   is refused.
 - **Every set of a lane must hold the same vendors.** The Gateway refuses to start otherwise, since a call
