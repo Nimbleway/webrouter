@@ -75,7 +75,7 @@ def test_values_from_stdin_are_stored_and_never_shown(
     assert _run(path, "export-config") == 0
 
     shown = capsys.readouterr()
-    assert "opens all 1 stored credentials" in shown.out
+    assert "open all 1 stored credentials" in shown.out
     everything = shown.out + shown.err + caplog.text
     assert SECRET not in everything and os.environ[KEY_VARIABLE] not in everything
     assert _stored(path) == {"api_key": SECRET, "app_key": f"{SECRET}-2"}
