@@ -383,6 +383,7 @@ src/web_router/
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
+├── constants_mcp_browser.py what a browser tool says when its server limits a page's text
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
@@ -451,6 +452,7 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── browser_actions.py the browser_* tools on an open session, over any session table
 │   ├── handles.py      what each call left behind, under the handle fetch_raw and a job's poll take
 │   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
@@ -485,13 +487,14 @@ src/web_router/
     │                   operators, and the domain lists a backend refuses
     ├── _deadline.py    the per-call deadline, its budgets, and the mixin
     │                   that holds a provider's call to it
+    ├── _within.py      an async call cancelled at its deadline, or the empty answer held
     ├── _job_wait.py    waiting on a vendor's job (Oxylabs' jobs, Bright Data's snapshots); every error names it
     ├── _clamp.py       a transport's own timeout, clamped to the deadline's time left
     ├── _runtime.py     what a router lends its calls: its cooldowns and max_concurrency's slots
     ├── _cooldown.py    a router's cooldowns: the backends a 429 or 402 told auto to leave alone
     ├── _hop.py         one auto hop: skipped while cooling, timed, logged without keys or URLs
     ├── _credential.py  holds_credential: whether a provider's calls carry one, read before auto warns
-    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off
+    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off, and the empty answer it returns
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
     ├── _own_page.py    which page a handle drives: the browser's first, or a new one
@@ -1226,7 +1229,8 @@ releases its session if the call was cancelled — never leave a billed session
 nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`:
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
-host:port, with IPv4 read in every spelling a browser accepts. It is enforced
+host:port, with IPv4 read in every spelling a browser accepts. A server with its
+own rules passes `BrowserSessions` a `policy`. It is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every
@@ -1761,8 +1765,10 @@ a screenshot that section does not call for.
 
 ### Merging
 
-Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
-still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). Push your fixes together. If
+Qodo has not started, finished or skipped a review of the latest commit after your last push, comment
+`/agentic_review` once, not after every push. Handle its findings before handing the PR off for approval.
+[Commits and pull requests in CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests) says when to ask.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`

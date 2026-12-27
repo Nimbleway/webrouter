@@ -477,7 +477,8 @@ which. Every mapping was checked live on 2026-10-20.
 <Accordion title="local">
 **`local`** starts a browser process per session with its DevTools port pinned
 to `127.0.0.1`. It stops the browser on release, when its `timeout` runs out,
-or when your Python process exits. It deletes temporary profiles at shutdown and
+on `close()` or when your Python process exits. An open still starting when
+`close()` runs stops its own browser once it is up and raises. It deletes temporary profiles at shutdown and
 keeps explicitly named profiles for future opens. It looks for `executable_path` in `provider_config`, then
 `CHROME_PATH`, then the usual Chrome and Chromium install locations, then
 Playwright's downloaded Chromium, and raises `ConfigurationError` naming
@@ -515,6 +516,10 @@ on `close()` and when your Python process exits, as `local`'s browsers are.
   that turns automated browsers away will see one.
 - **Its first page.** The browser starts with a placeholder page that answers no
   navigation, so the handle opens a page of its own on connect.
+- **Usage telemetry.** The Lightpanda binary sends usage telemetry to its maker
+  by default, so WebRouter starts it with `LIGHTPANDA_DISABLE_TELEMETRY=true`.
+  A value you set yourself is kept, and Lightpanda reads any value, even
+  `false`, as off.
 - **One client per browser.** `lightpanda serve` gives each CDP connection a
   browser of its own. Another client on `browser.cdp_url` gets a separate, empty
   browser, not the handle's page, so drive a session through one client.
