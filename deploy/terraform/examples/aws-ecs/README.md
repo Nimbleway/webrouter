@@ -158,10 +158,14 @@ To change the database password, put the new one in its secret. Then raise both 
 - **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, then build and apply a new tag in the
   same way. `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
-  When a release says to stop older Gateways first, set `desired_count = 0` in `service.tf` and apply. Then
-  set it back to 1 together with the new tag, and set `rollback = false` so that ECS cannot restart the old one.
-  Set `rollback` back to `true` once the new task is healthy.
-- **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
+- **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
+  [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
+  lifetime budgets. Push the new tag, then set `desired_count = 0` in `service.tf` and apply. The old
+  task can still serve for about 6 minutes after that, so wait until ECS shows its last status as `STOPPED`.
+  Take the snapshot. Then set `desired_count` back to 1 together with the new tag, set `rollback = false` so
+  that ECS cannot restart the old one, and apply. Set `rollback` back to `true` once the new task is healthy.
+- **Backup.** RDS keeps seven days of backups. Restore them with the same master key. A restore creates a new
+  database instance, so the database URL secret must then hold that instance's address.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
   second teardown fails while that snapshot has the same name: first delete the snapshot, or change
