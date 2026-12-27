@@ -35,6 +35,7 @@ from web_router.constants_mcp_context import (
     MCP_MSG_PRICE_UNKNOWN,
     MCP_MSG_READ_OVER_BUDGET,
 )
+from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
@@ -87,11 +88,16 @@ _UNPRICED = (SKIP_PRICE_UNKNOWN, SKIP_PRICE_DENIED, MSG_DROPPED_DENIED, MSG_DROP
 """How each reason to leave a backend out for its unknown price starts, at planning and at the call."""
 
 
-def _shown(tools: WebRouterTools, record: DecisionRecord | None) -> dict[str, Any] | None:
-    """``record`` as the client gets it: an operator's router named ``operator``, as capabilities name it."""
+def _shown(tools: WebRouterTools, record: DecisionRecord | None, *, full: bool = False) -> dict[str, Any] | None:
+    """``record`` as the client gets it: an operator's router named ``operator``, as capabilities name it.
+
+    A run's result carries only :data:`MCP_DECISION_BRIEF_FIELDS` unless the operator set ``WEB_ROUTER_MCP_DECISION``
+    to ``full``; a ``dry_run`` plan, asked for to see the routing, carries all of it.
+    """
     if record is None:
         return None
-    shown = record.model_dump(exclude_none=True)
+    full = full or tools.routing.full_decision
+    shown = record.model_dump(exclude_none=True, include=None if full else set(MCP_DECISION_BRIEF_FIELDS))
     if tools.routing.router_name == MCP_ROUTER_OPERATOR and "router" in shown:
         shown["router"] = MCP_ROUTER_OPERATOR  # its class or function name is the operator's code, not the client's
     return shown
@@ -102,7 +108,7 @@ def _plan_payload(tools: WebRouterTools, plan: Plan) -> dict[str, Any]:
         "tool": plan.tool,
         "params": dict(plan.params),
         "providers": {tool: list(order) for tool, order in plan.providers.items()},
-        "decision": _shown(tools, plan.decision),
+        "decision": _shown(tools, plan.decision, full=True),
     }
 
 

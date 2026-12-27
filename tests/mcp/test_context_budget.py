@@ -14,7 +14,8 @@ import jsonschema
 import pytest
 
 from mcp import Client
-from tests.mcp.conftest import URL, data_driven, listed_by, ok_on, size_of
+from tests.mcp.conftest import URL, data_driven, ok_on
+from tests.mcp.tool_size import listed_by, size_of
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH
 from web_router.constants_answer import MCP_DESC_ANSWER

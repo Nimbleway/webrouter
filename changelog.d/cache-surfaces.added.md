@@ -1,1 +1,0 @@
-The response cache reaches the command line and the MCP server: with `WEB_ROUTER_CACHE` set, `search`, `extract` and `answer` take `--max-age` and `--no-cache` on the command line and `max_age` as MCP tool params, and each result says whether it came from the cache. New docs page: Response cache.
