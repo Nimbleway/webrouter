@@ -41,10 +41,9 @@ Give the process more than 20 seconds to stop: `docker stop` kills it after 10 b
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
 exits with code 2 before it opens the database, and the error never shows the key. The Gateway signs
 each REST request it records with a key derived from it, so a retry can be matched to the call it repeats.
-Changing the master key makes retries of requests signed with the old one fail with a 503 until those
-records are gone. A completed call's record expires 24 hours after it; a call whose outcome is uncertain
-keeps its record. Once a credential is stored in the database, the key cannot change
-(see [The master key](#the-master-key)).
+Without the key that signed a request, its retry fails with a 503 until the record is gone. A completed
+call's record expires 24 hours after it; a call whose outcome is uncertain keeps its record. To change the
+key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
 
@@ -227,27 +226,43 @@ that setting, the file's reference is used and the variable is ignored.
 ### Limits
 
 The `limits` section caps how many calls each virtual key and each team may run at once
-(`max_concurrency`) and start per rolling minute (`rpm`). Each REST call takes its key and team
-permits before it resolves a URL or calls a provider.
+(`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
+every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
+calls a provider, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
   key:  { max_concurrency: 4, rpm: 60 }
   team: { max_concurrency: 16 }
   wait_seconds: 2
+lanes:
+  - { id: live, sets: [{ set: default }], limits: { max_concurrency: 32 } }
+  - { id: bulk, sets: [{ set: default }], limits: { max_concurrency: 4, rpm: 120 } }
 teams:
-  - { id: research, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: research, lane: live, limits: { max_concurrency: 32, rpm: 600 } }
+  - { id: crawler, lane: bulk }
 ```
 
 - **Each process counts alone.** Counts live in one Gateway process's memory, so N replicas allow up
   to N times each limit, and a restart clears every count.
 - **A team's own `limits` replace the whole team default.** A team that sets only `max_concurrency`
   has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
+- **Only a team's `lane` puts its keys on a lane.** A team that names no lane, or that `gateway.yaml` does
+  not list, has no lane limit. Its calls can use the same vendor accounts outside every lane's limits.
+- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. New
+  secrets in a lane's credential set add none.
+- **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
+  live data catalogue count toward the lane too.
+- **`rpm` counts every call let in, whether or not a vendor is called.** A call counts toward each of its
+  key, team and lane limits. It still counts when it is refused afterwards, for a URL it names or for its
+  budget. So does a repeat of a retry key. One team's refused calls can use up a lane's minute for the other
+  teams on it. A call refused by a limit counts toward none.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
-  60, default 0) for its key and team slots together. A call already over a rate is refused at once,
+  60, default 0) for its key, team and lane slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
-- **A refusal is a 429.** It carries the code `concurrency_limited` or `rate_limited`, the scope
-  (`key` or `team`) and `retry_after` in whole seconds, which the `Retry-After` header repeats.
+- **A refusal is a 429.** It carries the code `concurrency_limited`, `lane_saturated` (a lane at its
+  `max_concurrency`) or `rate_limited`. It also carries the scope (`key`, `team` or `lane`) and
+  `retry_after` in whole seconds, which the `Retry-After` header repeats.
 
 ### Timeouts
 
@@ -434,10 +449,41 @@ separately from the database.
   `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
-traffic. It fails unless the key opens every `stored: true` credential.
+traffic. It fails unless a configured master key opens every `stored: true` credential.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.
+
+### Rotate the master key
+
+1. Set `secrets.master_key` to the new key and `secrets.previous_master_key` to the old one, both as
+   references, and restart every replica. Either key now opens stored credentials.
+
+   ```yaml
+   secrets:
+     master_key: file:/run/secrets/master-new
+     previous_master_key: file:/run/secrets/master-old
+   ```
+
+   If `WEB_ROUTER_GATEWAY_MASTER_KEY` holds the key, put the new key there and the old one in another variable,
+   such as `OLD_MASTER_KEY`, then add only `previous_master_key: env:OLD_MASTER_KEY` under `secrets`.
+
+2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
+   transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
+3. Wait until the records signed with the old key are gone: 24 hours after the last replica that had only
+   the old key stopped. A call that was interrupted, or whose outcome is uncertain, can keep its record
+   longer. Then remove `previous_master_key`, run `check-credentials` to confirm that the new key alone
+   opens every credential, and restart every replica. On SQLite, stop the Gateway before the check.
+
+To go back, swap the two references, restart every replica and run the command again. Keep the old key as
+long as you keep a database backup from before the rotation: to restore one, set both keys as in step 1,
+then run the command again.
+
+- While replicas restart in step 1, a retry fails with a 503 if it reaches a replica without the key that
+  signed the first request.
+- After step 2, a replica that has only the old key answers calls that need a stored credential with a 503.
+- Rotation changes neither the vendor credentials nor the data keys that encrypt them. If the old master key
+  leaked together with a copy of the database, replace the vendor credentials too.
 
 ## The browser worker
 
