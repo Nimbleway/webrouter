@@ -116,8 +116,10 @@ def cache_key(tool: str, params: Mapping[str, Any], *, scope: str | None = None)
     ``params`` are the call's params by name, as the tool's spec reads them. ``scope`` is the caller's: a team,
     an agent, an account, or None for none. It is hashed as given, so two scopes never share a key.
 
-    ``provider`` is left out of a search's, an answer's and an extract's key without being read, so resolve an id
-    that pins a vendor mode first: key ``exa:exa-instant`` by passing ``mode="exa-instant"``.
+    ``vendor`` and ``vendor_options`` are read as ``provider`` and ``provider_options``, and both names of one
+    raise ``TypeError``, as on a call. ``provider`` is left out of a search's, an answer's and an extract's key
+    without being read, so resolve an id that pins a vendor mode first: key ``exa:exa-instant`` by passing
+    ``mode="exa-instant"``.
 
     Raises
     :class:`~web_router.exceptions_cache.UncacheableCallError`, with its ``reason``, for a tool with no spec

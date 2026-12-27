@@ -1,5 +1,5 @@
 ---
-title: "Adding a provider"
+title: "Adding a vendor"
 description: "Write a search or extract backend of your own in two methods, register it, and every router feature works with it."
 icon: "puzzle-piece"
 ---
@@ -39,16 +39,16 @@ register_provider("acme", AcmeProvider)  # custom names are strings: the enum is
 Put the result's full text in `content` and a short snippet in `description`.
 When the backend sends no snippet, `web_router.snippet.as_snippet` cuts the text
 to one of at most 500 characters. Nothing shortens `description` after your
-provider returns it.
+backend returns it.
 
 Wrapping a real SDK instead? Subclass `SearchProvider` and implement `_search`
 and `_asearch`, as `nimble.py` and `tavily.py` do.
 
 Either way you write translation only. The base class rejects options you did
-not declare and wraps whatever your backend raises in `ProviderError` — which is
+not declare and wraps whatever your backend raises in `VendorError` — which is
 why you implement `_search` and callers use `search`. `build_payload` handles the
 other two: it drops the options you left unset and always passes
-`provider_options` through last.
+`vendor_options` through last.
 
 An extract backend is the same shape against `HttpExtractProvider`, with
 `extract_path` in place of `search_path` and a `format` table instead of a depth
@@ -99,4 +99,4 @@ whole list, as Tavily's and Exa's do.
 
 `perplexity.py` and `firecrawl.py` are the shortest complete examples, and
 [CONTRIBUTING.md](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#adding-a-provider) has the full checklist —
-keyless endpoints, redirects, and reusing an existing provider's normalization.
+keyless endpoints, redirects, and reusing an existing backend's normalization.
