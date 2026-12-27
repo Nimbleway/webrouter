@@ -31,7 +31,7 @@ This guide covers the Docker version, tested with 0.9.13-beta. The desktop app w
 For a new install on macOS or Linux, you can set the same options as environment variables:
 
 ```bash
-docker run -it --name presenton -p 5001:80 \
+docker run -it --name presenton -p 127.0.0.1:5001:80 \
   -e WEB_GROUNDING=true \
   -e WEB_SEARCH_PROVIDER=webrouter \
   -v "./app_data:/app_data" \
@@ -40,6 +40,9 @@ docker run -it --name presenton -p 5001:80 \
 
 Then open `http://localhost:5001`, create the admin account, sign in and set up a text model. The web
 search step of this setup does not list WebRouter. Leave that step as it is and choose **Save & Finish**.
+
+The command makes Presenton reachable only from this computer, so nobody else on your network can create
+the admin account first.
 
 These variables set the options the first time Presenton starts. After that, the options saved in
 Presenton take priority, so make changes in **Settings**.
