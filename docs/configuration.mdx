@@ -239,7 +239,8 @@ The router in Gateway mode:
 
 - Serves `search`, `extract`, `answer` and `live_data`. The Gateway picks the vendor, or uses the one you name with
   `provider`. A live data source needs its vendor named.
-- Opens `open_browser("local")` on your machine, as a direct router does. It opens no other browser.
+- Opens `open_browser("local")` on your machine, as a direct router does, but without `solve_captchas`. It opens no
+  other browser.
 - Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise
   [`GatewayError`](/errors).
 - Sends no vendor key from your environment.
