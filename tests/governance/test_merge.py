@@ -108,7 +108,6 @@ _GITHUB, _SLACK = DataApiRule(vendor="github"), DataApiRule(vendor="slack")
 @pytest.mark.parametrize(
     ("layers", "field"),
     [
-        ((_layer("example.com"), _layer("badexample.com")), "domains"),  # a lookalike is no subdomain
         ((Policy(providers=ProviderRule(allow=("exa",))), Policy(providers=ProviderRule(deny=("exa",)))), "providers"),
         ((Policy(data_apis=(_GITHUB,)), Policy(data_apis=(_SLACK,))), "data_apis"),
     ],
@@ -120,7 +119,8 @@ def test_allow_lists_that_share_nothing_conflict_rather_than_widen(layers: tuple
 
 
 def test_a_conflict_names_the_field_and_the_layers_that_set_it_but_no_entry() -> None:
-    org, key = _layer("example.com").model_copy(update={"name": "org"}), _layer("badexample.com")
+    org = _layer("example.com").model_copy(update={"name": "org"})
+    key = _layer("badexample.com")  # a lookalike is no subdomain
     with pytest.raises(PolicyConflict) as refused:
         tighten(org, Policy(name="other", safe_search="strict"), key)
     assert (refused.value.field, refused.value.layers) == ("domains", ("org", "policy"))
