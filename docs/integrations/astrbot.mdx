@@ -91,7 +91,7 @@ The key you need depends on what you use:
 
 - Answers need a key for `exa`, `linkup`, `parallel`, `perplexity`, `you` or `brave`. For `brave`, use a
   key from Brave's Answers plan. A Brave Search key does not work for answers.
-  With `auto`, web searches also try that key, and move on if Brave refuses it.
+  With `auto`, web searches may also try that key, and move on if Brave refuses it.
 - If you add keys for two or more answer providers, keep `provider` set to `auto`. When one fails or
   returns nothing, WebRouter tries the next, and each provider it tries may bill you.
 - Research needs a key for `nimble`, `parallel`, `perplexity`, `linkup` or `you`.
@@ -109,7 +109,7 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 | Label in the dialog | Setting | Default | What it does |
 |---|---|---|---|
 | 搜索服务 | `provider` | `auto` | Names one provider for searches, page reading and research, with no fallback, and for answers if it offers them. With `auto`, WebRouter picks. |
-| 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search returns, from 1 to 20. The model can ask for a different number. |
+| 默认搜索结果数量 | `max_results` | `5` | Sets how many results a search asks for, from 1 to 20. The model can ask for a different number. |
 | 请求超时时间（秒） | `timeout` | `30` | Limits each search, page read or answer, in seconds. |
 | 启用网页读取工具 | `enable_extract` | on | Turns `webrouter_extract` on or off. |
 | 网页正文最大返回字符数 | `max_content_chars` | `8000` | Cuts page text at this many characters. |
@@ -123,18 +123,18 @@ The settings dialog shows Chinese labels only. This table matches each label to 
   later.
 - `WebRouter search failed` gives the reason after it, such as a rejected key or a timeout. If it asks
   for an environment variable such as `TAVILY_API_KEY`, add the key under `provider_keys` instead.
-- If your key seems unused, look at the `(via ...)` line of a `/webrouter` search. When it names another
-  provider, check AstrBot's log for `Ignoring key for unknown provider`, which means the name is
-  misspelled. With `provider` set to `auto`, WebRouter also moves on to another provider when a key is
-  rejected.
+- If your key seems unused, check AstrBot's log for `Ignoring key for unknown provider`, which means the
+  name is misspelled. With `provider` set to `auto`, WebRouter also moves on to another provider when a
+  key is rejected. The `(via ...)` line of a `/webrouter` search names the one that answered.
 - If page reading or research fails after you change `provider`, that provider may not support it. For
   example, `exa` and `brave` cannot read pages for this plugin. Set `provider` back to `auto`.
 - `/webrouter_answer` can ask for a key that you already added. This happens when `provider` names one
   that does not offer answers, such as `tavily`, and you have keys for two or more that do. Set
-  `provider` to `auto`. With a key for exactly one answer provider, WebRouter uses that one, and it
-  bills the call.
-- If the plugin stops loading after you change `provider`, check the spelling against
-  [Providers](/providers).
+  `provider` to `auto`. If you have a key for only one that does, WebRouter uses that one, and it bills
+  the call.
+- If the plugin stops loading after you change `provider`, the name is probably misspelled. **Configure**
+  is not available then. Correct `provider` in `data/config/astrbot_plugin_webrouter_config.json` in
+  AstrBot's folder, with a name from [Providers](/providers), and choose **Reload** on the plugin's card.
 
 ## Credentials and data
 
