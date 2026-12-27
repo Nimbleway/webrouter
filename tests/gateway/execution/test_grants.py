@@ -83,7 +83,7 @@ def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
                 select(budget_windows.c.budget_id, budget_windows.c.period_start, budget_windows.c.hard)
             ).all()
     assert first == again
-    start = "2026-03-04T00:00:00+09:00"
+    start = "2026-03-04"  # the key the release before schema 10 looks for, so both share one window
     assert sorted(rows) == [(f"key:{WIDE.kid}", start, False), (f"team:{TEAM}:day", start, True)]
 
 
@@ -107,7 +107,7 @@ def test_a_zone_change_opens_no_second_team_window_until_the_period_ends(rig: Ri
         after = windows_for(connection, gateway, WIDE, midnight)
         with connection.begin():
             starts = connection.execute(select(budget_windows.c.period_start).where(budget_windows.c.id.in_(after)))
-            assert set(starts.scalars()) == {"2026-03-05T00:00:00+09:00"}
+            assert set(starts.scalars()) == {"2026-03-05"}
     assert not set(before) & set(after)
 
 

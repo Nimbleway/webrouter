@@ -80,12 +80,20 @@ def current_window(
 
 
 def use_window(
-    connection: Connection, budget_id: str, period: Period, limit_micros: int, *, hard: bool, now: datetime, zone: str
+    connection: Connection,
+    budget_id: str,
+    period: Period,
+    limit_micros: int,
+    *,
+    hard: bool,
+    now: datetime,
+    zone: str,
+    date_only: bool = False,
 ) -> int:
     """The id of the budget's current window, opened first if there is none, inside the caller's transaction.
 
     Opening one locks this budget and looks again, so calls that disagree on the zone still open a single window.
-    SQLite needs no lock: it has one writer.
+    SQLite needs no lock: it has one writer. ``date_only`` stores the start as a bare date.
     """
     start, window = current_window(connection, budget_id, period, now, zone)
     if window is None and connection.dialect.name == "postgresql":
@@ -94,7 +102,8 @@ def use_window(
     if window is not None:
         return window.id
     ends_at = period_end(period, start, zone)
-    return open_window(connection, budget_id, start, limit_micros, hard=hard, ends_at=ends_at)
+    stored = start[:10] if date_only else start
+    return open_window(connection, budget_id, stored, limit_micros, hard=hard, ends_at=ends_at)
 
 
 def lock_windows(connection: Connection, window_ids: Sequence[int]) -> list[Window]:

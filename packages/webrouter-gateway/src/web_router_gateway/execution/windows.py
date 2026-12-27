@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from functools import partial
 
 from sqlalchemy import Connection
 
@@ -25,13 +26,15 @@ from web_router_gateway.execution.constants import KEY_LEDGER, LEDGER_LIMIT_MICR
 
 def windows_for(connection: Connection, config: GatewayConfig, principal: Principal, now: datetime) -> list[int]:
     """Open (on first use) and return the ids of every window a call by ``principal`` is held in."""
-    ledger = KEY_LEDGER.format(kid=principal.kid)
     with connection.begin():
-        zone = budget_timezone(connection, config.budgets.timezone)
-        found = [use_window(connection, ledger, "day", LEDGER_LIMIT_MICROS, hard=False, now=now, zone=zone)]
+        # Bare dates, as the release before schema 10 looks these windows up: running both must not open two.
+        use = partial(
+            use_window, connection, now=now, zone=budget_timezone(connection, config.budgets.timezone), date_only=True
+        )
+        found = [use(KEY_LEDGER.format(kid=principal.kid), "day", LEDGER_LIMIT_MICROS, hard=False)]
         # Sorted, so gateways that list a team's budgets in another order lock them in the same one: no deadlock.
         for budget_id, period, limit in sorted(team_budgets(config, principal.team)):
-            found.append(use_window(connection, budget_id, period, limit, hard=True, now=now, zone=zone))
+            found.append(use(budget_id, period, limit, hard=True))
     # After that transaction: open_windows runs its own.
     return found + open_windows(connection, principal.kid, timezone=config.budgets.timezone, now=now)
 

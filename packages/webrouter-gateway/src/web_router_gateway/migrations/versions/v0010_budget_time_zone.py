@@ -7,7 +7,7 @@ Revises: 0009
 from __future__ import annotations
 
 from calendar import monthrange
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from alembic import op
@@ -21,7 +21,6 @@ depends_on = None
 
 SCHEMA_VERSION = 10
 MIN_APP_VERSION = "0.1.0.dev0"
-BATCH = 1000
 
 KNOWN_PERIOD = "ck_key_budgets_known_period"
 
@@ -67,19 +66,21 @@ def _end(budget_id: str, period_start: str) -> int:
 
 
 def _fill_in_ends() -> None:
-    """Every window so far has an end: empty means never, which only a lifetime window may say."""
+    """Give each window that may still be running its end. The others keep the default, 0: ended."""
+    now = datetime.now(UTC)
     windows = sa.table("budget_windows", sa.column("id"), sa.column("budget_id"), sa.column("period_start"))
-    page = sa.select(windows).order_by(windows.c.id).limit(BATCH)
-    rows = op.get_bind().execute(page).all()
-    while rows:  # in batches: a store holds a window for every key and day it ever served
-        ends = [{"window": row.id, "end": _end(row.budget_id, row.period_start)} for row in rows]
-        op.get_bind().execute(sa.text("UPDATE budget_windows SET ends_at = :end WHERE id = :window"), ends)
-        rows = op.get_bind().execute(page.where(windows.c.id > rows[-1].id)).all()
+    # No period is longer than 31 days, and a zone's date is at most a day from the UTC one.
+    recent = sa.select(windows).where(windows.c.period_start >= (now - timedelta(days=33)).date().isoformat())
+    ends = [{"window": row.id, "end": _end(row.budget_id, row.period_start)} for row in op.get_bind().execute(recent)]
+    running = [one for one in ends if one["end"] > now.timestamp()]
+    if running:
+        op.get_bind().execute(sa.text("UPDATE budget_windows SET ends_at = :end WHERE id = :window"), running)
 
 
 def upgrade() -> None:
     op.add_column("meta", sa.Column("budget_timezone", sa.String(length=64), nullable=True))
-    op.add_column("budget_windows", sa.Column("ends_at", sa.BigInteger(), nullable=True))
+    # Empty means never, as only a lifetime says. The default also covers a window an older Gateway opens later.
+    op.add_column("budget_windows", sa.Column("ends_at", sa.BigInteger(), nullable=True, server_default="0"))
     _fill_in_ends()
     _allow_periods("'day', 'week', 'month', 'lifetime'")
     stamp(op.get_bind(), SCHEMA_VERSION, MIN_APP_VERSION)
