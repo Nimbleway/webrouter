@@ -67,7 +67,7 @@ def test_the_worker_profile_refuses_what_it_does_not_name() -> None:
 
     assert profile["defaultAction"] == "SCMP_ACT_ERRNO"
     refused = {"add_key", "bpf", "clone3", "init_module", "io_uring_setup", "keyctl", "mount", "perf_event_open"}
-    assert not (refused | {"ptrace", "setns", "userfaultfd"}) & set(allowed)
+    assert not (refused | {"ptrace", "setns", "syslog", "userfaultfd"}) & set(allowed)
     sockets = [
         [(arg["index"], arg["value"], arg.get("valueTwo"), arg["op"]) for arg in rule["args"]]
         for rule in profile["syscalls"]
@@ -83,6 +83,7 @@ def test_the_worker_profile_refuses_what_it_does_not_name() -> None:
         [ipv6, datagram],
         [netlink, (2, 0, None, "SCMP_CMP_EQ")],
     ], "raw sockets, and netlink's other protocols, are not for a page"
+    assert [arg["value"] for arg in allowed["socketpair"]] == [1], "asyncio needs a pair of unix sockets"
     for name, kept in (("clone", CLONE_USER | CLONE_PID | CLONE_NET), ("unshare", CLONE_USER | CLONE_PID | CLONE_NET)):
         [rule] = allowed[name]
         assert (rule["op"], rule["valueTwo"], rule["value"] & kept) == ("SCMP_CMP_MASKED_EQ", 0, 0)

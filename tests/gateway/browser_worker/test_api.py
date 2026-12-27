@@ -67,6 +67,7 @@ async def test_another_sessions_id_reaches_nothing(worker: Worker) -> None:
         (HERE, {"timeout": 1e300}),
         (HERE, {"timeout": 60, "headless": False}),
         (f"{HERE}/goto", {}),
+        (f"{HERE}/goto", {"url": "http://a.example/", "timeout": -1}),
         (f"{HERE}/press", {"key": "Enter", "times": 2}),
         (f"{HERE}/snapshot", []),
     ],

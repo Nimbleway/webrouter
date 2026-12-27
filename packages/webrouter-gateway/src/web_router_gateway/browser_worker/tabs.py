@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-import contextlib
+import logging
 from typing import TYPE_CHECKING
 
 from web_router.mcp.navigation import NavigationPolicy
+from web_router_gateway.browser_worker.constants import LOG_TAB_NOT_CLOSED, WORKER_PROG
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
+
+_LOG = logging.getLogger(WORKER_PROG)
 
 
 def close_refused_tabs(page: Page, policy: NavigationPolicy) -> None:
@@ -19,9 +22,13 @@ def close_refused_tabs(page: Page, policy: NavigationPolicy) -> None:
 
     async def watch(tab: Page) -> None:
         async def check(_moved: object = None) -> None:
-            if policy.refusal(tab.url, current=True, frame=True) is not None:
-                with contextlib.suppress(Exception):  # it closed by itself, or the browser is gone
-                    await tab.close()
+            if policy.refusal(tab.url, frame=True) is None:
+                return
+            try:
+                await tab.close()
+            except Exception as exc:
+                if not tab.is_closed():  # as it is once it closed by itself, or the browser is gone
+                    _LOG.warning(LOG_TAB_NOT_CLOSED, type(exc).__name__)
 
         tab.on("framenavigated", check)
         await check()  # it is announced once it has an address

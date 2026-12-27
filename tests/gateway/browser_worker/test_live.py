@@ -112,15 +112,18 @@ async def test_a_tab_sent_to_a_private_address_is_closed_and_no_other(worker: Wo
         worker.handle = await browser_opener(address)(OpenSession(timeout=60))  # type: ignore[assignment]
         await worker.post(HERE, {"timeout": 60})
         await worker.post(f"{HERE}/goto", {"url": "http://shop.example.com/"})
-        async with httpx.AsyncClient(base_url=http_base(worker.handle.cdp_url)) as devtools:
-            for button in ("help", "own", leaving):
-                await worker.post(f"{HERE}/click", {"selector": f"#{button}"})
-            async with asyncio.timeout(10):
-                while "http://10.0.0.1/" not in asked or len(tabs := await _tabs(devtools)) != 3:
-                    await asyncio.sleep(0.05)
-        await worker.client.delete(HERE)
+        try:
+            async with httpx.AsyncClient(base_url=http_base(worker.handle.cdp_url)) as devtools:
+                for button in ("help", "own", leaving):
+                    await worker.post(f"{HERE}/click", {"selector": f"#{button}"})
+                async with asyncio.timeout(10):
+                    while "http://10.0.0.1/" not in asked or len(tabs := await _tabs(devtools)) != 3:
+                        await asyncio.sleep(0.05)
+        finally:
+            await worker.client.delete(HERE)  # the proxy waits for the browser's connections
 
-    assert {url.split("example.com/")[0] for url in tabs} == {"http://shop.", "blob:http://shop."}
+    assert "http://shop.example.com/help" in tabs
+    assert any(url.startswith("blob:http://shop.example.com/") for url in tabs)
 
 
 async def _tabs(devtools: httpx.AsyncClient) -> list[str]:

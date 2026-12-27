@@ -545,10 +545,9 @@ def test_the_environment_variable_is_read_next(nowhere: Path, monkeypatch: pytes
 
 @pytest.mark.parametrize("folder", ["chrome-linux64", "chrome-linux-arm64"])
 def test_the_newest_playwright_chromium_is_found(nowhere: Path, folder: str) -> None:
-    cache = nowhere / "ms-playwright"
-    _executable(cache / "chromium-1100" / "chrome-linux" / "chrome")
-    newest = _executable(cache / "chromium-1200" / folder / "chrome")
-    _executable(cache / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
+    _executable(nowhere / "ms-playwright" / "chromium-1100" / "chrome-linux" / "chrome")
+    newest = _executable(nowhere / "ms-playwright" / "chromium-1200" / folder / "chrome")
+    _executable(nowhere / "ms-playwright" / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
     assert find_browser() == str(newest)
 
 
