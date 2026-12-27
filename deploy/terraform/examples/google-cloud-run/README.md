@@ -157,6 +157,8 @@ change. On Cloud Run:
      previous_master_key: env:OLD_MASTER_KEY
    ```
 
+   `apply` takes away the access to the first secret before it starts the new instance. If it fails in between,
+   the old instance serves but cannot restart, so fix the cause and apply again at once.
 3. The old instance has only the old key, and its open calls can run for as long as `timeout` in `service.tf`.
    Wait that long. Then start the Auth Proxy as in [Make a first call](#make-a-first-call), and move the stored
    credentials to the new key from the root of this repository:
@@ -169,9 +171,10 @@ change. On Cloud Run:
      uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml rotate-master-key
    ```
 
-4. Wait as long as the Gateway's README says, at least 24 hours. Then remove `OLD_MASTER_KEY` and the lines in
-   `gateway.yaml`. Run the same command without its `OLD_MASTER_KEY` line, and with `check-credentials` in
-   place of `rotate-master-key`. If it succeeds, apply.
+4. Wait at least two days. The Gateway's README counts 24 hours from when the old instance stops, and that can
+   be some time after its last call. Then remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`. Run the same
+   command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`. If
+   it succeeds, apply.
 
 Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
 not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
