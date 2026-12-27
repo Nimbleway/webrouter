@@ -289,7 +289,8 @@ teams:
 - **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
   is refused.
 - **Every set of a lane must hold the same vendors.** The Gateway refuses to start otherwise, since a call
-  that names a vendor would fail on the sets without it. It also refuses a set listed twice.
+  that names a vendor would fail on the sets without it. It also refuses a set listed twice. Use the same
+  kind of credential for a vendor in each set, such as an API key in both: the Gateway does not check that.
 - **The lane's `limits` count all its sets together.**
 
 ### Timeouts
