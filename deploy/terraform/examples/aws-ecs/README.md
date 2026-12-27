@@ -148,15 +148,17 @@ To change the database password, put the new one in its secret. Then raise both 
 - **More tasks.** Rate and concurrency limits, and `fetch_raw` handles, are kept by each process. With
   `desired_count = 2`, a caller gets up to twice each limit, and a handle works only on the task that made
   it. `migrate` is safe to run in several tasks at once.
-- **Long calls.** The load balancer waits 360 seconds for an answer. If you raise `timeouts.call_seconds`,
-  raise `longest_call_seconds` in `network.tf` above it, but keep it below 620. A `live_data` run can last
-  longer than that: the caller then gets a 504, and the run is still charged.
+- **Long calls.** The load balancer waits 360 seconds for an answer. If you raise `timeouts.call_seconds` or
+  set `limits.wait_seconds`, keep `longest_call_seconds` in `network.tf` above their sum and below 620. A
+  `live_data` run can last longer than that: the caller then gets a 504, and the run is still charged.
   [Proxies in front](../../../../packages/webrouter-gateway/README.md#proxies-in-front) says why.
 - **Configuration.** `gateway.yaml` is in the image. After an edit, build and push a new tag, set `image`
   to it and apply.
 - **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, then build and apply a new tag in the
   same way. `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
+  When a release says to stop older Gateways first, set `desired_count = 0` in `service.tf` and apply. Then
+  set it back to 1 together with the new tag.
 - **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A

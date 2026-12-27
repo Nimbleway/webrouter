@@ -10,7 +10,7 @@ import pytest
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.server.bind import check_binds
-from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS
+from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS, KEEP_ALIVE_SECONDS
 
 AWS_DIR = Path(__file__).resolve().parents[3] / "deploy" / "terraform" / "examples" / "aws-ecs"
 SERVICE = (AWS_DIR / "service.tf").read_text()
@@ -35,7 +35,8 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
     check_binds(config)
     assert "sslmode=verify-full" in (AWS_DIR / "database.tf").read_text()
     assert len(config.server.client_ip.trusted_proxies) == 2
-    assert _seconds(r"longest_call_seconds = (\d+)", NETWORK) > config.timeouts.call_seconds
+    longest_call = config.timeouts.call_seconds + config.limits.wait_seconds
+    assert longest_call < _seconds(r"longest_call_seconds = (\d+)", NETWORK) < KEEP_ALIVE_SECONDS
 
 
 def test_the_task_sets_only_variables_the_gateway_reads() -> None:
