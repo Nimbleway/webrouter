@@ -10,7 +10,6 @@ from sqlalchemy.exc import OperationalError
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Stand, ended
 
 from web_router.mcp.browsers import BrowserSessions
-from web_router_gateway.api import ApiError
 from web_router_gateway.browser import meter as meter_module
 from web_router_gateway.browser import table as table_module
 from web_router_gateway.execution import ExecutionCode, ExecutionError
@@ -102,8 +101,9 @@ async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     with pytest.raises(asyncio.CancelledError):
         await opening
     (session,) = table._sessions.values()
-    with pytest.raises(ApiError, match="still opening or ending"):
+    with pytest.raises(ExecutionError) as between:
         await open_session()
+    assert "still opening or ending" in between.value.message and between.value.retryable
     stand.steel.gate.set()
     await ended(session)
     assert not stand.steel.running
