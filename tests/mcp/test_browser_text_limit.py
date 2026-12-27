@@ -9,10 +9,12 @@ import pytest
 from tests.mcp.test_browser_secret_retention import _Handle
 from web_router.constants import MCP_TOOL_BROWSER_GOTO, MCP_TOOL_BROWSER_READ
 from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
+from web_router.constants_mcp_raw import MCP_MSG_RAW_NOT_SERVED
 from web_router.exceptions import BrowserActionError
 from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
 from web_router.mcp.handles import HandleStore
+from web_router.mcp.raw_tool import without_raw_hints
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageState
 
@@ -78,6 +80,19 @@ async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
     assert MCP_MSG_BROWSER_READ_CUT in answer["note"] and "it all" not in answer["note"]
     assert MCP_MSG_BROWSER_READ_CUT not in whole["note"] and "continues the page text" in whole["note"]
     assert store.get(answer["handle"]).raw["content"] == MCP_MSG_BROWSER_TEXT_CUT  # the title used the limit up
+
+
+async def test_a_caller_without_fetch_raw_is_not_pointed_to_it_for_a_cut_page() -> None:
+    page = _Page(0)
+    page.content = "word " * 100_000
+    handlers, _, session_id = await _on(page, 200_000)
+
+    answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
+    assert answer["note"].count("fetch_raw") == 2
+    without_raw_hints(answer)
+
+    assert "fetch_raw" not in answer["note"]
+    assert MCP_MSG_RAW_NOT_SERVED in answer["note"] and "its end is missing." in answer["note"]
 
 
 async def test_the_limit_holds_for_a_title_and_for_an_errors_text() -> None:
