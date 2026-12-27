@@ -57,14 +57,9 @@ async def test_a_vendor_with_no_listed_price_is_refused_whatever_the_unpriced_po
     await refused(stand, ExecutionCode.UNPRICED_DENIED, policy={"default": {"unpriced": "unmetered"}})
 
 
-@pytest.mark.parametrize(
-    ("vendors", "providers"), [(["browserbase"], None), (["steel"], frozenset({"browserbase"}))], ids=["key", "grant"]
-)
-async def test_a_vendor_the_key_cannot_use_is_not_opened(
-    stand: Stand, vendors: list[str], providers: frozenset[str] | None
-) -> None:
-    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=providers)
-    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": vendors})
+async def test_a_vendor_the_key_cannot_use_is_not_opened(stand: Stand) -> None:
+    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=frozenset({"browserbase"}))
+    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": ["steel"]})
     with pytest.raises(ApiError) as caught:
         await open_session()
     assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED

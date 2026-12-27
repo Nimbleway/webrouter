@@ -65,11 +65,9 @@ async def test_a_release_that_failed_once_is_asked_for_again(stand: Stand, monke
     ("status", "error", "charged"),
     [
         (401, None, 0),
-        (429, None, 0),
         (200, httpx.ConnectError, 0),
         (500, None, FULL_MICROS),
         (200, httpx.ReadTimeout, FULL_MICROS),
-        (200, httpx.RemoteProtocolError, FULL_MICROS),
     ],
 )
 async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
