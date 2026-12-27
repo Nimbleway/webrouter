@@ -161,6 +161,7 @@
               "integrations/librechat",
               "integrations/links/whisplay",
               "integrations/deeptutor",
+              "integrations/ai-runner",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
               "integrations/links/astrbot",
