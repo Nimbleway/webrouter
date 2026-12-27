@@ -39,6 +39,7 @@ DESIGN_STATUS = {
     "budget_temporarily_reserved": 429,
     "rate_limited": 429,
     "concurrency_limited": 429,
+    "lane_saturated": 429,
     "provider_error": 502,
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
