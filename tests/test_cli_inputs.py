@@ -53,6 +53,16 @@ def test_a_number_too_large_for_a_float_stays_text_or_is_refused(capsys: pytest.
     assert (status, out, err["error"]["type"]) == (EXIT_USAGE, None, "CliInputError")
 
 
+def test_json_too_deep_to_decode_stays_text_or_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    text = '{"items":' + "[" * 200_000 + "]" * 200_000 + "}"
+    schema = tmp_path / "nested.json"
+    schema.write_text(text, encoding="utf-8")
+    status, out, err = _run(capsys, "research", "q", "--schema", f"@{schema}")
+    assert (status, out, err["error"]["type"]) == (EXIT_USAGE, None, "CliInputError")
+    assert "--schema" in err["error"]["message"]
+    assert pairs([f"payload={text}"]) == {"payload": text}
+
+
 def test_a_file_that_is_not_text_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     schema = tmp_path / "bad.json"
     schema.write_bytes(b"\xff\xfe{}")

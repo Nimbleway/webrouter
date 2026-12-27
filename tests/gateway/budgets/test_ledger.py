@@ -93,6 +93,11 @@ def test_a_failed_spend_record_rolls_an_orphan_charge_back(store: Store) -> None
     assert (_state(store, "r"), _money(store, team)) == ("held", (0, 40, 0))
 
 
+def test_recovery_refuses_to_run_without_a_spend_sink(store: Store) -> None:
+    with pytest.raises(TypeError, match="sink"):
+        budgets.recover_orphans(store.db.connection, NOW)  # type: ignore[call-arg]
+
+
 def test_each_posting_reaches_the_sink_once_with_the_hold_windows(store: Store) -> None:
     team, key = ensure_window(store.db, "team", "day", 100), ensure_window(store.db, "key", "day", 100)
     connection, seen = store.db.connection, []
@@ -107,7 +112,7 @@ def test_an_orphan_still_owned_by_a_job_stays_held(store: Store) -> None:
     connection = store.db.connection
     budgets.reserve(connection, "owned", [team], 40, expires_at=NOW)
     budgets.reserve(connection, "lost", [team], 20, expires_at=NOW)
-    recovered = budgets.recover_orphans(connection, NOW + 61, still_active=lambda rid: rid == "owned")
+    recovered = budgets.recover_orphans(connection, NOW + 61, sink=record, still_active=lambda rid: rid == "owned")
     assert recovered == ["lost"]
     assert (_state(store, "owned"), _money(store, team)) == ("held", (20, 40, 0))
 
@@ -115,8 +120,8 @@ def test_an_orphan_still_owned_by_a_job_stays_held(store: Store) -> None:
 def test_orphans_wait_out_a_full_minute_past_expiry(store: Store) -> None:
     team = ensure_window(store.db, "team", "day", 100)
     budgets.reserve(store.db.connection, "r", [team], 40, expires_at=NOW)
-    assert budgets.recover_orphans(store.db.connection, NOW + 60) == []
-    assert budgets.recover_orphans(store.db.connection, NOW + 61) == ["r"]
+    assert budgets.recover_orphans(store.db.connection, NOW + 60, sink=record) == []
+    assert budgets.recover_orphans(store.db.connection, NOW + 61, sink=record) == ["r"]
 
 
 def test_ownership_is_asked_only_about_expired_holds(store: Store) -> None:
@@ -124,7 +129,7 @@ def test_ownership_is_asked_only_about_expired_holds(store: Store) -> None:
     connection, asked = store.db.connection, []
     budgets.reserve(connection, "fresh", [team], 10, expires_at=NOW + 500)
     budgets.reserve(connection, "stale", [team], 10, expires_at=NOW)
-    budgets.recover_orphans(connection, NOW + 61, still_active=lambda rid: asked.append(rid) or False)
+    budgets.recover_orphans(connection, NOW + 61, sink=record, still_active=lambda rid: asked.append(rid) or False)
     assert asked == ["stale"]
 
 
@@ -137,5 +142,5 @@ def test_a_hold_renewed_while_recovery_runs_stays_held(store: Store) -> None:
         assert budgets.renew(owner.connection, reservation_id, NOW + 500)
         return False
 
-    assert budgets.recover_orphans(store.db.connection, NOW + 61, still_active=renewed_meanwhile) == []
+    assert budgets.recover_orphans(store.db.connection, NOW + 61, sink=record, still_active=renewed_meanwhile) == []
     assert (_state(store, "r"), _money(store, team)) == ("held", (0, 40, 0))

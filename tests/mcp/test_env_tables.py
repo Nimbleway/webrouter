@@ -15,6 +15,7 @@ from web_router.constants import (
     ENV_OBSCURA_PATH,
     ENV_OPENAI_API_KEY,
 )
+from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.constants_lightpanda import ENV_LIGHTPANDA_PATH
 from web_router.constants_litellm import ENV_LITELLM_PROXY_API_BASE
 from web_router.constants_remote import ENV_REMOTE_ROUTER_API_KEY, ENV_REMOTE_ROUTER_URL
@@ -34,10 +35,11 @@ NOT_CREDENTIALS = {
     ENV_REMOTE_ROUTER_API_KEY,
     ENV_REMOTE_ROUTER_URL,
     ENV_LITELLM_PROXY_API_BASE,
+    *(name for solver in SOLVER_EXTENSIONS.values() for name in (solver.env_key, solver.env_sites, solver.env_path)),
 }
 """The judges' keys belong to ``evaluate()``, ``CHROME_PATH``, ``OBSCURA_PATH`` and ``LIGHTPANDA_PATH`` are paths a
-foreign file must not aim, and the remote router's URL and key, and a LiteLLM proxy's URL, are read from the server's
-process environment only, never loaded from a file."""
+foreign file must not aim, and the remote router's URL and key, a LiteLLM proxy's URL, and a CAPTCHA solver's key, sites
+and path are read from the server's process environment only, never loaded from a file."""
 
 
 def test_the_remote_router_variables_are_never_credentials() -> None:

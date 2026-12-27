@@ -6,6 +6,7 @@ Messages are safe to print and never hold a secret.
 from __future__ import annotations
 
 REQUEST_ID_HEADER = b"x-webrouter-request-id"  # carries the same id as the body's ``request_id``
+NO_STORE = (b"cache-control", b"no-store")  # an error, like any answer to a keyed call, is never cached
 
 
 def error_body(code: str, message: str, request_id: str, details: dict[str, object] | None = None) -> dict[str, object]:

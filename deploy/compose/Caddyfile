@@ -1,0 +1,20 @@
+# HTTPS for the Gateway's data routes. With the default domain, localhost, Caddy signs the
+# certificate with its own local CA; with a real domain whose DNS points here, it gets one from
+# Let's Encrypt. The Gateway's admin listener is never proxied.
+{
+	admin off
+	skip_install_trust
+}
+
+{$WEB_ROUTER_GATEWAY_DOMAIN:localhost} {
+	@data path /v1 /v1/* /mcp /mcp/* /healthz /readyz
+	handle @data {
+		reverse_proxy gateway:4000 {
+			# Replace, never append to, the address a client claims for itself.
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

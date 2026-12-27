@@ -161,7 +161,9 @@ class LiteParseExtractProvider(_HttpProvider, ExtractProvider):
             status_code=response.status_code if response is not None else None,
             extra=compact({"total_pages": result.total_pages, "content_type": content_type}),
         )
-        return ExtractResponse(provider=self.name, documents=[document])
+        # The parser's output is this backend's payload: without it, fetch_raw has nothing past a cut document.
+        raw = [{"url": url, "text": result.text, "total_pages": result.total_pages}]
+        return ExtractResponse(provider=self.name, documents=[document], raw=raw)
 
 
 def _limit(url: str, response: httpx.Response) -> int:

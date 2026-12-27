@@ -1,0 +1,296 @@
+{
+  "vendor": "thejobsapi",
+  "name": "The Jobs API",
+  "category": "company-data",
+  "summary": "Search job postings in the US, Canada, the UK, Australia and Germany. Track new openings, edits and closures by country.",
+  "docs_url": "https://thejobsapi.com/docs",
+  "pricing_url": "https://thejobsapi.com/pricing",
+  "base_url": "https://api.thejobsapi.com/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "THEJOBSAPI_KEY"
+        ],
+        "description": "An API key from The Jobs API dashboard."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Use US, CA, GB, AU or DE for country. Search, changes and stats default to US. The feed count defaults to Canada and the US together.",
+    "Monthly plans track requests and jobs separately. Check the remaining allowance before a large import."
+  ],
+  "sources": [
+    "https://thejobsapi.com/docs",
+    "https://thejobsapi.com/openapi.json",
+    "https://thejobsapi.com/pricing",
+    "https://thejobsapi.com/docs/jobs",
+    "https://thejobsapi.com/docs/job",
+    "https://thejobsapi.com/docs/changes",
+    "https://thejobsapi.com/docs/feeds/count",
+    "https://thejobsapi.com/docs/stats"
+  ],
+  "curated": "2026-12-22",
+  "endpoints": [
+    {
+      "id": "thejobsapi.jobs.search",
+      "name": "Search active jobs",
+      "summary": "Find open positions in one country by title, city, remote status and published pay. Results start with the newest listings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "US",
+            "CA",
+            "GB",
+            "AU",
+            "DE"
+          ],
+          "description": "Country view (UK is accepted for GB)."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Words to match in the title, employer name or description. Put a phrase in double quotes."
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Match the job title only. Use -senior to exclude senior titles."
+        },
+        "city": {
+          "in": "query",
+          "type": "string",
+          "description": "City name."
+        },
+        "remote": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Remote only, or exclude remote."
+        },
+        "has_salary": {
+          "in": "query",
+          "type": "boolean",
+          "description": "With or without published pay."
+        },
+        "window": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1h",
+            "24h",
+            "7d",
+            "30d",
+            "6m"
+          ],
+          "description": "Restrict results to a recent time window."
+        },
+        "description": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "none",
+            "text",
+            "html",
+            "both"
+          ],
+          "description": "Description fields to add."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Jobs per page, from 1 to 1000. Defaults to 100."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous page."
+        }
+      },
+      "notes": [
+        "Monthly plans count one request and one job for each posting returned.",
+        "Pass next_cursor back as cursor until it is null. Even an empty page can have a next cursor."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://thejobsapi.com/docs/jobs",
+      "verified": {
+        "docs": "https://thejobsapi.com/docs/jobs"
+      }
+    },
+    {
+      "id": "thejobsapi.jobs.get",
+      "name": "Get a job by ID",
+      "summary": "Read a single posting, including its status, full descriptions and fields from the original source.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Job id."
+        }
+      },
+      "notes": [
+        "A successful lookup counts as one request and one job on monthly plans.",
+        "An expired job can still be retrieved. Check status before displaying its application link."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://thejobsapi.com/docs/job",
+      "verified": {
+        "docs": "https://thejobsapi.com/docs/job"
+      }
+    },
+    {
+      "id": "thejobsapi.jobs.changes",
+      "name": "Track job changes",
+      "summary": "Keep a local job board in sync with new, updated, expired and excluded listings for one country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/changes",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "US",
+            "CA",
+            "GB",
+            "AU",
+            "DE"
+          ],
+          "description": "Country view (UK is accepted for GB)."
+        },
+        "since": {
+          "in": "query",
+          "type": "integer",
+          "description": "Last processed sequence number for this country. Defaults to 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Events per page, from 1 to 1000. Defaults to 500."
+        },
+        "description": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "none",
+            "text",
+            "html",
+            "both"
+          ],
+          "description": "Description fields to add."
+        }
+      },
+      "notes": [
+        "Monthly plans count one request per page and one job per event.",
+        "Save next_since after processing each page. Pass it back as since for the same country, and keep fetching while more is true."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://thejobsapi.com/docs/changes",
+      "verified": {
+        "docs": "https://thejobsapi.com/docs/changes"
+      }
+    },
+    {
+      "id": "thejobsapi.jobs.count",
+      "name": "Count matching jobs",
+      "summary": "Estimate the size of a job feed before downloading any postings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/active-ats-count",
+      "params": {
+        "time_frame": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "1h",
+            "24h",
+            "7d",
+            "1m",
+            "6m"
+          ],
+          "description": "Window to count."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated country codes. Defaults to CA,US. Include GB, AU or DE explicitly."
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by job title. Put exact phrases in double quotes."
+        },
+        "location": {
+          "in": "query",
+          "type": "string",
+          "description": "Full place name, for example Toronto, Ontario, Canada."
+        },
+        "remote": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for jobs the employer marks remote, false to exclude them."
+        },
+        "has_salary": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true for jobs whose employer published pay, false for jobs without."
+        }
+      },
+      "notes": [
+        "This call counts toward the monthly request allowance.",
+        "The default 1m window counts postings first collected in the past 31 days, including those that have since closed. Other windows count only active jobs."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://thejobsapi.com/docs/feeds/count",
+      "verified": {
+        "docs": "https://thejobsapi.com/docs/feeds/count"
+      }
+    },
+    {
+      "id": "thejobsapi.jobs.stats",
+      "name": "Get job statistics",
+      "summary": "See active job counts by hiring system and region for one country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/stats",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "US",
+            "CA",
+            "GB",
+            "AU",
+            "DE"
+          ],
+          "description": "Country view (UK is accepted for GB)."
+        }
+      },
+      "notes": [
+        "This call counts toward the monthly request allowance.",
+        "Counts refresh every 30 minutes. Check generated_at for the time of the last refresh."
+      ],
+      "job": "jobs.search",
+      "docs_url": "https://thejobsapi.com/docs/stats",
+      "verified": {
+        "docs": "https://thejobsapi.com/docs/stats"
+      }
+    }
+  ]
+}

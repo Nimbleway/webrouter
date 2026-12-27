@@ -13,7 +13,6 @@ from web_router.constants import (
     MCP_ARG_STEALTH,
     MCP_TOOL_BROWSER_OPEN,
     MCP_TOOL_EXTRACT,
-    MCP_TOOL_PROPERTIES,
     MCP_TOOL_SEARCH,
 )
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
@@ -21,6 +20,7 @@ from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.exceptions import ProviderNotFoundError, ProviderNotInstalledError
 from web_router.mcp.chains import CHAIN_OF
 from web_router.mcp.methods import METHODS, keyed
+from web_router.mcp.web_run_text import declared
 from web_router.providers.base import BrowserProvider, LiveDataProvider, SearchProvider, _BaseProvider
 from web_router.types import ExtractFormat, SearchDepth, StealthLevel
 
@@ -107,6 +107,7 @@ def tool_annotations(tool: str) -> ToolAnnotations:
     )
 
 
-def argument_names(tool: str) -> list[str]:
-    """Every argument ``tool`` declares, not only this install's schema: the library refuses what none here maps."""
-    return [*MCP_TOOL_PROPERTIES.get(tool, {}), *([MCP_ARG_PROVIDER] if tool in METHODS else [])]
+def argument_names(tool: str, *, cached: bool = False) -> list[str]:
+    """Every argument ``tool`` declares, not only this install's schema: the library refuses what none here maps.
+    ``max_age`` is one only where the router has a cache."""
+    return [*declared(tool, cached=cached), *([MCP_ARG_PROVIDER] if tool in METHODS else [])]

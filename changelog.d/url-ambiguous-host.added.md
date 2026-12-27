@@ -1,0 +1,1 @@
+Added `web_router.routing.url_policy.ambiguous_host(url)`: whether a browser could read a URL's host differently from `urlsplit` (userinfo, a backslash or a percent in the authority), for a caller that applies its own host rules without `public_only`.

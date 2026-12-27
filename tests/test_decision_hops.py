@@ -30,7 +30,7 @@ from web_router import (
     registry,
     registry_answer,
 )
-from web_router.providers._chain import _empty_response
+from web_router._empty import empty_response
 from web_router.types import ExtractedDocument, ExtractResponse, SearchRequest, SearchResponse
 from web_router.types_answer import AnswerResponse
 
@@ -169,7 +169,7 @@ def test_a_backend_named_twice_is_recorded_by_the_attempt_whose_answer_was_retur
     ],
 )
 def test_an_extract_or_answer_is_held_as_auto_holds_it(response: Any, empty: bool) -> None:
-    assert _empty_response(response) is empty
+    assert empty_response(response) is empty
 
 
 def test_a_last_empty_answer_is_a_hop_when_an_earlier_one_is_returned(search_members: Callable[..., None]) -> None:

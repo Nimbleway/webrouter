@@ -18,6 +18,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
 from web_router_gateway.budgets.periods import PERIODS, Period, period_start
+from web_router_gateway.budgets.windows import Window, read_window
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
@@ -126,18 +127,12 @@ def usage_in(
     found = []
     for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
         start = period_start(row["period"], moment, timezone)
-        found.append(_usage(row, start, _window(connection, budget_id(kid, row["period"]), start)))
+        found.append(_usage(row, start, read_window(connection, budget_id(kid, row["period"]), start)))
     return found
 
 
-def _usage(row: RowMapping, start: str, window: RowMapping | None) -> BudgetUsage:
+def _usage(row: RowMapping, start: str, window: Window | None) -> BudgetUsage:
     configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
     if window is None:
         return BudgetUsage(*configured, None, None, 0, 0, 0)
-    money = (int(window["spent_micros"]), int(window["reserved_micros"]), int(window["overage_micros"]))
-    return BudgetUsage(*configured, int(window["limit_micros"]), bool(window["hard"]), *money)
-
-
-def _window(connection: Connection, budget: str, start: str) -> RowMapping | None:
-    where = (budget_windows.c.budget_id == budget, budget_windows.c.period_start == start)
-    return connection.execute(select(budget_windows).where(*where)).mappings().one_or_none()
+    return BudgetUsage(*configured, window.limit, window.hard, window.spent, window.reserved, window.overage)

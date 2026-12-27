@@ -1,0 +1,1 @@
+`answer` with `auto` leaves out a backend that refuses the request's values before any call, as `search` does: You.com and Perplexity with both domain lists set, and You.com with `recency="day"`. A slow backend before it is no longer cut off for a fallback that could not answer.

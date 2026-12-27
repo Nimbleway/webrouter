@@ -74,7 +74,9 @@ def open_store(
         return Store(engine=engine, url=url, state=compat.check(state), before=before, owner=owner)
     except DBAPIError as exc:
         _close(engine, owner)
-        raise GatewayStoreError(MSG_UNREACHABLE.format(backend=url.get_backend_name(), reason=_reason(exc))) from None
+        raise GatewayStoreError(
+            MSG_UNREACHABLE.format(backend=url.get_backend_name(), reason=driver_reason(exc))
+        ) from None
     except BaseException:
         _close(engine, owner)
         raise
@@ -88,7 +90,7 @@ def _own(path: Path) -> SqliteOwner:
         raise GatewayStoreError(MSG_NO_FOLDER.format(path=path.parent, reason=exc.strerror or exc)) from None
 
 
-def _reason(exc: DBAPIError) -> str:
+def driver_reason(exc: DBAPIError) -> str:
     """The driver's own words: pg8000 gives the server's fields as a dict, whose ``M`` is the message."""
     args = exc.orig.args if exc.orig is not None else ()
     first = args[0] if args else ""

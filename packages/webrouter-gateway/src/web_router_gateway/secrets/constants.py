@@ -9,7 +9,8 @@ KEY_BYTES = 32
 MSG_BAD_KEY = f"the master key must be {KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
 MSG_KEY_UNSET = (
     "set secrets.master_key to an env: or file: reference that holds "
-    f"{KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints"
+    f"{KEY_BYTES} random bytes in base64, as `openssl rand -base64 32` prints, "
+    "or restore the key this database already uses"
 )
 MSG_KEY_LOST = (
     "the database holds credentials encrypted with a master key that cannot be used: {reason}. "

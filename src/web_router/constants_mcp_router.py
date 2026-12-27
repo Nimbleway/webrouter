@@ -38,6 +38,7 @@ MCP_ROUTER_HOSTS_PROMPT_NOTE = (
 """What the ``prompt_note`` adds when the router's config names service URLs."""
 
 MCP_MSG_ROUTER_CONFIG = "{env_var} must be a JSON object of router_config entries; {why}."
+MCP_MSG_CONFIG_TOO_DEEP = f"{ENV_MCP_ROUTER_CONFIG} is nested too deeply."
 MCP_WHY_NOT_JSON = "it is not valid JSON"
 MCP_WHY_NOT_OBJECT = "it is JSON, but not an object"
 MCP_MSG_KEY_ENV = "{env_var}: {key} must name an environment variable; got a {kind}."

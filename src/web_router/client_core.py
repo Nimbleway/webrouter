@@ -16,8 +16,10 @@ failures. Given beside a ``budget``, the tighter time cap holds.
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from web_router.client_caching import AsyncCaching, SyncCaching
 from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider
@@ -43,7 +45,7 @@ class _CoreLookup:
         def vendor_credential_source(self) -> CredentialSource: ...
 
 
-class SyncCore(_CoreLookup, SyncRouted):
+class SyncCore(_CoreLookup, SyncRouted, SyncCaching):
     def extract(
         self,
         urls: str | list[str],
@@ -56,6 +58,7 @@ class SyncCore(_CoreLookup, SyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
+        max_age: float | None = None,
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -77,18 +80,23 @@ class SyncCore(_CoreLookup, SyncRouted):
         the data APIs that serve that page's site -- found locally, at no
         cost, and never called: run one with :meth:`call_data_api`.
         ``configured_only`` keeps the ones this router holds credentials for.
+
+        ``max_age`` is the oldest cached page this call accepts, in seconds, on a router built with ``cache=``.
+        Each page the cache holds is served from it; only the rest are fetched, and each page's ``cache`` says which.
         """
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
-        response = self._routed(chain, prepared.request, with_timeout(budget, timeout), chain.extract)
+        limits = with_timeout(budget, timeout)
+        cached = partial(self._cached_pages, max_age)
+        response = self._routed(chain, prepared.request, limits, chain.extract, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only
         )
 
 
-class AsyncCore(_CoreLookup, AsyncRouted):
+class AsyncCore(_CoreLookup, AsyncRouted, AsyncCaching):
     async def extract(
         self,
         urls: str | list[str],
@@ -101,6 +109,7 @@ class AsyncCore(_CoreLookup, AsyncRouted):
         budget: Budget | None = None,
         data_apis: bool = True,
         configured_only: bool = False,
+        max_age: float | None = None,
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -115,7 +124,8 @@ class AsyncCore(_CoreLookup, AsyncRouted):
         prepared = build_extract_request(urls, format=format, profile=profile, provider_options=provider_options)
         chain = self.get_extract_provider(provider)
         catalog = load_catalog(data_apis)
-        response = await self._arouted(chain, prepared.request, budget, chain.aextract)
+        cached = partial(self._acached_pages, max_age)
+        response = await self._arouted(chain, prepared.request, budget, chain.aextract, cached)
         source = self.vendor_credential_source()
         return with_site_matches(
             prepared.with_failures(response), source, catalog=catalog, configured_only=configured_only

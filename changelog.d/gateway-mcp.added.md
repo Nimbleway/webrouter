@@ -1,0 +1,1 @@
+The Gateway serves MCP at `/mcp` on its data listener: `search`, `extract` and `answer`, listed per key grant, plus a free `fetch_raw`; `live_data` is REST only for now. Each tool call goes through the same grant, limits, budget hold and charge as REST, so it is billed once. Refusals come back as tool errors with the REST error body.

@@ -25,6 +25,7 @@ from web_router.constants_fallback import (
 )
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
+    MCP_MSG_CONFIG_TOO_DEEP,
     MCP_MSG_ROUTER_CONFIG,
     MCP_WHY_NOT_JSON,
     MCP_WHY_NOT_OBJECT,
@@ -39,23 +40,29 @@ def read_config(env: Mapping[str, str], name: str | None) -> dict[str, Any] | No
     ``None`` when it is unset, unless ``name`` builds with no config: its key is read now all the same.
 
     Raises:
-        ConfigurationError: for a value that is not a JSON object, or a key :func:`.routing_keys.captured_key`
-            refuses. The message never quotes the value, which may hold a key.
+        ConfigurationError: for a value that is not a JSON object, one nested too deeply to read, or a key
+            :func:`.routing_keys.captured_key` refuses. The message never quotes the value, which may hold a key.
     """
     raw = env.get(ENV_MCP_ROUTER_CONFIG)
     if raw is None:
         return _captured({}, env, name) if builds_bare(name) else None
     try:
+        captured: dict[str, Any] = _captured(_config_object(raw), env, name)
+    except RecursionError:
+        raise ConfigurationError(MCP_MSG_CONFIG_TOO_DEEP) from None
+    return captured
+
+
+def _config_object(raw: str) -> dict[str, Any]:
+    try:
         parsed = json.loads(raw)
     except ValueError:
-        parsed = None
         why = MCP_WHY_NOT_JSON
     else:
+        if isinstance(parsed, dict):
+            return parsed
         why = MCP_WHY_NOT_OBJECT
-    if not isinstance(parsed, dict):
-        raise ConfigurationError(MCP_MSG_ROUTER_CONFIG.format(env_var=ENV_MCP_ROUTER_CONFIG, why=why))
-    captured: dict[str, Any] = _captured(parsed, env, name)
-    return captured
+    raise ConfigurationError(MCP_MSG_ROUTER_CONFIG.format(env_var=ENV_MCP_ROUTER_CONFIG, why=why))
 
 
 def _own_name(value: dict[str, Any], name: str | None) -> str | None:
@@ -112,6 +119,13 @@ def display_name(name: str, config: Mapping[str, Any] | None) -> str:
 
     ``fallback(<member>, ...)``; ``llm(<host>)``, ``systemone(<host>)`` and ``gemini(<host>)``, the host alone; else ``name(<scheme>://<host>)``.
     """
+    try:
+        return _display_name(name, config)
+    except RecursionError:
+        raise ConfigurationError(MCP_MSG_CONFIG_TOO_DEEP) from None
+
+
+def _display_name(name: str, config: Mapping[str, Any] | None) -> str:
     config = config or {}
     members = config.get(FALLBACK_MEMBERS_KEY)
     if name == FALLBACK_ROUTER_NAME and isinstance(members, list):
@@ -124,7 +138,7 @@ def display_name(name: str, config: Mapping[str, Any] | None) -> str:
 
 def _member_name(member: object) -> str:
     if isinstance(member, str):
-        return display_name(member.strip(), None)
+        return _display_name(member.strip(), None)
     if isinstance(member, dict) and isinstance(member.get(FALLBACK_NAME_KEY), str):
-        return display_name(member[FALLBACK_NAME_KEY].strip(), member)
+        return _display_name(member[FALLBACK_NAME_KEY].strip(), member)
     return FALLBACK_CUSTOM_NAME

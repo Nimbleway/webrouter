@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from sqlalchemy import Connection, select
 
-from web_router_gateway.budgets.events import SpendEvent, SpendKind, SpendSink, discard
+from web_router_gateway.budgets.events import SpendEvent, SpendKind, SpendSink
 from web_router_gateway.budgets.settle import claimed, held, hold_of, move
 from web_router_gateway.storage.models import budget_reservations as holds
 from web_router_gateway.storage.models.budgets import HELD, SETTLED
@@ -28,11 +28,12 @@ def _never_active(_reservation_id: str) -> bool:
 
 
 def recover_orphans(
-    connection: Connection, now: int, *, sink: SpendSink = discard, still_active: StillActive = _never_active
+    connection: Connection, now: int, *, sink: SpendSink, still_active: StillActive = _never_active
 ) -> list[str]:
     """Charge each hold expired over :data:`ORPHAN_GRACE_SECONDS` ago at its estimate; return their ids.
 
     ``still_active`` skips a hold whose job or submission is still owned: it stays held.
+    ``sink`` has no default, but one that records nothing is still accepted: usage then misses the charge.
     """
     cutoff = now - ORPHAN_GRACE_SECONDS
     expired = select(holds.c.id).where(holds.c.state == HELD, holds.c.expires_at < cutoff).order_by(holds.c.id)

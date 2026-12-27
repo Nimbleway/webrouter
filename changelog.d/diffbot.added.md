@@ -1,0 +1,1 @@
+Diffbot as a search, extract and research backend. Authenticated with `DIFFBOT_API_TOKEN`. `search` with the Web Search API (`max_results`), `extract` with Analyze (`markdown` or `text` for articles) and `research` with Diffbot Search Agent.

@@ -6,6 +6,7 @@ import os
 import shutil
 from collections.abc import Callable, Iterable
 
+from web_router._environment import environment
 from web_router.exceptions import ConfigurationError
 
 
@@ -25,3 +26,10 @@ def named_executable(named: Iterable[tuple[str | None, str]], bad_path: Callable
                 raise ConfigurationError(bad_path(value, source))
             return found
     return None
+
+
+def executable_for(find: Callable[[str | None], str], explicit: str | None, reads_environment: bool) -> str:
+    """``find(explicit)`` under the switch the backend was built with, so one built with ``use_environment=False``
+    reads no path variable when called, as it read none when built."""
+    with environment(reads_environment):
+        return find(explicit)

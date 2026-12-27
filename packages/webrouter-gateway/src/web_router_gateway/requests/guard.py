@@ -15,6 +15,7 @@ from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from web_router_gateway.auth import Principal
+from web_router_gateway.periodic import every
 from web_router_gateway.requests.errors import ClaimError, NotSent
 from web_router_gateway.requests.states import Claim
 from web_router_gateway.requests.store import ClaimStore
@@ -53,7 +54,8 @@ async def paid_call(
         # The provider was not called, even if the mark landed: release the claim so a retry can run.
         await _quietly(store.release, claim, marked=True)
         raise
-    renewing = asyncio.create_task(_renew(store, claim))
+    interval = store.timing.lease.total_seconds() / RENEW_FRACTION
+    renewing = asyncio.create_task(every(interval, store.renew, claim, what="renew a request claim's lease"))
     try:
         result, status = await call(claim.request_id)
     except NotSent:
@@ -96,17 +98,6 @@ async def _release_when_claimed(store: ClaimStore, claiming: asyncio.Future[Clai
         log.warning("could not tell whether a cancelled request claimed its retry key", exc_info=True)
         return
     await _quietly(store.release, claim)
-
-
-async def _renew(store: ClaimStore, claim: Claim) -> None:
-    interval = store.timing.lease.total_seconds() / RENEW_FRACTION
-    while True:
-        await asyncio.sleep(interval)
-        try:
-            if not await asyncio.to_thread(store.renew, claim):
-                return  # taken over or finished: nothing left to hold
-        except Exception:
-            log.warning("could not renew a request claim's lease", exc_info=True)
 
 
 async def _quietly(step: Callable[..., object], *args: object, **kwargs: object) -> None:

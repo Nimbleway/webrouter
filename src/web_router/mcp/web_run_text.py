@@ -35,6 +35,7 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_VERIFY,
 )
 from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
+from web_router.constants_search import MCP_ARG_MAX_AGE
 from web_router.mcp import methods
 from web_router.mcp.routing_config import McpRouting
 from web_router.routing.candidates import REQUEST_OF
@@ -102,9 +103,17 @@ def _routed(choices: tuple[str, ...], served: Collection[str]) -> str:
     return text
 
 
-def properties(tool: str, routing: McpRouting) -> dict[str, Any]:
+def declared(tool: str, *, cached: bool) -> dict[str, Any]:
+    """A copy of the options ``tool`` declares; ``max_age`` only where the router has a cache."""
+    found: dict[str, Any] = dict(MCP_TOOL_PROPERTIES.get(tool, {}))
+    if not cached:
+        found.pop(MCP_ARG_MAX_AGE, None)  # a model offered max_age with no cache would trust a freshness never kept
+    return found
+
+
+def properties(tool: str, routing: McpRouting, *, cached: bool = False) -> dict[str, Any]:
     """The input properties with a prompt appropriate to a routed call."""
-    found: dict[str, Any] = dict(MCP_TOOL_PROPERTIES[tool])
+    found = declared(tool, cached=cached)
     if tool == MCP_TOOL_WEB_RUN and routing.router is not None:
         found["prompt"] = {**found["prompt"], "description": MCP_WEB_RUN_PROMPT_ROUTED}
     return found
