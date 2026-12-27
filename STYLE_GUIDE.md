@@ -179,7 +179,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#promoting-a-provider-option).
 - **Private helpers are prefixed with `_`** and may skip docstrings when the
   name and signature already say it. Everything public gets one.
 - **Prefer the simplest change that works**, and reuse an existing helper
-  before writing one.
+  before writing one. For each new file, class, option and flag, ask what
+  breaks if it is deleted; if nothing does, delete it. Keep the checks on
+  outside input, security, cost and retries, and any public name that has
+  already shipped.
 - **Keep files and functions small.** Review aims for about 200 lines a file and
   50 lines a function; explain an exception in the PR description. That is
   guidance for review. The limits `make check` enforces on Python are looser
@@ -226,6 +229,11 @@ A comment that will be wrong after the next refactor is worse than no comment.
 - **For changed behavior, try a plausible wrong result** and confirm a test
   rejects it. An assertion that a mock was called still passes when a header is
   left out or a ranking is wrong.
+- **Remove a test that protects nothing.** That is a test that covers a state
+  real inputs cannot reach, fails for the same defect as another test with only
+  the input changed, checks a constant, a default, a getter or the framework
+  itself, asserts only that a mock was called, or re-tests a private helper
+  already covered through public behavior.
 - **Before trimming a test, check that a remaining test fails for the same
   defect.** Keep the tests for distinct boundary cases.
 

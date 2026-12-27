@@ -345,7 +345,9 @@ an author can catch does not cost a review round.
 
 1. **Purpose.** Say in the PR description who benefits, what changes for them and which acceptance
    criteria the diff meets.
-2. **Overlap.** Search for existing code that already does the job, and reuse it. Each new option
+2. **Overlap.** Search for existing code that already does the job, and reuse it. Read the titles
+   of the open and recently merged PRs, and name in the description any that solve the same
+   problem, change the same function, setting or default, or have to merge first. Each new option
    or abstraction has a real caller in the change, or in a named PR of its stack.
 3. **Depth matches risk.** For a wording change, verify each claim against the code. For a change
    to routing, defaults, cost or the public API, trace a reachable input through the affected
