@@ -41,7 +41,16 @@ _BIDI_NAME = [
     "\U00010d40.123.example",
     "\u0627.123.example",  # an Arabic label beside digits
 ]
-_REFUSED = ["\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", "\u00e9.xn--abc-.com", _JOINER, "\u0301a.com"]
+_REFUSED = [
+    "\u00ad",
+    "\u00e9..com",
+    "xn--\u00e9.com",
+    "\u00e9.xn--",
+    "\u00e9.xn--abc-.com",
+    "\u00e9.xn--xn---epa.example",
+    _JOINER,
+    "\u0301a.com",
+]
 
 
 @pytest.mark.parametrize("host", [*_REFUSED, *_BIDI_NAME, *_MAPS_TO_PERCENT, *_MAPS_TO_REFUSED])

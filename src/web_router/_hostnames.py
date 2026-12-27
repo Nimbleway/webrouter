@@ -1,4 +1,4 @@
-"""One reading of a hostname for every check that compares hosts: as a browser maps it, and by subtree.
+"""A hostname read for URL matching, the URL policy, policy entries and site lists: as a browser does.
 
 The URL Standard maps a non-ASCII name by UTS #46, non-transitional: full-width letters and digits, other
 dot characters (``。``) and case are mapped first, then each non-ASCII label is punycode-encoded. So
@@ -65,7 +65,7 @@ def _browser_label(label: str) -> str:
 
 def _unicode_label(label: str) -> str:
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
-    if not all(idna.valid_contextj(label, i) for i in joiners):
+    if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
         raise idna.IDNAError(label)
     idna.check_initial_combiner(label)
     idna.check_bidi(label)  # refuses, too, a character newer than this Python's Unicode tables
