@@ -165,17 +165,18 @@ To change the database password, put the new one in its secret. Then raise both 
      [Make a first call](#make-a-first-call).
   2. Set `desired_count = 0` in `service.tf` and apply. The old task can still serve for about 6 minutes.
      Wait for it with `aws ecs wait tasks-stopped --cluster webrouter-gateway --tasks "$task"`.
+     With more tasks, save and wait for every ARN.
   3. Take the snapshot and wait until it is `available`.
   4. Set `desired_count` back to 1 together with the new tag, set `rollback = false` so that ECS cannot
-     restart the old task, and apply. Set `rollback` back to `true` once the new task is healthy.
+     restart the old task, and apply. Once the new task is healthy, set `rollback` back to `true` and apply.
 - **Backup.** RDS keeps seven days of backups. A restore creates a new database instance. Give it this
-  example's subnet group and security group, put its address in the database URL secret, and start a new
-  task with the same master key. OpenTofu still manages the old instance, so raising
-  `secret_string_wo_version` would write the old address back.
+  example's subnet group and security group, and the current database password. In the database URL secret,
+  replace only the address inside the URL. Then start a new task with the same master key. OpenTofu still
+  manages the old instance, so raising `secret_string_wo_version` would write the old address back.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
-  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
-  second teardown fails while that snapshot has the same name: first delete the snapshot, or change
-  `final_snapshot_identifier` in `database.tf` and apply.
+  It leaves a final snapshot, your own secrets and the ECR images, which still cost money. Before
+  you destroy a second copy, delete that snapshot, or change `final_snapshot_identifier` in `database.tf`
+  and apply. Otherwise the teardown fails, because the snapshot's name is taken.
 
 ## Check it
 

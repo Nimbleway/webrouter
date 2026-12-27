@@ -62,7 +62,7 @@ def test_the_configuration_starts_with_the_tasks_environment(monkeypatch: pytest
 def test_the_load_balancer_reaches_the_gateway() -> None:
     data = load_config(AWS_DIR / "gateway.yaml", environ=_task_env()).config.server.data
     port = str(data.port)
-    # The load balancer's ingress and egress, then the Gateway's: from the load balancer, PostgreSQL and any egress.
+    # In the file's order: into and out of the load balancer, then into the Gateway, into PostgreSQL and out.
     rules = [("443", "443"), (port, port), (port, port), ("5432", "5432"), ("0", "0")]
     assert re.findall(r"from_port\s+= (\d+)\s+to_port\s+= (\d+)", NETWORK) == rules
     assert re.findall(r"^  port\s+= (\d+)", NETWORK, re.MULTILINE) == [port, "443"]  # the target group and the listener
