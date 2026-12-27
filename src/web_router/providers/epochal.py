@@ -78,4 +78,5 @@ class EpochalProvider(HttpSearchProvider):
 
     def _error_kind(self, exc: httpx.HTTPStatusError) -> ProviderErrorKind | None:
         """``bad_request`` for a caller outside the United States, whose key is not at fault; others by status."""
-        return ERROR_KIND_BAD_REQUEST if EPOCHAL_REGION_REFUSAL in exc.response.text else None
+        refused = exc.response.status_code == httpx.codes.FORBIDDEN and EPOCHAL_REGION_REFUSAL in exc.response.text
+        return ERROR_KIND_BAD_REQUEST if refused else None
