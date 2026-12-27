@@ -188,7 +188,8 @@ class BrowserSessions:
             raise BrowserToolError(MCP_MSG_BROWSER_OPEN_TIMED_OUT.format(timeout=timeout))
         session_id = MCP_BROWSER_SESSION_ID_TEMPLATE.format(token=secrets.token_urlsafe(MCP_BROWSER_SESSION_ID_BYTES))
         try:
-            guard = NavigationGuard((self._policy or NavigationPolicy.for_session)(handle.cdp_url))
+            make_policy = NavigationPolicy.for_session if self._policy is None else self._policy
+            guard = NavigationGuard(make_policy(handle.cdp_url))
             self._sessions[session_id] = _Session(session_id, handle, guard, self._clock())
             handle.on_connect(guard.install)
             await anyio.lowlevel.checkpoint()
