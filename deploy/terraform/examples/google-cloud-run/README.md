@@ -165,7 +165,10 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
   again. Then set `image` to the new tag and apply. The service
   [keeps its URL](https://docs.cloud.google.com/run/docs/managing/services), and callers get errors until it
   is back.
-- **Backup.** Cloud SQL makes a backup every day. Restore it with the same master key.
+- **Backup.** Cloud SQL makes a backup every day. A restore replaces the whole database. First follow the
+  full stop above, up to and including `tofu destroy -target`. Then restore the backup, and apply with the
+  same master key: the new instance updates the schema before it starts. If the database password has changed
+  since that backup, set the current one on the database user before you apply.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
   deletes the daily backups and the ones you took, too. It leaves a final backup for 30 days, your own secrets
   and the images, which still cost money.

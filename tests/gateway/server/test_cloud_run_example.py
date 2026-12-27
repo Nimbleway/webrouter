@@ -48,11 +48,28 @@ def test_the_configuration_starts_with_the_services_environment(monkeypatch: pyt
 def test_the_container_starts_and_becomes_healthy() -> None:
     command = 'command = ["sh", "-c", "webrouter-gateway migrate && exec webrouter-gateway up"]\n'
     assert command in SERVICE
+    assert not re.search(r"\bport\s+=", SERVICE)  # a probe with no port of its own uses the container's
     for probe, path in (("startup_probe", READY_PATH), ("liveness_probe", HEALTH_PATH)):
         assert _only(rf'{probe} {{[^"]*path = "([^"]+)"', SERVICE) == path
     folder = _only(r'name\s+= "config"\s+mount_path = "([^"]+)"', SERVICE)
     file = _only(r'items {\s+path\s+= "([^"]+)"', SERVICE)
     assert _only(rf'"{ENV_CONFIG}"\s+value = "([^"]+)"', SERVICE) == f"{folder}/{file}"
+    assert f'secret_data = file("${{path.module}}/{file}")\n' in SERVICE
+    mounted, volumes = (
+        re.findall(rf'{block} {{\s+name\s+= "(\w+)"', SERVICE) for block in ("volume_mounts", "volumes")
+    )
+    assert mounted == volumes == ["config", "cloudsql"]
+    # The socket's folder is named after the instance's connection name.
+    assert "instances = [google_sql_database_instance.this.connection_name]\n" in SERVICE
+    assert "secret_data, google_sql_database_instance.this.connection_name)\n" in DATABASE
+
+
+def test_callers_reach_the_service_and_it_reaches_its_secrets_and_database() -> None:
+    assert re.search(r"invoker_iam_disabled\s+= true\b", SERVICE)
+    assert "ingress" not in SERVICE  # Cloud Run's default takes calls from the internet
+    assert "service_account = google_service_account.this.email\n" in SERVICE
+    roles = re.findall(r'role\s+= "roles/([^"]+)"\s+member\s+= google_service_account\.this\.member\n', SERVICE)
+    assert roles == ["cloudsql.client", "secretmanager.secretAccessor"]
 
 
 def test_the_readme_sets_the_vendor_variables_the_configuration_reads() -> None:
