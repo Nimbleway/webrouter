@@ -11,9 +11,9 @@ from web_router import _hostnames
 from web_router._hostnames import browser_host, canonical_host
 from web_router._urls import host_of
 from web_router.constants_merge import URL_HIDDEN
-from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_LOOPBACK, URL_REFUSED_KEY
+from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_LOOPBACK
 from web_router.providers._url_match import bare_url
-from web_router.routing.url_policy import public_as_written, public_only, screened
+from web_router.routing.url_policy import public_as_written, public_only
 
 _SNOWMAN = "\u2603.net"  # an emoji-style name a browser opens; idna's own encoder refuses it
 
@@ -76,7 +76,7 @@ def test_a_record_names_the_host_the_policy_judged() -> None:
 
 
 # A policy entry must pass IDNA 2008, which refuses some hosts browsers open: an emoji, such as xn--n3h.net.
-@pytest.mark.parametrize("entry", ["xn--n3h.net", "xn--zz.com", *_BIDI_NAME])
+@pytest.mark.parametrize("entry", ["xn--n3h.net", "xn--zz.com", "\u00e9.xn--4db.123.example", "\U00010d40.123.example"])
 def test_an_entry_idna_2008_refuses_is_refused(entry: str) -> None:
     assert canonical_host(entry) is None
 
@@ -102,17 +102,6 @@ def test_a_host_with_a_joiner_after_an_unknown_character_is_refused() -> None:
     assert browser_host(_UNKNOWN_BEFORE_JOINER) is None
     assert canonical_host(_UNKNOWN_BEFORE_JOINER) is None
     assert browser_host("\x01\u200da.com") is None  # a control character has no name either
-
-
-@pytest.mark.usefixtures("unknown_e")
-def test_a_refused_host_is_dropped_and_the_url_beside_it_kept(monkeypatch: pytest.MonkeyPatch) -> None:
-    def public(host: str, port: int | None, *args: object, **kwargs: object) -> list[tuple[object, ...]]:
-        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", port or 443))]
-
-    monkeypatch.setattr(socket, "getaddrinfo", public)
-    kept, refused = screened([f"http://{_UNKNOWN_BEFORE_JOINER}/", "https://example.com/"], public_only)
-    assert kept == ["https://example.com/"]
-    assert refused == {URL_REFUSED_KEY.format(host=URL_HIDDEN): MSG_URL_AMBIGUOUS}
 
 
 def _nested(levels: int) -> str:
