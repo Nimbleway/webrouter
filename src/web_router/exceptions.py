@@ -246,10 +246,10 @@ class BenchmarkTimeoutError(WebRouterError):
 class DeadlineExceededError(WebRouterError):
     """A call had not answered by the deadline set for it.
 
-    Experimental, as every public name is before 1.0. Raised by a search, an
-    extract that brought nothing back in time, a template run or an answer
-    whose per-call deadline ran out -- see
-    :func:`web_router.providers._deadline.call_deadline`. Research and browse keep
+    Experimental, as every public name is before 1.0. Raised when the per-call
+    deadline ran out on a search or an answer that held no answer, not even an
+    empty one, on an extract that brought nothing back in time, or on a template
+    run -- see :func:`web_router.providers._deadline.call_deadline`. Research and browse keep
     their own timeout errors, which carry the job id to resume.
 
     Not a :class:`ProviderError`, for the reason :class:`BenchmarkTimeoutError`
