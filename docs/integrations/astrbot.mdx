@@ -27,14 +27,18 @@ WebRouter runs inside AstrBot. Calls made with your key are billed by that provi
 https://github.com/yogev-nimble/astrbot_plugin_webrouter
 ```
 
-AstrBot also installs the [`webrouter`](https://pypi.org/project/webrouter/) package. The plugin then
-appears under **Installed** as **WebRouter 联网搜索**, with no loading error.
+AstrBot also installs the [`webrouter`](https://pypi.org/project/webrouter/) package, unless version 0.17
+or later is already there. The plugin then appears under **Installed** as **WebRouter 联网搜索**, with no
+loading error.
 
 ### Install the tested versions
 
-The repository address installs the newest plugin and the newest `webrouter` package. This guide was
-tested with AstrBot 4.30.5, plugin v0.2.0 and WebRouter 0.19.0. To install those versions of the plugin
-and WebRouter, or to go back to them:
+The repository address installs the newest plugin. It installs the newest `webrouter` package only when
+WebRouter is missing or older than 0.17. An installed 0.17 or later stays until you change it with
+**Install pip Package**.
+
+This guide was tested with AstrBot 4.30.5, plugin v0.2.0 and WebRouter 0.19.0. To install those versions
+of the plugin and WebRouter, or to go back to them:
 
 1. Open **Data & Logs > Logs** and choose **Install pip Package**. Enter `webrouter==0.19.0` and install it.
 2. Download the [plugin v0.2.0 ZIP file](https://github.com/yogev-nimble/astrbot_plugin_webrouter/archive/90c21482908346e17cfe3a56aa4c446ffc66db1a.zip).
@@ -134,7 +138,7 @@ The settings dialog shows Chinese labels only. This table matches each label to 
 
 ## Credentials and data
 
-- Queries and page URLs go to each backend WebRouter tries, until one answers. See
+- Queries and page URLs go to each backend WebRouter tries, until one returns a result. See
   [Free web access](/free-web-access) for the keyless ones.
 - Each key goes only to its own provider.
 - `webrouter_extract` refuses addresses that are not public, such as `localhost` or a private network.
