@@ -64,6 +64,18 @@ async def test_a_page_is_guarded_from_the_start_and_its_loss_ends_the_session(wo
     assert (worker.handle.released, worker.finished.is_set()) == (1, True)
 
 
+async def test_a_session_closes_a_tab_that_opens_at_a_private_address(worker: Worker) -> None:
+    await worker.start()
+    page, tab = fake_page(), MagicMock(url="http://10.0.0.1/", close=AsyncMock())
+    assert worker.handle.connected is not None
+    await worker.handle.connected(page)
+
+    [opened] = [call.args[1] for call in page.context.on.call_args_list if call.args[0] == "page"]
+    await opened(tab)
+
+    tab.close.assert_awaited_once()
+
+
 async def test_a_browser_that_cannot_be_driven_never_opens_and_says_why(
     worker: Worker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -39,7 +39,7 @@ MCP_LOAD_ENV_PROPERTIES: dict[str, dict[str, Any]] = {
 
 MCP_DESC_LOAD_ENV = (
     "Load API keys from a .env file the user names. Ask where it is; "
-    "never ask for a key. Only provider credentials are read, an already-set variable wins, and only "
+    "never ask for a key. Only vendor credentials are read, an already-set variable wins, and only "
     "names are returned. Set `remember` (read it on every start) only when the user asks."
 )
 
@@ -86,6 +86,17 @@ ENV_MCP_PROFILE = "WEB_ROUTER_MCP_PROFILE"
 
 MCP_PROFILE_SLIM = "slim"
 MCP_PROFILE_FULL = "full"
+ENV_MCP_DECISION = "WEB_ROUTER_MCP_DECISION"
+"""How much of its routing decision a ``web_run`` result carries: ``brief`` (the default) or ``full``.
+
+A ``dry_run`` plan, asked for to see the routing, always carries all of it."""
+
+MCP_DECISION_BRIEF = "brief"
+MCP_DECISION_FULL = "full"
+MCP_DECISION_BRIEF_FIELDS = frozenset({"decision_id", "router", "reason", "ignored"})
+"""The fields a brief decision keeps: the full record grows with the router and the number of backends, and an agent
+re-reads it on every later turn."""
+
 MCP_PROFILE_ALLOWLIST = "allowlist"
 """What the capabilities resource names as the profile when ``WEB_ROUTER_MCP_TOOLS`` chose the tools instead."""
 
@@ -93,14 +104,6 @@ MCP_MSG_BROWSER_REFUSED_PRIVATE = (
     "that is a loopback or private-network address, which this server does not open; the operator can allow "
     "it by setting {env_var}=on"
 )
-
-MCP_MSG_BROWSER_TEXT_CUT = " [cut here: over the text limit of this server]"
-"""Ends a page's text, title or address that passed the limit a server set on its browser sessions."""
-MCP_MSG_BROWSER_READ_CUT = (
-    "The page holds more text than this server reads at once, so its end is missing, also from fetch_raw."
-)
-MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE = "returns it all", "returns more of it"
-"""What the cut note says of ``fetch_raw``, and what it says instead when the page's own end is missing."""
 
 MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_LOAD_ENV: ((MCP_LOAD_ENV_REMEMBER, MCP_LOAD_ENV_LOAD, MCP_LOAD_ENV_OFF), MCP_LOAD_ENV_DEFAULT),
@@ -111,8 +114,9 @@ MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_CWD_ENV: ((MCP_CWD_ENV_ON, MCP_CWD_ENV_OFF), MCP_CWD_ENV_DEFAULT),
     ENV_MCP_PRIVATE_URLS: ((MCP_PRIVATE_URLS_ON, MCP_PRIVATE_URLS_OFF), MCP_PRIVATE_URLS_DEFAULT),
     ENV_MCP_PROFILE: ((MCP_PROFILE_SLIM, MCP_PROFILE_FULL), MCP_PROFILE_SLIM),
+    ENV_MCP_DECISION: ((MCP_DECISION_BRIEF, MCP_DECISION_FULL), MCP_DECISION_BRIEF),
 }
-"""Each switch's accepted values and its default, the safer setting. Unset or blank is the default."""
+"""Each switch's accepted values and its default, the safer or leaner setting. Unset or blank is the default."""
 
 MCP_MSG_ENV_BAD_SWITCH = "{name}={value!r} is not one of {values}; unset it for the default, {default}."
 

@@ -39,7 +39,7 @@
         "sched_setattr", "sched_setparam", "sched_setscheduler", "sched_yield", "seccomp", "select",
         "sendfile", "sendmmsg", "sendmsg", "sendto", "set_robust_list", "set_tid_address", "setgid",
         "setgroups", "setitimer", "setpgid", "setpriority", "setresgid", "setresuid", "setrlimit", "setsid",
-        "setsockopt", "setuid", "shmat", "shmctl", "shmdt", "shmget", "shutdown", "sigaltstack", "socketpair",
+        "setsockopt", "setuid", "shmat", "shmctl", "shmdt", "shmget", "shutdown", "sigaltstack",
         "splice", "stat", "statfs", "statx", "symlink", "symlinkat", "sync_file_range", "sysinfo", "tee",
         "tgkill", "time", "timer_create", "timer_delete", "timer_getoverrun", "timer_gettime",
         "timer_settime", "timerfd_create", "timerfd_gettime", "timerfd_settime", "times", "tkill", "truncate",
@@ -50,21 +50,45 @@
     },
     {
       "comment": "Unix sockets",
-      "names": ["socket"],
+      "names": ["socket", "socketpair"],
       "action": "SCMP_ACT_ALLOW",
       "args": [{"index": 0, "value": 1, "op": "SCMP_CMP_EQ"}]
     },
     {
-      "comment": "IPv4",
+      "comment": "IPv4, streams",
       "names": ["socket"],
       "action": "SCMP_ACT_ALLOW",
-      "args": [{"index": 0, "value": 2, "op": "SCMP_CMP_EQ"}]
+      "args": [
+        {"index": 0, "value": 2, "op": "SCMP_CMP_EQ"},
+        {"index": 1, "value": 15, "valueTwo": 1, "op": "SCMP_CMP_MASKED_EQ"}
+      ]
     },
     {
-      "comment": "IPv6",
+      "comment": "IPv4, datagrams",
       "names": ["socket"],
       "action": "SCMP_ACT_ALLOW",
-      "args": [{"index": 0, "value": 10, "op": "SCMP_CMP_EQ"}]
+      "args": [
+        {"index": 0, "value": 2, "op": "SCMP_CMP_EQ"},
+        {"index": 1, "value": 15, "valueTwo": 2, "op": "SCMP_CMP_MASKED_EQ"}
+      ]
+    },
+    {
+      "comment": "IPv6, streams",
+      "names": ["socket"],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {"index": 0, "value": 10, "op": "SCMP_CMP_EQ"},
+        {"index": 1, "value": 15, "valueTwo": 1, "op": "SCMP_CMP_MASKED_EQ"}
+      ]
+    },
+    {
+      "comment": "IPv6, datagrams",
+      "names": ["socket"],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {"index": 0, "value": 10, "op": "SCMP_CMP_EQ"},
+        {"index": 1, "value": 15, "valueTwo": 2, "op": "SCMP_CMP_MASKED_EQ"}
+      ]
     },
     {
       "comment": "Netlink, only its routing protocol: it lists the network interfaces",

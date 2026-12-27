@@ -33,6 +33,7 @@ from web_router_gateway.browser_worker.constants import (
     SETTLE_SECONDS,
     WORKER_PROG,
 )
+from web_router_gateway.browser_worker.tabs import close_refused_tabs
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
@@ -93,7 +94,10 @@ class OnlySession:
         _LOG.info(LOG_OPENED, request.timeout)
 
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
-        """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
+        """Run the action ``name``, after any before it, and see that it left the page where a page may be.
+
+        Its time starts when its turn comes. Until then it waits for as long as the session lasts.
+        """
         opening = self._current(session_id)
         await asyncio.wait([opening])
         if opening.cancelled():
@@ -142,12 +146,16 @@ class OnlySession:
             page.on("crash", self._lost)
             page.on("close", self._lost)  # as when the browser itself dies
             await guard.install(page)
+            close_refused_tabs(page, guard.policy)
 
         handle.on_connect(connected)
         try:
             await handle.snapshot()  # connects, so a browser that cannot be driven never counts as open
         except BrowserActionError as exc:
-            await handle.release()
+            try:
+                await handle.release()
+            except ProviderError as left:
+                _LOG.warning(LOG_NOT_RELEASED, type(left).__name__, exc_info=True)
             raise ProviderError(PROVIDER_LOCAL, exc.detail) from exc
         return handle, guard
 
@@ -173,7 +181,7 @@ class OnlySession:
                 await handle.release()
         except Exception as exc:
             if reason != END_NOT_OPENED:
-                _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__)
+                _LOG.warning(LOG_NOT_RELEASED, type(exc).__name__, exc_info=True)
         finally:
             _LOG.info(LOG_ENDED, reason)
             self._finished()

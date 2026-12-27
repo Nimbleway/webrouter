@@ -26,6 +26,7 @@ from tests.providers.local_browser_helpers import (
     BROWSER_GUID,
     PORT,
     FakeProcess,
+    SlowToStart,
     eventually,
     gone,
     needs_browser,
@@ -63,10 +64,6 @@ async def _cancel_once_launched(provider: LocalBrowserProvider, launched: Any) -
         await opening
 
 
-async def _open_threads_finished() -> None:
-    await asyncio.get_running_loop().shutdown_default_executor()
-
-
 async def test_an_open_cancelled_before_close_leaves_no_browser_behind(silent_start: None) -> None:
     provider = LocalBrowserProvider()
     await _cancel_once_launched(provider, lambda: FakeProcess.instances)
@@ -75,27 +72,27 @@ async def test_an_open_cancelled_before_close_leaves_no_browser_behind(silent_st
     await provider.aclose()
     assert process.returncode is None, "close() cannot see a browser whose open has not finished"
     _start_listening(process)
-    await _open_threads_finished()
+    await asyncio.get_running_loop().shutdown_default_executor()
 
     assert process.terminated and process.returncode is not None
     assert not profile_dir(process).parent.exists()
     assert provider._sessions == {}
 
 
-def test_an_open_that_close_overtakes_fails_and_stops_its_browser(silent_start: None) -> None:
+async def test_an_open_whose_thread_starts_only_after_the_close_stops_its_browser_too(launch: Any) -> None:
+    pool = SlowToStart()
+    asyncio.get_running_loop().set_default_executor(pool)
     provider = LocalBrowserProvider()
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        opening = pool.submit(provider.open, BrowserRequest())
-        assert eventually(lambda: FakeProcess.instances)
-        (process,) = FakeProcess.instances
-        provider.close()
-        _start_listening(process)
-        with pytest.raises(ProviderError, match="closed while its browser was starting"):
-            opening.result(timeout=5)
+    opening = asyncio.create_task(provider.aopen(BrowserRequest()))
+    while not pool.picked_up.is_set() and not opening.done():
+        await asyncio.sleep(0.01)
+    opening.cancel()
+    await provider.aclose()
+    pool.released.set()
+    await asyncio.get_running_loop().shutdown_default_executor()
 
-    assert process.terminated and process.returncode is not None
-    assert not profile_dir(process).parent.exists()
-    assert provider._sessions == {}
+    (process,) = FakeProcess.instances
+    assert process.terminated and provider._sessions == {}
 
 
 def test_a_close_before_the_browser_is_launched_overtakes_the_open_too(
@@ -124,7 +121,7 @@ def test_a_close_before_the_browser_is_launched_overtakes_the_open_too(
 
 
 @pytest.mark.usefixtures("no_solver_environment")
-def test_a_solving_open_that_close_overtakes_hangs_up_its_key_connection(
+def test_a_solving_open_that_close_overtakes_stops_its_browser_and_hangs_up_its_key_connection(
     silent_start: None, extension: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_local_captcha, "check_key", lambda solver: None)
@@ -141,6 +138,7 @@ def test_a_solving_open_that_close_overtakes_hangs_up_its_key_connection(
 
     assert "Fetch.enable" in devtools.sessions, "the open never got as far as swapping the key in"
     assert devtools.closed.wait(5), "the connection that swaps the key in is still open"
+    assert process.terminated and process.returncode is not None
     assert not profile_dir(process).parent.exists()
     assert provider._sessions == {}
 
@@ -150,6 +148,13 @@ def test_a_closed_provider_opens_again(launch: Any) -> None:
     provider.close()
     with provider.open(BrowserRequest()) as browser:
         assert browser.status() == "running"
+        assert list(provider._sessions) == [browser.session_id]
+
+
+async def test_a_closed_provider_opens_again_from_async_code(launch: Any) -> None:
+    provider = LocalBrowserProvider()
+    await provider.aclose()
+    async with await provider.aopen(BrowserRequest()) as browser:
         assert list(provider._sessions) == [browser.session_id]
 
 
@@ -168,7 +173,7 @@ async def test_a_real_open_cancelled_before_close_leaves_no_browser_behind(monke
     await _cancel_once_launched(provider, lambda: started)
 
     await provider.aclose()
-    await _open_threads_finished()
+    await asyncio.get_running_loop().shutdown_default_executor()
 
     assert eventually(lambda: gone(started[0].pid), within=10)
     assert provider._sessions == {}

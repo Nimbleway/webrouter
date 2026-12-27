@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -127,6 +128,26 @@ def eventually(condition: Any, within: float = 2.0) -> bool:
             return True
         time.sleep(0.01)
     return bool(condition())
+
+
+class SlowToStart(ThreadPoolExecutor):
+    """Worker threads that pick up the first call, then wait for the test before running its first line."""
+
+    def __init__(self) -> None:
+        super().__init__(max_workers=2)
+        self.picked_up, self.released, self._held = threading.Event(), threading.Event(), False
+
+    def submit(self, fn: Any, /, *args: Any, **kwargs: Any) -> Any:
+        if self._held:
+            return super().submit(fn, *args, **kwargs)
+        self._held = True
+
+        def held() -> Any:
+            self.picked_up.set()
+            assert self.released.wait(5)
+            return fn(*args, **kwargs)
+
+        return super().submit(held)
 
 
 def gone(pid: int) -> bool:

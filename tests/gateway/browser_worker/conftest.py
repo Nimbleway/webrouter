@@ -95,8 +95,13 @@ def write_certificates(folder: Path, *usages: x509.ObjectIdentifier) -> None:
     keys = {file: ec.generate_private_key(ec.SECP256R1()) for file in ("ca", "tls", "client")}
     issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "authority")])
     now, hour = datetime.datetime.now(datetime.UTC), datetime.timedelta(hours=1)
+    authority = keys["ca"].public_key()
     extensions: dict[str, list[x509.ExtensionType]] = {
-        "ca": [x509.BasicConstraints(ca=True, path_length=None)],
+        "ca": [
+            x509.BasicConstraints(ca=True, path_length=None),
+            x509.KeyUsage(False, False, False, False, False, True, False, False, False),  # signs certificates
+            x509.SubjectKeyIdentifier.from_public_key(authority),
+        ],
         "tls": [x509.SubjectAlternativeName([x509.DNSName("localhost")])]
         + ([x509.ExtendedKeyUsage(usages)] if usages else []),
         "client": [x509.ExtendedKeyUsage([ExtendedKeyUsageOID.CLIENT_AUTH])],
@@ -105,8 +110,11 @@ def write_certificates(folder: Path, *usages: x509.ObjectIdentifier) -> None:
         name = issuer if file == "ca" else x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, file)])
         builder = x509.CertificateBuilder(issuer, name, key.public_key(), x509.random_serial_number())
         builder = builder.not_valid_before(now - hour).not_valid_after(now + hour)
-        for extension in extensions[file]:
-            builder = builder.add_extension(extension, critical=False)
+        # Python 3.13 and later refuse a certificate without its authority's key id, and an authority without a usage.
+        for extension in (*extensions[file], x509.AuthorityKeyIdentifier.from_issuer_public_key(authority)):
+            builder = builder.add_extension(
+                extension, critical=isinstance(extension, x509.BasicConstraints | x509.KeyUsage)
+            )
         certificate = builder.sign(keys["ca"], hashes.SHA256())
         (folder / f"{file}.crt").write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
         (folder / f"{file}.key").write_bytes(

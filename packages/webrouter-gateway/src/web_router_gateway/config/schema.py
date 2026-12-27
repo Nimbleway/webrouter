@@ -9,6 +9,7 @@ from pydantic import model_validator
 from web_router_gateway.config.base import Section
 from web_router_gateway.config.schema_access import Credential, CredentialSet, Lane, Team
 from web_router_gateway.config.schema_limits import Limits
+from web_router_gateway.config.schema_notifications import Notifications
 from web_router_gateway.config.schema_policy import BudgetSettings, Policy, Routing, Telemetry
 from web_router_gateway.config.schema_server import Database, Logging, Secrets, Server
 from web_router_gateway.config.schema_timeouts import Timeouts
@@ -35,6 +36,7 @@ class GatewayConfig(Section):
     limits: Limits = Limits()
     timeouts: Timeouts = Timeouts()
     telemetry: Telemetry = Telemetry()
+    notifications: Notifications = Notifications()
 
     @model_validator(mode="after")
     def _ids_resolve(self) -> GatewayConfig:
@@ -43,6 +45,7 @@ class GatewayConfig(Section):
         lanes = _unique("lanes", (lane.id for lane in self.lanes))
         _unique("routing.profiles", (p.id for p in self.routing.profiles))
         _unique("teams", (team.id for team in self.teams))
+        _unique("notifications.destinations", (d.id for d in self.notifications.destinations))
         for credential_set in self.credential_sets:
             _known(f"credential_sets.{credential_set.id}.members", credential_set.members, "credentials", credentials)
         for lane in self.lanes:
