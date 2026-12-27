@@ -8,7 +8,6 @@ from itertools import product
 import pytest
 
 from web_router._hostnames import in_subtree
-from web_router.constants_governance import MSG_NO_COMMON_ENTRY
 from web_router.governance import (
     DataApiRule,
     DomainRule,
@@ -123,7 +122,8 @@ def test_a_conflict_names_the_field_and_the_layers_that_set_it_but_no_entry() ->
     with pytest.raises(PolicyConflict) as refused:
         tighten(org, Policy(name="other", safe_search="strict"), key)
     assert (refused.value.field, refused.value.layers) == ("domains", ("org", "policy"))
-    assert str(refused.value) == MSG_NO_COMMON_ENTRY.format(field="domains", layers="org, policy")
+    message = str(refused.value)
+    assert "domains" in message and "org, policy" in message and "example.com" not in message
 
 
 _ORG = _layer("example.com")
@@ -148,9 +148,9 @@ def test_a_shadow_layer_changes_only_the_hypothetical_policy_in_either_nesting(
 def test_a_shadow_layer_that_would_conflict_never_breaks_enforcement() -> None:
     effective = merge(_ORG, _layer("other.org").model_copy(update={"mode": "shadow"}))
     assert effective.enforcing == tighten(_ORG)
-    assert effective.hypothetical == HypotheticalFailure(
-        MSG_NO_COMMON_ENTRY.format(field="domains", layers="policy, policy")
-    )
+    assert isinstance(effective.hypothetical, HypotheticalFailure)
+    reason = effective.hypothetical.reason
+    assert "domains" in reason and "policy, policy" in reason and "other.org" not in reason
 
 
 def test_enforcing_layers_that_conflict_fail_the_merge_whatever_the_shadow_layers_say() -> None:
