@@ -20,7 +20,7 @@ from typing import Any
 
 from mcp.types import CallToolResult, ContentBlock, TextContent, Tool
 
-from web_router.constants import MCP_MSG_TRUNCATED
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 from web_router.mcp.masking import render_masked
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars, result_budget, shape_extract, shape_search
@@ -45,8 +45,6 @@ from web_router_gateway.mcp.options import offered, tool_of
 
 log = logging.getLogger(__name__)
 
-_FETCH_RAW_TAIL = MCP_MSG_TRUNCATED.partition("{dropped}")[2]
-"""The cut note's pointer at ``fetch_raw``, which a result whose record kept no payload must not carry."""
 Shaper = Callable[..., dict[str, Any]]
 SHAPERS: dict[str, Shaper] = {"search": shape_search, "extract": shape_extract, "answer": shape_answer}
 """How each method's response is cut to fit a model's context; a method served over MCP needs one."""
@@ -115,14 +113,14 @@ class GatewayTools:
         response = executed.response
         raw = None if has_failures(response) else response.raw  # as on REST, never handed back after a failed URL
         record = self.handles.add(principal.kid, method, raw)
-        tail = _FETCH_RAW_TAIL
+        tail = MCP_MSG_RAW_HINT
         if record.raw is None:  # nothing for fetch_raw to return
             why = "failed" if has_failures(response) else "none" if response.raw is None else "size"
             tail = m.MSG_UNKEPT[why]
-        added = len(" ".join(notes)) + len(tail) - len(_FETCH_RAW_TAIL)  # what goes in after the cut
+        added = len(" ".join(notes)) + len(tail) - len(MCP_MSG_RAW_HINT)  # what goes in after the cut
         payload = SHAPERS[method](response, record.handle, budget=max(result_budget(method) - added, 1))
         if isinstance(payload.get("note"), str):
-            payload["note"] = payload["note"].replace(_FETCH_RAW_TAIL, tail)
+            payload["note"] = payload["note"].replace(MCP_MSG_RAW_HINT, tail)
         if notes:
             payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
         vendor = payload.pop(c.PROVIDER_FIELD)
