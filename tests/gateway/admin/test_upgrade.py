@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -22,21 +21,8 @@ from web_router_gateway.budgets import key_windows, recover_orphans, reserve, se
 from web_router_gateway.server import dormant
 from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
-from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.models import budget_windows, key_budgets, metadata, virtual_key
-from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
-
-
-@pytest.fixture
-def bare(target: Target) -> Iterator[Engine]:
-    """An engine on the target's empty database, with no revision run yet."""
-    url = database_url(target.config, target.environ)
-    if is_sqlite(url):
-        sqlite_path(url).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_store_engine(url)
-    yield engine
-    engine.dispose()
 
 
 def _migrate_to(engine: Engine, revision: str) -> None:
