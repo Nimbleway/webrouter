@@ -362,6 +362,14 @@ router = WebRouter(provider_config={"auto": {"document_parser": None}})
 
 `"document_parser": "llamaparse"` sends them to LlamaParse instead, with `LLAMA_CLOUD_API_KEY` set.
 
+LiteParse runs OCR on a page with little or no text. The first time, it downloads the English
+language file for that from GitHub, and keeps it on the machine. If that download fails, LiteParse
+still returns a PDF when every page has readable text and none looks like a scan. A page with only a
+few lines counts as one when it also has a large image, a stamp or a comment. So does one with anything
+drawn far from those lines, such as a page number or a colored background. A PDF with such a page, or
+a blank one, goes on to the chain. Where text covers 15% of the page or more, the page is kept, but
+words inside its images are left out.
+
 ### Choosing the order yourself
 
 `chain` in `provider_config["auto"]` replaces the default order. Keyed by

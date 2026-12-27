@@ -112,8 +112,10 @@ def test_it_reads_scores_from_a_file_and_shows_modes_only_when_one_is_scored(tmp
 
 @pytest.mark.parametrize("router_cls", [WebRouter, AsyncWebRouter])
 async def test_built_by_name_it_runs_the_fastest_member_first(
-    router_cls: type, tool: Tool, called: list[str], priced: Table
+    router_cls: type, tool: Tool, called: list[str], priced: Table, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Longer than the 50 ms default: a pause on a CI runner can outlast that, and the router is then dropped.
+    monkeypatch.setattr("web_router.routing._forms.ROUTER_TIMEOUT_S", 5.0)
     priced.update(first=(0.001, 3.0), second=(0.003, 1.0), third=(0.002, 2.0))
     router = wr(router_cls, router="optimize_for", router_config={"optimize_for": "speed"})
     arg = "https://a.test" if tool.name == "extract" else "q"
