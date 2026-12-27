@@ -98,21 +98,14 @@ def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
 
 
 def test_with_a_scrape_token_only_the_admin_listener_serves_metrics(tmp_path: Path) -> None:
-    config = tmp_path / "gateway.yaml"
-    config.write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
-    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token-for-tests")
-    process = _start(env)
-    try:
-        _wait_ready(env, process)
-        bearer = {"Authorization": "Bearer scrape-token-for-tests"}
+    (config := tmp_path / "gateway.yaml").write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
+    bearer = {"Authorization": "Bearer scrape-token"}
+    with running_up(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token") as (env, _):
         data = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics", headers=bearer)
         assert data.status_code == 401  # a scrape token is no data key, and the data listener has no /metrics
         admin = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics", headers=bearer)
         assert admin.status_code == 200
         assert 'webrouter_gateway_phase{phase="ready"} 1' in admin.text
-    finally:
-        process.kill()
-        process.communicate()
 
 
 def test_the_admin_listener_serves_the_admin_api_in_the_configured_time_zone(tmp_path: Path) -> None:
