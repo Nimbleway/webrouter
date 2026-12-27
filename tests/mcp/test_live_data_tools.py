@@ -122,7 +122,7 @@ async def test_the_live_data_tools_take_the_provider_from_each_listed_row(tools:
     assert described["provider"] == FAKE
 
     for name in (MCP_TOOL_LIVE_DATA_SOURCES, MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA):
-        assert "provider" not in _tool(tools, name).input_schema["required"]
+        assert "vendor" not in _tool(tools, name).input_schema["required"]
 
 
 def test_the_live_data_tools_say_so_when_nothing_can_serve_them(
@@ -134,12 +134,12 @@ def test_the_live_data_tools_say_so_when_nothing_can_serve_them(
         assert "NOTHING IS CONFIGURED" in _tool(tools, name).description
         assert ENV_NIMBLE_API_KEY in _tool(tools, name).description
         schema = _tool(tools, name).input_schema
-        assert "provider" not in schema["properties"] and "provider" not in schema["required"]
+        assert "vendor" not in schema["properties"] and "vendor" not in schema["required"]
 
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "x")
     for name in (MCP_TOOL_LIVE_DATA_SOURCES, MCP_TOOL_LIVE_DATA_SOURCE, MCP_TOOL_LIVE_DATA):
         assert "NOTHING IS CONFIGURED" not in _tool(tools, name).description
-        assert _tool(tools, name).input_schema["properties"]["provider"]["enum"] == ["nimble"]
+        assert _tool(tools, name).input_schema["properties"]["vendor"]["enum"] == ["nimble"]
 
 
 def test_the_capabilities_key_the_live_data_tools_method_once(

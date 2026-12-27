@@ -1,0 +1,1 @@
+The MCP tools take `vendor` for the backend to use, and list it in place of `provider`, which the server still accepts; a call that sends both is refused, and a client that checks arguments against the listed schema refuses `provider` itself. Their results name the backend in `vendor` as well as `provider`, and `web_run`'s dry run in `vendors` as well as `providers`.
