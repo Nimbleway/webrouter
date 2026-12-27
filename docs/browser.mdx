@@ -53,7 +53,7 @@ page actions need the `[browser]` extra, which is Playwright.
 | `Provider.HYPERBROWSER` | `hyperbrowser` | [Hyperbrowser Sessions](https://hyperbrowser.ai/docs) | `HYPERBROWSER_API_KEY` | `timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (an id), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; the rest from documentation; `stealth`/`solve_captchas`/`proxy_country` await a live run |
 | `Provider.ANCHOR` | `anchor` | [Anchor Browser](https://docs.anchorbrowser.io) | `ANCHOR_API_KEY` | `timeout`, `idle_timeout` (rounded up to whole minutes), `stealth`, `solve_captchas`, `proxy_country`, `profile` (a name), `persist_profile` | `profile`, `persist_profile` and `control_url()` **live**, 2026-10-20; `stealth`, `solve_captchas` and `proxy_country` **live**, 2026-12-10; `timeout` and `idle_timeout` from documentation. Headful and recorded by default, and left that way |
 | `Provider.KERNEL` | `kernel` | [Kernel Browsers](https://kernel.sh/docs) | `KERNEL_API_KEY` | `idle_timeout` (whole seconds, 10 s to 72 h), `stealth` (one tier, which also brings Kernel's CAPTCHA solver and proxy), `headless`, `viewport`, `profile` (an id), `persist_profile`. `timeout`, `solve_captchas` and `proxy_country` raise | **Live**, 2026-10-20: open, drive, status, release, `control_url()`, and every mapped option |
-| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together | Browser tests cover launch, release, lifetime expiry, exit cleanup, and profile persistence across Python processes |
+| `Provider.LOCAL` | `local` | Google Chrome or Chromium on this machine | none (`CHROME_PATH` optional; `CAPSOLVER_API_KEY` and `CAPSOLVER_SITES` for `solve_captchas`) | `headless`, `timeout`, `viewport`, `profile` and `persist_profile` together, `solve_captchas` ([with your CapSolver key](#captcha-solving-on-local)) | Browser tests cover launch, release, lifetime expiry, exit cleanup, profile persistence across Python processes, and loading an extension |
 | `Provider.LIGHTPANDA` | `lightpanda` | [Lightpanda](https://github.com/lightpanda-io/browser) on this machine; opt-in, in no `auto` chain | none (the `lightpanda` binary on `PATH`, or `LIGHTPANDA_PATH`) | `headless` (true only) and `timeout`. `headless=False`, `viewport`, `profile`, `persist_profile` and `provider_options` raise | **Live**, 2026-12-20, release 1.0.10: open, goto, snapshot, click, read, screenshot and release, with the MCP navigation guard on |
 
 `auto` opens through the first vendor you hold a key for, in the order **Steel,
@@ -62,10 +62,11 @@ environment says which backend you want, so `local` is the fallback, never a
 substitute for a vendor you are paying for. Each member is checked against the
 request on its class before anything opens, so a member that does not map an
 option you set is passed over: `idle_timeout` skips Browserbase, Hyperbrowser
-and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel. The ten-minute default does not count as an
-option you set. `provider_options` is refused, because it is one backend's own
-fields and `local` would read it as Chrome switches. Name the backend you
-wrote it for. `profile` and `persist_profile` are refused for the same reason:
+and `local`, `timeout` skips Kernel, and `headless` every vendor but Kernel.
+`solve_captchas=True` skips `local` too, which solves CAPTCHAs only when you
+name it. The ten-minute default does not count as an option you set.
+`provider_options` is refused, because it is one backend's own fields and
+`local` would read it as Chrome switches. Name the backend you wrote it for. `profile` and `persist_profile` are refused for the same reason:
 a profile is saved on one backend. `auto` never opens a second session in one call: it moves on only
 after a failure that proves nothing opened, and a read timeout, a 5xx or an
 unreadable answer, which may have left a session billing, is raised instead.
@@ -173,6 +174,158 @@ If a website expires or revokes a login, reopen the same profile with
 `headless=False` and sign in again. A website can also set cookies that expire
 at the end of a browser session.
 
+## CAPTCHA solving on local
+
+`solve_captchas=True` on `local` loads [CapSolver](https://www.capsolver.com)'s
+browser extension into the session, with your own CapSolver key and only for the
+sites you name. It solves reCAPTCHA v2, on macOS and Linux. We tested live solves
+on macOS only. It is off unless you ask for it. Read what it can reach and what it costs before you set it up. An
+agent should get its user's explicit consent to both first.
+
+### What you accept by turning it on
+
+- **Third-party code reads your pages.** The extension is CapSolver's code, not
+  WebRouter's. It runs on the pages of the sites you name, and on no others:
+  WebRouter removes its permission for every other site except CapSolver's API.
+  Do not sign in to an account in that session.
+- **The sites you name can cause paid solves.** A page there can have the
+  extension ask for solves while it is open. Name only sites you trust, and use
+  a separate CapSolver account with a small balance, which limits what a page
+  could spend.
+- **The sites you name cannot read your key.** The extension shares its
+  settings with the pages it runs on, so WebRouter gives it a placeholder
+  instead of your key. Your own process adds the key to the extension's
+  requests to CapSolver, and never writes it to disk. If the browser does not
+  allow that, the session does not open. If the connection for it is lost
+  later, a warning says so and solving stops: open a new session.
+- **Saved profiles are refused.** `profile` and `persist_profile` with
+  `solve_captchas=True` raise `ConfigurationError`, because the extension would
+  run on pages you are signed in to. Use a temporary session, which starts with
+  no logins and is removed on release.
+- **Windows is refused.** Solving is not tested there, so `solve_captchas=True`
+  raises `ConfigurationError`.
+- **CapSolver bills your account for its solves.** The browser is free, but
+  WebRouter does not see what CapSolver charges. On a site you named, the
+  extension pays to solve each reCAPTCHA v2 it finds as soon as the page has
+  loaded it, even in a form you never use. That includes such a page embedded in
+  another site. It can try other kinds there too, such as Turnstile and AWS WAF,
+  and those attempts can be billed. It solves nothing that belongs to another
+  site. `router.budget()`
+  [does not cover `open_browser`](/budgets#a-budget-for-several-calls), so it
+  does not stop these charges. On the MCP server an active cost cap refuses the
+  session before a browser starts, because its price is unknown.
+
+Three kinds of CAPTCHA are not solved on `local`:
+
+- **hCaptcha.** The extension's published settings leave it off.
+- **reCAPTCHA v3.** It runs in the background of ordinary pages, and the
+  extension would ask CapSolver for a paid solve on each one. WebRouter switches
+  that off in the session's copy, whichever extension you use.
+- **Cloudflare Turnstile.** In our tests a standard Turnstile widget did not
+  fill its form field while the extension was loaded, so leave `solve_captchas`
+  off for those pages.
+
+### After a killed process
+
+A process that is killed cannot remove its session's folder. The next temporary
+`local` session under the same OS user removes it, once the old browser has
+stopped too. This is best effort. Four cases are different:
+
+- The folder cannot be removed. The log names it, and it stays.
+- The process ran in another container, or before this one restarted. The folder
+  stays.
+- The process ran before a Linux machine restarted. The folder stays.
+- The process was killed while its browser was starting. The extension is
+  removed, but the browser profile stays.
+
+Delete such a folder by hand, after closing its browser. Its name starts with
+`web-router-local-`, in your system's temporary directory. Close your open
+`local` sessions first, because theirs have the same prefix.
+
+### Setting it up
+
+Install WebRouter with page actions: `python -m pip install "webrouter[browser]"`.
+[Create a CapSolver account](https://dashboard.capsolver.com/passport/register),
+add a small balance and copy its API key. Set `CAPSOLVER_API_KEY` to that key,
+and `CAPSOLVER_SITES` to the sites to solve on, separated by commas:
+
+```bash
+export CAPSOLVER_SITES="example.com,*.example.org"
+```
+
+`example.com` is that host alone, without `www.example.com`. `*.example.org` is
+`example.org` and all its subdomains. Leave out the scheme, port and path. With no
+site named, `solve_captchas=True` raises `ConfigurationError`.
+
+Install Chromium if you have only Google Chrome, which ignores extensions loaded
+this way:
+
+```bash
+uvx playwright install chromium
+```
+
+If `CHROME_PATH` is set, point it at a Chromium: a Google Chrome there fails the
+open. Then name the backend and the option:
+
+```python
+import time
+
+from web_router import WebRouter
+
+with WebRouter("local").open_browser(solve_captchas=True) as browser:
+    browser.goto("https://example.com/form")  # a page on a site you named
+    time.sleep(60)  # nothing reports when the CAPTCHA is solved
+    browser.click(selector="button[type=submit]")
+```
+
+The extension works on the page by itself, and nothing in WebRouter waits for it.
+It fills in the answer and calls the page's own callback, without ticking the
+box. In seven test runs, six were solved in 7 to 63 seconds, and one had no answer
+after a minute. Each attempt can be billed, also when a page is loaded again.
+
+Without a named backend, `auto` passes over `local` for `solve_captchas`: the
+option brings in a second vendor and its bill, so you ask for it by name.
+
+The key and the sites are read when the session opens. To pass them in code, use
+`captcha_solver`, which wins over the variables:
+
+```python
+solver = {"api_key": "your-capsolver-key", "sites": ["example.com", "*.example.org"]}
+router = WebRouter("local", provider_config={"local": {"captcha_solver": solver}})
+```
+
+WebRouter asks CapSolver about the key before it starts a browser. A rejected
+key, or an account with no balance and no package, raises `ConfigurationError`.
+If CapSolver cannot be reached, WebRouter logs a warning and opens the browser.
+
+### The extension
+
+The first session downloads one pinned release of the extension from
+CapSolver's GitHub and keeps it in your user cache. Each session checks the
+file's SHA-256 before using it, and downloads it again if it was changed.
+The folder is `web-router/extensions` under `~/Library/Caches` on macOS, and
+under `$XDG_CACHE_HOME` or `~/.cache` on Linux.
+
+The open fails with `ConfigurationError` if another user, other than root, owns
+that folder, or if others can write to it. A mounted volume that its group can
+write to is one such case. Delete the folder, or run `chmod go-w` on it if you
+own it. It also fails if the archive or the lock file there is not a regular
+file: delete the one the error names.
+
+To use your own copy and download nothing, point `CAPSOLVER_EXTENSION_PATH` at
+the unpacked folder or the `.zip`, or pass `extension_path` inside
+`captcha_solver`. WebRouter does not check your copy against the pinned hash,
+and uses a version other than the pinned one with a warning. A copy that holds a
+link is refused.
+
+Each session gets a copy of the extension, and WebRouter opens the session only
+once that copy is running. If it does not start within ten seconds, the browser
+is stopped and `ProviderError` is raised. `browser.session.raw["captcha_solver"]`
+holds the solver's name and version.
+
+Your own `load-extension` and `disable-extensions-except` switches in
+`provider_options` keep working beside it.
+
 ## Driving the page
 
 A handle can drive its session's page itself, the same way whichever backend
@@ -251,9 +404,8 @@ Steel login; its `debugUrl` needs none, so it is `control_url()`.
 </Accordion>
 <Accordion title="Browserbase">
 **Browserbase.** Its `cdp_url` is the `connectUrl` it returns, which is enough
-on its own to drive the session. It solves CAPTCHAs unless
-`browserSettings.solveCaptchas` is set to `false` through `provider_options`;
-it ends a session when its CDP client disconnects, unless `keepAlive` is set;
+on its own to drive the session. It solves CAPTCHAs unless you pass
+`solve_captchas=False`; it ends a session when its CDP client disconnects, unless `keepAlive` is set;
 and it has no idle timeout, so `idle_timeout` is refused. It reports a session
 that ended because its client disconnected the same way as one that was
 released, so `status()` says `"released"` for both. `profile` is a context id,
@@ -329,7 +481,9 @@ or when your Python process exits. It deletes temporary profiles at shutdown and
 keeps explicitly named profiles for future opens. It looks for `executable_path` in `provider_config`, then
 `CHROME_PATH`, then the usual Chrome and Chromium install locations, then
 Playwright's downloaded Chromium, and raises `ConfigurationError` naming
-`uvx playwright install chromium` when it finds none. It is headless unless you
+`uvx playwright install chromium` when it finds none. With `solve_captchas=True`
+it looks for Playwright's Chromium first and passes over an installed Google
+Chrome. It is headless unless you
 pass `headless=False`: the one place an unset option is filled in because the
 binary's own default, a window, would open on your screen. It maps `viewport`
 through CDP's `Browser.setContentsSize` once the browser is up, which gives a
