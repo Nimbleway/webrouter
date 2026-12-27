@@ -44,5 +44,5 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
         Route(TEAMS + "/{team}", run(teams.delete_team), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member"), methods=["POST"]),
-        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/members/{member:path}", run(teams.remove_member), methods=["DELETE"]),
     ]

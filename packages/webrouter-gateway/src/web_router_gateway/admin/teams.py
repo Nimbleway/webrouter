@@ -2,7 +2,7 @@
 
 A team set in gateway.yaml is locked: it cannot be created or deleted here, only in the file, though
 its members live in the database like any team's. A deleted team keeps its id, so a later team
-cannot inherit its old keys' names. Deleting waits until no enabled key is left in it.
+cannot inherit its old keys' names. Deleting is refused while an enabled key is left in it.
 """
 
 from __future__ import annotations
@@ -42,7 +42,8 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
 
     The lock keeps a key from being made in a team that a concurrent delete is removing: whichever
     runs second sees what the first wrote. A gateway.yaml team gets its row here, on its first write,
-    and is live even when the admin API deleted it before the file named it.
+    and is live even when the admin API deleted it before the file named it: its row is restored then, so
+    the team stays visible and deletable once the file drops it.
     """
     row = _locked_row(connection, team_id)
     if row is None and team_id in locked:
@@ -54,6 +55,8 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
         row = _locked_row(connection, team_id)
     if row is None or (row.deleted_at is not None and team_id not in locked):
         raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
+    if row.deleted_at is not None:
+        connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=None))
     return team_id
 
 

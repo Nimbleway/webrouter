@@ -130,4 +130,19 @@ def test_a_deleted_team_that_gateway_yaml_names_later_is_live(engine: Engine, ca
     keys.set_enabled(engine, "ci", False, "growth")
     teams.delete_team(engine, "growth", ())
     assert operations.set_enabled(engine, "ci", True, "growth", {"growth"})["enabled"] is True
-    assert teams.read_team(engine, "growth", {"growth"})["locked"] is True
+    assert teams.read_team(engine, "growth", ())["locked"] is False  # restored, so seen once the file drops it
+
+
+def test_a_member_whose_name_holds_a_slash_is_removed(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    admin.post(f"{TEAMS}/growth/members", json={"member": "ops/oncall"})
+    assert admin.delete(f"{TEAMS}/growth/members/ops%2Foncall").json()["members"] == []
+
+
+def test_a_budget_route_changes_only_the_key_in_its_team(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    for body in ({"name": "ci"}, {"name": "ci", "team": "growth"}):
+        admin.post(KEYS, json=body)
+    admin.put(f"{KEYS}/ci/budgets/month", params={"team": "growth"}, json={"limit_usd": "5"})
+    assert admin.get(f"{KEYS}/ci/usage", params={"team": "growth"}).json()["budgets"]
+    assert not admin.get(f"{KEYS}/ci/usage").json()["budgets"]
