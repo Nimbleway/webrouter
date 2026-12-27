@@ -45,7 +45,7 @@ for page in pages:
 ```
 
 The setup works when you see three results and the start of the Python page. `provider` names the
-backend that served each call.
+first backend that answered each call.
 
 If no results print, no backend returned any, and some may have failed. Try a broader query, or try again
 later. When every backend fails, `search` and `extract` raise a `ProviderError` that gives the reason.
@@ -100,10 +100,19 @@ Each document uses its URL as the document ID. The text is Markdown by default. 
 `format="text"` or `format="html"` for another format.
 
 When only some pages can be read, the reader and the `extract` tool return those and log a warning for
-each of the others. If you need every page, check the log for `WebRouter could not read`, which names
-each URL that failed. Do not compare the returned URLs with your list, because a page that was read can
-come back with a slightly different URL. For example, `https://example.org` can return as
-`https://example.org/`. When no page can be read, both raise a `ProviderError`.
+each page that failed. When every page failed, both raise a `ProviderError`.
+
+A blank page may not count as failed. It can come back as a document with no text, with no warning and
+no `ProviderError`, even when it is the only page.
+
+If you need every page, check for both:
+
+- Look in the log for `WebRouter could not read`, which names each URL that failed.
+- Look for documents with no text, for example with `if not document.text.strip()`. This works for
+  Markdown and text, but a blank page in HTML can still contain tags.
+
+Do not compare the returned URLs with your list, because a page that was read can come back with a
+different URL. For example, `https://example.org` can return as `https://example.org/`.
 
 ## Use a provider key
 
@@ -128,16 +137,19 @@ webrouter = WebRouterToolSpec(
 - This example names a provider for searches only. Page reads still try several providers in order, and
   Tavily is one of the first when you pass its key, so it bills you for the pages it reads too.
 - `search_provider` and `extract_provider` send every call to the provider you name, with no fallback.
-  The reader has one `provider` option instead. Two names differ: `auto` picks for you and falls back, and
-  `max` sends each page to every available provider at once. You pay for every read it starts on a paid
-  provider.
-- Not every provider can read pages as Markdown, which the `extract` tool asks for. Exa cannot, for example.
+  The reader has one `provider` option instead.
+- Two names work differently. `auto` picks for you and falls back. `max` sends each page to every available
+  provider at once, and you pay for every read it starts on a paid provider. Use `max` only for
+  `extract_provider` and the reader's `provider`, because searches do not accept it.
+- Not every provider can read pages as Markdown, which the `extract` tool always asks for and the reader
+  asks for by default. Exa cannot, for example.
 
 [Providers](/providers) lists the names you can use.
 
 ## Credentials and data
 
-- Search queries and page URLs go to each backend WebRouter tries, until one answers. See
+- Search queries and page URLs go to each backend WebRouter tries, until one answers. With `max`, page
+  URLs go to all of them at once. See
   [Free web access](/free-web-access) for the keyless ones.
 - A key you pass goes only to its own provider.
 
