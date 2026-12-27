@@ -2,7 +2,7 @@
 
 The tree is read first and the page asked afterwards what its fields hold. A
 field shows its text only when the page gave that text for a field that is no
-password, so whatever changed in between is hidden. Where the page or a frame
+password, so a field that changed in between is hidden. Where the page or a frame
 does not answer, nothing is known about its fields, so all its text is hidden.
 """
 
@@ -66,7 +66,7 @@ def hide_passwords(page: Page, tree: str, until: float) -> str:
 
 
 async def ahide_passwords(page: AsyncPage, tree: str, until: float) -> str:
-    """:func:`hide_passwords` over Playwright's async API, asking the page and its frames together."""
+    """:func:`hide_passwords` over Playwright's async API, asking the page and then its frames together."""
     fields: Fields = []
     silent: set[str] = set()
 
@@ -75,7 +75,9 @@ async def ahide_passwords(page: AsyncPage, tree: str, until: float) -> str:
             left = _left(seconds, until)
             fields.extend(await page.locator(selector).evaluate(BROWSER_FIELDS_JS, timeout=left))
 
-    await asyncio.gather(*(ask(*asked) for asked in _to_ask(tree)))
+    page_itself, *frames = _to_ask(tree)
+    await ask(*page_itself)  # a page that is busy would use up the frames' time too
+    await asyncio.gather(*(ask(*frame) for frame in frames))
     return _hide_silent(await asyncio.to_thread(_hide, tree, fields), silent)
 
 

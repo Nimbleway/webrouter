@@ -47,6 +47,7 @@ class _AsyncPage(_Page):
         return self._tree
 
     async def _ask(self, frame: str, timeout: float) -> Any:
+        await asyncio.sleep(0.01 * (frame == "page"))  # a frame asked meanwhile would come before it
         return super()._ask(frame, timeout)
 
 
@@ -196,5 +197,4 @@ def test_what_a_silent_frame_prints_in_a_field_is_hidden_in_the_pages_names_too(
 def test_a_password_that_starts_with_another_is_hidden_whole() -> None:
     held = [f"abcd{'efgh'[:end]}" for end in range(5)]
     page = _Page(f'- button "{" ".join(held)}" [ref=e1]', [_password(text, named=True) for text in held], {})
-
     assert _tree(page) == f'- button "{" ".join(["(hidden)"] * 5)}" [ref=e1]'
