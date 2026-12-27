@@ -8,6 +8,8 @@ from itertools import product
 import pytest
 
 from web_router._hostnames import in_subtree
+from web_router.constants_dotenv import MSG_ENVIRONMENT_UNREAD_PREFIX
+from web_router.exceptions import ConfigurationError
 from web_router.governance import (
     DataApiRule,
     DomainRule,
@@ -122,8 +124,16 @@ def test_a_conflict_names_the_field_and_the_layers_that_set_it_but_no_entry() ->
     with pytest.raises(PolicyConflict) as refused:
         tighten(org, Policy(name="other", safe_search="strict"), key)
     assert (refused.value.field, refused.value.layers) == ("domains", ("org", "policy"))
+    assert isinstance(refused.value, ConfigurationError) and isinstance(refused.value, ValueError)
     message = str(refused.value)
     assert "domains" in message and "org, policy" in message and "example.com" not in message
+
+
+def test_a_layer_named_like_a_variable_gets_no_environment_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("web_router._dotenv.reads_environment", lambda: False)  # where the hint would be added
+    with pytest.raises(PolicyConflict) as refused:
+        tighten(_layer("example.com").model_copy(update={"name": "ORG_POLICY"}), _layer("other.org"))
+    assert "ORG_POLICY" in str(refused.value) and MSG_ENVIRONMENT_UNREAD_PREFIX not in str(refused.value)
 
 
 _ORG = _layer("example.com")

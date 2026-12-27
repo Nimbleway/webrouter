@@ -23,6 +23,7 @@ from functools import reduce
 from typing import Any
 
 from web_router.constants_governance import MSG_NO_COMMON_ENTRY
+from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.governance.policy import DataApiRule, DomainRule, Policy, ProviderRule
 from web_router.providers._safe_search import LEVELS
 
@@ -31,12 +32,13 @@ Lineage = Callable[[str], tuple[str, ...]]
 keep each merge linear in the entries, however long the lists."""
 
 
-class PolicyConflict(ValueError):
+class PolicyConflict(ConfigurationError, ValueError):
     """One field's allow lists share no entry, so the merged policy could let no call through. Names the
     field and the layers that set it, never an entry."""
 
     def __init__(self, field: str, layers: tuple[str, ...]) -> None:
-        super().__init__(MSG_NO_COMMON_ENTRY.format(field=field, layers=", ".join(layers)))
+        message = MSG_NO_COMMON_ENTRY.format(field=field, layers=", ".join(layers))
+        WebRouterError.__init__(self, message)  # no .env hint: a layer name is no variable
         self.field = field
         self.layers = layers
 
