@@ -33,7 +33,7 @@ async def test_a_stop_gives_up_on_a_stuck_step(
         started.set()
         release.wait(10)
 
-    timer = asyncio.create_task(every(60, step, what="run the step", at_start=True))
+    timer = asyncio.create_task(every(60, step, what="run the step", at_start=True, server_job=True))
     await asyncio.to_thread(started.wait, 5)
     timer.cancel()
     await asyncio.wait([timer], timeout=5)

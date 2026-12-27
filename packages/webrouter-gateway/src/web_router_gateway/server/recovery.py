@@ -27,7 +27,8 @@ log = logging.getLogger(__name__)
 
 async def recover_every_interval(engine: Engine) -> None:
     """Run a pass now, then one every :data:`RECOVERY_INTERVAL_SECONDS`, until cancelled."""
-    await every(RECOVERY_INTERVAL_SECONDS, _recover, engine, what="recover abandoned budget holds", at_start=True)
+    what = "recover abandoned budget holds"
+    await every(RECOVERY_INTERVAL_SECONDS, _recover, engine, what=what, at_start=True, server_job=True)
 
 
 def _recover(engine: Engine) -> int:

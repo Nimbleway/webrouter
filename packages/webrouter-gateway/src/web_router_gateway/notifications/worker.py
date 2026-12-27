@@ -40,7 +40,7 @@ async def send_alerts(
     assert task is not None
     # True from the moment the stop cancels this task, while `every` still waits for the round to end.
     args = (engine, percents, destinations, lambda: task.cancelling() > 0)
-    await every(interval, _round, *args, what="send budget alerts", at_start=True)
+    await every(interval, _round, *args, what="send budget alerts", at_start=True, server_job=True)
 
 
 def _round(
