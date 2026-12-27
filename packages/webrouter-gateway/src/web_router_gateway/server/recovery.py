@@ -3,10 +3,11 @@
 A running call renews its holds, so only a hold whose call is gone, whose end the store could not record, or whose
 renewals the store missed or a clock jump overtook, expires;
 recovery charges it at its estimate and marks it assumed (see :mod:`web_router_gateway.budgets.recovery`), and a call
-still running is corrected to its actual cost when it settles. The passes run in the background, each in a worker
-thread, so neither startup nor readiness waits for one. One that fails is logged and the next pass tries again, so a
-store that is down never stops ``up``. A pass cannot be cut short once its thread runs: if the store keeps it waiting,
-on a lock for instance, a stop waits for that pass to end before ``up`` exits.
+still running is corrected to its actual cost when it settles. The passes run in the background, each in a thread
+of its own, so neither startup nor readiness waits for one. One that fails is logged and the next pass tries again, so
+a store that is down never stops ``up``. A stop waits a limited time for a pass that is running (see
+:mod:`web_router_gateway.periodic`). Each hold is charged in one transaction, so a pass cut off then leaves the rest
+held, for the next start or another replica to charge.
 """
 
 from __future__ import annotations

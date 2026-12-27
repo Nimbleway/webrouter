@@ -5,15 +5,17 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import create_engine, event
 
 from tests.gateway.accounting.db import Store, sqlite_engine
 from tests.gateway.accounting.schema import ensure_window, fresh_store
 from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, alerting, spend, states, wait_for, webhook
-from tests.gateway.notifications.sink import DRIP, Sink
+from tests.gateway.notifications.sink import DRIP, SECRET, Sink
 from tests.gateway.server.test_up import running_up
-from web_router_gateway.notifications import destinations, send_alerts
+from web_router_gateway.notifications import destinations, send_alerts, worker
+from web_router_gateway.notifications.destinations import Alert, Delivery, OpenDestination
 
 
 def test_the_worker_alerts_spend_made_while_it_runs(store: Store, sink: Sink) -> None:
@@ -45,8 +47,8 @@ def test_a_stop_during_a_send_sends_nothing_more(store: Store, sink: Sink) -> No
         task = asyncio.create_task(send_alerts(store.engine, PERCENTS, (webhook(sink.url),)))
         await asyncio.to_thread(sink.arrived.wait, 10)
         task.cancel()
-        await asyncio.wait([task])
         sink.answer.set()
+        await asyncio.wait([task])
 
     asyncio.run(stop_during_the_first_send())
     assert len(sink.received) == 1
@@ -67,6 +69,22 @@ def test_a_failed_round_is_logged_and_the_next_one_runs(caplog: pytest.LogCaptur
     with alerting(empty, webhook("http://127.0.0.1:1/")):
         wait_for(lambda: len(caplog.records) >= 2)
     assert "budget alerts could not be processed (OperationalError)" in caplog.text
+
+
+def test_an_unexpected_error_in_one_destination_leaves_the_next_its_alerts(
+    store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def failing(transport: httpx.BaseTransport, destination: OpenDestination, alert: Alert) -> Delivery:
+        if destination.id == "broken":
+            raise RuntimeError(sink.url)
+        return destinations.send(transport, destination, alert)
+
+    monkeypatch.setattr(worker, "send", failing)
+    spend(store.db, ensure_window(store.db, BUDGET, "2026-12-01", LIMIT), 5_000_000)
+    with alerting(store.engine, webhook(sink.url, "broken"), webhook(sink.url), interval=60):
+        assert sink.arrived.wait(10)
+    assert "budget alerts to broken failed (RuntimeError)" in caplog.text
+    assert SECRET not in caplog.text
 
 
 def test_without_a_destination_the_worker_ends() -> None:
