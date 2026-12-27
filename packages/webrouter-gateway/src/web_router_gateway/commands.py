@@ -22,6 +22,9 @@ from web_router_gateway.server.constants import UP_HELP
 from web_router_gateway.server.up import run_up
 from web_router_gateway.storage.command import HELP as MIGRATE_HELP
 from web_router_gateway.storage.command import run_migrate
+from web_router_gateway.usage.command import HELP as TEAM_USAGE_HELP
+from web_router_gateway.usage.command import configure as configure_team_usage
+from web_router_gateway.usage.command import run_team_usage
 
 
 @dataclass(frozen=True)
@@ -44,10 +47,12 @@ COMMANDS: tuple[Command, ...] = (
     Command(
         name="export-config",
         help="Validate gateway.yaml and the WEB_ROUTER_GATEWAY_* variables, then print the effective "
-        "configuration with secrets as references.",
+        "configuration with secrets as references. It never reads the database: when budgets.timezone is null, "
+        "`webrouter-gateway admin timezone` prints the time zone in use.",
         run=export_config,
     ),
     Command(name="migrate", help=MIGRATE_HELP, run=run_migrate),
+    Command(name="team-usage", help=TEAM_USAGE_HELP, run=run_team_usage, configure=configure_team_usage),
     Command(name="set-credential", help=SET_HELP, run=run_set, configure=configure_set),
     Command(name="check-credentials", help=CHECK_HELP, run=run_check),
     Command(name="up", help=UP_HELP, run=run_up),

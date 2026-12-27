@@ -19,6 +19,7 @@ import subprocess
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
+from web_router._environment import env_value
 from web_router.constants import ENV_OBSCURA_PATH, LOCAL_BROWSER_PATH_OPTION, PROVIDER_OBSCURA
 from web_router.constants_obscura import (
     ENV_OBSCURA_ALLOW_PRIVATE_NETWORK,
@@ -49,7 +50,7 @@ from web_router.exceptions import (
     UnsupportedParameterError,
 )
 from web_router.providers._deadline import current_deadline
-from web_router.providers._executable import named_executable
+from web_router.providers._executable import executable_for, named_executable
 from web_router.providers.base import ExtractProvider
 from web_router.types import EXTRACT_FORMAT_ONLY, ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
 from web_router.types_errors import ERROR_KIND_BAD_REQUEST, ERROR_KIND_TIMEOUT
@@ -127,7 +128,8 @@ class ObscuraExtractProvider(ExtractProvider):
         seconds = deadline.left() if deadline is not None else OBSCURA_FETCH_TIMEOUT
         wait = seconds if deadline is not None else seconds + OBSCURA_EXIT_GRACE
         filled = {"dump": OBSCURA_EXTRACT_FORMATS[self.format_of(request)], "timeout": math.ceil(seconds), "url": url}
-        return [find_obscura(self.executable_path), *(arg.format(**filled) for arg in OBSCURA_FETCH_ARGV)], wait
+        executable = executable_for(find_obscura, self.executable_path, self.reads_environment)
+        return [executable, *(arg.format(**filled) for arg in OBSCURA_FETCH_ARGV)], wait
 
     def _to_response(
         self, request: ExtractRequest, url: str, code: int | None, stdout: bytes, stderr: bytes
@@ -165,7 +167,7 @@ def find_obscura(explicit: str | None = None) -> str:
     Raises:
         ConfigurationError: If a named path is not an executable file, or none is named and none is on ``PATH``.
     """
-    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (os.environ.get(ENV_OBSCURA_PATH), ENV_OBSCURA_PATH))
+    named = ((explicit, LOCAL_BROWSER_PATH_OPTION), (env_value(ENV_OBSCURA_PATH), ENV_OBSCURA_PATH))
     found = named_executable(named, lambda path, _: MSG_OBSCURA_BAD_PATH.format(path=path, env_var=ENV_OBSCURA_PATH))
     if found is not None:
         return found

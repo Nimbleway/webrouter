@@ -1,7 +1,7 @@
 """Why the Gateway did not serve a paid call: an HTTP status, a stable code, a fixed message and headers.
 
-A message never quotes the request and never names a backend, so a key learns nothing about backends outside
-its grant.
+A message never quotes a value the request sent and never names a backend, so a key learns nothing about backends
+outside its grant; it may name the request's fields.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ STATUS = {
 MESSAGES = {
     ExecutionCode.KEY_NOT_ALLOWED: "this key cannot make data-plane calls",
     ExecutionCode.METHOD_NOT_ALLOWED: "this key may not call this method",
-    ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named provider",
+    ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named provider; name another, or see GET /v1/me",
     ExecutionCode.UNPRICED_DENIED: "a provider this call could reach has no known price, and policy denies it",
     ExecutionCode.BUDGET_EXCEEDED: "the budget this call draws on is spent; nothing was sent",
     ExecutionCode.COST_CAP_EXCEEDED: "the call costs more than this key's per-call cap; nothing was sent",
@@ -55,6 +55,7 @@ MESSAGES = {
     ExecutionCode.PROVIDER_ERROR: "every provider this key may use failed",
     ExecutionCode.SETTLEMENT_UNAVAILABLE: "the call ran but its spend could not be recorded; it is not run again",
 }
+MSG_CHANGE_FIELDS = "; leave out or change one or more of: {fields}"
 # Codes a client may wait out and send again.
 RETRYABLE = frozenset(
     {
@@ -74,9 +75,21 @@ class ExecutionError(Exception):
         self.status = STATUS[code]
         self.message = MESSAGES[code]
         self.retryable = code in RETRYABLE
+        self.fields: tuple[str, ...] = ()
+        """The options that got the call refused, when it could run without them."""
         self.headers: dict[str, str] = {} if retry_after is None else {"Retry-After": str(retry_after)}
 
+    def blame(self, fields: tuple[str, ...]) -> None:
+        """Say which of the call's options to change, if any would help."""
+        self.fields = fields
+        if fields:
+            self.message += MSG_CHANGE_FIELDS.format(fields=", ".join(fields))
+
     def after_sending(self) -> ExecutionError:
-        """This refusal, reworded for a call whose earlier attempts were already sent and billed."""
+        """This refusal for a call whose earlier attempts were already sent and billed: a retry would pay again.
+
+        So it is reworded and no longer retryable: its answer carries no Retry-After and no ``details.retryable``.
+        """
         self.message = f"{self.message.split(';')[0]}; earlier attempts were sent and billed, no more were"
+        self.retryable = False
         return self

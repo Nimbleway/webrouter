@@ -14,6 +14,7 @@ from typing import Any
 import pg8000
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import URL
+from sqlalchemy.pool import NullPool
 
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.tls import postgres_connect_args
@@ -37,6 +38,13 @@ def create_store_engine(url: URL) -> Engine:
     event.listen(engine, "connect", sqlite_connect)
     event.listen(engine, "begin", _sqlite_begin)
     return engine
+
+
+def create_check_engine(url: URL, timeout: float) -> Engine:
+    """A PostgreSQL engine for health checks: every connection is new and closed after use, outside the
+    store's pool, and its socket gives up after ``timeout`` seconds. ``sslmode`` applies as in the store."""
+    url, connect_args = postgres_connect_args(url)
+    return create_engine(url, poolclass=NullPool, connect_args={**connect_args, "timeout": timeout})
 
 
 def _check_sqlite_options(url: URL) -> None:

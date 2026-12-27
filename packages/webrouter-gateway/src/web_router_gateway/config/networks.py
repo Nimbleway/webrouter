@@ -44,6 +44,7 @@ class Unresolved(StrEnum):
     MISSING_HEADER = "missing_header"  # a trusted proxy sent no X-Forwarded-For
     MALFORMED_HOP = "malformed_hop"  # a hop that had to be read is not an IP address
     NO_CLIENT = "no_client"  # every hop is a trusted proxy
+    TOO_MANY_HOPS = "too_many_hops"  # more than MAX_TRUSTED_HOPS trusted proxies, so the walk stopped
 
 
 @dataclass(frozen=True)

@@ -9,13 +9,13 @@ Guidance for AI coding agents working in this repository. Humans: see
 web APIs, across seven methods.
 
 **`search`** — Nimble, Tavily, You.com, Brave, Exa, Parallel, Perplexity,
-Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina
-and Oxylabs (one page of Google), plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
+Linkup, WebIQ, Keenable, DeepSeek, AWS AgentCore Web Search, Keirolabs, SpecStream, Firecrawl, Apify, Jina,
+Oxylabs (one page of Google) and Diffbot, plus the keyless `you-mcp`, `exa-mcp` and `parallel-mcp`, and `auto`, the default, which
 tries the backends you hold keys for and falls back to the keyless ones. Backends that joined after the
-frozen ranking (Keenable through Apify, Jina and Oxylabs) come after the keyless tier, so a keyless hit can end the call first.
+frozen ranking (Keenable through Apify, Jina, Oxylabs and Diffbot) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify,
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot,
 the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
 (documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
@@ -50,7 +50,7 @@ These were `run_template`, `templates` and `template`; the old names, and the
 
 **`research`** — an agentic run: the backend reasons over several turns and
 answers in minutes rather than milliseconds. Nimble, Parallel, Perplexity,
-Linkup, You.com, and `auto`. It has no keyless tier, because every backend bills for the run.
+Linkup, You.com, Diffbot, and `auto`. It has no keyless tier.
 
 **`answer`** — one question, answered in one call: the backend searches and
 writes the answer itself, and the response carries it with the sources it rests
@@ -117,6 +117,9 @@ src/web_router/
 │                       live data's contract, apart on the same terms
 ├── types_cost.py       elapsed_s, cost_usd and cost_source: the fields every routable
 │                       response carries, as Annotated aliases; imports nothing of ours
+├── types_cache.py      CacheEntry, SearchCacheEntry, ExtractCacheEntry, CachePointer: what a cache
+│                       store holds; it imports types, never the reverse
+├── types_cache_info.py CacheInfo, the `cache` block a response carries; imports nothing of ours
 ├── types_citation.py   Citation, apart so types.py stops growing; types re-exports it
 ├── types_page.py       PageState/PageSnapshot/Screenshot + PageLoadState/PageFormat:
 │                       what a browser handle's page actions return; imports nothing of ours
@@ -129,6 +132,10 @@ src/web_router/
 │                        benchmark_extract, fan-outs over search and extract,
 │                        and evaluate, accuracy on top of benchmark)
 ├── client_answer.py    answer() and get_answer_provider(), mixed into both routers
+├── client_research.py  research() and submit_research(), mixed into both routers
+├── client_cache.py     cache=: the cache a router is built with, or WEB_ROUTER_CACHE names
+├── client_caching.py   the lookup around search, extract and answer, before the call is routed
+├── client_search_plan.py what a search needs before it runs, on either router
 ├── client_search.py    search(), with timeout=, mixed into both routers: the web results, plus the
 │                       data APIs that match, from data_api_discovery.py (types_data_api.py's DataApiMatch)
 ├── client_core.py      extract(), with timeout=, mixed into both routers: the pages, plus the data APIs
@@ -157,6 +164,26 @@ src/web_router/
 ├── spend.py            SpendEntry, SpendLog (a JSON-lines file), SpendRow and spend_report():
 │                       the spend log and its report by day, backend and method
 ├── spend_record.py     the entry a router writes after each call, and a failing sink only warned about
+├── cache/              the opt-in response cache (experimental): protocols.py (CacheStore,
+│   │                   AsyncCacheStore), memory.py, sqlite.py and redis.py (the
+│   │                   built-in stores, each sync and async; Redis needs `redis` installed apart),
+│   │                   _sqlite_db.py (the SQLite file, its statements and its write transaction),
+│   │                   _sqlite_bounds.py (its sweep, eviction and vacuum),
+│   │                   _codec.py (an entry as compressed JSON; one it cannot read is a miss),
+│   │                   key.py (cache_key() and the tool registry) and key_specs.py (search's,
+│   │                   extract's and answer's specs); docs/cache-key-spec.mdx is the written spec, and
+│   │                   data/cache_key_vectors.json its test vectors, never regenerated to pass;
+│   │                   cache.py (Cache: scope, freshness on read, per-vendor entries, fail-open),
+│   │                   lookup.py (one lookup: its key and age limit, and the entries a response to it
+│   │                   is written as), judging.py (whether an entry found may be served),
+│   │                   checks.py (governance every hit passes: safe_search, and the caller's own),
+│   │                   caller.py (what is stored, and a hit made the caller's: its query, zero cost,
+│   │                   no other caller's request id, raw payload or decision), served.py (the
+│   │                   router's side: the params a call is keyed by, a hit as its response),
+│   │                   pages.py (which URL each page of an extract answers, and hits merged with live
+│   │                   pages) and opening.py (the store a path, "memory" or WEB_ROUTER_CACHE names)
+├── constants_cache.py  the cache's defaults; constants_cache_messages.py what a router's says, and
+│                       exceptions_cache.py its errors
 ├── client_config.py    config_for(): the constructor kwargs provider_config gives each
 │                       backend, a delegating one's members included
 ├── client_scope.py     the BudgetScope / AsyncBudgetScope budget() returns
@@ -248,6 +275,8 @@ src/web_router/
 │   │                   cost, else the pricing rule's estimate
 │   ├── pricing.py      the one cost and p90 rule: price list, floor, provider_options and
 │   │                   results past a row's price unknown, research's p90 from the effort table
+│   ├── effort_tiers.py the vendor tier a search `effort` sends, read from the providers' own maps,
+│   │                   and so the price list mode it is billed at
 │   ├── price_snapshot.py the frozen prices one call is estimated and charged by: the list
 │   │                   and any approved overrides, with a version
 │   ├── estimate.py     CostEstimate: expected cost, upper bound, unpriced attempts, planning cost
@@ -300,7 +329,7 @@ src/web_router/
 │   ├── in_loop.py      the sync router's warning when called on a thread running an event loop
 │   ├── routed.py       the routers' mixin every routable call runs through: whether
 │   │                   to ask the router (route_tools, auto only), its candidates, and
-│   │                   the budget's scope around it
+│   │                   the budget's scope around it. A cache hit comes out of it too
 │   ├── route_tools.py  the tools that ask the router: the caller's route_tools, else
 │   │                   the router's own, else all five; read once; route_modes likewise;
 │   │                   a router's extra_modes and prefer checked
@@ -354,8 +383,11 @@ src/web_router/
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
+├── constants_mcp_browser.py what a browser tool says when its server limits a page's text
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
+├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
+│                       goes on past and the response cache never keeps
 ├── _urls.py            urls_in(): the URLs written in a query's prose; host_of(): a
 │                       URL shown as its scheme and host only
 ├── _hosts.py           a URL host's kind -- loopback, cloud metadata, private -- in
@@ -394,7 +426,8 @@ src/web_router/
 ├── cli/                the `webrouter` command line: a subcommand per method,
 │                       each calling the public method (commands.py), JSON on
 │                       stdout, a JSON error and an exit status on stderr
-│                       (output.py); its strings live in constants_cli.py
+│                       (output.py); numbers.py is the numbers its flags take;
+│                       its strings live in constants_cli.py
 ├── mcp/                the stdio MCP server — a thin projection of the methods
 │                       for an agent to call, installed by [mcp]
 │   ├── methods.py      the library method behind each provider-picking tool: its
@@ -419,6 +452,9 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── browser_actions.py the browser_* tools on an open session, over any session table
+│   ├── handles.py      what each call left behind, under the handle fetch_raw and a job's poll take
+│   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
 │   └── chains.py       the members a delegating provider would try, per tool
 ├── integrations/       agent-framework adapters, one module each
@@ -451,13 +487,14 @@ src/web_router/
     │                   operators, and the domain lists a backend refuses
     ├── _deadline.py    the per-call deadline, its budgets, and the mixin
     │                   that holds a provider's call to it
+    ├── _within.py      an async call cancelled at its deadline, or the empty answer held
     ├── _job_wait.py    waiting on a vendor's job (Oxylabs' jobs, Bright Data's snapshots); every error names it
     ├── _clamp.py       a transport's own timeout, clamped to the deadline's time left
     ├── _runtime.py     what a router lends its calls: its cooldowns and max_concurrency's slots
     ├── _cooldown.py    a router's cooldowns: the backends a 429 or 402 told auto to leave alone
     ├── _hop.py         one auto hop: skipped while cooling, timed, logged without keys or URLs
     ├── _credential.py  holds_credential: whether a provider's calls carry one, read before auto warns
-    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off
+    ├── _in_flight.py   what an async auto call had tried when its deadline cut it off, and the empty answer it returns
     ├── _page.py        the page actions both browser handles delegate to,
     │                   once over CDP through Playwright; snapshot refs
     ├── _own_page.py    which page a handle drives: the browser's first, or a new one
@@ -513,6 +550,8 @@ src/web_router/
     │                   price, and a failure's outcome (refund, stop the backend, raise)
     ├── _mode_timeout.py whether a mode's timeout leaves the backend's next mode to
     │                   run: its p90 fits the time left (one-call walks only)
+    ├── _page_vendors.py which member read each page of a merged extract, for the
+    │                   response cache, which stores a page under its vendor
     ├── _auto_extract.py which members of extract `auto` can serve a request: the
     │                   format and every option it sets; apart so auto.py stops growing
     ├── auto.py         the default for search, extract, research, browser and
@@ -669,6 +708,11 @@ provider gains support for a parameter, add it to that set — do not special-ca
 it at the call site. The one exception is `index` under `auto`: when no member
 serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
+The Gateway's MCP tools add two more, and the result's `note` reports each.
+A call no vendor could take with `effort` or `search_depth` runs without it.
+The tools take no `provider`, since the Gateway picks the vendor: one that an
+older client still sends is ignored. `mode`, `provider_options`, `profile` and
+`prefer` are refused by name there, and REST still honors `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
@@ -847,8 +891,8 @@ provider through `providers/_cost.py`) and `estimated` for anything made here
 
 **`constants.py` imports `types.py`, so `types.py` imports nothing of ours**
 but `types_decision`, a leaf that imports nothing of ours either (as are
-`types_page`, `types_options`, `types_errors`, `types_citation` and
-`types_cost`).
+`types_page`, `types_options`, `types_errors`, `types_citation`,
+`types_cost` and `types_cache_info`).
 The import graph is `types` ← `constants` ← `exceptions` ← everything else. A
 model that needs an exception type or a message template cannot live in
 `types.py` — put it in a subpackage's own `types.py` (as `evals/types.py`
@@ -1185,7 +1229,8 @@ releases its session if the call was cancelled — never leave a billed session
 nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`:
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
-host:port, with IPv4 read in every spelling a browser accepts. It is enforced
+host:port, with IPv4 read in every spelling a browser accepts. A server with its
+own rules passes `BrowserSessions` a `policy`. It is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every
@@ -1365,7 +1410,9 @@ Every built-in (provider, method) has a row in `src/web_router/data/prices.json`
 and `tests/test_prices.py` fails for one that does not (`auto`, `max` and
 `local` are exempt). A new backend adds its rows from the vendor's own pricing
 page -- `unit` `unknown` when none is published, `token_billed` when it bills by
-tokens, never a guess -- then `make prices` rewrites PRICING.md's tables to
+tokens, never a guess, `same_price_depths` naming the search depths the page bills like
+the row; one that takes a search `effort` also joins `TIER_BY_EFFORT` in
+`routing/effort_tiers.py` -- then `make prices` rewrites PRICING.md's tables to
 match. The `latency_*` fields are not edited by hand: `make latency` writes
 them from the frozen results in `benchmarks/providers/frozen/` (search and
 answer only, null elsewhere), and `tests/test_prices.py` fails while they are
@@ -1511,8 +1558,9 @@ Search's shape, against `HttpAnswerProvider` — one POST, one answer — or
    inline citation marker (`[2]`, `[[1, 2]]`) in `Citation.field`, set
    `outcome` to `partial` only when the backend says it stopped early, and
    keep every payload in `raw`. A combination the vendor forbids — both
-   domain lists where it takes one — raises `UnsupportedParameterError`
-   before the call.
+   domain lists where it takes one — goes in `refused_options`, with its reason
+   in `refusal_reasons`: naming the backend then raises `UnsupportedParameterError`
+   before the call, and `auto` leaves it out.
 2. Put the endpoint and field names in `constants_<provider>.py`.
 3. Register the class in `_BUILTIN_ANSWER_PROVIDERS` in `registry_answer.py` and add
    the provider to `ANSWER_ENV_BY_PROVIDER` in `constants.py`. There is no
@@ -1709,18 +1757,18 @@ Older pages still fail it, so it is not part of `make check`: run it on your pag
 
 ### Docs screenshots
 
-A PR that changes a page under `docs/` shows each changed page before and after in its description.
-Follow [Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes)
-for how to capture the pages, the table format and the check. Save the files outside the repo.
-`gh` cannot upload images to the PR description. If you can drive a browser signed in to GitHub,
-upload the files through the PR description editor yourself, with the human's OK; otherwise hand them
-to the human to drag in. Then fill the table with the `user-attachments` URLs GitHub generates and do
-the reload check.
+Most docs changes need no screenshot; a text edit never does.
+[Screenshots for docs changes in CONTRIBUTING.md](CONTRIBUTING.md#screenshots-for-docs-changes) lists
+the ones that do, and how to capture and publish them. Publish them yourself, with the human's OK; if you
+cannot, hand the files to the human to drag into the PR description. When you review a PR, do not ask for
+a screenshot that section does not call for.
 
 ### Merging
 
-Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
-still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). Push your fixes together. If
+Qodo has not started, finished or skipped a review of the latest commit after your last push, comment
+`/agentic_review` once, not after every push. Handle its findings before handing the PR off for approval.
+[Commits and pull requests in CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests) says when to ask.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`
@@ -1764,7 +1812,10 @@ no `*_ENV_BY_PROVIDER` table, and no search, extract, research or browser call
 ever touches either. `benchmarks/agent/` reads both too, for its agents —
 `ANTHROPIC_API_KEY` for Claude's, `OPENAI_API_KEY` for OpenAI's; the Claude and
 OpenAI tools never read either key, because they are
-definitions the caller's own client sends. The built-in `llm`, `systemone` and `gemini` routers read a key only
+definitions the caller's own client sends.
+`CAPSOLVER_API_KEY` is a third: only `local` reads it, for `solve_captchas=True`, along with
+`CAPSOLVER_SITES` and `CAPSOLVER_EXTENSION_PATH`, and no `*_ENV_BY_PROVIDER` table names it.
+The built-in `llm`, `systemone` and `gemini` routers read a key only
 when a caller names them: a preset's variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`,
 `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), or the one `api_key_env`
 names, once, when the router is built; `KEY_HOMES` in `constants_decider.py` sends each preset variable
@@ -1809,7 +1860,8 @@ only. `remember` writes the *path* to `MCP_ENV_POINTER_FILE`, never a copy of
 the keys. A load that set anything makes `WebRouterTools` swap in a router from
 its `router_factory`, because a router resolves `auto`'s chain once and caches
 every provider it built; the old router is kept until shutdown, since open
-browser sessions and polled jobs still run on its providers. The server then
+browser sessions and polled jobs still run on its providers and the new router
+looks up the cache it opened. The server then
 sends `notifications/tools/list_changed`, advertised as `tools.listChanged`;
 on the 2026-07-28 wire the SDK drops it, since this server serves no
 `subscriptions/listen`.

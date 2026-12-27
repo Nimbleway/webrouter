@@ -12,19 +12,35 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from web_router import AsyncWebRouter
+from web_router.constants import PROVIDER_AUTO
+from web_router.constants_candidates import AUTO_GETTERS
+from web_router.exceptions import ConfigurationError
 from web_router.routing import CostEstimate
-from web_router.routing.contract import Budget
+from web_router.routing.contract import Budget, Candidate, ToolName
+from web_router.routing.estimate import estimated
+from web_router.routing.price_snapshot import snapshot_in_force
+from web_router.routing.router_setup import TOOL_OF
+from web_router.types import NormalizedRequest, provider_name
+from web_router.types_live_data import LiveDataRequest
 from web_router_gateway.auth import Principal
 from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.execution.constants import HOLD_SECONDS, MIN_HOLD_MICROS, UNPRICED_DENY, UNPRICED_FLAT
+from web_router_gateway.execution.constants import (
+    HOLD_SECONDS,
+    LIVE_DATA,
+    MIN_HOLD_MICROS,
+    UNPRICED_DENY,
+    UNPRICED_FLAT,
+)
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
-from web_router_gateway.execution.grants import Grant
+from web_router_gateway.execution.grants import Grant, backend
 from web_router_gateway.execution.windows import windows_for
 
 REFUSED = {402: ExecutionCode.BUDGET_EXCEEDED, 429: ExecutionCode.BUDGET_TEMPORARILY_RESERVED}
@@ -75,10 +91,42 @@ def flat_price(unpriced: str) -> int:
     return estimate_micros(Decimal(unpriced.removeprefix(UNPRICED_FLAT)))
 
 
+def estimate_call(router: AsyncWebRouter, request: NormalizedRequest, provider: str) -> CostEstimate:
+    """``request``'s estimate on ``router``, sent to ``provider``.
+
+    A live data run has no chain: it is its one named backend at the snapshot's list price.
+
+    Raises:
+        UnsupportedParameterError: the backend named does not take an option ``request`` sets; its price would not say.
+    """
+    if isinstance(request, LiveDataRequest):
+        return live_data_estimate(router, provider)
+    if provider_name(provider) != PROVIDER_AUTO:
+        getattr(router, AUTO_GETTERS[TOOL_OF[type(request)]])(provider).validate(request)
+    return router.estimate(request, provider=provider)
+
+
+def live_data_estimate(router: AsyncWebRouter, provider: str) -> CostEstimate:
+    """The run's one candidate, priced as the snapshot in force lists ``live_data`` on its backend.
+
+    Raises:
+        ConfigurationError: the credential set holds no such live data backend.
+    """
+    name = router.get_live_data_provider(backend(provider)).name
+    snapshot = snapshot_in_force()
+    price = snapshot.listed(LIVE_DATA, name, None)
+    candidate = Candidate(tool=cast(ToolName, LIVE_DATA), provider=name, est_cost_usd=price)
+    return estimated(cast(ToolName, LIVE_DATA), [candidate], 0.0, snapshot.version)
+
+
 def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
-    """The first hold for a call whose candidates ``estimate`` lists; a call with none is refused as unservable."""
+    """The first hold for a call whose candidates ``estimate`` lists.
+
+    Raises:
+        ConfigurationError: no backend in the credential set serves the call as asked, so nothing could run.
+    """
     if not estimate.candidates:
-        raise ExecutionError(ExecutionCode.PROVIDER_ERROR)
+        raise ConfigurationError("no backend in this credential set serves the call")
     prices = chain_micros(estimate, unpriced)
     if not prices:
         raise ExecutionError(ExecutionCode.UNPRICED_DENIED)

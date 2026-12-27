@@ -10,6 +10,7 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.execution.conftest import WIDE, Rig, config, new_id, search
 
 from web_router import AsyncWebRouter, ExtractRequest
+from web_router.exceptions import ConfigurationError
 from web_router.routing import CostEstimate, PriceSnapshot
 from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
@@ -34,6 +35,14 @@ def estimate(*prices: float | None) -> CostEstimate:
 def test_the_first_hold_is_the_first_attempt_and_a_flat_price_stands_in_for_an_unpriced_one() -> None:
     hold = plan_hold(estimate(0.001, None), Grant("set"), "flat:0.005")
     assert (hold.micros, hold.attempt_micros("search:vendor-1"), hold.cap) == (1000, 5000, None)
+
+
+def test_a_flat_price_is_held_once_whatever_the_number_of_urls() -> None:
+    request = ExtractRequest(urls=[f"https://example.com/{n}" for n in range(3)])
+    chain = AsyncWebRouter().estimate(request, provider="auto")
+    unpriced = [one.id for one in chain.candidates if one.est_cost_usd is None]
+    hold = plan_hold(chain, Grant("set"), "flat:0.005")
+    assert unpriced and {hold.attempt_micros(one) for one in unpriced} == {5000}
 
 
 def test_an_attempt_holds_no_more_than_the_per_call_cap() -> None:
@@ -70,10 +79,9 @@ def test_a_call_that_holds_nothing_still_holds_one_micro_dollar() -> None:
     assert plan_hold(estimate(None), Grant("set"), "unmetered").micros == 1
 
 
-def test_a_call_with_no_candidate_is_refused() -> None:
-    with pytest.raises(ExecutionError) as caught:
+def test_a_call_with_no_candidate_is_refused_as_unconfigured() -> None:
+    with pytest.raises(ConfigurationError):
         plan_hold(estimate(), Grant("set"), "deny")
-    assert caught.value.code is ExecutionCode.PROVIDER_ERROR
 
 
 def test_a_request_id_held_twice_is_refused(rig: Rig) -> None:
@@ -90,7 +98,7 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
         WIDE,
         "sent-nothing",
         Settled("search", None, (), 1000, 0),
-        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True),
     )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
@@ -106,7 +114,7 @@ def test_a_broken_store_at_settlement_is_a_503() -> None:
             WIDE,
             "any-id",
             Settled("search", None, (), 1000, 0),
-            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True),
         )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 

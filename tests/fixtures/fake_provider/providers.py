@@ -1,10 +1,11 @@
-"""The fake vendor's search, extract and answer providers, and the registry entries that plug them in."""
+"""The fake vendor's search, extract, answer and live data providers, and the registry entries that plug them in."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from tests.fixtures.fake_provider.ledger import Call
+from tests.fixtures.fake_provider.live_data import FakeLiveData
 from tests.fixtures.fake_provider.vendor import FAKE_HOST
 
 from web_router import registry, registry_answer
@@ -113,13 +114,14 @@ class FakeAnswer(Served, AnswerProvider):
         return self._respond(request, await self._aserve("answer", request.query))
 
 
-BASES: dict[str, type] = {"search": FakeSearch, "extract": FakeExtract, "answer": FakeAnswer}
+BASES: dict[str, type] = {"search": FakeSearch, "extract": FakeExtract, "answer": FakeAnswer, "live_data": FakeLiveData}
 
 
 REGISTRIES: dict[str, tuple[Any, Any]] = {
     "search": (registry.register_provider, registry.unregister_provider),
     "extract": (registry.register_extract_provider, registry.unregister_extract_provider),
     "answer": (registry_answer.register_answer_provider, registry_answer.unregister_answer_provider),
+    "live_data": (registry.register_live_data_provider, registry.unregister_live_data_provider),
 }
 """Each method's ``(register, unregister)`` pair in the library's registry."""
 
