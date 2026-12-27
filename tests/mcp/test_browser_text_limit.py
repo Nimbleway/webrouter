@@ -55,6 +55,17 @@ async def test_a_read_keeps_the_limit_and_says_what_it_left_out() -> None:
     assert len(kept) == LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT)
 
 
+@pytest.mark.parametrize("content", ["word" + MCP_MSG_BROWSER_TEXT_CUT, "see wss://host.example/ here"])
+async def test_a_page_read_whole_is_not_said_to_be_cut(content: str) -> None:
+    page = _Page(0)
+    page.content = content
+    handlers, _, session_id = await _on(page)
+
+    answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
+
+    assert MCP_MSG_BROWSER_READ_CUT not in answer.get("note", "")
+
+
 async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
     page = _Page(0)
     page.title, page.content = "t" * 60_000, "word " * 40_000

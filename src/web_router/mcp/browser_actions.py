@@ -137,7 +137,7 @@ class BrowserActions:
         )
         record = self._keep(MCP_TOOL_BROWSER_READ, raw=raw)
         shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
-        if raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
+        if raw["content"] != document.content and raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
             lowered.append(MCP_MSG_BROWSER_READ_CUT)
             if "note" in shaped:
                 shaped["note"] = shaped["note"].replace(MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE)
