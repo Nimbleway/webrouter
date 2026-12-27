@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -81,12 +82,15 @@ async def test_more_sets_and_new_secrets_add_no_room_to_a_lane(rig: Rig, monkeyp
         return SearchResponse(provider="vendor-a", query=request.query, cost_usd=0.001, cost_source="reported")
 
     async def send_two(client: httpx.AsyncClient) -> None:
-        running.extend(asyncio.create_task(client.post("/v1/search", json=SEARCH)) for _ in range(2))
-        async with asyncio.timeout(10):
-            while len(sent) < len(running):
-                await asyncio.sleep(0.01)
+        for _ in range(2):  # one at a time, so each call draws the set after the last one sent
+            running.append(asyncio.create_task(client.post("/v1/search", json=SEARCH)))
+            async with asyncio.timeout(10):
+                while len(sent) < len(running):
+                    await asyncio.sleep(0.01)
 
     monkeypatch.setattr(FakeSearch, "_asearch", held)
+    in_turn = SimpleNamespace(choices=lambda sets, weights: [sets[len(sent) % len(sets)]])
+    monkeypatch.setattr("web_router_gateway.execution.grants.random", in_turn)
     pool = gateway_pool(gateway, environ)
     try:
         async with rig.client(rig.app(gateway, pool=pool, grants=None)) as client:
@@ -102,7 +106,7 @@ async def test_more_sets_and_new_secrets_add_no_room_to_a_lane(rig: Rig, monkeyp
         answer.set()
         await asyncio.gather(*running, return_exceptions=True)
         pool.close()
-    assert set(sent[:2]) <= set(old.values()) and set(sent[2:]) <= set(new.values())
+    assert sent == [*old.values(), *new.values()]
 
 
 async def test_reads_no_vendor_serves_run_on_a_full_lane(rig: Rig, vendor: FakeVendor) -> None:
