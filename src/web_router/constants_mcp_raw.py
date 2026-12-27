@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-MCP_MSG_RAW_HINT = " fetch_raw with this handle returns it all."
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE
+
+MCP_MSG_RAW_HINT = f" fetch_raw with this handle {MCP_MSG_BROWSER_READ_ALL}."
 """Where a cut result says the rest is."""
+
+MCP_MSG_RAW_HINT_MORE = f" fetch_raw with this handle {MCP_MSG_BROWSER_READ_MORE}."
+"""The same for a browser session's page whose own end is missing."""
 
 MCP_MSG_RAW_HINT_OVERSIZED = " Call fetch_raw with handle {handle!r} for the backend's untouched payload."
 """Where a field left out whole says it is."""
@@ -19,6 +24,7 @@ MCP_MSG_RAW_HINT_BINARY = " fetch_raw on handle {handle!r} returns them in conte
 
 MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT,
+    MCP_MSG_RAW_HINT_MORE,
     MCP_MSG_RAW_HINT_OVERSIZED,
     MCP_MSG_RAW_HINT_DATA_API,
     MCP_MSG_RAW_HINT_BINARY,

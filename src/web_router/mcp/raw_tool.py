@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants import MCP_ARG_MAX_CHARS, MCP_BROWSER_TOOLS, MCP_TOOL_FETCH_RAW
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT_RAW
 from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
@@ -166,6 +167,7 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
         if not isinstance(text := payload.get(key), str):
             continue
         kept = text.replace(MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle), "")
+        kept = kept.replace(MCP_MSG_BROWSER_READ_CUT_RAW, "") if key == "note" else kept
         rest = kept
         for hint in hints:
             rest = rest.replace(hint.format(handle=handle), "")
