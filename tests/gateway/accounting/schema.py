@@ -13,8 +13,8 @@ from contextlib import contextmanager
 from sqlalchemy import Engine
 
 from tests.gateway.accounting.db import Db, Dialect, Store
-from web_router_gateway.budgets import ensure_window as _ensure_window
 from web_router_gateway.budgets import estimate_micros, settled_micros
+from web_router_gateway.budgets.windows import open_window
 from web_router_gateway.storage import migrate
 from web_router_gateway.storage.events import record
 
@@ -42,4 +42,5 @@ def fresh_store(dialect: Dialect, engine: Engine) -> Iterator[Store]:
 
 
 def ensure_window(db: Db, budget_id: str, period_start: str, limit_micros: int, *, hard: bool = True) -> int:
-    return _ensure_window(db.connection, budget_id, period_start, limit_micros, hard=hard)
+    with db.connection.begin():
+        return open_window(db.connection, budget_id, period_start, limit_micros, hard=hard, ends_at=None)

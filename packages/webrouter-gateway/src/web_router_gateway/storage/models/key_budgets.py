@@ -1,7 +1,8 @@
 """``key_budgets``: the limits an operator sets on one virtual key, at most one per period.
 
 Each row is a budget whose windows live in ``budget_windows`` under :func:`budget_id`. Changing a
-row never rewrites a window already open: the new limit applies from the next period.
+row never rewrites a window already open: the new limit applies from the next period. A lifetime budget has
+no next period, so its one window takes the new limit at once.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ key_budgets = Table(
     Column("hard", Boolean, nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     CheckConstraint("limit_micros > 0", name="limit_positive"),
-    CheckConstraint("period IN ('day', 'week', 'month')", name="known_period"),
+    CheckConstraint("period IN ('day', 'week', 'month', 'lifetime')", name="known_period"),
 )
 
 

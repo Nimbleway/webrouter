@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import contextlib
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from sqlalchemy import select
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE, Rig, config
 
+from web_router_gateway.budgets import windows
+from web_router_gateway.budgets.zones import store_timezone
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, grant_for
-from web_router_gateway.execution.windows import period_start, windows_for
+from web_router_gateway.execution.windows import windows_for
 from web_router_gateway.storage.models import budget_windows
 
 SETS = {
@@ -51,15 +57,6 @@ def test_admit_follows_the_grant() -> None:
     assert Grant("first").admit(attempt(tool="answer", provider="any"))  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize(
-    ("period", "expected"),
-    [("day", "2026-03-05"), ("week", "2026-03-02"), ("month", "2026-03-01")],
-)
-def test_periods_start_in_the_budget_timezone(period: str, expected: str) -> None:
-    late_utc = datetime(2026, 3, 4, 23, 30, tzinfo=UTC)  # already Thursday the 5th in Tokyo
-    assert period_start(period, late_utc, "Asia/Tokyo") == expected
-
-
 def test_a_method_the_pipeline_does_not_serve_is_refused_even_without_a_method_list() -> None:
     with pytest.raises(ExecutionError) as caught:
         Grant("first").check("research", "auto")
@@ -74,12 +71,63 @@ def test_the_racing_profile_is_refused_whatever_its_case(provider: str) -> None:
 
 
 def test_budget_windows_are_opened_once_per_period(rig: Rig) -> None:
-    gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
+    gateway = config(
+        teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}], budgets={"timezone": "Asia/Tokyo"}
+    )
     now = datetime(2026, 3, 4, 12, tzinfo=UTC)
     with rig.engine.connect() as connection:
         first = windows_for(connection, gateway, WIDE, now)
         again = windows_for(connection, gateway, WIDE, now)
         with connection.begin():
-            rows = connection.execute(select(budget_windows.c.budget_id, budget_windows.c.hard)).all()
+            rows = connection.execute(
+                select(budget_windows.c.budget_id, budget_windows.c.period_start, budget_windows.c.hard)
+            ).all()
     assert first == again
-    assert sorted(rows) == [(f"key:{WIDE.kid}", False), (f"team:{TEAM}:day", True)]
+    start = "2026-03-04"  # the key the release before schema 10 looks for, so both share one window
+    assert sorted(rows) == [(f"key:{WIDE.kid}", start, False), (f"team:{TEAM}:day", start, True)]
+
+
+def test_team_windows_open_in_one_order_however_the_file_lists_them(rig: Rig) -> None:
+    listed = [{"limit_usd": 1, "period": period} for period in ("month", "day")]
+    with rig.engine.connect() as connection:
+        windows_for(connection, config(teams=[{"id": TEAM, "budgets": listed}]), WIDE, datetime.now(UTC))
+        opened = connection.execute(select(budget_windows.c.budget_id).order_by(budget_windows.c.id)).scalars().all()
+    assert opened == [f"key:{WIDE.kid}", f"team:{TEAM}:day", f"team:{TEAM}:month"]
+
+
+def test_a_zone_change_opens_no_second_team_window_until_the_period_ends(rig: Rig) -> None:
+    gateway = config(teams=[{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}])
+    evening = datetime(2026, 3, 4, 16, tzinfo=UTC)  # already the 5th in Tokyo
+    midnight = datetime(2026, 3, 5, tzinfo=UTC)
+    with rig.engine.connect() as connection:
+        before = windows_for(connection, gateway, WIDE, evening)
+        with connection.begin():
+            store_timezone(connection, "Asia/Tokyo")
+        assert windows_for(connection, gateway, WIDE, midnight - timedelta(seconds=1)) == before
+        after = windows_for(connection, gateway, WIDE, midnight)
+        with connection.begin():
+            starts = connection.execute(select(budget_windows.c.period_start).where(budget_windows.c.id.in_(after)))
+            assert set(starts.scalars()) == {"2026-03-05"}
+    assert not set(before) & set(after)
+
+
+def test_calls_that_disagree_on_the_time_zone_share_one_window(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    looked = threading.Barrier(2)
+    real = windows.current_window
+
+    def both_look_first(*args: Any) -> Any:
+        found = real(*args)
+        with contextlib.suppress(threading.BrokenBarrierError):
+            looked.wait(0.5)  # breaks once one call waits for the other
+        return found
+
+    def call(zone: str) -> list[int]:
+        teams = [{"id": TEAM, "budgets": [{"limit_usd": 1, "period": "day"}]}]
+        with rig.engine.connect() as connection:
+            now = datetime(2026, 3, 4, 16, tzinfo=UTC)  # the 4th in UTC, already the 5th in Tokyo
+            return windows_for(connection, config(teams=teams, budgets={"timezone": zone}), WIDE, now)
+
+    monkeypatch.setattr(windows, "current_window", both_look_first)
+    with ThreadPoolExecutor(2) as pool:
+        utc, tokyo = pool.map(call, ["UTC", "Asia/Tokyo"])
+    assert utc == tokyo

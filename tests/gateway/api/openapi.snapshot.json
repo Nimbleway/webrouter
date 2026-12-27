@@ -790,6 +790,25 @@
             "description": "Every candidate the router saw, in that order.",
             "title": "Offered"
           },
+          "optimize_for": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanced",
+                  "cost",
+                  "speed",
+                  "quality"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The goal the call was ordered by: balanced, cost, speed or quality.",
+            "title": "Optimize For"
+          },
           "params": {
             "anyOf": [
               {
@@ -850,7 +869,7 @@
               }
             ],
             "default": null,
-            "description": "The preference the router ranked by: cheap, fast or accurate.",
+            "description": "The older name of `optimize_for`: cheap, fast or accurate; None for balanced.",
             "title": "Prefer"
           },
           "prompt_sha256": {
@@ -993,6 +1012,7 @@
                   "key_disabled",
                   "key_expired",
                   "key_not_allowed",
+                  "lane_saturated",
                   "method_not_allowed",
                   "no_backend_configured",
                   "not_ready",
@@ -2167,7 +2187,7 @@
               }
             ],
             "default": null,
-            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
+            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named vendor without that index is refused, naming the vendors that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
             "title": "Index"
           },
           "locale": {
@@ -2681,7 +2701,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2886,7 +2906,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3091,7 +3111,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3330,7 +3350,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3524,7 +3544,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3890,7 +3910,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
