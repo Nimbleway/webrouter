@@ -67,13 +67,14 @@ def test_credentials_open_throughout_a_rotation_and_after_the_way_back(target: T
         _assert_opens_only_with(store, target, OLD, everything)
 
 
-def test_an_empty_database_adopts_the_current_key_and_neither_key_matching_is_refused(target: Target) -> None:
-    both = _holding(target, NEW, OLD)
+def test_a_refusal_names_the_key_settings_that_are_set(target: Target) -> None:
+    neither = r"^neither secrets\.master_key nor secrets\.previous_master_key is .* restore that key from its backup$"
     with open_target(target) as store:
-        bootstrap(store.engine, both.config, both.environ).write("exa-main", {"api_key": SECRET})
-        _assert_opens_only_with(store, target, NEW, ("exa-main",))
-        with pytest.raises(SecretsError, match="not the one"):
+        _seed(store, target)
+        with pytest.raises(SecretsError, match=neither):
             _unlocked(store, _holding(target, new_key(), new_key()))
+        with pytest.raises(SecretsError, match=r"not the one .* give it as secrets\.previous_master_key$"):
+            _unlocked(store, with_key(target, new_key()))
 
 
 def test_an_interrupted_rotation_changes_nothing_and_runs_again(target: Target) -> None:

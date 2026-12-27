@@ -20,6 +20,10 @@ MSG_KEY_WRONG = (
     "the master key is not the one this database was encrypted with; restore that key from its backup, "
     "or, to change keys, give it as secrets.previous_master_key"
 )
+MSG_KEYS_WRONG = (
+    "neither secrets.master_key nor secrets.previous_master_key is the key this database was encrypted with; "
+    "restore that key from its backup"
+)
 MSG_NO_CHECK = "the database holds encrypted credentials but no master key check; restore it from a backup"
 MSG_NO_VAULT = (
     "gateway.yaml marks a credential `stored: true`, but the database holds none; "

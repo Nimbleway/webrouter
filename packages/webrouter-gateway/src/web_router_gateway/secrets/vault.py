@@ -26,6 +26,7 @@ from web_router_gateway.secrets.constants import (
     MSG_DATABASE,
     MSG_KEY_LOST,
     MSG_KEY_WRONG,
+    MSG_KEYS_WRONG,
     MSG_NO_CHECK,
     MSG_NOT_STORED,
     MSG_ROTATE_DAMAGED,
@@ -141,7 +142,7 @@ def _opening(keys: tuple[bytes, ...], sealed: bytes) -> bytes:
     for key in keys:
         if envelope.opens_check(key, sealed):
             return key
-    raise SecretsError(MSG_KEY_WRONG)
+    raise SecretsError(MSG_KEY_WRONG if len(keys) == 1 else MSG_KEYS_WRONG)
 
 
 @contextmanager

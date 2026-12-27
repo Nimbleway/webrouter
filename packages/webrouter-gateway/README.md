@@ -424,6 +424,9 @@ other key.
      previous_master_key: file:/run/secrets/master-old
    ```
 
+   If `WEB_ROUTER_GATEWAY_MASTER_KEY` holds the key, put the new key there and the old one in another variable,
+   such as `OLD_MASTER_KEY`, then add only `previous_master_key: env:OLD_MASTER_KEY` under `secrets`.
+
 2. Run `webrouter-gateway rotate-master-key`. It moves every stored credential to the new key in one
    transaction: if it is interrupted, nothing has changed, so run it again. On SQLite, stop the Gateway first.
 3. Wait until the records signed with the old key are gone: 24 hours after the last replica that had only
