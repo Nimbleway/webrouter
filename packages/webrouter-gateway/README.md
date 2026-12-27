@@ -516,7 +516,8 @@ each session a new process. It needs:
 
 The worker exits with code 2, and says why, when:
 
-- the proxy address or a certificate is missing or wrong;
+- the proxy address is missing or not of the form `http://host:port`. It does not try to reach the proxy;
+- a certificate is missing or wrong;
 - it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
 - Chromium does not start with its sandbox on, or does not stop. The worker never turns the sandbox off.
 
