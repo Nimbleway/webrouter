@@ -39,6 +39,7 @@ class FakeProcess:
         **kwargs: Any,
     ) -> None:
         self.command = command
+        self.env: dict[str, str] | None = kwargs.get("env")
         self.pid = 4242
         self.stdin = io.BytesIO() if kwargs.get("stdin") == subprocess.PIPE else None
         self.returncode: int | None = None

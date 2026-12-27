@@ -171,6 +171,10 @@ Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days w
 a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
 was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
 
+Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
+lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+Go back to it only if you use neither.
+
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
 period. A lifetime budget keeps its spend too: to give the key more room, raise the limit.
@@ -452,7 +456,9 @@ notifications:
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
   retry, so a receiver can drop a repeat.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
-  catches up. A destination given a new `id` counts as new.
+  catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
+  if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
+  24 hours. A destination given a new `id` counts as new.
 - A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
   or one skipped for a higher one.
 
