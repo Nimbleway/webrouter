@@ -9,8 +9,10 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Stand, ended
 
+from web_router.exceptions import ConfigurationError
 from web_router.mcp.browsers import BrowserSessions
 from web_router_gateway.api import ApiError
+from web_router_gateway.browser import Session
 from web_router_gateway.browser import meter as meter_module
 from web_router_gateway.browser import table as table_module
 from web_router_gateway.execution import ExecutionCode, ExecutionError
@@ -90,6 +92,21 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     assert [(event.outcome, event.selected_backend) for event in stand.events()] == [("failed", None)]
     stand.steel.open_status, stand.steel.open_error = 200, None
     await (await open_session()).close()  # the key's place is free again
+
+
+async def test_a_failure_after_the_vendor_opened_a_session_is_charged_its_minutes(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unusable(*_: object) -> None:
+        raise ConfigurationError("a bad setting")
+
+    monkeypatch.setattr(Session, "_policy", unusable)
+    _, open_session = stand.browsers()
+    with pytest.raises(ExecutionError) as caught:
+        await open_session()
+    assert "charged as any session" in caught.value.message
+    assert len(stand.steel.opens) == 1 and not stand.steel.running
+    assert stand.holds() == [("settled", MINUTE_MICROS)]
 
 
 async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:

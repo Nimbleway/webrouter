@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import dataclasses
 import logging
 from collections.abc import Callable
 
@@ -137,9 +136,10 @@ class Session:
             self.id = await self.pages.open(opener)
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
-            self._refused = isinstance(error, WebRouterError) and never_started(error)
+            unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
+            self._refused = unopened and isinstance(error, WebRouterError) and never_started(error)
             failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
-            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED
+            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED if unopened else c.MSG_UNUSABLE
             raise failed from None
         self._opened.set_result(None)
 
@@ -172,4 +172,4 @@ class Session:
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
         allowed = self._config.policy.default.allow_private_networks
-        return dataclasses.replace(NavigationPolicy.for_session(cdp_url, allow_files=False), allow_private=allowed)
+        return NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)

@@ -8,7 +8,7 @@ import threading
 from typing import Any
 
 import pytest
-from tests.gateway.browser.conftest import MAY_BROWSE, SECRET, Stand
+from tests.gateway.browser.conftest import MAY_BROWSE, MINUTE_MICROS, SECRET, Stand
 from tests.gateway.execution.conftest import NARROW, SET, TEAM, WIDE
 
 from web_router.mcp.browsers import BrowserToolError
@@ -137,6 +137,15 @@ async def test_another_keys_session_answers_as_an_unknown_one(stand: Stand) -> N
     assert str(session.id) not in unknown[1]
     await session.close()
     assert refusal(WIDE, session.id) == unknown
+
+
+async def test_a_bad_private_network_setting_in_the_environment_does_not_stop_a_session(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_MCP_PRIVATE_URLS", "true")  # the library takes only "on" and "off"
+    _, open_session = stand.browsers()
+    await (await open_session()).close()
+    assert stand.holds() == [("settled", MINUTE_MICROS)]
 
 
 @pytest.mark.parametrize("allowed", [False, True])
