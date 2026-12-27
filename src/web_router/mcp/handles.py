@@ -6,7 +6,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any
 
-from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE
+from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE, MCP_MSG_NOT_A_JOB
 from web_router.mcp.shaping_cache import whole_of
 from web_router.providers.base import BrowseJob, ResearchJob
 
@@ -21,6 +21,12 @@ class Record:
     job: ResearchJob | BrowseJob | None = None
     pages: Any = field(default=None, repr=False, compare=False)
     """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
+
+    def not_a_job(self, poller: str, job_tool: str) -> ValueError:
+        """What ``poller`` raises for this handle when ``job_tool`` didn't start it."""
+        return ValueError(
+            MCP_MSG_NOT_A_JOB.format(handle=self.handle, tool=self.tool, poller=poller, job_tool=job_tool)
+        )
 
 
 class HandleStore:

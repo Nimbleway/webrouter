@@ -37,7 +37,6 @@ from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_MSG_NO_BACKEND,
-    MCP_MSG_NOT_A_JOB,
     MCP_MSG_RESEARCH_PENDING,
     MCP_MSG_UNKNOWN_HANDLE,
     MCP_MSG_UNKNOWN_TOOL,
@@ -284,7 +283,7 @@ class WebRouterTools:
     async def _research_status(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         record = self.record(MCP_TOOL_RESEARCH_STATUS, arguments)
         if not isinstance(record.job, ResearchJob):
-            raise self._not_a_job(record, MCP_TOOL_RESEARCH_STATUS, MCP_TOOL_RESEARCH)
+            raise record.not_a_job(MCP_TOOL_RESEARCH_STATUS, MCP_TOOL_RESEARCH)
         progress = await settle(record.job, waited := wait_left(self.research_wait))
         if progress.response is None:
             return shape_waited(progress, record.handle, waited, MCP_TOOL_RESEARCH_STATUS, self.budget)
@@ -307,7 +306,7 @@ class WebRouterTools:
     async def _browse_status(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         record = self.record(MCP_TOOL_BROWSE_STATUS, arguments)
         if not isinstance(record.job, BrowseJob):
-            raise self._not_a_job(record, MCP_TOOL_BROWSE_STATUS, MCP_TOOL_BROWSE)
+            raise record.not_a_job(MCP_TOOL_BROWSE_STATUS, MCP_TOOL_BROWSE)
         progress = await settle(record.job, waited := wait_left(self.browse_wait))
         if progress.response is None:
             # A failed task's detail is the backend's own message, which can quote a session URL.
@@ -330,12 +329,6 @@ class WebRouterTools:
         replaced, self.router = self.router, self._router_factory().keeping_vendor_credentials_of(self.router)
         self._retired.append(replaced)  # after the build, so one that fails leaves the session as it was
         self._tools_changed = True
-
-    @staticmethod
-    def _not_a_job(record: Record, poller: str, job_tool: str) -> ValueError:
-        return ValueError(
-            MCP_MSG_NOT_A_JOB.format(handle=record.handle, tool=record.tool, poller=poller, job_tool=job_tool)
-        )
 
     def record(self, tool: str, arguments: Mapping[str, Any]) -> Record:
         handle = str(self.arguments(tool, arguments)[MCP_ARG_HANDLE])
