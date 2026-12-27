@@ -40,14 +40,21 @@ def load_env_served() -> bool:
 
 
 def server_instructions(
-    *, keyed: bool, remote: bool = False, browser: bool = True, hidden: Collection[str] = (), web_run: bool = False
+    *,
+    keyed: bool,
+    remote: bool = False,
+    browser: bool = True,
+    hidden: Collection[str] = (),
+    web_run: bool = False,
+    fetch_raw: bool = True,
 ) -> str:
     """The server's instructions; ``remote`` for a server reached over HTTP, whose browsers open on it.
 
-    ``web_run`` when ``web_run`` is served and its router chooses between methods: see :func:`instructions_text`.
+    ``web_run`` when ``web_run`` is served and its router chooses between methods, ``fetch_raw`` when that tool is
+    served: see :func:`instructions_text`.
     """
     served = load_env_served()
-    text = instructions_text(load_env=served, remote=remote, browser=browser, web_run=web_run)
+    text = instructions_text(load_env=served, remote=remote, browser=browser, web_run=web_run, fetch_raw=fetch_raw)
     if not keyed:
         text += MCP_MSG_INSTRUCTIONS_NO_KEYS if served else MCP_MSG_INSTRUCTIONS_NO_KEYS_OPERATOR
     return text + hidden_tools_hint(hidden)

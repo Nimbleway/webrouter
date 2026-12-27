@@ -3611,10 +3611,9 @@ MCP_DESC_BROWSER_SCREENSHOT = (
     "`browser_snapshot` to find things to click."
 )
 
-MCP_DESC_BROWSER_READ = (
-    "Read the page as it is now, as text or live HTML, shaped like an `extract` result; `fetch_raw` with "
-    "its handle returns all of it."
-)
+_MCP_DESC_BROWSER_READ = "Read the page as it is now, as text or live HTML, shaped like an `extract` result"
+MCP_DESC_BROWSER_READ = _MCP_DESC_BROWSER_READ + "; `fetch_raw` with its handle returns all of it."
+MCP_DESC_BROWSER_READ_NO_RAW = _MCP_DESC_BROWSER_READ + "."
 
 MCP_DESC_BROWSER_CLOSE = (
     "End a browser session and stop paying for it. Call it as soon as you are done with a session. "

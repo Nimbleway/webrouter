@@ -216,7 +216,14 @@ class WebRouterTools:
         browser = MCP_TOOL_BROWSER_OPEN in self.served and playwright_installed()
         hidden = () if caller else allowlist.unrunnable(self.served, browser=playwright_installed())
         web_run, keyed = web_run_text.chooses(self.routing, self.served), caller or self.keyed()
-        text = server_instructions(keyed=keyed, remote=remote, browser=browser, hidden=hidden, web_run=web_run)
+        text = server_instructions(
+            keyed=keyed,
+            remote=remote,
+            browser=browser,
+            hidden=hidden,
+            web_run=web_run,
+            fetch_raw=MCP_TOOL_FETCH_RAW in self.served,
+        )
         return text if caller else self.env.noted(text)
 
     def tools_changed(self) -> bool:

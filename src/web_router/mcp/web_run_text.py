@@ -6,10 +6,13 @@ from collections.abc import Collection
 from typing import Any
 
 from web_router.constants import (
+    MCP_DESC_BROWSER_READ_NO_RAW,
     MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
+    MCP_TOOL_BROWSER_READ,
     MCP_TOOL_DESCRIPTIONS,
     MCP_TOOL_EXTRACT,
+    MCP_TOOL_FETCH_RAW,
     MCP_TOOL_PROPERTIES,
     MCP_TOOL_RESEARCH,
     MCP_TOOL_RESEARCH_STATUS,
@@ -36,6 +39,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
 from web_router.constants_search import MCP_ARG_MAX_AGE
+from web_router.constants_vendors_mcp import MCP_DESC_CALL_VENDOR_NO_RAW, MCP_TOOL_CALL_VENDOR
 from web_router.mcp import methods
 from web_router.mcp.routing_config import McpRouting
 from web_router.routing.candidates import REQUEST_OF
@@ -45,6 +49,11 @@ _STATUS = {
     MCP_TOOL_RESEARCH_STATUS: (MCP_TOOL_RESEARCH, MCP_DESC_RESEARCH_STATUS_ROUTED),
     MCP_TOOL_BROWSE_STATUS: (MCP_TOOL_BROWSE, MCP_DESC_BROWSE_STATUS_ROUTED),
 }
+_WITHOUT_RAW = {
+    MCP_TOOL_BROWSER_READ: MCP_DESC_BROWSER_READ_NO_RAW,
+    MCP_TOOL_CALL_VENDOR: MCP_DESC_CALL_VENDOR_NO_RAW,
+}
+"""What a tool says of itself on a server that does not serve ``fetch_raw``."""
 
 
 def eligible(routing: McpRouting, served: Collection[str]) -> tuple[str, ...]:
@@ -78,6 +87,8 @@ def description(tool: str, routing: McpRouting, served: Collection[str]) -> str:
             return MCP_DESC_STATUS_ONLY.replace("{method}", starter)
         if routing.router is not None and starter in eligible(routing, served):
             return routed
+    if MCP_TOOL_FETCH_RAW not in served and tool in _WITHOUT_RAW:
+        return _WITHOUT_RAW[tool]
     if tool != MCP_TOOL_WEB_RUN:
         return MCP_TOOL_DESCRIPTIONS[tool]
     choices = eligible(routing, served)
