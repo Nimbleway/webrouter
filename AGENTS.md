@@ -383,6 +383,7 @@ src/web_router/
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,
 │                       descriptions, environment variables and messages
+├── constants_mcp_browser.py what a browser tool says when its server limits a page's text
 ├── constants_mcp_hints.py each MCP tool's title and behaviour hints
 ├── constants_mcp_redact.py the query parameters that mark a URL as carrying a credential
 ├── _empty.py           empty_response() and its parts: the answer nobody could use, which a chain
@@ -451,6 +452,7 @@ src/web_router/
 │   ├── session_tools.py the routing and vendor tools, registered after the methods' own
 │   ├── budget.py       one connection's budget: the ceiling, budget_start's task, and
 │   │                   the charge for live_data and browser_open
+│   ├── browser_actions.py the browser_* tools on an open session, over any session table
 │   ├── handles.py      what each call left behind, under the handle fetch_raw and a job's poll take
 │   ├── shaping_cache.py  a result's `cache` block, and fetch_raw's payload for a hit
 │   ├── live_data_tools.py  the three live data tools; shaping_live_data.py shapes them
@@ -1226,7 +1228,8 @@ releases its session if the call was cancelled — never leave a billed session
 nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`:
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
-host:port, with IPv4 read in every spelling a browser accepts. It is enforced
+host:port, with IPv4 read in every spelling a browser accepts. A server with its
+own rules passes `BrowserSessions` a `policy`. It is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every
@@ -1554,8 +1557,9 @@ Search's shape, against `HttpAnswerProvider` — one POST, one answer — or
    inline citation marker (`[2]`, `[[1, 2]]`) in `Citation.field`, set
    `outcome` to `partial` only when the backend says it stopped early, and
    keep every payload in `raw`. A combination the vendor forbids — both
-   domain lists where it takes one — raises `UnsupportedParameterError`
-   before the call.
+   domain lists where it takes one — goes in `refused_options`, with its reason
+   in `refusal_reasons`: naming the backend then raises `UnsupportedParameterError`
+   before the call, and `auto` leaves it out.
 2. Put the endpoint and field names in `constants_<provider>.py`.
 3. Register the class in `_BUILTIN_ANSWER_PROVIDERS` in `registry_answer.py` and add
    the provider to `ANSWER_ENV_BY_PROVIDER` in `constants.py`. There is no
@@ -1805,7 +1809,10 @@ no `*_ENV_BY_PROVIDER` table, and no search, extract, research or browser call
 ever touches either. `benchmarks/agent/` reads both too, for its agents —
 `ANTHROPIC_API_KEY` for Claude's, `OPENAI_API_KEY` for OpenAI's; the Claude and
 OpenAI tools never read either key, because they are
-definitions the caller's own client sends. The built-in `llm`, `systemone` and `gemini` routers read a key only
+definitions the caller's own client sends.
+`CAPSOLVER_API_KEY` is a third: only `local` reads it, for `solve_captchas=True`, along with
+`CAPSOLVER_SITES` and `CAPSOLVER_EXTENSION_PATH`, and no `*_ENV_BY_PROVIDER` table names it.
+The built-in `llm`, `systemone` and `gemini` routers read a key only
 when a caller names them: a preset's variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`,
 `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `GEMINI_API_KEY`), or the one `api_key_env`
 names, once, when the router is built; `KEY_HOMES` in `constants_decider.py` sends each preset variable

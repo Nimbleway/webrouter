@@ -134,8 +134,21 @@ Beside the ladder:
   re-calling a tool for more detail. If your client cuts long tool results,
   read it in pages: `max_chars`, then `offset` from each page's `next_offset`.
 - Close every browser session with `browser_close` the moment you are done.
-  Prefer `provider="local"` unless the task needs stealth, a proxy country or
-  CAPTCHA solving, which only billed cloud vendors serve.
+  Prefer `provider="local"` unless the task needs stealth or a proxy country,
+  which only billed cloud vendors serve. With `provider` unset, a configured
+  cloud vendor may open and bill, even when you set no options.
+- Set `solve_captchas` only after the user explicitly agrees to it. On `local`
+  it runs CapSolver's third-party extension on the sites the user listed in
+  `CAPSOLVER_SITES`, and on no others. Those sites can cause paid solves. It
+  solves reCAPTCHA v2, and bills the user's CapSolver account for each one a
+  listed page loads, and possibly for other kinds it tries there. Tell the user
+  all of this when you ask. Give a solve up to 90 seconds. Use a temporary
+  session with no `profile_alias`, and do not sign in to anything there. Under a
+  cost cap, or on Windows, the call is refused.
+- Leaving `solve_captchas` out does not turn solving off everywhere: Browserbase
+  solves by default. Pass `solve_captchas=false` there if the user has not agreed.
+  If that is refused, as it is under a cost cap, stop and tell the user. Do not
+  retry with the setting left out.
 - Leave `provider` unset (`auto`) unless you have a reason: it prefers the
   backends configured here and, for `search` and `extract`, falls back to the
   keyless tier.

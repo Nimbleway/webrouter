@@ -146,6 +146,7 @@
               "integrations/gsd-core",
               "integrations/links/gpt-researcher",
               "integrations/links/hob",
+              "integrations/hercules",
               "integrations/links/shibaclaw",
               "integrations/links/goose"
             ]
@@ -154,9 +155,13 @@
             "group": "Apps and no-code",
             "pages": [
               "integrations/links/dify",
+              "integrations/raycast",
               "integrations/links/open-webui",
+              "integrations/links/sam",
               "integrations/librechat",
+              "integrations/links/whisplay",
               "integrations/deeptutor",
+              "integrations/ai-runner",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
               "integrations/links/astrbot",

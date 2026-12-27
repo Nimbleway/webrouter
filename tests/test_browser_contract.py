@@ -180,9 +180,9 @@ def test_the_stealth_table_lists_exactly_the_declared_levels(provider_cls: type[
             assert provider._build_payload(BrowserRequest(stealth=level)) == unset, "a stealth row no call can reach"
 
 
-def test_local_declares_none_of_the_three() -> None:
+def test_local_solves_captchas_and_declares_neither_stealth_nor_a_proxy() -> None:
     local = get_browser_provider_class("local")
-    assert {"stealth", "proxy_country", "solve_captchas"}.isdisjoint(local.supported_parameters)
+    assert {"stealth", "proxy_country", "solve_captchas"} & local.supported_parameters == {"solve_captchas"}
     assert local.stealth_levels == frozenset()
 
 
