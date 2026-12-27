@@ -35,8 +35,9 @@ async def test_a_caller_that_gives_up_on_the_close_leaves_it_to_finish(stand: St
     session = await open_session()
     stand.steel.gate = asyncio.Event()
     closing = asyncio.create_task(session.close())
-    while not stand.steel.releases:
-        await asyncio.sleep(0.01)
+    async with asyncio.timeout(5):
+        while not stand.steel.releases:
+            await asyncio.sleep(0.01)
     closing.cancel()
     with pytest.raises(asyncio.CancelledError):
         await closing
@@ -114,8 +115,9 @@ async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     table, open_session = stand.browsers()
     stand.steel.gate = asyncio.Event()
     opening = asyncio.create_task(open_session())
-    while not stand.steel.opens:
-        await asyncio.sleep(0.01)
+    async with asyncio.timeout(5):
+        while not stand.steel.opens:
+            await asyncio.sleep(0.01)
     opening.cancel()
     with pytest.raises(asyncio.CancelledError):
         await opening
@@ -135,8 +137,9 @@ async def test_a_stop_does_not_wait_for_a_vendor_that_hangs(
     table, open_session = stand.browsers()
     stand.steel.gate = asyncio.Event()
     opening = asyncio.create_task(open_session())
-    while not stand.steel.opens:
-        await asyncio.sleep(0.01)
+    async with asyncio.timeout(5):
+        while not stand.steel.opens:
+            await asyncio.sleep(0.01)
     await asyncio.wait_for(table.aclose(), 5)
     assert not opening.done() and "1 browser sessions unsettled" in caplog.text
     stand.steel.gate.set()
