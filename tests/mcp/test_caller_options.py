@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from jsonschema import validate
 
+from web_router.cache import AsyncMemoryCacheStore
 from web_router.client import AsyncWebRouter
 from web_router.constants import MCP_ARG_FORMAT, MCP_ARG_PROVIDER, MCP_TOOL_PROPERTIES
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
@@ -32,7 +33,8 @@ def _schemas(tools: WebRouterTools) -> dict[str, dict[str, Any]]:
 
 
 def test_a_callers_tools_list_every_option_they_declare_with_every_choice() -> None:
-    listed = _schemas(WebRouterTools(AsyncWebRouter(use_environment=False)))
+    # With a cache, since max_age is declared only for a router that has one (test_cache_tools.py).
+    listed = _schemas(WebRouterTools(AsyncWebRouter(use_environment=False, cache=AsyncMemoryCacheStore())))
 
     assert MCP_TOOL_LIVE_DATA in listed
     for tool, schema in listed.items():

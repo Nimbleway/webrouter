@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import socket
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -124,3 +124,28 @@ def held_pool(vendor: FakeVendor) -> Iterator[RouterPool[AsyncWebRouter, Any]]:
 async def client(rig: Rig) -> AsyncIterator[httpx.AsyncClient]:
     async with rig.client(rig.app()) as built:
         yield built
+
+
+@dataclass
+class Holding:
+    """``holding("nimble", ...)``: the app over the production pool, a made-up key per vendor, at list prices."""
+
+    rig: Rig
+    pools: list[Any] = field(default_factory=list)
+
+    def __call__(self, *vendors: str, policy: str = "deny", **grant: Any) -> Any:
+        gateway = config(
+            credentials=[{"id": name, "vendor": name, "values": {"api_key": "env:MADE_UP"}} for name in vendors],
+            credential_sets=[{"id": SET, "members": list(vendors)}],
+            policy={"default": {"unpriced": policy}},
+        )
+        self.pools.append(gateway_pool(gateway, {"MADE_UP": "test-made-up-key"}))
+        return self.rig.app(gateway, pool=self.pools[-1], prices=PriceSnapshot, grants=lambda _: Grant(SET, **grant))
+
+
+@pytest.fixture
+def holding(rig: Rig) -> Iterator[Holding]:
+    built = Holding(rig)
+    yield built
+    for pool in built.pools:
+        pool.close()

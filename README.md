@@ -5,7 +5,7 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.19.0).<br>
+One typed interface for search, extract, answer, research, live data and browsers, across 35+ providers (WebRouter 0.20.0).<br>
 Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ vendors as of December 2026, called with your own keys where needed.</p>
 
 <p align="center">
@@ -141,10 +141,10 @@ Every method has an async twin on `AsyncWebRouter`.
 
 | Method | Providers |
 | --- | --- |
-| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, Exa, Tavily and Parallel through your LiteLLM proxy, plus the keyless You.com, Exa and Parallel MCP endpoints |
-| Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, plus Obscura and YouTube captions run on your machine, and LiteParse and LlamaParse for documents |
+| Search | Nimble, Tavily, Exa, Brave, Context.dev, Perplexity, Parallel, Linkup, You.com, WebIQ, Keenable, DeepSeek, AWS AgentCore, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Jina, Oxylabs, Diffbot, plus Exa, Tavily and Parallel through your LiteLLM proxy, and the keyless You.com, Exa and Parallel MCP endpoints |
+| Extract | Nimble, Tavily, Firecrawl, Exa, Linkup, Oxylabs, Bright Data, Jina Reader, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot, plus Obscura and YouTube captions run on your machine, and LiteParse and LlamaParse for documents |
 | Answer | Perplexity, You.com, Linkup, Parallel, Exa, Brave |
-| Research | Nimble, Parallel, Perplexity, Linkup, You.com |
+| Research | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot |
 | Live data | Nimble, Apify, Bright Data, Oxylabs, plus Merchant, a store's own agent interface, with no key |
 | Browser sessions | Local Chromium, Browserbase, Steel, Hyperbrowser, Anchor, Kernel, plus Lightpanda run on your machine |
 | Browser agents | Browserbase, Browser Use, Anchor, Skyvern |
@@ -297,8 +297,11 @@ There is no WebRouter service in between, and nothing to sign up for.
   Name a provider to keep a call on that backend alone.
 - **Beyond the backends:** `call_data_api` reaches the vendor API you name, with
   that vendor's credentials; `WEB_ROUTER_MCP_ROUTER=remote` sends a prompt to
-  the router service at the URL you set; and `evaluate()` downloads the
-  question set you pick and calls the judge model you configure.
+  the router service at the URL you set; `evaluate()` downloads the
+  question set you pick and calls the judge model you configure; and
+  `solve_captchas=True` on `local` checks your key with CapSolver, downloads
+  its extension from GitHub unless you supply a copy, and runs it on the sites
+  you name.
 - **No telemetry.** The package sends no usage data and does not call home.
 - **Keys stay in the process.** They are read from the environment (and, for
   the MCP server, from a `.env` it is pointed at), held in memory, and kept out

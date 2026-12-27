@@ -37,6 +37,14 @@ def test_the_first_hold_is_the_first_attempt_and_a_flat_price_stands_in_for_an_u
     assert (hold.micros, hold.attempt_micros("search:vendor-1"), hold.cap) == (1000, 5000, None)
 
 
+def test_a_flat_price_is_held_once_whatever_the_number_of_urls() -> None:
+    request = ExtractRequest(urls=[f"https://example.com/{n}" for n in range(3)])
+    chain = AsyncWebRouter().estimate(request, provider="auto")
+    unpriced = [one.id for one in chain.candidates if one.est_cost_usd is None]
+    hold = plan_hold(chain, Grant("set"), "flat:0.005")
+    assert unpriced and {hold.attempt_micros(one) for one in unpriced} == {5000}
+
+
 def test_an_attempt_holds_no_more_than_the_per_call_cap() -> None:
     hold = plan_hold(estimate(0.001, 0.009), Grant("set", max_cost_micros=4000), "deny")
     assert (hold.micros, hold.attempt_micros("search:vendor-1")) == (1000, 4000)
@@ -90,7 +98,7 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
         WIDE,
         "sent-nothing",
         Settled("search", None, (), 1000, 0),
-        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True),
     )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
@@ -106,7 +114,7 @@ def test_a_broken_store_at_settlement_is_a_503() -> None:
             WIDE,
             "any-id",
             Settled("search", None, (), 1000, 0),
-            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True),
         )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 

@@ -119,6 +119,13 @@ def fan_out(
     deadline is reported as timed out and its call left to finish on its
     thread, tracked in ``stragglers`` until it does.
     """
+    # A zero wait would still dispatch every request, and close() would have to join them.
+    if timeout is not None and timeout <= 0:
+        return [
+            row_of(name, None, member if isinstance(member, WebRouterError) else BenchmarkTimeoutError(name, timeout))
+            for name, member in members
+        ]
+
     started = time.perf_counter()
     # A member that could not be built is its row already, with nothing to time.
     runs = {name: row_of(name, None, member) for name, member in members if isinstance(member, WebRouterError)}

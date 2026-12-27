@@ -335,6 +335,11 @@ time.
   finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
   drafts on its own; a `/agentic_review` comment asks it to.
+- Push your fixes together; a push may not start a Qodo review. If Qodo has not started, finished or
+  skipped a review of the latest commit a few minutes after your last push, comment `/agentic_review`
+  once. Don't ask after each round of fixes; a commit pushed after that review needs its own. If the
+  comment starts no review, or Qodo is done with the commit but `qodo-reviewed` is still not green,
+  ask a maintainer in the PR.
 - Don't commit drafts, decks, PDFs or images for feedback; open a
   [Discussion](https://github.com/Nimbleway/webrouter/discussions) and attach them.
 

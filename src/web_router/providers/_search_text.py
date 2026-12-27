@@ -10,9 +10,10 @@ from typing import Any
 from web_router.constants_search import EXCLUDE_SITE_OPERATOR, MSG_NOT_A_DOMAIN, SITE_DOMAIN_PATTERN, SITE_OPERATOR
 from web_router.snippet import as_snippet as as_snippet
 from web_router.types import SearchDepth, SearchRequest, SearchResult
+from web_router.types_answer import AnswerRequest
 
 DOMAIN_LISTS = ("include_domains", "exclude_domains")
-"""The two domain filters a search request carries."""
+"""The two domain filters a search or an answer request carries."""
 
 _SITE_DOMAIN = re.compile(SITE_DOMAIN_PATTERN)
 
@@ -76,7 +77,10 @@ def site_operators(
 
 
 def refused_domains(
-    request: SearchRequest, *, limit: int | Mapping[str, int] | None = None, both: Sequence[str] = DOMAIN_LISTS
+    request: SearchRequest | AnswerRequest,
+    *,
+    limit: int | Mapping[str, int] | None = None,
+    both: Sequence[str] = DOMAIN_LISTS,
 ) -> dict[str, list[str]]:
     """The domain lists a backend that takes one list at a time, of at most ``limit`` domains, refuses, by name.
 

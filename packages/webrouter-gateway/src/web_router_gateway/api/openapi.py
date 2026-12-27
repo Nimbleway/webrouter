@@ -16,6 +16,7 @@ from pydantic.json_schema import JsonSchemaMode, models_json_schema
 
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
 from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
@@ -46,7 +47,6 @@ ERROR_SCHEMA = {
 }
 
 
-_NULLABLE_STRING = {"type": ["string", "null"]}
 STATUS_SCHEMA = {
     "type": "object",
     "required": ["request_id", "operation", "state", "created_at", "completed_at", "status_code"],
@@ -55,7 +55,7 @@ STATUS_SCHEMA = {
         "operation": {"type": "string"},
         "state": {"type": "string", "enum": [state.value for state in ClaimState]},
         "created_at": {"type": "string", "format": "date-time"},
-        "completed_at": {**_NULLABLE_STRING, "format": "date-time"},
+        "completed_at": {**NULLABLE_STRING, "format": "date-time"},
         "status_code": {"type": ["integer", "null"]},
     },
 }
@@ -111,9 +111,10 @@ def openapi_document() -> dict[str, Any]:
         _drop_unsupported(components[body_model(method).__name__])
     components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
     components["Error"] = ERROR_SCHEMA
-    components["RequestStatus"] = STATUS_SCHEMA
+    components["RequestStatus"], components["Me"] = STATUS_SCHEMA, ME_SCHEMA
     paths: dict[str, Any] = {c.OPERATION_PATH.format(method=m): {"post": _operation(m)} for m in METHODS}
     paths |= {**catalogue_paths(REF, _error_responses), STATUS_PATH: {"get": _status_operation()}}
+    paths |= me_paths(_error_responses(ME_CODES))
     return {
         "openapi": "3.1.0",
         "info": {"title": "WebRouter Gateway", "version": API_VERSION},

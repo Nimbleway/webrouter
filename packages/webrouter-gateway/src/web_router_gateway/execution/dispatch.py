@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy import Engine
@@ -19,6 +20,7 @@ from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNS
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, settle_call
 from web_router_gateway.requests import ClaimError, NotSent
+from web_router_gateway.storage.events.clean import identifier
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
 
@@ -34,6 +36,14 @@ class Call:
     provider: str
     shown: dict[str, Any] = field(default_factory=dict)
     """Choices that shape the answer but are never sent, such as REST's ``include_raw``: a retry must repeat them."""
+
+    hints: frozenset[str] = frozenset()
+    """Options the call may run without when no usable vendor takes them; none by default, as on REST."""
+
+    def without(self, names: Iterable[str]) -> Call:
+        """This call with none of ``names`` set."""
+        left = {name: value for name, value in self.params.items() if name not in set(names)}
+        return replace(self, params=left)
 
     def inputs(self) -> dict[str, Any]:
         """Everything a retry must repeat, as the request digest signs it."""
@@ -66,8 +76,11 @@ async def dispatch(
     holds: AttemptHolds,
     sent: Sent,
     request_id: str,
+    call_seconds: float,
 ) -> tuple[Dispatched, int]:
-    """Run ``call`` and settle it; returns the result and the status ``paid_call`` records for its claim.
+    """Run ``call`` for at most ``call_seconds`` (a live data run, as long as its backend allows) and settle it.
+
+    Returns the result and the status ``paid_call`` records for its claim.
 
     A hold the ledger refused stops the chain: once what ran is settled, the call answers with that refusal, or
     with an earlier attempt's answer if the router kept one.
@@ -76,9 +89,13 @@ async def dispatch(
     results: list[AttemptResult] = []
     started = time.monotonic()
     response = None
-    with attempt_hooks(on_result=results.append), call_route(CallRoute(before_attempt=holds.before)):
+    with (
+        attempt_hooks(on_result=results.append),
+        call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+    ):
         try:
-            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap}  # a run's cap is its attempt hold
+            # a run's cost cap is its attempt hold, and its backend bounds its time
+            capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
             if unsent(results):
@@ -88,10 +105,37 @@ async def dispatch(
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
             raise
     settled = _settled(call, response, results, holds, started)
+    # Before settling, so a store that fails here still leaves the reason logged.
+    log_failures(request_id, settled, holds.refused)
     await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     if response is not None:
         return Dispatched(response, settled), HTTP_OK
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
+
+
+def log_failures(request_id: str, settled: Settled, stopped: ExecutionError | None = None) -> None:
+    """Tell the operator which backends failed and how, so a refused key reads apart from an outage.
+
+    A call no backend answered is a warning, naming the budget hold that stopped its chain if one did; failed
+    attempts a fallback made up for are info. Each attempt is named by its backend and its label alone: no key,
+    URL, header or text the backend sent. Only a call that ends is logged: one cancelled by a stop is not.
+    """
+    failed = ", ".join(f"{r.provider}={_label(r.error)}" for r in settled.results if r.error is not None)
+    if settled.selected is None:
+        why = "" if stopped is None else f"; stopped by {stopped.code.value}"
+        log.warning(
+            "request %s: no backend answered this %s call: %s%s", request_id, settled.method, failed or "none", why
+        )
+    elif failed:
+        log.info("request %s: %s answered this %s call after %s", request_id, settled.selected, settled.method, failed)
+
+
+def _label(error: str) -> str:
+    """An HTTP status, an error class or a code as it is; anything else, such as text or a token, as ``unknown``."""
+    try:
+        return identifier(error, "error") or "unknown"
+    except ValueError:
+        return "unknown"
 
 
 def unsent(results: list[AttemptResult]) -> bool:

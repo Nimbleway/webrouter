@@ -50,7 +50,7 @@ def _loads(text: str) -> Any:
 def pairs(values: list[str] | None, *, typed: bool = True) -> dict[str, Any] | None:
     """``KEY=VALUE`` arguments as a dict.
 
-    ``typed`` reads each value as JSON when it parses, so ``--option max_age=3600`` sends a number and
+    ``typed`` reads each value as JSON when it parses, so ``--option limit=10`` sends a number and
     ``--option mode=fast`` a string, the way a caller writing the dict by hand would have; ``NaN``,
     ``Infinity`` and a number that overflows (``1e400``) stay text. Without it every value is text, as a
     live data source's id must stay ``"12345"`` rather than become a number.

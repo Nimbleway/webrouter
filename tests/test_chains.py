@@ -35,6 +35,7 @@ README_NAMES = {
     "Apify": "apify",
     "Jina": "jina",
     "Oxylabs": "oxylabs",
+    "Diffbot": "diffbot",
     "AgentCore": "agentcore",
     "Exa LiteLLM": "exa-litellm",
     "Tavily LiteLLM": "tavily-litellm",

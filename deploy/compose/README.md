@@ -1,9 +1,8 @@
 # WebRouter Gateway on one VM, with Docker Compose
 
 The self-hosted Gateway behind HTTPS, with PostgreSQL, on a single host. The Gateway is in development.
-Its data listener serves the REST API under `/v1` to callers with a virtual key, and the health probes.
-Its admin listener serves the key API and metrics. Its MCP route comes in a later release: Caddy already
-proxies `/mcp`, and until then the Gateway refuses it.
+Its data listener serves the REST API under `/v1` and MCP at `/mcp` to callers with a virtual key, and the
+health probes. Its admin listener serves the key API and metrics.
 
 ```
 internet ──443──▶ caddy ──edge──▶ gateway :4000 (data)        ──db──▶ postgres

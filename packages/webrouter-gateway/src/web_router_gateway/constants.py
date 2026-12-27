@@ -56,4 +56,8 @@ MSG_TRUST_ALL = "{entry} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"
 MSG_BAD_UNPRICED = "must be deny, unmetered or flat:<price in USD>"
-MSG_BAD_TIMEZONE = "{zone} is not a known time zone"
+MSG_VENDOR_TIMEOUT_TOO_LONG = (
+    "vendor_seconds.{method} ({seconds:g}) must be below call_seconds, or no fallback has time"
+)
+# Does not repeat the value, which could be a pasted secret.
+MSG_BAD_TIMEZONE = "must be a time zone name in its exact spelling, such as Europe/Berlin"

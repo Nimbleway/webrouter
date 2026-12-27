@@ -61,6 +61,9 @@ SECONDS_PER_MINUTE = 60.0
 BROWSER_UNBILLED_OPTIONS = frozenset({"timeout", "idle_timeout", "viewport", "headless"})
 """The browser options no vendor bills apart; any other -- a proxy, stealth, CAPTCHA solving -- may turn on an extra."""
 
+EFFORT_SENDS_NOTHING = (None, "medium")
+"""The search ``effort`` values every backend answers at its default, so they are priced as its default."""
+
 TOKEN_BILLED = "token_billed"
 """The price list's unit for a row billed by tokens, estimated at a benchmark's measured mean."""
 

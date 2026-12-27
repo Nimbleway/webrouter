@@ -3,20 +3,22 @@
 A search that names an ``index`` first walks only the members that have it -- ``auto``'s routing passes the rest
 over, as it does for any option a member does not map. When none is eligible or every one fails, the walk runs
 again without the index, exactly as a search that never named one: the caller asked for a kind of result, not for
-a failure, and :attr:`~web_router.SearchResponse.index` says the general web answered. A search that names no
-index walks once, as it always did.
+a failure, and :attr:`~web_router.SearchResponse.index` says the general web answered. An empty answer moves on
+to the index's next member, but never to the general web: when every member that answered was empty, the index has
+nothing to show. A search that names no index walks once, as it always did.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from web_router.constants_index import INDEX_CALLS, INDEX_FIELD, MSG_INDEX_SELECTOR
 from web_router.exceptions import UnsupportedParameterError, WebRouterError
 from web_router.exceptions_typed import InvalidParameterError
-from web_router.providers._attempt_loop import Walk, arun, run
+from web_router.providers._attempt_loop import Order, Walk, arun, run
 from web_router.providers._chain import RECOVERABLE
 from web_router.providers._index import refuse_unindexed
 from web_router.providers.base import SearchProvider
@@ -58,13 +60,17 @@ class IndexFirst:
 
     def _first(self, request: SearchRequest) -> Walk:
         """The call's one walk, or with an index the walk of its members: one its index refuses beside the call's
-        options (a pinned ``nimble:fast``, Nimble's ``include_answer``) is passed over, and none is the last, as the
-        general web follows. The first answer ends it, empty or not: an index with nothing to show has served."""
+        options (a pinned ``nimble:fast``, Nimble's ``include_answer``) is passed over, and one is the last only when
+        no backend could run in the general web's walk, which follows unless an empty answer is held. An empty answer
+        moves on to the next member, as in any walk."""
         walk = self._walk(request)
         if request.index is None:
             return walk
         refusals = (*walk.refusals, UnsupportedParameterError, InvalidParameterError)
-        return replace(walk, followed=True, final=_served, refusals=refusals)
+        followed: Order = []
+        with suppress(UnsupportedParameterError):  # no backend serves the general web: the index may still answer
+            followed = self._plain(_without_index(request), request).order
+        return replace(walk, followed=followed, refusals=refusals)
 
     def _plain(self, request: SearchRequest, indexed: SearchRequest) -> Walk:
         """The general web's walk: the call's order, then the members the index left out, in chain order.
@@ -85,11 +91,6 @@ def _fallback(request: SearchRequest, exc: WebRouterError) -> SearchRequest:
     if request.index is None or getattr(exc, "kind", None) in CHAIN_STOPPING_KINDS:
         raise exc
     return _without_index(request)
-
-
-def _served(response: SearchResponse) -> bool:
-    """Any answer ends an index's walk."""
-    return True
 
 
 def _positions(eligible: Callable[[SearchRequest], list[tuple[int, str]]], request: SearchRequest) -> set[int]:
