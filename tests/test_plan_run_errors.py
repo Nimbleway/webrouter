@@ -27,6 +27,8 @@ def test_a_pinned_extract_whose_router_supplies_a_url_is_planned() -> None:
     def route(req: RouteRequest) -> RouteDecision:
         return RouteDecision(params={"extract": {"urls": ["https://example.com/r"]}})
 
+    # Longer than the 50 ms default: a pause on a CI runner can outlast that, and the router is then dropped.
+    route.timeout_s = 5.0  # type: ignore[attr-defined]
     plan = _wr(router=route).plan("summarize the latest report", tool="extract")
     assert (plan.tool, plan.params["urls"]) == ("extract", ["https://example.com/r"])
 

@@ -1,0 +1,1 @@
+An async `auto` or `max` extract whose `timeout=` runs out now returns the pages it read, unread URLs in `failures`, as the sync call does, instead of raising `DeadlineExceededError`. `auto` holding only a blank page returns it too. An async `max` extract that read nothing now raises `AllProvidersFailedError` if one backend failed by itself and another ran out of time.
