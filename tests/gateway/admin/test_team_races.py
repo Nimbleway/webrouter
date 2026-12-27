@@ -78,4 +78,4 @@ def test_a_second_first_write_to_a_gateway_yaml_team_waits_and_then_makes_its_ke
         time.sleep(HELD)
         assert maker.is_alive(), "the second write did not wait for the first one's row"
     maker.join(5)
-    assert len(made) == 1 and keys.find_key(engine, "ci", "ml").kid == made[0]
+    assert not maker.is_alive() and len(made) == 1 and keys.find_key(engine, "ci", "ml").kid == made[0]

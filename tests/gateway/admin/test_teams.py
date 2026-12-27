@@ -175,5 +175,6 @@ def test_text_the_database_cannot_store_is_refused_in_the_path_query_and_body(ad
         admin.post(KEYS, json={"name": "ci", "team": "gr\x00owth"}),
         admin.post(f"{TEAMS}/growth/members", json={"member": "a\x00na"}),
         admin.delete(f"{TEAMS}/growth/members/a%00na"),
+        admin.post(f"{TEAMS}/growth/members", content=b'{"member": "\\ud800"}'),
     ]
     assert [answer.json()["error"]["code"] for answer in refused] == ["invalid_request"] * len(refused)

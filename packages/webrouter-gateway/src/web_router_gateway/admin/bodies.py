@@ -64,6 +64,10 @@ def as_text(value: object) -> str:
 
 def storable(text: str) -> str:
     """``text``, refused if it holds a character the database cannot store."""
+    try:
+        text.encode()  # a lone surrogate, such as one a JSON escape sent, has no encoding
+    except UnicodeEncodeError:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_UNSTORABLE) from None
     if "\x00" in text:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_UNSTORABLE)
     return text
