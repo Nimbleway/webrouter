@@ -19,6 +19,7 @@ from web_router._hostnames import canonical_host
 from web_router._hosts import host_address
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
+    MAX_HOST_LENGTH,
     MSG_DUPLICATE_KEY,
     MSG_DUPLICATE_VENDOR,
     MSG_EMPTY_ALLOW,
@@ -53,7 +54,7 @@ def _host(entry: str) -> str:
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
         raise ValueError(MSG_HOST_PATH)
     host = canonical_host(entry.removeprefix(WILDCARD))
-    if host is None:  # a second ``*``, ``<``, a control character, a joiner: a rule holding it matches no site
+    if host is None or len(host) > MAX_HOST_LENGTH:  # ``<``, a joiner, a name DNS cannot hold: matches no site
         raise ValueError(MSG_HOST_INVALID)
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
         raise ValueError(MSG_HOST_IP)

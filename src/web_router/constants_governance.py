@@ -24,3 +24,5 @@ MSG_NOT_JSON = "the policy file is not JSON: check that it is UTF-8 text and not
 MSG_NO_COMMON_ENTRY = (
     "the {field} allow lists of {layers} share no entry, so no call could pass: widen one or drop a layer"
 )
+MAX_HOST_LENGTH = 253
+"""The longest name DNS can hold, without its trailing dot: a longer domain entry could match no site."""
