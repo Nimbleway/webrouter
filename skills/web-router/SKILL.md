@@ -92,8 +92,11 @@ Beside the ladder:
   this server serves browse with a configured backend.
   Research and browse bill and take minutes. `max_cost_usd` admits a call by
   its estimated cost, and the final bill can exceed it. Use `dry_run=true` to
-  preview a plan. Poll the status tool named
-  in a pending result. Read a research report's cited URLs with `extract`
+  preview a plan with its whole decision record; a run's `decision` holds only
+  `decision_id`, plus the optional `router`, `reason` and `ignored` (what of the
+  router's choice was set aside, and why), unless the server sets
+  `WEB_ROUTER_MCP_DECISION=full`. With no router, all three are absent. Poll the
+  status tool named in a pending result. Read a research report's cited URLs with `extract`
   to check its key facts and entity. If `extract` is unavailable, use
   another page reader or leave the claim unverified. A URL in a `web_run`
   prompt can still plan search.

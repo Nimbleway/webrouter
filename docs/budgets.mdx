@@ -132,8 +132,8 @@ its estimate and when a refused attempt counts nothing.
   from the effort table first, then the price list.
 - **A p90 that does not fit.** Under a time cap, a backend whose measured p90 is
   more than the time left is skipped.
-- **Time cap.** Search, extract and answer stop at it and raise
-  `DeadlineExceededError`. Research and browse are capped on the wait, not the
+- **Time cap.** Search, extract and answer stop at it. With nothing to return,
+  they raise `DeadlineExceededError`. Research and browse are capped on the wait, not the
   job: they wait at most `min(timeout, time left)`, then raise
   `ResearchTimeoutError` or `BrowseTimeoutError` with the job id, the job
   still running.

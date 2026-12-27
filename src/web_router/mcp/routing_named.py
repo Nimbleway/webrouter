@@ -1,4 +1,4 @@
-"""A built-in router the operator names for ``web_run``: its config read from the environment, its name and hosts.
+"""The router the operator names for ``web_run``: a built-in one's config, name and hosts, or an imported one.
 
 Experimental. ``WEB_ROUTER_MCP_ROUTER`` may name any built-in router, and
 ``WEB_ROUTER_MCP_ROUTER_CONFIG`` holds its ``router_config`` as a JSON object,
@@ -11,6 +11,8 @@ the router and each service it would send the prompt to, as scheme and host.
 
 from __future__ import annotations
 
+import functools
+import importlib
 import json
 from collections.abc import Mapping
 from typing import Any
@@ -23,6 +25,7 @@ from web_router.constants_fallback import (
     FALLBACK_NAME_KEY,
     FALLBACK_ROUTER_NAME,
 )
+from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_MSG_ROUTER_IMPORT, MCP_MSG_ROUTER_SPEC
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
     MCP_MSG_CONFIG_TOO_DEEP,
@@ -32,6 +35,8 @@ from web_router.constants_mcp_router import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.routing_keys import DECIDER_PRESETS, builds_bare, captured_key, hostname, target_url
+from web_router.routing.invoke import RouterLike
+from web_router.routing.registry import available_routers
 
 
 def read_config(env: Mapping[str, str], name: str | None) -> dict[str, Any] | None:
@@ -142,3 +147,17 @@ def _member_name(member: object) -> str:
     if isinstance(member, dict) and isinstance(member.get(FALLBACK_NAME_KEY), str):
         return _display_name(member[FALLBACK_NAME_KEY].strip(), member)
     return FALLBACK_CUSTOM_NAME
+
+
+def imported(spec: str) -> RouterLike:
+    """The object ``<module>:<attribute>`` names; the attribute may be dotted."""
+    module_name, _, attribute = spec.partition(":")
+    if not module_name or not attribute:
+        known = ", ".join(available_routers())
+        raise ConfigurationError(MCP_MSG_ROUTER_SPEC.format(env_var=ENV_MCP_ROUTER, value=spec, known=known))
+    try:
+        module = importlib.import_module(module_name)
+        found: RouterLike = functools.reduce(getattr, attribute.split("."), module)
+    except (ImportError, AttributeError) as exc:
+        raise ConfigurationError(MCP_MSG_ROUTER_IMPORT.format(env_var=ENV_MCP_ROUTER, value=spec, error=exc)) from exc
+    return found
