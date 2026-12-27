@@ -1,4 +1,4 @@
-"""What happens on a page while the async handle's snapshot asks it what its fields hold."""
+"""What happens on a page while a snapshot asks it what its fields hold."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from web_router.exceptions import BrowserActionError, StaleElementError
-from web_router.providers._page import AsyncPage
+from web_router.providers._page import AsyncPage, SyncPage
 from web_router.types_page import PageSnapshot
 
 FIRST = '- button "Pay" [ref=e5]'
@@ -78,6 +78,23 @@ async def test_a_snapshot_the_page_left_keeps_its_address_and_title_and_loses_it
 
     assert taken.url == taken.title == "https://old.example/" and "e5" in taken.tree
     _usable(page, *["e6"] * snapshot_after)
+
+
+def test_a_sync_snapshot_the_page_left_keeps_its_address_and_title() -> None:
+    page, browser = SyncPage("steel", "s", "ws://x"), SimpleNamespace(url="https://old.example/")
+
+    def navigate(*_: Any, **__: Any) -> list[Any]:
+        browser.url = "https://new.example/"
+        return []
+
+    browser.title, browser.aria_snapshot = lambda: browser.url, lambda **_: FIRST
+    browser.locator = lambda _: SimpleNamespace(evaluate=navigate)
+    page._page = browser  # type: ignore[assignment]
+
+    taken = page.snapshot(max_chars=None, timeout=5)
+
+    assert browser.url == "https://new.example/"
+    assert taken.url == taken.title == "https://old.example/" and "e5" in taken.tree
 
 
 async def test_a_snapshot_that_finishes_after_a_newer_one_leaves_the_newer_refs() -> None:

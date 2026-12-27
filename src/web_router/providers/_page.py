@@ -347,14 +347,14 @@ class SyncPage(_PageCore):
 
     def snapshot(self, *, max_chars: int | None, timeout: float | None) -> PageSnapshot:
         truncate_tree("", max_chars)
-        seconds = seconds_for(timeout)
-        page = self._ready("snapshot")
+        seconds, page = seconds_for(timeout), self._ready("snapshot")
 
         def take() -> PageSnapshot:
             until, taken = deadline(seconds), page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
-            tree, truncated = truncate_tree(compact_snapshot(hide_passwords(page, taken, until)), max_chars)
+            url, title, taken = page.url, page.title(), hide_passwords(page, taken, until)
+            tree, truncated = truncate_tree(compact_snapshot(taken), max_chars)
             self._refs = refs_in(tree)
-            return PageSnapshot(url=page.url, title=page.title(), tree=tree, truncated=truncated)
+            return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return self._run("snapshot", seconds, take)
 
