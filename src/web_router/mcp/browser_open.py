@@ -16,6 +16,7 @@ from web_router.constants import (
 from web_router.mcp.browser_profiles import profile_kwargs
 from web_router.mcp.browsers import require_playwright
 from web_router.mcp.budget import browser_charged
+from web_router.mcp.shaping import vendor_fields
 
 if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
@@ -39,7 +40,7 @@ async def open_browser_tool(tools: WebRouterTools, arguments: Mapping[str, Any])
         session_id = await tools.browsers.open(lambda: tools.router.open_browser(**kwargs))
     return {
         MCP_ARG_SESSION_ID: session_id,
-        "provider": tools.browsers.provider_of(session_id),
+        **vendor_fields(tools.browsers.provider_of(session_id)),
         "state": "open",
         "note": noted(MCP_MSG_BROWSER_OPENED.format(idle=tools.browsers.idle_timeout), lowered),
     }

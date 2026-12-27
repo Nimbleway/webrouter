@@ -71,7 +71,7 @@ mcp server:
 
 cost:
   search, extract and answer answer in seconds. research and browse are jobs of minutes and bill per run;
-  live-data runs a vendor's scraper on your account. Omit --provider and the router picks the backend.
+  live-data runs a vendor's scraper on your account. Omit --vendor and the router picks the backend.
 """
 
 HELP_COMMAND = {
@@ -92,6 +92,7 @@ HELP = {
     "provider": "Backend to use, e.g. tavily. Omit it and the router picks one (auto).",
     "option": "A backend-specific option, KEY=VALUE; VALUE is read as JSON when it parses. Repeatable.",
     "timeout": "Seconds to wait before giving up.",
+    "optimize_for": "What auto's backends are ordered by: cost, speed, quality, or balanced for the default order.",
     "max_age": "Oldest cached response to accept, in seconds; 0 calls the vendor and still stores the response.",
     "no_cache": "Leave the cache WEB_ROUTER_CACHE names unused for this command.",
     "max_cost": "Refuse a backend whose estimated cost would pass this many US dollars, before it runs.",
@@ -100,7 +101,7 @@ HELP = {
     "country": "Two-letter country to search from, e.g. US.",
     "locale": "Language of the results, e.g. en.",
     "recency": "Only results from this recent period.",
-    "index": "Search a vertical index instead of the general web; a provider without it is refused.",
+    "index": "Search a vertical index instead of the general web; a vendor without it is refused.",
     "max_results": "How many results to return.",
     "depth": "Speed against thoroughness.",
     "search_effort": "How much work the search does, on a backend that maps it.",
