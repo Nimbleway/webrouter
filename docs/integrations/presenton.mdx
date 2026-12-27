@@ -23,8 +23,8 @@ This guide covers the Docker version, tested with 0.9.13-beta. The desktop app w
 
 1. Open **Settings** and choose **Web Search Provider**.
 2. Turn on the switch at the top right of the **Web Search Settings** card.
-3. Under **Provider**, choose **WebRouter**. Until you do, Presenton uses your model's own search if it
-   has one, and otherwise does not search.
+3. Under **Provider**, choose **WebRouter**. With **Default (Model)**, **Standard** mode uses your model's
+   own search if it has one, and **Smart** mode does not search.
 4. Set **Maximum results** if you want more than the default of 5. The limit is 10.
 5. Choose **Save Configuration**.
 
@@ -38,7 +38,8 @@ docker run -it --name presenton -p 5001:80 \
   ghcr.io/presenton/presenton:v0.9.13-beta
 ```
 
-Then open `http://localhost:5001`.
+Then open `http://localhost:5001`, create the admin account, sign in and set up a text model. The web
+search step of this setup does not list WebRouter. Leave that step as it is and choose **Save & Finish**.
 
 These variables set the options the first time Presenton starts. After that, the options saved in
 Presenton take priority, so make changes in **Settings**.
@@ -62,18 +63,20 @@ Choose **Standard** mode and put the page's full URL in your prompt, starting wi
 When web search is on, Presenton takes the first three links in the prompt, reads them through
 WebRouter and passes the first 6,000 characters of each to the model. It skips addresses that are not
 public, and a skipped link still counts as one of the three. A URL is cut at the first bracket or
-parenthesis, so a link such as `https://example.com/page_(topic)` does not work.
+parenthesis. For `https://example.com/page_(topic)`, Presenton reads `https://example.com/page_`, which
+may be a different page.
 
 ## When something does not work
 
 Presenton does not stop when a search or a page fails. It writes the slides without that material, so a
 presentation can look finished with no web sources behind it. To find out, look in the server's log:
 
-- `Continuing without external web search context` means the search failed.
+- `Continuing without external web search context` means the search failed. In **Smart** mode, it
+  can also mean that no search provider is selected.
 - `External web search returned no usable context` means the search returned nothing Presenton could use.
   Some backends may have failed on the way.
-- `Outline web search requested but unavailable` means no search provider is selected and your model has no
-  search of its own.
+- `Outline web search requested but unavailable` appears in **Standard** mode. It means no search provider
+  is selected and your model has no search of its own.
 - `Continuing without linked page content` means the linked pages could not be read.
 - `Linked pages read:` shows how many pages were requested and returned. In **Standard** mode with WebRouter
   search on, if your prompt had a link and neither this line nor the one above appears, Presenton found no
