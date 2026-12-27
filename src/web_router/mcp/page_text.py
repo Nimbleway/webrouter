@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from web_router.constants import MCP_REDACTED
-from web_router.constants_mcp_env import MCP_MSG_BROWSER_TEXT_CUT
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_TEXT_CUT
 
-_WORD_ENDS = " \t\r\n\"'<>"
+_FINISHED_WORDS = re.compile(r".*[\s\"'<>]", re.DOTALL)  # up to the last character that ends a URL for the redactor
 _LONGEST_WORD = 4096
 """An unfinished word past this is a page without spaces, and stays, unless it holds a URL."""
 
@@ -54,7 +55,8 @@ def cut_text(value: str | dict[str, Any], limit: int) -> str | dict[str, Any]:
     if len(value) <= max(limit, len(MCP_MSG_BROWSER_TEXT_CUT)):
         return value
     text = value[:limit]
-    start = max(text.rfind(end) for end in _WORD_ENDS) + 1
+    finished = _FINISHED_WORDS.match(text)
+    start = finished.end() if finished else 0
     if len(text) - start < _LONGEST_WORD or text.find("://", start) >= 0:
         text = text[:start]
     return text + MCP_MSG_BROWSER_TEXT_CUT
