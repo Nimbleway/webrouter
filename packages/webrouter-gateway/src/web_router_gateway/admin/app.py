@@ -28,7 +28,7 @@ from web_router_gateway.admin.bodies import (
     read_body,
     refusal,
 )
-from web_router_gateway.admin.errors import AdminError
+from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
@@ -37,6 +37,7 @@ KEYS = f"{ADMIN_V1}/keys"
 CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
+MSG_TWO_TEAMS = "the body's team and ?team= differ: name the team once"
 __all__ = ["KEYS", "MAX_BODY_BYTES", "build_admin_app"]
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
@@ -49,14 +50,18 @@ def build_admin_app(
     Data keys, revoked or expired admin keys, and missing or malformed credentials are refused
     before any route runs, even when the app is mounted inside another application. ``locked_teams``
     are the teams gateway.yaml sets, which these routes may not create or delete. A key route works on
-    the key of that name in the ``team`` query parameter's team, by default the default team.
+    the key of that name in the ``team`` query parameter's team, by default the default team; a new key
+    takes its team from the body's ``team`` or from ``?team=``.
     """
 
     async def create(request: Request) -> JSONResponse:
         body = only(await read_body(request), CREATE_FIELDS)
         limits = [_spec(item) for item in as_list(body.get("budgets", []))]
         cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
-        team = as_text(body.get("team", DEFAULT_TEAM))
+        query = request.query_params.get("team")
+        team = as_text(body.get("team", query or DEFAULT_TEAM))
+        if query is not None and team != query:
+            raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
         token, view = await run_in_threadpool(
             operations.create,
             engine,

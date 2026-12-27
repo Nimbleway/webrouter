@@ -21,7 +21,7 @@ from web_router_gateway.storage.models import virtual_key
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
-MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
+MSG_NAME_TAKEN = "a key with that name already exists in that team"
 MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 # The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
@@ -83,7 +83,7 @@ def create_key(
     try:
         return create_virtual_key(engine, team=team, owner=owner, alias=name, allowed_cidrs=ranges)
     except IntegrityError:  # the unique (team, alias) index: the name is taken
-        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN) from None
 
 
 def find_key(engine: Engine, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:

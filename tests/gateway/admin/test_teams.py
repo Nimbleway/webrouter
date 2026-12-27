@@ -90,6 +90,14 @@ def test_a_key_name_is_per_team_and_routes_pick_the_team(admin: TestClient) -> N
     assert admin.get(f"{KEYS}/ci/usage", params={"team": "growth"}).json()["enabled"] is False
 
 
+def test_a_new_key_takes_its_team_from_the_query_and_refuses_two_different_teams(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    assert admin.post(KEYS, params={"team": "growth"}, json={"name": "ci"}).status_code == 201
+    assert admin.get(f"{KEYS}/ci/usage", params={"team": "growth"}).status_code == 200
+    refused = admin.post(KEYS, params={"team": "growth"}, json={"name": "ops", "team": "default"})
+    assert refused.status_code == 422 and admin.get(f"{KEYS}/ops/usage").status_code == 404
+
+
 def test_a_key_in_a_missing_or_deleted_team_is_refused(admin: TestClient) -> None:
     admin.post(TEAMS, json={"id": "gone"})
     admin.delete(f"{TEAMS}/gone")
