@@ -156,10 +156,11 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
   gcloud run services update webrouter-gateway --region <region> --scaling=0
   ```
 
-  Open calls can run for as long as `timeout` in `service.tf`, and the instance can stay up after them. Wait
-  until the service's Metrics tab in the Google Cloud console shows no container instances. Then take the
-  backup as above. Run `tofu destroy -target=google_cloud_run_v2_service.this`, so that Cloud Run
-  cannot start the old version again. Then set `image` to the new tag and apply. The service
+  Open calls can run for as long as `timeout` in `service.tf`, and the instance can stay up after them. In
+  the Google Cloud console, wait until the service's Metrics tab shows a container instance count of 0, both
+  active and idle. It lags by up to 3 minutes. Then take the backup as above. Run
+  `tofu destroy -target=google_cloud_run_v2_service.this`, so that Cloud Run cannot start the old version
+  again. Then set `image` to the new tag and apply. The service
   [keeps its URL](https://docs.cloud.google.com/run/docs/managing/services), and callers get errors until it
   is back.
 - **Backup.** Cloud SQL makes a backup every day. Restore it with the same master key.
