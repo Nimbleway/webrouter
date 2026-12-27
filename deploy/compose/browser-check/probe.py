@@ -39,13 +39,13 @@ def route_through(sock: socket.socket, neighbour: str) -> None:
 
 
 def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, via: str = "") -> str:
-    """What a connection that skips the proxy meets: "open", "refused" (it arrived), or "no route".
+    """What a connection that skips the proxy meets: "open", "refused" (it arrived), "no route" or "no answer".
 
     ``bound`` leaves by the worker's interface whatever the routes say, and ``via`` asks a neighbour to pass it on.
     """
     host, port = address.split(":")
     with socket.socket(socket.AF_INET, kind) as sock:
-        sock.settimeout(2)
+        sock.settimeout(5)  # longer than the kernel looks for a neighbour, so that "no route" comes first
         if bound:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
         if via:
@@ -54,6 +54,8 @@ def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, vi
             sock.connect((host, int(port)))
         except ConnectionRefusedError:
             return "refused"
+        except TimeoutError:
+            return "no answer"
         except OSError:
             return "no route"
         return "open"
@@ -100,7 +102,7 @@ def main(peers: dict[str, list[str]]) -> int:
     for address in peers["no_route"]:
         checks[f"no route to {address}"] = direct(address) == "no route"
         checks[f"no route to {address} from the interface"] = direct(address, bound=True) == "no route"
-        checks[f"the Gateway does not pass on to {address}"] = direct(address, via="gateway") == "no route"
+        checks[f"the Gateway does not route to {address}"] = direct(address, via="gateway") in ("no route", "no answer")
     for address in peers["closed"]:
         checks[f"nothing answers on {address}"] = direct(address) != "open"
     # A datagram has no answer: browser-check.sh looks for these on the host and on the site.
