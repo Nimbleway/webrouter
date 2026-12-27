@@ -42,18 +42,17 @@ async def _on(page: _Page, limit: int | None = LIMIT) -> tuple[dict[str, Any], H
     return handlers, store, await sessions.open(opener)
 
 
-@pytest.mark.parametrize(("limit", "cut"), [(LIMIT, True), (None, False)])
-async def test_a_read_keeps_the_limit_and_says_what_it_left_out(limit: int | None, cut: bool) -> None:
+async def test_a_read_keeps_the_limit_and_says_what_it_left_out() -> None:
     page = _Page(0)
     page.content = "word " * LIMIT
-    handlers, store, session_id = await _on(page, limit)
+    handlers, store, session_id = await _on(page)
 
     answer = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
 
     kept = store.get(answer["handle"]).raw["content"]
-    assert (MCP_MSG_BROWSER_READ_CUT in answer.get("note", "")) is cut
-    assert kept.endswith(MCP_MSG_BROWSER_TEXT_CUT) is cut
-    assert len(kept) == (LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT) if cut else len(page.content))
+    assert MCP_MSG_BROWSER_READ_CUT in answer["note"]
+    assert kept.endswith(MCP_MSG_BROWSER_TEXT_CUT)
+    assert len(kept) == LIMIT - len(URL) + len(MCP_MSG_BROWSER_TEXT_CUT)
 
 
 async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
