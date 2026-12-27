@@ -231,9 +231,10 @@ A comment that will be wrong after the next refactor is worse than no comment.
   left out or a ranking is wrong.
 - **Remove a test that protects nothing.** That is a test that covers a state
   real inputs cannot reach, fails for the same defect as another test with only
-  the input changed, checks a constant, a default, a getter or the framework
-  itself, asserts only that a mock was called, or re-tests a private helper
-  already covered through public behavior.
+  the input changed, checks a constant, a getter or the framework itself,
+  asserts only that a mock was called, or re-tests a private helper already
+  covered through public behavior. A default a caller depends on is behavior:
+  keep its test.
 - **Before trimming a test, check that a remaining test fails for the same
   defect.** Keep the tests for distinct boundary cases.
 

@@ -341,7 +341,7 @@ time.
 Authors run this checklist before opening a PR. Reviewers apply it to the same diff, so a problem
 an author can catch does not cost a review round.
 
-**Checks on the diff.** An author can run every one of these locally.
+**Checks on the diff.** An author can run every one of these before the PR exists.
 
 1. **Purpose.** Say in the PR description who benefits, what changes for them and which acceptance
    criteria the diff meets.
