@@ -50,6 +50,24 @@ This page takes you from install to a working search and extract in four steps. 
     ```
     Run with no keys set. Results and the answering vendor vary from run to run.
     </Accordion>
+
+    With no keys set, `auto` tries the [free backends](/providers#working-with-no-credentials) in this order:
+
+    - `search`: Nimble, Tavily, You.com, Exa, Parallel, Keenable
+    - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, Keenable
+
+    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. `response.vendor` names only that one. To see the ones before it, pass `budget=Budget()`, which sets no cap:
+
+    ```python
+    from web_router import Budget, WebRouter
+
+    with WebRouter() as router:
+        response = router.search("what is retrieval augmented generation", max_results=5, budget=Budget())
+
+    print([attempt.id for attempt in response.decision.attempts])  # e.g. ['search:nimble', 'search:tavily']
+    ```
+
+    `response.decision.hops` says why `auto` moved past each. This [decision record](/smart-routing#the-decision-record) is experimental, and a call with no budget or router has none.
   </Step>
   <Step title="Read the pages you found">
     ```python
