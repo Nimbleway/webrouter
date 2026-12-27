@@ -195,8 +195,9 @@ such a backup: when you restore one, do steps 2 to 6 again with the same two key
   [Proxies in front](../../../../packages/webrouter-gateway/README.md#proxies-in-front) says why.
 - **Configuration.** `gateway.yaml` is in the image. After an edit, build and push a new tag, set `image`
   to it and apply.
-- **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, then build and apply a new tag in the
-  same way. `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
+- **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, which needs `--db-instance-identifier` and
+  `--db-snapshot-identifier`. Wait until it is `available`, then build and apply a new tag in the same way.
+  `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
 - **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
   [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
