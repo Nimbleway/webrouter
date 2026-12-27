@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import unicodedata
 
 import pytest
 
@@ -75,3 +76,16 @@ def test_a_record_names_the_host_the_policy_judged() -> None:
 @pytest.mark.parametrize("entry", ["xn--n3h.net", "xn--zz.com", *_BIDI_NAME])
 def test_an_entry_idna_2008_refuses_is_refused(entry: str) -> None:
     assert canonical_host(entry) is None
+
+
+def test_a_host_with_a_joiner_after_an_unknown_character_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    known = unicodedata.name
+
+    def name(char: str, *default: str) -> str:  # the lookup of a character newer than this Python's tables
+        if char == "\u00e9":
+            raise ValueError("no such name")
+        return known(char, *default)
+
+    monkeypatch.setattr(unicodedata, "name", name)  # the module idna looks characters up in
+    assert browser_host("\u00e9\u200da.com") is None
+    assert canonical_host("\u00e9\u200da.com") is None
