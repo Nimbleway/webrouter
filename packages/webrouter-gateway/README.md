@@ -47,6 +47,7 @@ keeps its record. Once a credential is stored in the database, the key cannot ch
 (see [The master key](#the-master-key)).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+[An OpenTofu and Terraform example](../../deploy/terraform/examples/google-cloud-run/README.md) runs it on Google Cloud Run.
 
 ## MCP
 

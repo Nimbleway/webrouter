@@ -119,8 +119,9 @@ read -rs key && printf 'Authorization: Bearer %s' "$key" | curl <url>/v1/search 
 Do not test with `/readyz` from outside: Cloud Run
 [keeps some paths that end in `z`](https://docs.cloud.google.com/run/docs/known-issues) for itself.
 
-Anyone who has the Cloud SQL Client role and can read the password secret can make keys. Give both only to
-the people who manage the Gateway.
+Anyone who has the Cloud SQL Client role and can read the password can make keys. The secret you made and the
+`webrouter-gateway-database-url` secret both hold it. Give the role and these secrets only to the people who
+manage the Gateway.
 
 ## Secrets and the state file
 
@@ -149,8 +150,9 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 - **Upgrade.** Take a backup with `gcloud sql backups create --instance webrouter-gateway`, push a new tag,
   set `image` to it and apply. The new instance updates the schema before it starts, and the old one can
   still serve during that and for a short time after.
-- **Upgrade with a full stop.** Some releases say to stop older Gateways first. Push the new tag, then stop
-  the service:
+- **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
+  [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
+  lifetime budgets. Push the new tag, then stop the service:
 
   ```bash
   gcloud run services update webrouter-gateway --region <region> --scaling=0
@@ -165,7 +167,8 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
   is back.
 - **Backup.** Cloud SQL makes a backup every day. Restore it with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
-  leaves a final backup for 30 days, your own secrets and the images, which still cost money.
+  deletes the daily backups and the ones you took, too. It leaves a final backup for 30 days, your own secrets
+  and the images, which still cost money.
 
 ## Check it
 
