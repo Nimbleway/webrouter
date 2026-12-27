@@ -48,8 +48,7 @@ def _process() -> FakeProcess:
 
 
 def _profile_root(process: FakeProcess) -> Path:
-    arg = next(arg for arg in process.command if arg.startswith("--user-data-dir="))
-    return Path(arg.split("=", 1)[1]).parent
+    return local_browser_helpers.profile_dir(process).parent
 
 
 # -- Launching -------------------------------------------------------------------
@@ -100,7 +99,7 @@ def _spellings(name: str) -> list[str]:
 
 @pytest.mark.parametrize("key", [key for name in sorted(LOCAL_BROWSER_RESERVED_SWITCHES) for key in _spellings(name)])
 def test_a_reserved_switch_is_refused_however_it_is_spelled(launch: Any, key: str) -> None:
-    with pytest.raises(ConfigurationError, match="provider_options may not set"):
+    with pytest.raises(ConfigurationError, match="vendor_options may not set"):
         LocalBrowserProvider().open(BrowserRequest(provider_options={key: "1"}))
     assert FakeProcess.instances == []
 

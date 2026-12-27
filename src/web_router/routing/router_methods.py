@@ -9,7 +9,7 @@ from web_router.constants_data_driven import DATA_DRIVEN_DIST, DATA_DRIVEN_ROUTE
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_NAME_KEY, FALLBACK_ROUTER_NAME
-from web_router.constants_prefer import PREFERRED_ROUTER_NAME
+from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.routing.contract import ToolName
@@ -55,6 +55,7 @@ _BUILTIN_METHODS: dict[str, Callable[[Mapping[str, Any]], frozenset[ToolName]]] 
     GEMINI_ROUTER_NAME: lambda config: _EVERY_METHOD,
     FALLBACK_ROUTER_NAME: _fallback_methods,
     CHEAPEST_ROUTER_NAME: lambda config: frozenset({"search"}),
+    OPTIMIZE_FOR_ROUTER_NAME: lambda config: frozenset({"search"}),
     PREFERRED_ROUTER_NAME: lambda config: frozenset({"search"}),
 }
 """Shipped name -> the methods that router can pick for its config; every router :func:`is_shipped` names has one."""

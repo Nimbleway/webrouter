@@ -54,7 +54,7 @@ VALYU_COUNTRIES = frozenset(
 MSG_VALYU_COUNTRY = (
     "Valyu geo-targets only the countries it lists: "
     + ", ".join(sorted(VALYU_COUNTRIES))
-    + ". Ask for one of those, leave country unset, or name another provider."
+    + ". Ask for one of those, leave country unset, or name another vendor."
 )
 
 MSG_VALYU_UNSUCCESSFUL = "Valyu answered without success: {error}"

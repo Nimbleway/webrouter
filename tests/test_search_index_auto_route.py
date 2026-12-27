@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from tests._search_index_fakes import Sent, built, search_with, sent_fixture  # noqa: F401
-from web_router import ProviderError, UnsupportedParameterError, WebRouter
-from web_router.providers._deadline import call_budget
+from web_router import AsyncWebRouter, ProviderError, UnsupportedParameterError, WebRouter
+from web_router.providers._deadline import call_budget, call_deadline
 from web_router.providers.auto import AutoProvider
 from web_router.providers.exa import ExaProvider
 from web_router.types import SearchRequest
@@ -123,6 +123,47 @@ def _auto() -> AutoProvider:
     provider = WebRouter(provider_config={"auto": {"chain": ["exa", "nimble"]}}).get_provider("auto")
     assert isinstance(provider, AutoProvider)
     return provider
+
+
+def test_the_last_index_member_after_an_empty_answer_runs_despite_a_cooldown_after_timeouts(sent: Sent) -> None:
+    from web_router.constants_production import TIMEOUT_COOLDOWN_AFTER
+
+    sent.empty = {"nimble"}
+
+    with WebRouter("auto", provider_config={"auto": {"chain": ["nimble", "exa"]}}) as router:
+        for _ in range(TIMEOUT_COOLDOWN_AFTER):
+            router._runtime.cooldowns.note("exa", ProviderError("exa", "read timed out", kind=ERROR_KIND_TIMEOUT))
+        response = router.search("ai labs", data_apis=False, index="news")
+
+    assert sent.names == ["nimble", "exa"]
+    assert (response.provider, response.index) == ("exa", "news")
+
+
+async def test_the_last_index_member_after_an_empty_answer_has_no_hop_cap(sent: Sent) -> None:
+    sent.empty = {"nimble"}
+    sent.late = {"exa": 0.7}
+    config = {"auto": {"chain": ["nimble", "exa"]}}
+
+    async with AsyncWebRouter("auto", provider_config=config, hop_timeout=0.5) as router:
+        response = await router.search("ai labs", data_apis=False, index="news")
+
+    assert sent.names == ["nimble", "exa"]
+    assert (response.provider, response.index, len(response.results)) == ("exa", "news", 1)
+
+
+async def test_async_auto_returns_the_empty_index_answer_it_holds_when_the_deadline_cuts_the_next_member_off(
+    sent: Sent,
+) -> None:
+    sent.empty = {"nimble"}
+    sent.late = {"exa": 30}
+    config = {"auto": {"chain": ["nimble", "exa"]}}
+
+    async with AsyncWebRouter("auto", provider_config=config, hop_timeout=False) as router:
+        with call_deadline(0.5):
+            response = await router.search("ai labs", data_apis=False, index="news")
+
+    assert sent.names == ["nimble", "exa"]
+    assert (response.provider, response.index, response.results) == ("nimble", "news", [])
 
 
 def test_a_vendor_key_that_selects_another_index_is_refused_before_the_router_is_shown_the_query(sent: Sent) -> None:

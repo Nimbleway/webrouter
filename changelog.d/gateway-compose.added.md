@@ -1,1 +1,0 @@
-The self-hosted Gateway has an `up` command that opens separate data and admin listeners and refuses a public bind without a trusted proxy, and a container image (`packages/webrouter-gateway/Dockerfile`) that runs it as a non-root user.

@@ -25,6 +25,7 @@ from web_router.types_options import SearchOptions
 
 ROUTER_ONLY_ARGUMENTS = {
     "self",
+    "names",
     "query",
     "provider",
     "timeout",

@@ -172,7 +172,7 @@ class FirecrawlExtractProvider(_FirecrawlAccount, HttpExtractProvider):
 
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
         body_format = self.format_of(request)
-        data = payload.get("data") or {}
+        data = payload.get("data")
         metadata = data.get("metadata") if isinstance(data, dict) else None
         metadata = metadata if isinstance(metadata, dict) else {}
 
