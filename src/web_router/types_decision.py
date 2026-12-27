@@ -18,9 +18,11 @@ a router that writes the prompt there puts it in the record.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Any, Final, Literal, Self, TypeGuard
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class DecisionHop(BaseModel):
@@ -53,6 +55,38 @@ Prefer = Literal["cheap", "fast", "accurate"]
 """What a router may prefer among the candidates a budget allows: ``cheap``, the lowest estimated cost first;
 ``fast``, the lowest p90 latency first; ``accurate``, the highest accuracy score the router holds first. A
 preference orders and never caps: a :class:`~web_router.Budget` caps."""
+
+OptimizeFor = Literal["balanced", "cost", "speed", "quality"]
+"""What a router puts first, by the name and values to use in new code: ``balanced`` states no preference, and
+the others are :data:`Prefer`'s ``cheap``, ``fast`` and ``accurate``."""
+
+PREFER_OF: Final[Mapping[OptimizeFor, Prefer | None]] = MappingProxyType(
+    {"balanced": None, "cost": "cheap", "speed": "fast", "quality": "accurate"}
+)
+"""Each goal as the preference routers, their decisions and the wire carry."""
+
+GOAL_OF: Final[Mapping[Prefer, OptimizeFor]] = MappingProxyType(
+    {prefer: goal for goal, prefer in PREFER_OF.items() if prefer is not None}
+)
+
+
+def goal_for_prefer(prefer: object) -> OptimizeFor | None:
+    """The goal whose older name is ``prefer``; ``None`` for any other value, an unhashable one included."""
+    return next((goal for older, goal in GOAL_OF.items() if older == prefer), None)
+
+
+def prefer_for_goal(goal: OptimizeFor | None) -> Prefer | None:
+    """``goal`` by its older name; ``None`` for no goal, and for ``balanced``, which has none."""
+    return None if goal is None else PREFER_OF[goal]
+
+
+KNOWN_GOALS: Final = ", ".join(map(repr, PREFER_OF))
+"""The goals as an error names them."""
+
+
+def is_goal(value: object) -> TypeGuard[OptimizeFor]:
+    """Whether ``value`` is one of the four goals. Each caller raises its own surface's error when it is not."""
+    return isinstance(value, str) and value in PREFER_OF
 
 
 MemberOutcome = Literal["ok", "router_timeout", "router_error", "router_invalid", "router_empty"]
@@ -92,7 +126,11 @@ class DecisionRecord(BaseModel):
     decision_id: str | None = Field(default=None, description="A unique id for this decision.")
     router: str | None = Field(default=None, description="The router that ranked the candidates.")
     prefer: Prefer | None = Field(
-        default=None, description="The preference the router ranked by: cheap, fast or accurate."
+        default=None, description="The older name of `optimize_for`: cheap, fast or accurate; None for balanced."
+    )
+    optimize_for: OptimizeFor | None = Field(
+        default=None,
+        description="The goal the call was ordered by: balanced, cost, speed or quality.",
     )
     offered: list[str] | None = Field(default=None, description="Every candidate the router saw, in that order.")
     ranked: list[str] | None = Field(default=None, description="The router's own ranking.")
@@ -133,6 +171,13 @@ class DecisionRecord(BaseModel):
             "a guessed prompt or URL can be confirmed from it, and equal prompts share a hash."
         ),
     )
+
+    @model_validator(mode="after")
+    def _goal_from_prefer(self) -> Self:
+        """Name the goal of a record stored before it had ``optimize_for``."""
+        if self.optimize_for is None and self.prefer is not None:
+            self.optimize_for = GOAL_OF[self.prefer]
+        return self
 
 
 DECISION_DESCRIPTION = "How a routed or budgeted call chose its backend; None on any other call."

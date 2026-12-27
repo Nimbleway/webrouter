@@ -122,12 +122,12 @@ async def test_a_served_plan_carries_no_not_served_note(monkeypatch: pytest.Monk
     assert plan["tool"] == "search" and "not_served" not in plan
 
 
-@pytest.mark.parametrize("router", ["cheapest_first", "preferred"])
+@pytest.mark.parametrize("router", ["cheapest_first", "optimize_for"])
 def test_a_search_only_router_is_described_as_a_search_and_not_steered_to(
     monkeypatch: pytest.MonkeyPatch, router: str
 ) -> None:
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    config = {"prefer": "cheap"} if router == "preferred" else None
+    config = {"optimize_for": "cost"} if router == "optimize_for" else None
     tools = WebRouterTools(routing=McpRouting(router=router, router_config=config))
     description = _listed(tools)["web_run"].description
     assert description.startswith("A search") and "across sources" not in description and "a page" not in description
@@ -155,8 +155,8 @@ def test_a_registered_override_of_a_builtin_name_is_not_held_to_the_builtins_met
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    monkeypatch.setitem(registry._CUSTOM_ROUTERS, "preferred", lambda **_: lambda req: RouteDecision())
-    tools = WebRouterTools(routing=McpRouting(router="preferred"))
+    monkeypatch.setitem(registry._CUSTOM_ROUTERS, "optimize_for", lambda **_: lambda req: RouteDecision())
+    tools = WebRouterTools(routing=McpRouting(router="optimize_for"))
     assert "research" in eligible(tools.routing, tools.served)
     assert "web_run" in _listed(tools)["research_status"].description
 
@@ -174,13 +174,13 @@ def test_a_fallback_chain_offers_what_its_members_can_pick(monkeypatch: pytest.M
     assert "answer" not in eligible(tools.routing, tools.served)
 
 
-@pytest.mark.parametrize("router", [None, "preferred", "data-driven"])
+@pytest.mark.parametrize("router", [None, "optimize_for", "data-driven"])
 def test_max_cost_usd_is_described_as_an_estimate_based_admission(
     monkeypatch: pytest.MonkeyPatch, router: str | None
 ) -> None:
     """A provider's final bill can exceed the estimate a call was admitted at, so nothing calls it a cap."""
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
-    config = {"prefer": "cheap"} if router == "preferred" else None
+    config = {"optimize_for": "cost"} if router == "optimize_for" else None
     web_run = _listed(WebRouterTools(routing=McpRouting(router=router, router_config=config)))["web_run"]
     field = web_run.input_schema["properties"]["max_cost_usd"]["description"]
     for text in (web_run.description, field):

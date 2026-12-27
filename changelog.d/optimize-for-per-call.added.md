@@ -1,0 +1,1 @@
+`optimize_for` (`balanced`, `cost`, `speed`, `quality`) on `search`, `extract`, `answer`, `research`, `browse`, `plan` and `run`, as `--optimize-for` in the CLI, and on MCP `web_run`: it orders that call's backends, with or without a router, and wins over the router's own goal. With a cache, a call on `auto` that sets it runs live and stores nothing.

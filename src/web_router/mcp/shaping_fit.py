@@ -18,6 +18,11 @@ from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 
 
+def vendor_fields(name: str) -> dict[str, str]:
+    """The backend an answer names, under ``provider`` and under ``vendor``, the name to read in new code."""
+    return {"provider": name, "vendor": name}
+
+
 def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
     """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
 
