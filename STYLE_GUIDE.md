@@ -181,11 +181,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#promoting-a-provider-option).
 - **Prefer the simplest change that works**, and reuse an existing helper
   before writing one.
 - **Keep files and functions small.** Review aims for about 200 lines a file and
-  50 lines a function; explain an exception in the PR description. `make check`
-  enforces the outer limits on Python: a file in a folder the shape test covers
-  is at most 400 lines, a file already over that may not grow, and a function
-  has at most 50 statements and a cyclomatic complexity of 10. "Keep files and
-  functions small" in [AGENTS.md](AGENTS.md) has the details.
+  50 lines a function; explain an exception in the PR description. That is
+  guidance for review. The limits `make check` enforces on Python are looser
+  and unchanged: "Keep files and functions small" in [AGENTS.md](AGENTS.md)
+  states them.
 
 ## Comments
 
