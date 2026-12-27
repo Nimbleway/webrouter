@@ -1,7 +1,7 @@
 """The errors a call to a WebRouter Gateway raises.
 
 Listed in the tree of :mod:`web_router.exceptions`, which does not import it. A client timeout is a
-:class:`~web_router.DeadlineExceededError`, as on a direct call.
+:class:`~web_router.DeadlineExceededError`.
 """
 
 from __future__ import annotations
