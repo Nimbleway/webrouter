@@ -51,23 +51,18 @@ This page takes you from install to a working search and extract in four steps. 
     Run with no keys set. Results and the answering vendor vary from run to run.
     </Accordion>
 
-    With no keys set, `auto` tries the [free backends](/providers#working-with-no-credentials) in this order:
+    With no keys set, `auto` tries the [free backends](/providers#working-with-no-credentials) in this order. An option such as `country` can leave some out:
 
-    - `search`: Nimble, Tavily, You.com, Exa, Parallel, Keenable
-    - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, Keenable
+    - `search`: Nimble, Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable
+    - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, then Keenable
 
-    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. `response.vendor` names only that one. To see the ones before it, pass `budget=Budget()`, which sets no cap:
+    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. To see what `auto` went through, read the experimental [decision record](/smart-routing#the-decision-record):
 
     ```python
-    from web_router import Budget, WebRouter
-
-    with WebRouter() as router:
-        response = router.search("what is retrieval augmented generation", max_results=5, budget=Budget())
-
     print([attempt.id for attempt in response.decision.attempts])  # e.g. ['search:nimble', 'search:tavily']
     ```
 
-    `response.decision.hops` says why `auto` moved past each. This [decision record](/smart-routing#the-decision-record) is experimental, and a call with no budget or router has none.
+    The `timeout` above turns the record on. On a call without one, pass `budget=Budget()` (`from web_router import Budget`), which sets no cap.
   </Step>
   <Step title="Read the pages you found">
     ```python
