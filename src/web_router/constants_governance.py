@@ -26,3 +26,4 @@ MSG_NO_COMMON_ENTRY = (
 )
 MAX_HOST_LENGTH = 253
 """The longest name DNS can hold, without its trailing dot: a longer domain entry could match no site."""
+MSG_UNKNOWN_FIELD = "unknown field: this rule takes {fields}"

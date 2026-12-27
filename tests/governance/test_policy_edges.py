@@ -13,7 +13,21 @@ def test_an_unknown_field_is_hidden_and_a_known_one_still_named() -> None:
         Policy.model_validate({"domains": {"allow": [""], "https://u:pw9@h/": 1}})
     locs = sorted(error["loc"] for error in refused.value.errors())
     assert locs == [("domains", "<unknown field>"), ("domains", "allow", 0)]
-    assert "pw9" not in str(refused.value)
+    assert "pw9" not in str(refused.value) + refused.value.json() + repr(refused.value.errors())
+
+
+@pytest.mark.parametrize(
+    ("data", "fields"),
+    [
+        ({"domians": {}}, "data_apis, domains, mode, name, providers, safe_search, url_policy"),
+        ({"domains": {"alow": ["example.com"]}}, "allow, block"),  # the rule it sits in, not the policy
+    ],
+)
+def test_an_unknown_field_error_names_the_fields_its_rule_takes(data: dict[str, object], fields: str) -> None:
+    with pytest.raises(ValidationError) as refused:
+        Policy.model_validate(data)
+    assert f"this rule takes {fields}" in str(refused.value)
+    assert "domians" not in str(refused.value) and "alow" not in str(refused.value)
 
 
 def _host(length: int) -> str:
