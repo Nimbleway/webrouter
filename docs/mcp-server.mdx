@@ -493,8 +493,8 @@ the server does not serve, which a router can fall back to, is still shown with
 plan whose method the budget left fits no backend of: `web_run` says so in one
 sentence, and says when the reason is an unknown price instead. When the router's first
 choice was to read a page and no reader fits, nothing else runs in its place. That
-needs a router that names `extract` whatever fits, as `data-driven` does; one shown only
-the backends that fit, such as `llm`, can still pick a search for the page. `max_cost_usd` and
+needs a router that names `extract` whatever fits, as `data-driven` does; one that picks only
+among the backends that fit, such as `llm`, can still pick a search for the page. `max_cost_usd` and
 `time_limit_s` cap that one call, planning included, within the budget
 below; each must be a positive, finite number. When the router picks
 `research` or `browse`, `web_run` waits as those tools do, 25 seconds or less
