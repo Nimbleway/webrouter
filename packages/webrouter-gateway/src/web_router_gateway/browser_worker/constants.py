@@ -70,6 +70,7 @@ MSG_NO_CHROMIUM = (
     "Chromium did not start with its sandbox on, and the worker never turns it off. In Docker, run the container with "
     "the seccomp profile that ships with the worker. Chromium said: {reason}"
 )
+MSG_CHROMIUM_STAYED = "Chromium started with its sandbox on, but did not stop: {reason}"
 MSG_READY = "ready on port {port}"
 MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."

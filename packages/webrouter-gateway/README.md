@@ -465,14 +465,14 @@ each session a new process. It needs:
 | `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
 | `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
 | Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. Written for this worker: it lists the system calls that Python and Chromium may make, and refuses the rest. It is wider than Docker's default profile in two ways: a process without capabilities may create user, process and network namespaces, and call `chroot`. |
-| Network | One that leads out only through the proxy. The worker checks only the first address of each request, and only as it is written in the URL. The proxy must refuse the rest: a redirect to a private address, and a name that leads to one. When a page or another tab is redirected to a private address, the worker also refuses that action or the next one, sends the session's page to a blank page, and closes the other tab if it ended there. |
+| Network | One that leads out only through the proxy. The worker checks only the first address of each request, and only as it is written in the URL. The proxy must refuse the rest: a redirect to a private address, and a name that leads to one. When a page or another tab is redirected to a private address, the worker also refuses that action or the next one and sends the session's page to a blank page. It closes another tab that ends at a private address. A tab that could not load the address stays open on Chromium's error page. |
 | Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
 
 The worker exits with code 2, and says why, when:
 
 - the proxy address or a certificate is missing or wrong;
 - it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
-- Chromium does not start with its sandbox on. The worker never turns the sandbox off.
+- Chromium does not start with its sandbox on, or does not stop. The worker never turns the sandbox off.
 
 It does not check the other settings above. Do not publish its port: only the Gateway should call it.
 

@@ -94,7 +94,10 @@ class OnlySession:
         _LOG.info(LOG_OPENED, request.timeout)
 
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
-        """Run the action ``name``, after any before it, and see that it left the page where a page may be."""
+        """Run the action ``name``, after any before it, and see that it left the page where a page may be.
+
+        Its time starts when its turn comes. Until then it waits for as long as the session lasts.
+        """
         opening = self._current(session_id)
         await asyncio.wait([opening])
         if opening.cancelled():

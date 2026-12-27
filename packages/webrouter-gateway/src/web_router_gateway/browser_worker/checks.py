@@ -18,6 +18,7 @@ from web_router_gateway.browser_worker.constants import (
     CHECK_LIFETIME_SECONDS,
     ENV_PROXY,
     MSG_BAD_PROXY,
+    MSG_CHROMIUM_STAYED,
     MSG_DIRECT,
     MSG_NO_CHROMIUM,
     MSG_NO_PROXY,
@@ -76,6 +77,9 @@ async def require_chromium(open_browser: OpenBrowser) -> None:
     """Start and stop a browser: Chromium exits at once where its sandbox cannot work."""
     try:
         handle = await open_browser(OpenSession(timeout=CHECK_LIFETIME_SECONDS))
-        await handle.release()
     except WebRouterError as exc:
         raise WorkerRefused(MSG_NO_CHROMIUM.format(reason=exc)) from exc
+    try:
+        await handle.release()
+    except WebRouterError as exc:
+        raise WorkerRefused(MSG_CHROMIUM_STAYED.format(reason=exc)) from exc
