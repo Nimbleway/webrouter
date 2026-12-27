@@ -160,6 +160,7 @@ To change the database password, put the new one in its secret. Then raise both 
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
   When a release says to stop older Gateways first, set `desired_count = 0` in `service.tf` and apply. Then
   set it back to 1 together with the new tag, and set `rollback = false` so that ECS cannot restart the old one.
+  Set `rollback` back to `true` once the new task is healthy.
 - **Backup.** RDS keeps seven days of backups. Restore them with the same master key.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. A
