@@ -1765,8 +1765,10 @@ a screenshot that section does not call for.
 
 ### Merging
 
-Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). If the current commit
-still needs Qodo review, request `/agentic_review` before handing the PR off for approval.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). Push your fixes together. If the
+latest commit still needs Qodo review after your last push, comment `/agentic_review` once, not after
+every push, and handle its findings before handing the PR off for approval.
+[Commits and pull requests in CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests) says when to ask.
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`
