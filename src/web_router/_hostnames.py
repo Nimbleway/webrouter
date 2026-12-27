@@ -19,7 +19,9 @@ _LABEL = re.compile(r"[a-z0-9_-]+")
 """Letters, digits, ``-`` and ``_``: the only ASCII a label of a mapped hostname may hold."""
 # The URL Standard's forbidden domain code points: a mapped host that holds one is refused.
 _FORBIDDEN = frozenset(map(chr, range(0x21))) | frozenset("#/:<>?@[\\]^|%\x7f")
-_RIGHT_TO_LEFT = ("R", "AL", "AN")  # the bidi classes that make a name a bidi name (RFC 5893)
+# The bidi classes that make a name a bidi name (RFC 5893). AN, an Arabic digit, is left out: idna's own
+# check of each label already refuses a label that holds one but no R or AL letter.
+_RIGHT_TO_LEFT = ("R", "AL")
 
 
 def browser_host(host: str) -> str | None:

@@ -9,9 +9,10 @@ import pytest
 
 from web_router._hostnames import browser_host, canonical_host
 from web_router._urls import host_of
-from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_LOOPBACK
+from web_router.constants_merge import URL_HIDDEN
+from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_LOOPBACK, URL_REFUSED_KEY
 from web_router.providers._url_match import bare_url
-from web_router.routing.url_policy import public_as_written, public_only
+from web_router.routing.url_policy import public_as_written, public_only, screened
 
 _SNOWMAN = "\u2603.net"  # an emoji-style name a browser opens; idna's own encoder refuses it
 
@@ -70,6 +71,7 @@ def test_public_only_looks_up_the_name_a_browser_connects_to(monkeypatch: pytest
 
 def test_a_record_names_the_host_the_policy_judged() -> None:
     assert host_of("http://fa\u00df.localhost/x") == "http://xn--fa-hia.localhost"
+    assert host_of(f"http://{_JOINER}/x") == URL_HIDDEN  # a refused host is never shown
 
 
 # A policy entry must pass IDNA 2008, which refuses some hosts browsers open: an emoji, such as xn--n3h.net.
@@ -78,14 +80,34 @@ def test_an_entry_idna_2008_refuses_is_refused(entry: str) -> None:
     assert canonical_host(entry) is None
 
 
-def test_a_host_with_a_joiner_after_an_unknown_character_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+_UNKNOWN_BEFORE_JOINER = "\u00e9\u200da.com"
+
+
+@pytest.fixture
+def unknown_e(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Look ``é`` up as a character newer than this Python's Unicode tables, which raises in idna."""
     known = unicodedata.name
 
-    def name(char: str, *default: str) -> str:  # the lookup of a character newer than this Python's tables
+    def name(char: str, *default: str) -> str:
         if char == "\u00e9":
             raise ValueError("no such name")
         return known(char, *default)
 
     monkeypatch.setattr(unicodedata, "name", name)  # the module idna looks characters up in
-    assert browser_host("\u00e9\u200da.com") is None
-    assert canonical_host("\u00e9\u200da.com") is None
+
+
+@pytest.mark.usefixtures("unknown_e")
+def test_a_host_with_a_joiner_after_an_unknown_character_is_refused() -> None:
+    assert browser_host(_UNKNOWN_BEFORE_JOINER) is None
+    assert canonical_host(_UNKNOWN_BEFORE_JOINER) is None
+
+
+@pytest.mark.usefixtures("unknown_e")
+def test_a_refused_host_is_dropped_and_the_url_beside_it_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    def public(host: str, port: int | None, *args: object, **kwargs: object) -> list[tuple[object, ...]]:
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", port or 443))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", public)
+    kept, refused = screened([f"http://{_UNKNOWN_BEFORE_JOINER}/", "https://example.com/"], public_only)
+    assert kept == ["https://example.com/"]
+    assert refused == {URL_REFUSED_KEY.format(host=URL_HIDDEN): MSG_URL_AMBIGUOUS}
