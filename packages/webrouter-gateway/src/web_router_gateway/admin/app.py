@@ -23,10 +23,10 @@ from web_router_gateway.admin.bodies import (
     as_list,
     as_text,
     invalid,
-    maybe_text,
     only,
     read_body,
     refusal,
+    storable,
 )
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
@@ -106,7 +106,7 @@ def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str])
             timezone=timezone,
             team=_new_key_team(request, body),
             locked=locked_teams,
-            owner=maybe_text(body.get("owner")),
+            owner=None if body.get("owner") is None else as_text(body.get("owner")),
         )
         # The only response that ever carries the secret; it is not stored and cannot be read again.
         return JSONResponse({"key": token, **view}, status_code=201)
@@ -117,14 +117,14 @@ def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str])
 def _new_key_team(request: Request, body: dict[str, object]) -> str:
     """The body's ``team``, else ``?team=`` (an empty one is a team id too), else the default team."""
     query = request.query_params.get("team")
-    team = as_text(body.get("team", DEFAULT_TEAM if query is None else query))
+    team = storable(as_text(body.get("team", DEFAULT_TEAM if query is None else query)))
     if query is not None and team != query:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
     return team
 
 
 def _team(request: Request) -> str:
-    return str(request.query_params.get("team", DEFAULT_TEAM))
+    return storable(str(request.query_params.get("team", DEFAULT_TEAM)))
 
 
 def _amount(value: object) -> str:

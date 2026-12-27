@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from web_router_gateway.admin import teams
-from web_router_gateway.admin.bodies import as_text, only, read_body
+from web_router_gateway.admin.bodies import as_text, only, read_body, storable
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
@@ -30,7 +30,8 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
 
         async def endpoint(request: Request) -> Response:
             body = only(await read_body(request), frozenset(fields)) if fields else {}
-            values = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
+            texts = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
+            values = [storable(text) for text in texts]
             shown = await run_in_threadpool(work, engine, *values, locked)
             if shown is None:
                 return Response(status_code=204)

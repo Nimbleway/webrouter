@@ -131,9 +131,11 @@ def test_a_deleted_team_that_gateway_yaml_names_later_is_live(engine: Engine, ca
     teams.create_team(engine, "growth", ())
     keys.create_key(engine, "ci", team="growth")
     keys.set_enabled(engine, "ci", False, "growth")
+    teams.add_member(engine, "growth", "ana", ())
     teams.delete_team(engine, "growth", ())
     assert operations.set_enabled(engine, "ci", True, "growth", {"growth"})["enabled"] is True
-    assert teams.read_team(engine, "growth", ())["locked"] is False  # restored, so seen once the file drops it
+    restored = teams.read_team(engine, "growth", ())
+    assert restored["locked"] is False and restored["members"] == []  # seen once the file drops it, with no old member
 
 
 def test_a_member_whose_name_holds_a_slash_is_removed(admin: TestClient) -> None:
@@ -163,3 +165,15 @@ def test_listing_teams_reads_all_their_members_in_one_query(engine: Engine) -> N
     event.remove(*listen)
     assert sum(s.startswith("SELECT") for s in statements) == 2  # the live teams, then all their members
     assert listed == [teams.read_team(engine, team_id, {"search"}) for team_id in ("a", "b", "default", "search")]
+
+
+def test_text_the_database_cannot_store_is_refused_in_the_path_query_and_body(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    refused = [
+        admin.get(f"{TEAMS}/gr%00owth"),
+        admin.get(f"{KEYS}/ci/usage?team=gr%00owth"),
+        admin.post(KEYS, json={"name": "ci", "team": "gr\x00owth"}),
+        admin.post(f"{TEAMS}/growth/members", json={"member": "a\x00na"}),
+        admin.delete(f"{TEAMS}/growth/members/a%00na"),
+    ]
+    assert [answer.json()["error"]["code"] for answer in refused] == ["invalid_request"] * len(refused)
