@@ -1,4 +1,4 @@
-"""Raise an alert once per window, percentage and destination, and send each until it is accepted.
+"""Raise an alert once per window, percentage, limit and destination, and send each until it is accepted.
 
 An alert is marked as sending, and that is committed, before the request goes out, so two replicas never
 send it at once. Anything but an accepted answer puts it back to be tried again: a repeat costs less than
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from sqlalchemy import Engine, Update, exists, or_, select, update
+from sqlalchemy import Engine, Update, and_, exists, or_, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.settle import claimed
@@ -26,7 +26,7 @@ ABANDONED_MS = 5 * 60 * 1000
 # A charge can commit just after its period ends, and the Gateway may have been down when it did.
 ENDED_SECONDS = 24 * 60 * 60
 # PostgreSQL holds up a paid call on a budget while an alert for it is being inserted, so rows go in together.
-# SQLite takes at most 32,766 values in a statement, and a row has four.
+# SQLite takes at most 32,766 values in a statement, and a row has five.
 ROWS_PER_INSERT = 1000
 
 
@@ -42,18 +42,19 @@ def raise_alerts(engine: Engine, percents: Sequence[int], destinations: Sequence
         .where(current, windows.c.limit_micros > 0)
         .order_by(windows.c.id)
     )
-    raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.destination).join(windows).where(current)
+    raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.limit_micros, alerts.c.destination)
+    raised = raised.join(windows).where(current)
     dialect = postgresql if engine.dialect.name == "postgresql" else sqlite
     with engine.begin() as connection:
         connection.execute(_free_abandoned())
         known = {tuple(row) for row in connection.execute(raised)}
         rows = [
-            {"window_id": window_id, "percent": percent, "destination": destination, "state": PENDING}
+            {"window_id": window_id, "percent": percent, "limit_micros": limit, "destination": name, "state": PENDING}
             for window_id, spent, limit in connection.execute(limited).all()
             for percent in percents
             if _reached(percent, spent, limit)
-            for destination in destinations
-            if (window_id, percent, destination) not in known
+            for name in destinations
+            if (window_id, percent, limit, name) not in known
         ]
         for start in range(0, len(rows), ROWS_PER_INSERT):
             batch = rows[start : start + ROWS_PER_INSERT]
@@ -73,7 +74,7 @@ def _free_abandoned() -> Update:
 def _cover_lower() -> Update:
     """Nobody needs "50%" once "100%" is raised, also when the lower one is still waiting for a retry."""
     higher = alerts.alias()
-    same = (higher.c.window_id == alerts.c.window_id, higher.c.destination == alerts.c.destination)
+    same = [higher.c[name] == alerts.c[name] for name in ("window_id", "limit_micros", "destination")]
     raised = exists().where(*same, higher.c.percent > alerts.c.percent)
     return update(alerts).where(alerts.c.state == PENDING, raised).values(state=COVERED)
 
@@ -92,7 +93,7 @@ def deliver(engine: Engine, destination: OpenDestination, send: Send, stopping: 
 
 
 def _pending(engine: Engine, destination: str) -> list[Alert]:
-    """The alerts to send, without those a raised lifetime limit or a corrected charge has made untrue for now."""
+    """The alerts to send, without those for an earlier limit or that a corrected charge has made untrue for now."""
     query = (
         select(
             windows.c.id,
@@ -102,7 +103,7 @@ def _pending(engine: Engine, destination: str) -> list[Alert]:
             windows.c.spent_micros,
             windows.c.limit_micros,
         )
-        .join(alerts, alerts.c.window_id == windows.c.id)
+        .join(alerts, and_(alerts.c.window_id == windows.c.id, alerts.c.limit_micros == windows.c.limit_micros))
         .where(alerts.c.destination == destination, alerts.c.state == PENDING)
         .order_by(windows.c.id, alerts.c.percent)
     )
@@ -112,7 +113,8 @@ def _pending(engine: Engine, destination: str) -> list[Alert]:
 
 
 def _move(engine: Engine, alert: Alert, destination: str, before: str, after: str) -> bool:
-    row = (alerts.c.window_id == alert.window_id, alerts.c.percent == alert.percent)
-    guarded: Update = update(alerts).where(*row, alerts.c.destination == destination, alerts.c.state == before)
+    judged = (alerts.c.percent == alert.percent, alerts.c.limit_micros == alert.limit_micros)
+    row = (alerts.c.window_id == alert.window_id, *judged, alerts.c.destination == destination)
+    guarded: Update = update(alerts).where(*row, alerts.c.state == before)
     with engine.begin() as connection:
         return claimed(connection, guarded.values(state=after, moved_at_ms=now_ms()))

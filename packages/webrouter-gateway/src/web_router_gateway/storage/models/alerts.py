@@ -1,6 +1,6 @@
-"""Which budget alerts were raised, and how far each got: one row per window, percentage and destination.
+"""Which budget alerts were raised, and how far each got: one row per window, percentage, limit and destination.
 
-A window is one budget in one period, so the primary key is what makes an alert happen once a period.
+A window is one budget in one period, so the primary key is what makes an alert happen once a period for each limit.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ budget_alerts = Table(
     metadata,
     Column("window_id", WindowId, ForeignKey("budget_windows.id"), primary_key=True),
     Column("percent", Integer, primary_key=True, autoincrement=False),
+    # The limit it was raised for: a lifetime budget keeps its window when its limit changes.
+    Column("limit_micros", BigInteger, primary_key=True, autoincrement=False),
     # The destination's id in gateway.yaml, never its address.
     Column("destination", String(63), primary_key=True),
     Column("state", String(16), nullable=False),

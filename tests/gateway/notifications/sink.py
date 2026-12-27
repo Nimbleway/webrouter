@@ -7,12 +7,15 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BufferedIOBase
 from typing import Any
 
 SECRET = "T000-secret-path"
 """Stands for the secret part of an address; no log, error or ``repr`` may show it."""
 HANG_UP = 0
 """As a status: take the request, then close the connection without an answer."""
+DRIP = 1
+"""As a status: send the response headers a byte at a time, until the sender hangs up."""
 
 
 class Sink:
@@ -27,6 +30,8 @@ class Sink:
         self.received: list[dict[str, Any]] = []
         self.arrived = threading.Event()
         self.answer = threading.Event()
+        self.hung_up = threading.Event()
+        """The sender closed the connection while ``DRIP`` was still answering."""
         self.answer.set()
 
     @property
@@ -49,6 +54,8 @@ def serving() -> Iterator[Sink]:
             sink.answer.wait(10)
             if sink.status == HANG_UP:
                 return
+            if sink.status == DRIP:
+                return drip(self.wfile)
             self.send_response(sink.status_for.get(body.get("budget_id"), sink.status))
             self.send_header("Location", "/elsewhere")
             self.end_headers()
@@ -56,6 +63,15 @@ def serving() -> Iterator[Sink]:
         def log_message(self, *_: object) -> None:
             pass
 
+    def drip(connection: BufferedIOBase) -> None:
+        connection.write(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+        try:
+            while not closing.wait(0.02):
+                connection.write(b"x")
+        except OSError:
+            sink.hung_up.set()
+
+    closing = threading.Event()
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     sink = Sink(server.server_port)
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
@@ -64,6 +80,7 @@ def serving() -> Iterator[Sink]:
         yield sink
     finally:
         sink.answer.set()
+        closing.set()
         server.shutdown()
         thread.join()
         server.server_close()

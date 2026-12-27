@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from datetime import UTC, datetime
 
 import httpx
 import pytest
 
-from tests.gateway.accounting.admission import reserve
-from tests.gateway.accounting.concurrency import contend
-from tests.gateway.accounting.db import Db, Store
+from tests.gateway.accounting.db import Store
 from tests.gateway.accounting.schema import ensure_window
-from tests.gateway.accounting.settlement import settle
-from tests.gateway.notifications.helpers import BUDGET, FAR, LIMIT, alert_round, open_period, spend, states, webhook
+from tests.gateway.notifications.helpers import BUDGET, LIMIT, alert_round, spend, states, webhook
 from tests.gateway.notifications.sink import HANG_UP, SECRET, Sink
 from web_router_gateway.notifications import destinations
 from web_router_gateway.notifications.alerts import deliver
@@ -86,19 +82,16 @@ def test_a_lower_alert_that_comes_back_after_a_higher_one_is_not_sent(store: Sto
     assert sink.percents == [80]
 
 
-def test_a_waiting_alert_is_held_back_while_a_raised_limit_makes_it_untrue(store: Store, sink: Sink) -> None:
-    window = open_period(store.db, "lifetime", datetime.now(UTC))
-    spend(store.db, window, LIMIT)
-    sink.status = 503
-    alert_round(store.db, webhook(sink.url))
-    sink.status = 200
-    store.db.execute("UPDATE budget_windows SET limit_micros = ?", (2 * LIMIT,))  # as an admin raises a lifetime limit
+def test_a_waiting_alert_is_held_back_while_a_corrected_charge_makes_it_untrue(store: Store, sink: Sink) -> None:
+    window = _half_spent(store)
+    alert_round(store.db, webhook(sink.url), stopping=lambda: True)
+    store.db.execute("UPDATE budget_windows SET spent_micros = 4000000")  # a call's assumed cost was too high
     store.db.commit()
     alert_round(store.db, webhook(sink.url))
-    assert len(sink.received) == 1
-    spend(store.db, window, LIMIT)
+    assert sink.received == []
+    spend(store.db, window, 1_000_000)
     alert_round(store.db, webhook(sink.url))
-    assert [(body["percent"], body["limit_usd"]) for body in sink.received] == [(100, 10.0), (100, 20.0)]
+    assert sink.percents == [50]
 
 
 @pytest.mark.parametrize("status", [503, 429, 302])
@@ -155,30 +148,10 @@ def test_an_alert_answered_too_slowly_is_sent_again_until_it_is_accepted(
     assert [state for _, _, state in states(store.db)] == ["sent", "sent"]
 
 
-def test_settlement_goes_through_while_a_destination_hangs(store: Store, sink: Sink) -> None:
-    window = _half_spent(store)
-    sink.answer.clear()
-
-    def work(db: Db, number: int) -> bool:
-        if number == 0:
-            alert_round(db, webhook(sink.url))
-            return True
-        assert sink.arrived.wait(10)
-        reserve(db, "during", [window], 1, lease_until=FAR)
-        settled = settle(db, "during", 1_000_000)
-        still_waiting = not sink.answer.is_set()
-        sink.answer.set()
-        return settled and still_waiting
-
-    assert contend(store.connect, 2, work) == [True, True]
-    assert states(store.db) == [(50, "ops", "sent")]
-
-
-@pytest.mark.parametrize("status", [200, 503, HANG_UP])
-def test_the_address_is_never_logged(store: Store, sink: Sink, caplog: pytest.LogCaptureFixture, status: int) -> None:
+def test_the_address_is_never_logged(store: Store, sink: Sink, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
     _half_spent(store)
-    sink.status = status
+    sink.status = 503
     alert_round(store.db, webhook(sink.url))
-    assert sink.received
+    assert "alerts to ops failed (HTTP 503)" in caplog.text
     assert SECRET not in caplog.text

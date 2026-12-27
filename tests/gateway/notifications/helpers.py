@@ -41,6 +41,12 @@ def spend(db: Db, window_id: int, micros: int) -> None:
     assert settle(db, reservation, micros)
 
 
+def change_limit(db: Db, micros: int) -> None:
+    """As an admin changes a lifetime limit: its one window stays."""
+    db.execute("UPDATE budget_windows SET limit_micros = ?", (micros,))
+    db.commit()
+
+
 def webhook(url: str, name: str = "ops") -> OpenDestination:
     return OpenDestination(name, "webhook", SecretStr(url))
 

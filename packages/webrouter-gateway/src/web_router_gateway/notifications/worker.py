@@ -2,7 +2,7 @@
 
 It reads what settlements committed, in short transactions that end before anything is sent, so a
 destination that is down delays alerts, never a call. Each round runs in a worker thread. A stop waits for
-the request a round is making, and the round sends nothing more.
+the request a round is making, at most its deadline, and the round sends nothing more.
 """
 
 from __future__ import annotations

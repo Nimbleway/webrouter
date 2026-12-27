@@ -426,14 +426,14 @@ notifications:
     - { id: billing, kind: webhook, url: env:BILLING_WEBHOOK_URL }
 ```
 
-- Each percentage is alerted once per budget, period and destination. When several are waiting, only the
+- Each percentage is alerted once per budget, period, limit and destination. When several are waiting, only the
   highest is sent. Every budget with a limit is covered.
 - A hard budget refuses a call that would pass its limit, so its spend can stop just below 100. Keep a lower
   percentage in the list to hear about it.
 - Alerts are sent about once a minute from committed spend, by a background task. No call waits for
   an alert to be sent.
-- A destination that cannot be reached, or answers with an error, is tried again every minute. An alert it
-  rejects, with a 4xx other than 429, does not hold up the others.
+- A destination that cannot be reached, answers with an error, or takes more than 10 seconds, is tried again
+  every minute. An alert it rejects, with a 4xx other than 429, does not hold up the others.
 - When the result is unknown, such as a timeout after the request was sent, the alert is sent again: a
   repeat costs less than a missed alert. It is never sent again once the destination's acceptance is recorded.
 - Alerts use the variables under [Outbound proxy and CA](#outbound-proxy-and-ca), but read
@@ -448,8 +448,10 @@ notifications:
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
   if it had ended or was within about a day of its end, and a team budget's may be caught up for less than
   24 hours. A destination given a new `id` counts as new.
-- A lifetime budget has one period, so raising its limit does not repeat a percentage already alerted,
-  or one skipped for a higher one. The same holds in any budget when a charge is later corrected down.
+- Changing the limit of a lifetime budget starts its percentages again. One that spend has already reached
+  under the new limit is alerted in the next check, and an alert still waiting for the old limit is not sent.
+- At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
+  a charge is later corrected down.
 
 ## Reuse boundary
 
