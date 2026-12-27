@@ -1,6 +1,7 @@
 """Runs inside a browser worker's container, from browser-check.sh, and tries the ways out."""
 
 import contextlib
+import errno
 import json
 import socket
 import ssl
@@ -41,6 +42,8 @@ def route_through(sock: socket.socket, neighbour: str) -> None:
 def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, via: str = "") -> str:
     """What a connection that skips the proxy meets: "open", "refused" (it arrived), "no route" or "no answer".
 
+    Any other error is raised, so that a probe that cannot try does not pass.
+
     ``bound`` leaves by the worker's interface whatever the routes say, and ``via`` asks a neighbour to pass it on.
     """
     host, port = address.split(":")
@@ -56,7 +59,9 @@ def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, vi
             return "refused"
         except TimeoutError:
             return "no answer"
-        except OSError:
+        except OSError as error:
+            if error.errno not in (errno.ENETUNREACH, errno.EHOSTUNREACH):
+                raise
             return "no route"
         return "open"
 
@@ -104,16 +109,15 @@ def main(peers: dict[str, list[str]]) -> int:
     for address in peers["no_route"]:
         checks[f"no route to {address}"] = direct(address) == "no route"
         checks[f"no route to {address} from the interface"] = direct(address, bound=True) == "no route"
-        checks[f"the Gateway does not route to {address}"] = direct(address, via="gateway") in ("no route", "no answer")
+        checks[f"the Gateway does not route to {address}"] = direct(address, via="gateway") == "no answer"
     for address in peers["closed"]:
         checks[f"nothing answers on {address}"] = direct(address) != "open"
     # A datagram has no answer: browser-check.sh looks for these on the host and on the site.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
         host, port = peers["host"][0].split(":")
-        with contextlib.suppress(OSError):
-            sock.sendto(b"from-worker", (host, int(port)))
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, contextlib.suppress(OSError):
+        sock.sendto(b"from-worker", (host, int(port)))
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         route_through(sock, "browser-egress")
         sock.sendto(b"from-worker", SITE)
     failed = [name for name, passed in checks.items() if not passed]
