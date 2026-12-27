@@ -153,6 +153,20 @@ On SQLite, stop the Gateway first: one process owns the database. Charges with n
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
 
+A budget's period is a day, an ISO week (from Monday), a month or the key's whole lifetime. Periods start at
+local midnight in `budgets.timezone`. When `gateway.yaml` leaves it out, `webrouter-gateway admin timezone
+Europe/Berlin` sets the zone; the default is UTC. `team-usage` counts UTC days whatever the zone. After a change,
+a running period ends at its old end, or when the date moves on in the new zone, whichever is later. A period that
+was already running when you upgraded to this release may end sooner, so let it finish before you change the zone.
+
+Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
+lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+Go back to it only if you use neither.
+
+A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
+starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
+period. A lifetime budget keeps its spend too: to give the key more room, raise the limit.
+
 ## Configuration
 
 Everything is optional. With no file, the Gateway uses its defaults and the `WEB_ROUTER_GATEWAY_*`
@@ -192,6 +206,8 @@ credential_sets:
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
 or alias that does not read like a gateway.yaml key, such as a pasted secret, shows as `(hidden)`.
+It shows only what the file and the environment set, never what the database stores:
+`webrouter-gateway admin timezone` prints the budget time zone in use.
 
 | Variable | Sets |
 | --- | --- |
@@ -238,6 +254,10 @@ teams:
   credential sets in a lane, or new secrets in one, add none.
 - **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
   live data catalogue count toward the lane too.
+- **`rpm` counts every call let in, whether or not a vendor is called.** A call counts toward each of its
+  key, team and lane limits. It still counts when it is refused afterwards, for a URL it names or for its
+  budget. So does a repeat of a retry key. One team's refused calls can use up a lane's minute for the other
+  teams on it. A call refused by a limit counts toward none.
 - **`wait_seconds` covers concurrency only.** A call at a concurrency cap waits up to that long (0 to
   60, default 0) for its key, team and lane slots together. A call already over a rate is refused at once,
   and one whose rate filled while it waited is refused when its slots come free.
