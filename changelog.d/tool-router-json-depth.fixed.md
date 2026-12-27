@@ -1,1 +1,0 @@
-Framework tools return an input error without sending a request when their JSON arguments are nested too deeply to decode. The MCP server reports a configuration error when `WEB_ROUTER_MCP_ROUTER_CONFIG` is nested too deeply to read.

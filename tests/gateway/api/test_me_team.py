@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from sqlalchemy import func, select
 
 from tests.fixtures.fake_provider import FakeVendor, Step
@@ -13,8 +14,10 @@ from tests.gateway.api.test_me import ME, OWN_TEAM, SEARCH, _key, _me
 from tests.gateway.api.test_refusals import refusal
 from tests.gateway.execution.conftest import config
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
+from web_router_gateway.admin.operations import set_timezone
 from web_router_gateway.auth import Plane, Principal
-from web_router_gateway.budgets import reserve
+from web_router_gateway.budgets import reserve, settle
+from web_router_gateway.config.schema_policy import BudgetSettings
 from web_router_gateway.execution.windows import team_budget_used_up, windows_for
 from web_router_gateway.storage.models import budget_windows
 
@@ -84,3 +87,22 @@ def test_room_held_by_running_calls_is_not_used_up(rig: Rig) -> None:
         held = windows_for(connection, gateway, principal, now)
         reserve(connection, "running", held, 1000, expires_at=int(now.timestamp()) + 60)
         assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now) is False
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_a_spent_team_budget_stays_used_up_until_its_period_ends_after_a_zone_change(
+    rig: Rig, configured: bool
+) -> None:
+    gateway, now = _team(0.001), datetime(2026, 12, 17, 16, tzinfo=UTC)
+    principal = Principal(Plane.DATA, create_key(rig.engine, "ci-bot").kid, DEFAULT_TEAM, None, None, frozenset())
+    with rig.engine.connect() as connection:
+        reserve(connection, "spent", windows_for(connection, gateway, principal, now), 1000, expires_at=2**40)
+        assert settle(connection, "spent", 1000)
+    honolulu = "Pacific/Honolulu"  # still the 17th there until 10:00 UTC on the 18th
+    if configured:
+        gateway = gateway.model_copy(update={"budgets": BudgetSettings(timezone=honolulu)})
+    else:
+        set_timezone(rig.engine, honolulu, None)
+    with rig.engine.connect() as connection:
+        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now + timedelta(hours=17)) is True
+        assert team_budget_used_up(connection, gateway, DEFAULT_TEAM, now + timedelta(hours=18)) is False

@@ -14,6 +14,7 @@ from web_router.constants import (
     PROVIDER_EXA,
     RESEARCH_ENV_BY_PROVIDER,
 )
+from web_router.constants_captcha import SOLVER_EXTENSIONS
 from web_router.constants_litellm import LITELLM_SEARCH_SETTINGS_BY_PROVIDER
 from web_router.constants_live_data import LIVE_DATA_CREDENTIAL_SETS
 from web_router.constants_search_settings import SEARCH_SETTINGS_BY_PROVIDER
@@ -24,6 +25,7 @@ EVERY_VARIABLE = sorted(
     | {var for var in ENV_BY_PROVIDER.values() if var}
     | {var for names in LITELLM_SEARCH_SETTINGS_BY_PROVIDER.values() for var in names}
     | {var for sets in LIVE_DATA_CREDENTIAL_SETS.values() for names in sets for var in names}
+    | {var for solver in SOLVER_EXTENSIONS.values() for var in (solver.env_key, solver.env_path)}
     | {ENV_AGENTCORE_GATEWAY_URL}
 )
 """Every variable a backend reads its key or setting from."""

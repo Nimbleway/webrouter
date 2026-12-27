@@ -28,7 +28,8 @@ from web_router.constants import (
 )
 from web_router.constants_mcp_redact import MCP_REDACT_QUERY_PARAMS
 
-_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s\"'<>]+")
+# Tried once per run of these characters, not once per character: a page's long base64 would take minutes.
+_URL = re.compile(r"(?<![A-Za-z0-9+.-])([0-9+.-]*)([A-Za-z][A-Za-z0-9+.-]*://[^\s\"'<>]+)")
 _DEVTOOLS = re.compile(MCP_REDACT_DEVTOOLS_PATTERN)
 _DEVTOOLS_MARKER = "/devtools/"  # the pattern's one literal, checked before the regex scans every string
 _CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])|([A-Z]+)([A-Z][a-z])")
@@ -80,10 +81,10 @@ def _redact(value: Any, context: str | None) -> tuple[Any, int]:
 
     def _replace(match: re.Match[str]) -> str:
         nonlocal count
-        if not _is_sensitive_url(match.group(0)):
+        if not _is_sensitive_url(match.group(2)):
             return match.group(0)
         count += 1
-        return MCP_REDACTED
+        return match.group(1) + MCP_REDACTED
 
     value = _URL.sub(_replace, value)
     devtools = 0
