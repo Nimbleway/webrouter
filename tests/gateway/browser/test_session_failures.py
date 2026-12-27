@@ -85,7 +85,8 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     assert ("the full price of one is charged" in caught.value.message) is (charged == FULL_MICROS)
     assert SECRET not in str(caught.value) + caught.value.message + caplog.text
     assert "did not confirm" not in caplog.text  # there is no session whose end it could confirm
-    assert caught.value.__suppress_context__  # the vendor's error, whose text a logged traceback would show
+    assert caught.value.__cause__ is None  # a logged traceback would show the vendor's error, and its text
+    assert caught.value.__suppress_context__
     assert stand.holds() == [("settled", charged)]
     assert [(event.outcome, event.selected_backend) for event in stand.events()] == [("failed", None)]
     stand.steel.open_status, stand.steel.open_error = 200, None
