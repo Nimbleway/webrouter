@@ -59,7 +59,9 @@ The instance and the database run all the time, so they cost money with no traff
    ```
 
    Keep the master key for as long as the database. Once it encrypts credentials, the Gateway refuses any
-   other key.
+   other key: to change it, follow
+   [Rotate the master key](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key). Keep the
+   old key for as long as you keep a backup from before the change.
 2. Create a secret for each vendor key. `gateway.yaml` starts with one, for Exa. This command waits for you to
    paste the key and press Enter. It does not show the key, and your shell history does not keep it:
 
