@@ -250,8 +250,8 @@ teams:
   has no `rpm`. A team `limits` that sets nothing, such as `{}` or `{rpm: null}`, keeps the default.
 - **Only a team's `lane` puts its keys on a lane.** A team that names no lane, or that `gateway.yaml` does
   not list, has no lane limit. Its calls can use the same vendor accounts outside every lane's limits.
-- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. New
-  secrets in a lane's credential set add none.
+- **A full lane leaves the others alone.** With `bulk` at its limit, `live` still has all its slots. More
+  credential sets in a lane, or new secrets in one, add none.
 - **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
   live data catalogue count toward the lane too.
 - **Browser sessions sit outside the lanes.** An open session holds none of a lane's slots. Instead,
@@ -266,6 +266,36 @@ teams:
 - **A refusal is a 429.** It carries the code `concurrency_limited`, `lane_saturated` (a lane at its
   `max_concurrency`) or `rate_limited`. It also carries the scope (`key`, `team` or `lane`) and
   `retry_after` in whole seconds, which the `Retry-After` header repeats.
+
+### Several accounts on one lane
+
+A lane can split its teams' calls across several credential sets, such as two accounts with the same vendor:
+
+```yaml
+credentials:
+  - { id: tavily-main, vendor: tavily, values: { api_key: env:TAVILY_API_KEY } }
+  - { id: tavily-spare, vendor: tavily, values: { api_key: env:TAVILY_SPARE_API_KEY } }
+credential_sets:
+  - { id: main, members: [tavily-main] }
+  - { id: spare, members: [tavily-spare] }
+lanes:
+  - { id: bulk, sets: [{ set: main, weight: 3 }, { set: spare }] }
+teams:
+  - { id: crawler, lane: bulk }
+```
+
+- **`weight` sets each set's share**, a whole number from 1 to 1000, by default 1. Here `main` gets about three
+  calls in four. Each call draws its set at random, so a few calls can split unevenly.
+- **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
+  names no `provider` can fall back to another vendor in the same set, never to another set.
+- **The Gateway's log names the set** when every vendor a call tried failed, or when the set's credentials
+  cannot be used, so you can tell which account to fix.
+- **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
+  is refused.
+- **Every set of a lane must hold the same vendors.** The Gateway refuses to start otherwise, since a call
+  that names a vendor would fail on the sets without it. It also refuses a set listed twice. Use the same
+  kind of credential for a vendor in each set, such as an API key in both: the Gateway does not check that.
+- **The lane's `limits` count all its sets together.**
 
 ### Timeouts
 
@@ -530,6 +560,44 @@ notifications:
   even for a period that has ended. A team budget removed from `gateway.yaml` can still alert for its last period.
 - At the same limit, a percentage already alerted, or skipped for a higher one, is not alerted again, even when
   a charge is later corrected down.
+
+## The browser worker
+
+A second image runs Chromium for browser sessions on your own hosts. It is in development: the Gateway does
+not send sessions to it yet. Build it from the repository root:
+
+```bash
+docker build -f packages/webrouter-gateway/browser-worker/Dockerfile -t webrouter-browser-worker:local .
+```
+
+```bash
+docker run --restart always --network browser-1 \
+  --read-only --tmpfs /tmp:size=1g --shm-size 1g --memory 3g --pids-limit 1024 \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --security-opt seccomp=packages/webrouter-gateway/browser-worker/seccomp.json \
+  -v "$PWD/secrets/browser-worker-1:/run/webrouter-tls:ro" \
+  -e WEB_ROUTER_BROWSER_PROXY=http://browser-egress:4750 webrouter-browser-worker:local
+```
+
+A container serves one session over HTTPS on port 9443, then exits with code 0, so `--restart always` gives
+each session a new process. It needs:
+
+| Setting | Value |
+| --- | --- |
+| `WEB_ROUTER_BROWSER_PROXY` | `http://host:port` of the proxy every page goes through. No user or password. |
+| `/run/webrouter-tls` | `ca.crt`, `tls.crt` and `tls.key`, readable by user 10001, which the worker runs as. Any client certificate signed by that CA is served, so `tls.crt` must be for server use only (`serverAuth`), and the Gateway's for client use only (`clientAuth`). |
+| Seccomp profile | `packages/webrouter-gateway/browser-worker/seccomp.json`, which Chromium's sandbox needs. Written for this worker: it lists the system calls that Python and Chromium may make, and refuses the rest. It is wider than Docker's default profile in two ways: a process without capabilities may create user, process and network namespaces, and call `chroot`. So far it has been tried only on arm64, in Docker Desktop. |
+| Network | One that leads out only through the proxy. The worker checks only the first address of each request, and only as it is written in the URL. The proxy must refuse the rest: a redirect to a private address, and a name that leads to one. When a page or another tab is redirected to a private address, the worker also refuses that action or the next one and sends the session's page to a blank page. It closes another tab that ends at a private address. A tab that could not load the address stays open on Chromium's error page. |
+| Storage | A read-only root and a tmpfs on `/tmp`, so a restart leaves nothing of the last session. |
+
+The worker exits with code 2, and says why, when:
+
+- the proxy address is missing or not of the form `http://host:port`. It does not try to reach the proxy;
+- a certificate is missing or wrong;
+- it can open 1.1.1.1, 8.8.8.8 or 2606:4700:4700::1111 on port 443 without the proxy;
+- Chromium does not start with its sandbox on, or does not stop. The worker never turns the sandbox off.
+
+It does not check the other settings above. Do not publish its port: only the Gateway should call it.
 
 ## Reuse boundary
 
