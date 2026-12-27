@@ -7,6 +7,7 @@ import unicodedata
 
 import pytest
 
+from web_router import _hostnames
 from web_router._hostnames import browser_host, canonical_host
 from web_router._urls import host_of
 from web_router.constants_merge import URL_HIDDEN
@@ -40,7 +41,7 @@ _BIDI_NAME = [
     "\U00010d40.123.example",
     "\u0627.123.example",  # an Arabic label beside digits
 ]
-_REFUSED = ["\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", _JOINER, "\u0301a.com"]
+_REFUSED = ["\u00ad", "\u00e9..com", "xn--\u00e9.com", "\u00e9.xn--", "\u00e9.xn--abc-.com", _JOINER, "\u0301a.com"]
 
 
 @pytest.mark.parametrize("host", [*_REFUSED, *_BIDI_NAME, *_MAPS_TO_PERCENT, *_MAPS_TO_REFUSED])
@@ -112,3 +113,26 @@ def test_a_refused_host_is_dropped_and_the_url_beside_it_kept(monkeypatch: pytes
     kept, refused = screened([f"http://{_UNKNOWN_BEFORE_JOINER}/", "https://example.com/"], public_only)
     assert kept == ["https://example.com/"]
     assert refused == {URL_REFUSED_KEY.format(host=URL_HIDDEN): MSG_URL_AMBIGUOUS}
+
+
+def _nested(levels: int) -> str:
+    """A name whose ``xn--`` label decodes to a name holding another such label, ``levels`` deep."""
+    label = "xn--9ca"
+    for _ in range(levels):
+        label = "xn--" + ("a\u3002" + label).encode("punycode").decode("ascii")
+    return f"\u00e9.{label}.example"
+
+
+def test_an_a_label_is_checked_alone_never_by_reading_the_name_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    reads: list[str] = []
+    read = _hostnames.browser_name
+
+    def counted(host: str) -> str | None:
+        reads.append(host)
+        return read(host)
+
+    monkeypatch.setattr(_hostnames, "browser_name", counted)
+    assert browser_host(_nested(2)) is None
+    assert reads == [_nested(2)]  # each nested label would read the name again, as deep as it goes
+    assert browser_host(_nested(600)) is None
+    assert browser_host("\u00e9.xn--9ca.example") == "xn--9ca.xn--9ca.example"

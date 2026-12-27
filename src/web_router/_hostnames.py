@@ -54,10 +54,16 @@ def browser_name(host: str) -> str | None:
 
 
 def _browser_label(label: str) -> str:
-    if label.isascii():
-        if label.startswith(_ACE_PREFIX) and browser_name(_unencoded(label)) != label:
-            raise idna.IDNAError(label)  # an A-label must decode to the label a browser would encode it from
-        return label
+    if not label.isascii():
+        return _unicode_label(label)
+    if label.startswith(_ACE_PREFIX):  # it must decode to one non-ASCII label that encodes back to it
+        shown = idna.uts46_remap(_unencoded(label), std3_rules=False)
+        if shown.isascii() or _unicode_label(shown) != label:
+            raise idna.IDNAError(label)
+    return label
+
+
+def _unicode_label(label: str) -> str:
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
     if not all(idna.valid_contextj(label, i) for i in joiners):
         raise idna.IDNAError(label)
