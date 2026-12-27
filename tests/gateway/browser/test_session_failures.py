@@ -93,19 +93,21 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     await (await open_session()).close()  # the key's place is free again
 
 
-async def test_a_failure_after_the_vendor_opened_a_session_is_charged_its_minutes(
-    stand: Stand, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("release_status", "charged"), [(200, MINUTE_MICROS), (500, FULL_MICROS)])
+async def test_a_failure_after_the_vendor_opened_a_session_is_charged_as_any_session(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch, release_status: int, charged: int
 ) -> None:
     def unusable(*_: object) -> None:
         raise ConfigurationError("a bad setting")
 
     monkeypatch.setattr(Session, "_policy", unusable)
+    stand.steel.release_status = release_status
     _, open_session = stand.browsers()
     with pytest.raises(ExecutionError) as caught:
         await open_session()
     assert "charged as any session" in caught.value.message
-    assert len(stand.steel.opens) == 1 and not stand.steel.running
-    assert stand.holds() == [("settled", MINUTE_MICROS)]
+    assert len(stand.steel.opens) == 1 and bool(stand.steel.running) is (release_status == 500)
+    assert stand.holds() == [("settled", charged)]
 
 
 async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:

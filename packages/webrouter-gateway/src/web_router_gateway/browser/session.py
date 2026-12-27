@@ -135,7 +135,7 @@ class Session:
         try:
             self.id = await self.pages.open(opener)
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
-            log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
+            log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
             unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
             self._refused = unopened and isinstance(error, WebRouterError) and never_started(error)
             failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)

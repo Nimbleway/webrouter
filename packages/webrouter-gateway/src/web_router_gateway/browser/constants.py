@@ -20,4 +20,4 @@ MSG_BETWEEN = "this key's browser session is still opening or ending; try again 
 MSG_NOT_OPEN = "no open browser session of this key has that id; open one with browser_open"
 MSG_OPEN_REFUSED = "the vendor refused to open a browser session"
 MSG_OPEN_FAILED = "the vendor did not open a browser session; the full price of one is charged, since it may have"
-MSG_UNUSABLE = "the vendor opened a browser session that could not be used; it is ended, and charged as any session"
+MSG_UNUSABLE = "the vendor opened a browser session that could not be used; it is charged as any session"
