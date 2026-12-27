@@ -33,9 +33,10 @@ def browser_name(host: str) -> str | None:
 
     An ASCII host is only lower-cased. A non-ASCII one is mapped, then refused, as a browser refuses it,
     where it maps to nothing, a label is empty, an ``xn--`` label does not decode, a mapped label starts
-    with ``xn--``, holds a joiner out of context or breaks the bidi rule, or the mapped name holds a
-    character no host may (full-width ``U+FF05`` maps to ``%``). An emoji, which IDNA 2008 itself refuses,
-    passes: browsers open it.
+    with ``xn--`` or a combining mark, holds a joiner out of context or breaks the bidi rule, or the mapped
+    name holds a character no host may (full-width ``U+FF05`` maps to ``%``). An emoji, which IDNA 2008
+    itself refuses, passes: browsers open it. A character newer than this Python's Unicode tables is
+    refused, so the answer can differ between Python versions.
     """
     if host.isascii():
         return host.lower()
@@ -56,8 +57,9 @@ def _browser_label(label: str) -> str:
             raise idna.IDNAError(label)  # an A-label must decode to the label a browser would encode it from
         return label
     joiners = (i for i, char in enumerate(label) if char in "\u200c\u200d")
-    if label.startswith(_ACE_PREFIX) or not all(idna.valid_contextj(label, i) for i in joiners):
+    if not all(idna.valid_contextj(label, i) for i in joiners):
         raise idna.IDNAError(label)
+    idna.check_initial_combiner(label)
     idna.check_bidi(label)  # refuses, too, a character newer than this Python's Unicode tables
     return _ACE_PREFIX + label.encode("punycode").decode("ascii")
 
@@ -89,7 +91,7 @@ def _strict_label(label: str) -> str:
 def _keep_bidi_rule(labels: list[str]) -> None:
     """Raise unless every label keeps the bidi rule, where any label reads right to left: UTS #46 applies
     the rule to the whole name, so a Hebrew label beside ``123`` is refused for the ``123``."""
-    shown = [_unencoded(label) for label in labels if label]
+    shown = [_unencoded(label) for label in labels if label]  # a non-ASCII label after xn-- fails here
     if any(unicodedata.bidirectional(char) in _RIGHT_TO_LEFT for label in shown for char in label):
         for label in shown:
             idna.check_bidi(label, check_ltr=True)
