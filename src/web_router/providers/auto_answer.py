@@ -21,8 +21,6 @@ from web_router._empty import empty_answer
 from web_router.constants import (
     ANSWER_ENV_BY_PROVIDER,
     AUTO_CHAIN_ANSWER,
-    MSG_AUTO_SKIPPED,
-    MSG_AUTO_UNMAPPED,
     PROVIDER_AUTO,
 )
 from web_router.constants_answer import (
@@ -30,7 +28,6 @@ from web_router.constants_answer import (
     MSG_AUTO_ANSWER_EXHAUSTED,
     MSG_AUTO_ANSWER_NO_MEMBER,
 )
-from web_router.constants_search import MSG_AUTO_REFUSES
 from web_router.exceptions import (
     NoAnswerProviderError,
     UnsupportedParameterError,
@@ -40,9 +37,8 @@ from web_router.providers._chain import (
     _ChainSpec,
     _keyed_chain,
     _members_and_chain,
-    _quoted,
-    _valued,
 )
+from web_router.providers._eligible import eligible_members
 from web_router.providers._members import _Members
 from web_router.providers.answer import AnswerProvider
 from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResponse
@@ -154,35 +150,14 @@ class AutoAnswerProvider(AnswerProvider):
             UnsupportedParameterError: no member serves everything set, naming
                 what each one lacked or refused. Nothing has been asked.
         """
-        from web_router.registry_answer import get_answer_provider_class
-
         self.require_members()
-        wanted = request.specified_parameters()
-        eligible: list[tuple[int, str]] = []
-        skipped: list[str] = []
-        unmapped: frozenset[str] = frozenset()
-        refused: dict[str, Any] = {}
-        for position, (provider_name, _) in enumerate(self._chain):
-            member_cls = get_answer_provider_class(provider_name)
-            lacks = wanted - member_cls.supported_parameters
-            refuses = member_cls.refused_values(request)
-            if not lacks and not refuses:
-                eligible.append((position, provider_name))
-                continue
-            if lacks:
-                reason = MSG_AUTO_UNMAPPED.format(names=_quoted(lacks))
-            else:
-                said = (MSG_AUTO_REFUSES.format(values=_valued(refuses)), member_cls.why_refused(refuses))
-                reason = ": ".join(filter(None, said))
-            skipped.append(MSG_AUTO_SKIPPED.format(name=provider_name, reasons=reason))
-            unmapped |= lacks
-            refused.update(refuses)
-        if eligible:
-            return eligible
-        detail = MSG_AUTO_ANSWER_NO_MEMBER.format(skipped=", ".join(skipped))
-        if refused and not unmapped:
-            raise UnsupportedParameterError(self.name, refused, detail=detail, values=refused)
-        raise UnsupportedParameterError(self.name, unmapped, detail=detail)
+        choices = eligible_members(self._chain, request)
+        if choices.members:
+            return choices.members
+        detail = MSG_AUTO_ANSWER_NO_MEMBER.format(skipped=", ".join(choices.skipped))
+        if choices.refused and not choices.unmapped:
+            raise UnsupportedParameterError(self.name, choices.refused, detail=detail, values=choices.refused)
+        raise UnsupportedParameterError(self.name, choices.unmapped, detail=detail)
 
     def close(self) -> None:
         for member in self._members.values():
