@@ -108,8 +108,9 @@ def test_with_a_scrape_token_only_the_admin_listener_serves_metrics(tmp_path: Pa
         process.communicate()
 
 
-def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
-    env = _env(tmp_path / "data")
+def test_the_admin_listener_serves_the_admin_api_in_the_configured_time_zone(tmp_path: Path) -> None:
+    (config := tmp_path / "gateway.yaml").write_text("budgets: { timezone: Asia/Tokyo }\n")
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config))
     gateway = [sys.executable, "-m", "web_router_gateway"]
     subprocess.run([*gateway, "migrate"], env=env, capture_output=True, check=True)
     minted = subprocess.run([*gateway, "admin", "bootstrap"], env=env, capture_output=True, text=True, check=True)
@@ -117,9 +118,10 @@ def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
     try:
         _wait_ready(env, process)
         keys = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys"
-        token = minted.stdout.strip()
-        created = httpx.post(keys, json={"name": "ci-bot"}, headers={"Authorization": f"Bearer {token}"})
+        body = {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5}]}
+        created = httpx.post(keys, json=body, headers={"Authorization": f"Bearer {minted.stdout.strip()}"})
         assert created.status_code == 201, created.text
+        assert created.json()["budgets"][0]["period_start"].endswith("T00:00:00+09:00")
     finally:
         process.kill()
         process.communicate()

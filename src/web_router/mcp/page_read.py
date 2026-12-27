@@ -6,23 +6,30 @@ so an offset counted before masking would point at another place in the masked t
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from web_router.constants import MCP_TOOL_EXTRACT
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_CHUNK_CHARS, MCP_VIEW_OVERHEAD_CHARS
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW
+from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_stamp, mask_configured
 from web_router.mcp.passages import relevant_view
-from web_router.mcp.shaping import HandleStore, result_budget
+from web_router.mcp.shaping import result_budget
 from web_router.mcp.shaping_cache import whole_of
 from web_router.mcp.shaping_extract import document_text, shape_extract, shown_chars
 from web_router.types import ExtractResponse
 
 
 def shape_read(
-    store: HandleStore, tool: str, response: ExtractResponse, *, raw: Any = None, request: str | None = None
+    keep: Callable[..., Record],
+    tool: str,
+    response: ExtractResponse,
+    *,
+    raw: Any = None,
+    request: str | None = None,
 ) -> dict[str, Any]:
-    """``response`` shaped to fit, its page text and its payload (``raw`` when given) kept under its handle.
+    """``response`` shaped to fit, its page text and its payload (``raw`` when given) stored by ``keep``.
 
     With ``request``, one page too long to fit shows its opening and the parts that match it, not only its start.
     """
@@ -31,7 +38,7 @@ def shape_read(
         for document in response.documents
     ]
     masked = response.model_copy(update={"documents": documents})
-    record = store.add(tool, raw=whole_of(response) if raw is None else raw, text=document_text(masked))
+    record = keep(tool, raw=whole_of(response) if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     budget = result_budget(MCP_TOOL_EXTRACT)
     start = shape_extract(masked, record.handle, budget=budget, text_pages=True)

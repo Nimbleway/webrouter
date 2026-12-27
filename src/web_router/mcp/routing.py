@@ -144,7 +144,7 @@ def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[s
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     if isinstance(response, ExtractResponse):
         request = prompt if tools.routing.relevant_view else None
-        shaped = shape_read(tools.store, MCP_TOOL_WEB_RUN, response, request=request)
+        shaped = shape_read(tools.store.add, MCP_TOOL_WEB_RUN, response, request=request)
     else:
         shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
     return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}

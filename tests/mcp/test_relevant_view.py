@@ -151,7 +151,7 @@ QUOTED = "\n\n".join(f"Paragraph {i}: the weather in spring. " + '"a" ' * 150 + 
 def _viewed(content: str, request: str) -> tuple[HandleStore, dict[str, Any]]:
     store = HandleStore()
     response = ExtractResponse(provider="p", documents=[ExtractedDocument(url=URL, content=content)], raw=[{}])
-    return store, shape_read(store, MCP_TOOL_WEB_RUN, response, request=request)
+    return store, shape_read(store.add, MCP_TOOL_WEB_RUN, response, request=request)
 
 
 def test_matches_in_the_opening_do_not_use_up_room_for_matches_further_down() -> None:

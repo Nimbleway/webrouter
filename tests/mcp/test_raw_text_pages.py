@@ -11,6 +11,7 @@ from web_router.client import AsyncWebRouter
 from web_router.constants import (
     ENV_MCP_MAX_CHARS,
     ENV_TAVILY_API_KEY,
+    MCP_TOOL_BROWSER_READ,
     MCP_TOOL_EXTRACT,
     MCP_TOOL_FETCH_RAW,
     MCP_TOOL_SEARCH,
@@ -18,6 +19,7 @@ from web_router.constants import (
 from web_router.constants_fetch_raw import MCP_TEXT_PAGE_MAX_CHARS
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.mcp import raw_tool
+from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.page_read import shape_read
 from web_router.mcp.shaping import HandleStore, max_response_chars, render
 from web_router.mcp.tools import WebRouterTools
@@ -98,7 +100,9 @@ def _offset(shaped: dict[str, Any]) -> int:
 def _read(content: str) -> tuple[HandleStore, dict[str, Any]]:
     store = HandleStore()
     document = ExtractedDocument(url="https://example.com/a", content=content)
-    return store, shape_read(store, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=[document], raw=RAW))
+    return store, shape_read(
+        store.add, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=[document], raw=RAW)
+    )
 
 
 async def test_a_masked_credential_before_the_cut_does_not_shift_where_the_text_continues(
@@ -140,7 +144,9 @@ async def test_a_credential_in_a_page_url_is_never_split_across_text_pages(
     monkeypatch.setenv(ENV_TAVILY_API_KEY, KEY)
     tools = WebRouterTools(AsyncWebRouter("auto"))
     documents = [ExtractedDocument(url=f"https://example.com/{KEY}/{n}", content=PAGE) for n in range(2)]
-    shaped = shape_read(tools.store, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=documents, raw=RAW))
+    shaped = shape_read(
+        tools.store.add, MCP_TOOL_EXTRACT, ExtractResponse(provider="fake", documents=documents, raw=RAW)
+    )
     text = tools.store.get(shaped["handle"]).text  # type: ignore[union-attr]
     assert text is not None and KEY not in text and text.count(VENDOR_MASK) == 2
 
@@ -155,7 +161,7 @@ async def test_a_browser_reads_text_pages_carry_no_session_url(
 
     monkeypatch.setattr(tools.browsers, "run", run)
     monkeypatch.setattr(tools.browsers, "provider_of", lambda _: "fake")
-    monkeypatch.setattr(tools, "_session_kwargs", lambda *_: ("s-1", {}, []))
-    shaped = await tools._browser_read({})
+    actions = BrowserActions(tools.browsers, tools.store.add, lambda _, arguments: dict(arguments)).handlers()
+    shaped = await actions[MCP_TOOL_BROWSER_READ]({"session_id": "s-1"})
     page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True)
     assert session_url not in page["page"] and "w1 " in page["page"]
