@@ -2,15 +2,15 @@
 
 An alert is marked as sending, and that is committed, before the request goes out, so two replicas never
 send it at once. Anything but an accepted answer puts it back to be tried again: a repeat costs less than
-a missed alert. No transaction is open during a request, so a slow destination never holds a lock a
-settlement needs.
+a missed alert. No connection is held during a request, so a slow destination never keeps one, or a
+lock, that a paid call needs.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from sqlalchemy import Connection, Update, exists, or_, select, update
+from sqlalchemy import Engine, Update, exists, or_, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.budgets.settle import claimed
@@ -30,7 +30,7 @@ ENDED_SECONDS = 24 * 60 * 60
 ROWS_PER_INSERT = 1000
 
 
-def raise_alerts(connection: Connection, percents: Sequence[int], destinations: Sequence[str]) -> None:
+def raise_alerts(engine: Engine, percents: Sequence[int], destinations: Sequence[str]) -> None:
     """Record each percentage newly reached in a period that is open or ended in the last day.
 
     Only the highest of a period is left to send. A lifetime has no end, so it is always open.
@@ -43,8 +43,8 @@ def raise_alerts(connection: Connection, percents: Sequence[int], destinations: 
         .order_by(windows.c.id)
     )
     raised = select(alerts.c.window_id, alerts.c.percent, alerts.c.destination).join(windows).where(current)
-    dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
-    with connection.begin():
+    dialect = postgresql if engine.dialect.name == "postgresql" else sqlite
+    with engine.begin() as connection:
         connection.execute(_free_abandoned())
         known = {tuple(row) for row in connection.execute(raised)}
         rows = [
@@ -78,20 +78,20 @@ def _cover_lower() -> Update:
     return update(alerts).where(alerts.c.state == PENDING, raised).values(state=COVERED)
 
 
-def deliver(connection: Connection, destination: OpenDestination, send: Send, stopping: Callable[[], bool]) -> None:
+def deliver(engine: Engine, destination: OpenDestination, send: Send, stopping: Callable[[], bool]) -> None:
     """Send this destination's pending alerts; one it rejects waits for the next round, and the rest go on."""
-    for alert in _pending(connection, destination.id):
+    for alert in _pending(engine, destination.id):
         if stopping():
             return
-        if not _move(connection, alert, destination.id, PENDING, SENDING):
+        if not _move(engine, alert, destination.id, PENDING, SENDING):
             continue  # another replica took it
         delivery = send(destination, alert)
-        _move(connection, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
+        _move(engine, alert, destination.id, SENDING, SENT if delivery is Delivery.SENT else PENDING)
         if delivery is Delivery.UNAVAILABLE:
             return
 
 
-def _pending(connection: Connection, destination: str) -> list[Alert]:
+def _pending(engine: Engine, destination: str) -> list[Alert]:
     """The alerts to send, without those a raised lifetime limit or a corrected charge has made untrue for now."""
     query = (
         select(
@@ -106,13 +106,13 @@ def _pending(connection: Connection, destination: str) -> list[Alert]:
         .where(alerts.c.destination == destination, alerts.c.state == PENDING)
         .order_by(windows.c.id, alerts.c.percent)
     )
-    with connection.begin():
+    with engine.begin() as connection:
         waiting = [Alert(*row) for row in connection.execute(query)]
     return [alert for alert in waiting if _reached(alert.percent, alert.spent_micros, alert.limit_micros)]
 
 
-def _move(connection: Connection, alert: Alert, destination: str, before: str, after: str) -> bool:
+def _move(engine: Engine, alert: Alert, destination: str, before: str, after: str) -> bool:
     row = (alerts.c.window_id == alert.window_id, alerts.c.percent == alert.percent)
     guarded: Update = update(alerts).where(*row, alerts.c.destination == destination, alerts.c.state == before)
-    with connection.begin():
+    with engine.begin() as connection:
         return claimed(connection, guarded.values(state=after, moved_at_ms=now_ms()))

@@ -108,9 +108,9 @@ def test_alerts_are_inserted_together_and_only_once(store: Store, monkeypatch: p
         if args[2].startswith("INSERT INTO budget_alerts"):
             inserts.append(args[5])  # whether the driver sends the rows one by one
 
-    event.listen(store.db.connection, "before_cursor_execute", record)
+    event.listen(store.engine, "before_cursor_execute", record)
     for _ in range(2):
-        alerts.raise_alerts(store.db.connection, PERCENTS, ["ops"])
+        alerts.raise_alerts(store.engine, PERCENTS, ["ops"])
     assert inserts == [False, False], "six alerts, four to a statement"
     assert len(states(store.db)) == 6
 
