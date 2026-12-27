@@ -17,11 +17,12 @@ import time
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
-from web_router.constants import BROWSER_ARIA_REF_SELECTOR, BROWSER_HTML_SELECTOR, BROWSER_REF_PATTERN, MS_PER_SECOND
+from web_router.constants import BROWSER_HTML_SELECTOR, BROWSER_REF_PATTERN, MS_PER_SECOND
 from web_router.constants_snapshot import (
     BROWSER_FIELD_ROLES,
     BROWSER_FIELDS_JS,
     BROWSER_FRAME_SECONDS,
+    BROWSER_FRAME_SELECTOR,
     BROWSER_HIDDEN_VALUE,
     BROWSER_LEAST_SECONDS,
     BROWSER_LINE_PATTERN,
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
 
 _LOG = logging.getLogger(__name__)
 _LINE = re.compile(BROWSER_LINE_PATTERN)
-_REF = re.compile(BROWSER_REF_PATTERN)
+_FRAME = re.compile(rf"\s*- iframe .*{BROWSER_REF_PATTERN}.*:")
 _ESCAPE = re.compile(r"\\x([0-9a-f]{2})|\\.")
 _DROPPED = re.compile(r"[\u200b\u00ad]")  # Playwright prints a name without these
 _BLANK = re.compile(r"[\s\u200b\u00ad\ufeff]+")
@@ -89,18 +90,10 @@ def _hidden_if_silent() -> Iterator[None]:
 
 
 def _to_ask(tree: str) -> list[tuple[str, float]]:
-    """The page itself, then one field in each frame that has any: a selector, and the seconds it may take.
-
-    Refs in one frame share what comes before their ``e``, and a tree starts in the page itself.
-    """
-    first: dict[str, str] = {}
-    for line in tree.split("\n"):
-        if ref := _REF.search(line):
-            found = _LINE.match(line)
-            if not first or (found and found["role"] in BROWSER_FIELD_ROLES):
-                first.setdefault(ref[1].rpartition("e")[0], ref[1])
-    frames = [BROWSER_ARIA_REF_SELECTOR.format(ref=ref) for ref in list(first.values())[1:]]
-    return [(BROWSER_HTML_SELECTOR, math.inf), *((frame, BROWSER_FRAME_SECONDS) for frame in frames)]
+    """The page itself, then each frame that ``tree`` prints anything of: a selector, and the seconds it may take."""
+    frames = [_FRAME.match(line) for line in tree.split("\n")]
+    asked = [(BROWSER_FRAME_SELECTOR.format(ref=frame[1]), BROWSER_FRAME_SECONDS) for frame in frames if frame]
+    return [(BROWSER_HTML_SELECTOR, math.inf), *asked]
 
 
 def _hide(tree: str, fields: Fields) -> str:

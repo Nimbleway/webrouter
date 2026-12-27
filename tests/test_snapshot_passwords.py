@@ -16,10 +16,10 @@ Field = tuple[str, str, bool, bool]
 
 
 class _Page:
-    """A page that prints ``tree``, holds ``fields``, and holds those of a frame under the ref it is asked by."""
+    """A page that prints ``tree``, holds ``fields``, and holds those of a frame under the ref of its iframe."""
 
     def __init__(self, tree: str, fields: list[Field] | None, frames: dict[str, list[Field] | None]) -> None:
-        self.url, self._tree, self._frames = "https://a.example/", tree, {":root": fields, **frames}
+        self.url, self._tree, self._frames = "https://a.example/", tree, {"page": fields, **frames}
         self.asked: list[tuple[str, float]] = []
 
     def title(self) -> str:
@@ -29,11 +29,12 @@ class _Page:
         return self._tree
 
     def locator(self, selector: str) -> Any:
-        return SimpleNamespace(evaluate=lambda _, timeout: self._ask(selector, timeout))
+        frame = "page" if selector == ":root" else selector.removeprefix("aria-ref=").split(" >> ")[0]
+        return SimpleNamespace(evaluate=lambda _, timeout: self._ask(frame, timeout))
 
-    def _ask(self, selector: str, timeout: float) -> Any:
-        self.asked.append((selector, timeout))
-        return _answer(self._frames[selector])
+    def _ask(self, frame: str, timeout: float) -> Any:
+        self.asked.append((frame, timeout))
+        return _answer(self._frames[frame])
 
 
 class _AsyncPage(_Page):
@@ -43,8 +44,8 @@ class _AsyncPage(_Page):
     async def aria_snapshot(self, mode: str, timeout: float) -> str:  # type: ignore[override]
         return self._tree
 
-    async def _ask(self, selector: str, timeout: float) -> Any:
-        return super()._ask(selector, timeout)
+    async def _ask(self, frame: str, timeout: float) -> Any:
+        return super()._ask(frame, timeout)
 
 
 def _answer(fields: list[Field] | None) -> list[Field]:
@@ -95,27 +96,28 @@ def test_a_page_that_does_not_answer_has_every_field_hidden(
 
 
 @both
-@pytest.mark.parametrize(("main", "seconds", "wait"), [("", 5, 1000), ("f3", 0.5, 500)])
-def test_each_frame_with_a_field_is_asked_once_and_a_silent_one_hides_only_its_own(
-    kind: type[_Page], main: str, seconds: float, wait: int
+@pytest.mark.parametrize(("seconds", "wait"), [(5, 1000), (0.5, 500)])
+def test_each_frame_that_prints_anything_is_asked_once_and_a_silent_one_hides_only_its_own(
+    kind: type[_Page], seconds: float, wait: int
 ) -> None:
-    tree = f"""- textbox "User" [ref={main}e1]: ann
-- iframe [ref={main}e2]:
-  - paragraph [ref=f4e1]: hi
-  - textbox "a: b" [active] [ref=f4e2]: {{}}
-  - textbox [ref=f4e3]: {{}}
-- iframe [ref={main}e3]:
-  - searchbox [ref=f5e1]:
-    - /placeholder: p
-    - text: eve
-- iframe [ref={main}e4]:
-  - paragraph [ref=f6e1]: hi"""
-    frames = {"aria-ref=f4e2": None, "aria-ref=f5e1": [_plain("eve")]}
-    page = kind(tree.format("bob", "bob"), [_plain("ann")], frames)
+    tree = """- textbox "User" [ref=f3e1]: ann
+- iframe [active] [ref=f3e2]:
+  - textbox "a: b" [active] [ref=f4e2]: {0}
+  - textbox [ref=f4e3]: {0}
+- iframe [ref=f3e3]:
+  - iframe [ref=f5e1]:
+    - searchbox [ref=f6e1]:
+      - /placeholder: p
+      - text: eve
+- iframe [ref=f3e4]:
+  - button: {0}
+- iframe [ref=f3e5]"""
+    frames = {"f3e2": None, "f3e3": [], "f5e1": [_plain("eve")], "f3e4": [_password("bob")]}
+    page = kind(tree.format("bob"), [_plain("ann")], frames)
 
-    assert _tree(page, seconds) == tree.format("(hidden)", "(hidden)")
-    assert [selector for selector, _ in page.asked] == [":root", *frames]
-    assert [waited for _, waited in page.asked] == approx([seconds * 1000, wait, wait], rel=0.1)
+    assert _tree(page, seconds) == tree.format("(hidden)")
+    assert [frame for frame, _ in page.asked] == ["page", *frames]
+    assert [waited for _, waited in page.asked] == approx([seconds * 1000, *[wait] * 4], rel=0.1)
 
 
 @pytest.mark.parametrize(
@@ -159,8 +161,7 @@ def test_the_tree_the_page_and_its_frames_share_the_calls_time(
 
     monkeypatch.setattr(kind, "aria_snapshot", takes_time)
     monkeypatch.setattr("web_router.providers._snapshot_passwords.time", SimpleNamespace(monotonic=lambda: next(clock)))
-    tree = "- main [ref=e1]\n- textbox [ref=f1e1]\n- textbox [ref=f2e1]"
-    page = kind(tree, [], {"aria-ref=f1e1": [], "aria-ref=f2e1": []})
+    page = kind("- iframe [ref=e1]:\n  - img\n- iframe [ref=e2]:\n  - img", [], {"e1": [], "e2": []})
 
     _tree(page)
 

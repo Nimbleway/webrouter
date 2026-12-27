@@ -20,6 +20,9 @@ BROWSER_HIDDEN_VALUE = "(hidden)"
 BROWSER_SHORT_PASSWORD_CHARS = 4
 """Below this many characters, a password is matched in names as a whole word: one digit must not blank every name."""
 
+BROWSER_FRAME_SELECTOR = "aria-ref={ref} >> internal:control=enter-frame >> :root"
+"""The document in a frame, by its iframe's ref: how Playwright itself reads that frame for a snapshot."""
+
 BROWSER_FRAME_SECONDS = 1.0
 """How long a snapshot waits for one frame to say what its fields hold: a frame that reloads never does."""
 

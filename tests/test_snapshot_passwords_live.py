@@ -36,6 +36,7 @@ LEAKS = [
     f"<div id=h><template shadowrootmode=open>{FIELD}></template></div><button aria-labelledby=h>x</button>",
     f"<div><template shadowrootmode=open><label><slot></slot><input type=checkbox></label></template>{FIELD}></div>",
     '<iframe srcdoc="<input type=password value=hunter22>"></iframe>',
+    '<iframe srcdoc="<input type=password value=hunter22 role=button>"></iframe>',
     "<input autocomplete=current-password value=hunter22>",
     "<input type=password value=hunter22 aria-label='Pass: hunter22'>",
     "<input type=password value=hunter22 title=hunter22>",
@@ -123,9 +124,9 @@ def test_an_ordinary_field_of_a_real_page_keeps_its_text(tmp_path: Path) -> None
 
 
 ICONS = [
-    "<svg aria-hidden=true><title>open</title></svg>",
-    "<b aria-hidden=true style='display:inline-block;width:0;height:0;overflow:hidden'>x</b>",
-    "<b aria-hidden=true>x</b>",
+    "<svg aria-hidden=TRUE><title>open</title></svg>",
+    "<b aria-hidden=true style='display:inline-block;width:0;overflow:hidden'>x</b>",
+    "<b aria-hidden=true style='display:inline-block;height:0;overflow:hidden'>x</b>",
     "<b aria-hidden=true style='display:contents'>x</b>",
 ]
 
