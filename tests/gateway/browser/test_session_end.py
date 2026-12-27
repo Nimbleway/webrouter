@@ -113,8 +113,9 @@ async def test_a_failed_renewal_is_tried_again_and_the_session_goes_on(
     expiry = select(budget_reservations.c.expires_at)
     with stand.rig.engine.begin() as connection:
         connection.execute(budget_reservations.update().values(expires_at=1))
-    while len(tries) < 3:
-        await asyncio.sleep(0.01)
+    async with asyncio.timeout(5):
+        while len(tries) < 3:
+            await asyncio.sleep(0.01)
     with stand.rig.engine.connect() as connection:
         assert connection.execute(expiry).scalar_one() > 1
     await session.close()
