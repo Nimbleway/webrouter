@@ -87,8 +87,12 @@ class Session:
 
     async def _run(self) -> None:
         try:
-            async with self._executor.lease(self._grant) as router:
-                vendor = self._vendor(router)
+            reached: list[str] = [vendor for vendor in self._config.browser.vendors if self._grant.reaches(vendor)]
+            if not reached:
+                raise _no_vendor()
+            # Named, so the session runs on the credential set alone, whatever the team's routing profile.
+            async with self._executor.lease(self._grant, reached[0]) as router:
+                vendor = self._vendor(router, reached)
                 meter = Meter(
                     self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
                 )
@@ -163,16 +167,20 @@ class Session:
             log.warning("ending a browser session failed: %s", type(error).__name__)
         return bool(self._handle.released)
 
-    def _vendor(self, router: AsyncWebRouter) -> str:
-        """The first configured vendor the grant reaches and the credential set holds."""
-        for vendor in self._config.browser.vendors:
-            if self._grant.reaches(vendor):
-                with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
-                    router.get_browser_provider(vendor)
-                    return vendor
-        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
+    def _vendor(self, router: AsyncWebRouter, reached: list[str]) -> str:
+        """The first of the configured vendors the grant ``reached`` that the credential set holds."""
+        for vendor in reached:
+            with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
+                router.get_browser_provider(vendor)
+                return vendor
+        raise _no_vendor()
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
         allowed = self._config.policy.default.allow_private_networks
         return NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)
+
+
+def _no_vendor() -> ApiError:
+    """No configured vendor both reached by the grant and held by its credential set."""
+    return ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
