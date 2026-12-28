@@ -15,6 +15,7 @@ from tests.gateway.accounting.schema import ensure_window, fresh_store
 from tests.gateway.notifications.helpers import BUDGET, LIMIT, PERCENTS, alerting, spend, states, wait_for, webhook
 from tests.gateway.notifications.sink import DRIP, SECRET, Sink
 from tests.gateway.server.test_up import running_up
+from web_router_gateway import periodic
 from web_router_gateway.notifications import destinations, send_alerts, worker
 from web_router_gateway.notifications.destinations import Alert, Delivery, OpenDestination
 
@@ -53,6 +54,8 @@ def test_a_stop_during_a_send_sends_nothing_more(store: Store, sink: Sink) -> No
 
     asyncio.run(stop_during_the_first_send())
     assert len(sink.received) == 1
+    assert sorted(state for *_, state in states(store.db)) == ["pending", "sent"]
+    assert periodic.STOP_SECONDS > destinations.DEADLINE_SECONDS
 
 
 def test_a_stop_ends_a_request_whose_answer_drips_in(store: Store, sink: Sink, monkeypatch: pytest.MonkeyPatch) -> None:
