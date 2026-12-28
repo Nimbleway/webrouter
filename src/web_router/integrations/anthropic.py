@@ -3,7 +3,7 @@
     from web_router import AsyncWebRouter
     from web_router.integrations.anthropic import WebRouterTools, routing_guide
 
-    tools = WebRouterTools(AsyncWebRouter(), provider="nimble", max_results=5)
+    tools = WebRouterTools(AsyncWebRouter(), vendor="nimble", max_results=5)
     agent = client.beta.agents.create(
         name="researcher",
         model="claude-opus-5",

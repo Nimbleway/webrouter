@@ -44,7 +44,7 @@ from web_router.constants import (
 from web_router.constants_answer import INTEGRATION_ANSWER_TOOL_DESCRIPTION, LANGCHAIN_ANSWER_TOOL_NAME
 from web_router.integrations._langchain_base import AnswerInput, BaseTool, ExtractInput, SearchInput, _WebRouterTool
 from web_router.integrations._messages import INTEGRATION_URL_POLICY
-from web_router.integrations._options import extract_provider_for, tool_provider
+from web_router.integrations._options import either_name, extract_provider_for, tool_provider
 from web_router.integrations._render import render_answer, render_extract, render_search
 from web_router.routing.url_policy import UrlPolicy
 from web_router.types import (
@@ -57,7 +57,6 @@ from web_router.types import (
     SearchResponse,
 )
 from web_router.types_answer import AnswerResponse
-from web_router.types_vendor import one_vendor
 
 
 class WebRouterSearch(_WebRouterTool):
@@ -187,6 +186,7 @@ def web_router_tools(
     provider: str | Provider | None = None,
     extract_provider: str | Provider | None = None,
     vendor: str | Provider | None = None,
+    extract_vendor: str | Provider | None = None,
     **search_options: Any,
 ) -> list[BaseTool]:
     """Both tools on one router: a search and an extract.
@@ -197,14 +197,14 @@ def web_router_tools(
     it does not, since a name that searches is not always one that extracts;
     when that default cannot extract either, it raises ``ConfigurationError``.
     Left unset, ``router`` is one default router the two tools share.
-    ``vendor`` is the other name for ``provider``.
+    ``vendor`` and ``extract_vendor`` are the other names for ``provider`` and ``extract_provider``.
     """
     router = router if router is not None else WebRouter()
-    provider = one_vendor(provider, vendor)
-    search_name = tool_provider(provider)
+    provider = either_name("provider", provider, vendor)
+    extract_provider = either_name("extract_provider", extract_provider, extract_vendor)
     extract_name = extract_provider_for(provider, extract_provider, router, async_router)
     return [
-        WebRouterSearch(router=router, async_router=async_router, provider=search_name, **search_options),
+        WebRouterSearch(router=router, async_router=async_router, provider=tool_provider(provider), **search_options),
         WebRouterExtract(router=router, async_router=async_router, provider=extract_name),
     ]
 

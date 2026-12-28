@@ -24,7 +24,7 @@ from web_router.constants_invoke import MSG_TOOLS_SYNC_IN_LOOP
 from web_router.exceptions import ConfigurationError
 from web_router.integrations._guide import routing_guide
 from web_router.integrations._messages import INTEGRATION_TIMEOUT, INTEGRATION_URL_POLICY
-from web_router.integrations._options import backends, call_options, exposed, tool_provider
+from web_router.integrations._options import backends, call_options, either_name, exposed, tool_provider
 from web_router.integrations._plan import failed, plan, rendered
 from web_router.integrations._result import ToolResult
 from web_router.integrations._specs import TOOLS, ToolSpec
@@ -60,6 +60,9 @@ class WebRouterTools(Generic[ResultT]):
             also answers, else the router's default answer backend. The
             answer tool sends only the question: the search options above
             are not passed to it.
+        vendor: The other name for ``provider``; ``extract_vendor`` and
+            ``answer_vendor`` are those of ``extract_provider`` and
+            ``answer_provider``. Both names of one raise ``TypeError``.
         timeout: Seconds a call may take before the model reads a ``timeout`` error; ``None`` lifts it.
         url_policy: ``"public_only"`` refuses (never sends) a model's URL whose host is private,
             loopback, link-local or a metadata address; ``None`` sends any http(s) URL.
@@ -83,6 +86,9 @@ class WebRouterTools(Generic[ResultT]):
         provider: str | Provider | None = None,
         extract_provider: str | Provider | None = None,
         answer_provider: str | Provider | None = None,
+        vendor: str | Provider | None = None,
+        extract_vendor: str | Provider | None = None,
+        answer_vendor: str | Provider | None = None,
         max_results: int | None = None,
         search_depth: SearchDepth | None = None,
         include_domains: list[str] | None = None,
@@ -100,6 +106,9 @@ class WebRouterTools(Generic[ResultT]):
         """Fix the tools' options and resolve their backends once; the class docstring says what each one does."""
         self.methods = exposed(methods)
         self.router = router if router is not None else WebRouter()
+        provider = either_name("provider", provider, vendor)
+        extract_provider = either_name("extract_provider", extract_provider, extract_vendor)
+        answer_provider = either_name("answer_provider", answer_provider, answer_vendor)
         self.provider = tool_provider(provider)
         self.extract_provider, self.answer_provider = backends(
             self.methods, provider, extract_provider, answer_provider, self.router

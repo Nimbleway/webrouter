@@ -14,11 +14,23 @@ from web_router.providers.auto_answer import AutoAnswerProvider
 from web_router.registry import available_extract_providers
 from web_router.registry_answer import available_answer_providers, default_answer_provider
 from web_router.types import Provider, provider_name
+from web_router.types_vendor import MSG_BOTH_NAMES
 
 
 def tool_provider(provider: str | Provider | None) -> str | None:
     """A provider argument as the lowercase name the router looks it up by, or ``None`` for its default."""
     return provider_name(provider) if provider is not None else None
+
+
+def either_name(old: str, provider: str | Provider | None, vendor: str | Provider | None) -> str | Provider | None:
+    """One backend passed as ``old``, a provider name, or as its vendor name, as the client's methods take one.
+
+    Raises:
+        TypeError: for both.
+    """
+    if provider is not None and vendor is not None:
+        raise TypeError(MSG_BOTH_NAMES.format(new=old.replace("provider", "vendor"), old=old))
+    return provider if vendor is None else vendor
 
 
 def extract_provider_for(
