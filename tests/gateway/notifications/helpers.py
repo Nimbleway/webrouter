@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -10,7 +12,6 @@ from datetime import datetime
 from functools import partial
 
 import httpx
-from anyio.from_thread import start_blocking_portal
 from pydantic import SecretStr
 from sqlalchemy import Engine
 
@@ -65,12 +66,21 @@ def alert_round(
 @contextlib.contextmanager
 def alerting(engine: Engine, *destinations: OpenDestination, interval: float = 0.01) -> Iterator[None]:
     """Run the worker on an event loop of its own while the block runs."""
-    with start_blocking_portal() as portal:
-        task = portal.start_task_soon(partial(send_alerts, engine, PERCENTS, destinations, interval=interval))
-        try:
-            yield
-        finally:
-            task.cancel()
+    stopping = threading.Event()
+
+    async def run() -> None:
+        task = asyncio.create_task(send_alerts(engine, PERCENTS, destinations, interval=interval))
+        await asyncio.to_thread(stopping.wait)
+        task.cancel()  # as `up` stops it: cancelled once, then waited for
+        await asyncio.wait([task])
+
+    thread = threading.Thread(target=lambda: asyncio.run(run()))
+    thread.start()
+    try:
+        yield
+    finally:
+        stopping.set()
+        thread.join()
 
 
 def states(db: Db) -> list[tuple[int, str, str]]:
