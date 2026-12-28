@@ -71,7 +71,8 @@ MSG_ROUTER_MEASURED_COSTS = (
 MSG_ROUTER_MEASURED_COSTS_TOO_LONG = "a cost with too many digits to show"
 MSG_PREFER = "prefer takes {known} or None; got {got!r}."
 MSG_ROUTER_FAILED = (
-    "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than use the static order."
+    "Router {router!r} failed ({code}); fail_on_router_error=True raises rather than "
+    "run the call on the static order, or by its own goal."
 )
 MSG_ROUTER_OTHER_LOOP = "The router answered with a future bound to another event loop, which this call cannot await."
 
@@ -92,5 +93,8 @@ MSG_ROUTER_UNKNOWN = (
 MSG_ROUTER_CONFIG_UNNAMED = "router_config= configures a router named by string, router='name'; pass it with one."
 MSG_ROUTER_CONFIG_UNKNOWN = "router={name!r} does not take the router_config key(s) {keys}; it takes: {takes}."
 MSG_ROUTER_CONFIG_MISSING = "router={name!r} needs the router_config key(s) {keys}."
+MSG_ROUTER_NO_BALANCED = (
+    "router={name!r} takes no `balanced` goal: its optimize_for takes 'cost', 'speed' or 'quality'."
+)
 MSG_ROUTER_DISCARD_FAILED = "A router built by name and refused did not close ({kind}); it is dropped."
 MSG_TOOLS_SYNC_IN_LOOP = "call() on an AsyncWebRouter blocks its caller; from async code, await acall() instead."

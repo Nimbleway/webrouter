@@ -37,7 +37,7 @@ import contextlib
 import socket
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 from urllib.parse import urlsplit
 
 from web_router._hosts import host_address, is_loopback, is_metadata
@@ -63,6 +63,7 @@ from web_router.constants import (
     MCP_MSG_BROWSER_REFUSED_UNVERIFIED,
     MS_PER_SECOND,
 )
+from web_router.constants_captcha import EXTENSION_FILE_PREFIX
 from web_router.constants_urls import MSG_URL_AMBIGUOUS
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import files_allowed, private_allowed, private_refusal
@@ -82,10 +83,10 @@ class NavigationPolicy:
     allow_private: bool = True
 
     @classmethod
-    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None) -> NavigationPolicy:
-        """The policy for a session whose CDP endpoint is ``cdp_url``; ``file:`` per the environment unless given."""
-        host, port = _host_port(cdp_url)
-        return cls(host, port, files_allowed() if allow_files is None else allow_files, private_allowed())
+    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None, allow_private: bool | None = None) -> Self:
+        """The policy for a session whose CDP endpoint is ``cdp_url``; each rule per the environment unless given."""
+        files = files_allowed() if allow_files is None else allow_files
+        return cls(*_host_port(cdp_url), files, private_allowed() if allow_private is None else allow_private)
 
     def refusal(self, url: str, *, websocket: bool = False, current: bool = False, frame: bool = False) -> str | None:
         """Why ``url`` may not be opened, or ``None`` if it may.
@@ -241,6 +242,10 @@ class NavigationGuard:
 
     async def _route(self, route: Route) -> None:
         request = route.request
+        if not request.is_navigation_request() and request.url.startswith(EXTENSION_FILE_PREFIX):
+            # A CAPTCHA solver's extension adds its own scripts to the page, and solves nothing without them.
+            await route.continue_()
+            return
         reason = self.policy.refusal(request.url) or await self._resolved_refusal(request.url)
         if reason is None:
             await route.continue_()

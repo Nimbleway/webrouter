@@ -11,7 +11,8 @@ from alembic.migration import MigrationContext
 from sqlalchemy import func, select
 
 from tests.gateway.storage.conftest import Target
-from web_router_gateway.admin import operations
+from web_router_gateway.admin import keys, operations
+from web_router_gateway.auth import records
 from web_router_gateway.storage import SCHEMA_VERSION, open_store
 from web_router_gateway.storage.compat import read_state
 from web_router_gateway.storage.migrate import alembic_config, script_directory
@@ -84,6 +85,18 @@ def test_dropping_service_accounts_keeps_a_keys_budget(target: Target) -> None:
     with store:
         operations.create(store.engine, "ci", limits=[operations.budget_spec("day", 1)])
         with store.engine.begin() as connection:
-            command.downgrade(alembic_config(connection), "0010")
+            command.downgrade(alembic_config(connection), "0012")
             assert connection.execute(select(func.count()).select_from(key_budgets)).scalar_one() == 1
             command.upgrade(alembic_config(connection), "head")
+
+
+def test_a_key_made_before_service_accounts_has_none_after_the_upgrade(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store:
+        with store.engine.begin() as connection:
+            command.downgrade(alembic_config(connection), "0012")
+        kid = records.create_virtual_key(store.engine, team="default", alias="ci").kid
+        with store.engine.begin() as connection:
+            command.upgrade(alembic_config(connection), "head")
+        found = keys.find_key(store.engine, "ci", "default")
+        assert (found.kid, found.service_account, found.enabled) == (kid, None, True)

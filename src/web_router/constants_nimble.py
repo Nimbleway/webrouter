@@ -13,7 +13,7 @@ NIMBLE_AUTH_HEADER = "Authorization"
 
 MSG_NIMBLE_LITE_RECENCY = (
     "Nimble's lite depth does not filter by recency; ask for search_depth 'fast' or 'deep', leave recency unset, "
-    "or name another provider."
+    "or name another vendor."
 )
 """Checked live 2026-11-24: ``recency='day'`` left lite's results unchanged and replaced standard's."""
 
