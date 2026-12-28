@@ -7,7 +7,6 @@ are read from the real environment when a session opens.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import os
 from typing import TYPE_CHECKING
@@ -89,8 +88,10 @@ def is_subframe(request: Request) -> bool:
 
 async def leave(page: Page, *, close_others: bool) -> None:
     """Send ``page`` to ``about:blank``. ``close_others`` closes the session's other tabs too: no tool reaches them."""
-    with contextlib.suppress(Exception):
+    try:
         await page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
+    except Exception as error:
+        _LOG.warning("a refused page was not sent back to about:blank: %s", type(error).__name__)
     if close_others:
         await asyncio.gather(*(close(tab) for tab in page.context.pages if tab is not page))
 

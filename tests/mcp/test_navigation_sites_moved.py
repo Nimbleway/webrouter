@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -11,7 +12,7 @@ from tests.mcp.test_navigation import FakePlaywrightPage
 from web_router.constants import MCP_BROWSER_BLANK_URL
 from web_router.exceptions import PageClosedError
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
-from web_router.mcp.navigation import NavigationPolicy
+from web_router.mcp.navigation import NavigationGuard, NavigationPolicy
 
 
 class _Page(FakePlaywrightPage):
@@ -99,3 +100,15 @@ async def test_what_a_page_read_off_its_sites_is_withheld_though_it_closed_meanw
 
     with pytest.raises(BrowserToolError, match="browser_read refused"):
         await sessions.run(session_id, "browser_read", read)
+
+
+async def test_a_page_that_cannot_be_sent_back_is_refused_and_logged_without_its_address(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    guard, page = NavigationGuard(NavigationPolicy()), FakePlaywrightPage()
+    await guard.install(page)  # type: ignore[arg-type]
+    page.url = "http://169.254.169.254/"
+    page.goto = AsyncMock(side_effect=RuntimeError("http://169.254.169.254/"))  # type: ignore[method-assign]
+
+    assert "metadata" in (await guard.settle() or "")
+    assert [(record.levelname, record.args) for record in caplog.records] == [("WARNING", ("RuntimeError",))]

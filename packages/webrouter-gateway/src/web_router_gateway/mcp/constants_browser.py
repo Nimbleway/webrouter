@@ -38,7 +38,7 @@ BROWSER_DESCRIPTIONS = {
 
 ARG_SOLVE_CAPTCHAS = "solve_captchas"
 SOLVE_DESCRIPTION = (
-    "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd:g} to the "
+    "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd} to the "
     "session's price, even when no CAPTCHA appears, and the session then opens pages only on: {sites} (and their "
     "subdomains)."
 )

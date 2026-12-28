@@ -34,6 +34,7 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
+from web_router_gateway.browser.meter import captcha_fee
 from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution import Grant
 from web_router_gateway.mcp import constants as m
@@ -49,7 +50,8 @@ def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
         return dict(MCP_TOOL_PROPERTIES[tool])
     if captcha is None:
         return {}
-    text = b.SOLVE_DESCRIPTION.format(sites=", ".join(captcha.sites), usd=captcha.session_usd)
+    usd = f"{captcha_fee(captcha).normalize():f}"  # every digit of the price, and never an exponent
+    text = b.SOLVE_DESCRIPTION.format(sites=", ".join(captcha.sites), usd=usd)
     return {b.ARG_SOLVE_CAPTCHAS: {"type": "boolean", "description": text}}
 
 
