@@ -48,9 +48,8 @@ async def test_auto_in_any_spelling_is_held_and_routed_as_auto(rig: Rig, vendor:
 async def test_auto_with_a_mode_or_another_method_is_refused(
     rig: Rig, vendor: FakeVendor, provider: str, unpriced: str
 ) -> None:
-    gateway = config(
-        policy={"default": {"unpriced": unpriced}}
-    )  # a flat price would serve it: one hold cannot cover it
+    # A flat price would serve it, but one hold cannot cover where it goes.
+    gateway = config(policy={"default": {"unpriced": unpriced}})
     with pytest.raises(InvalidParameterError):
         await rig.executor(gateway).run(WIDE, search("call", provider=provider), request_id=new_id())
 
