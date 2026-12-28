@@ -67,7 +67,7 @@ class Browsers:
     async def aclose(self) -> None:
         """Refuse new sessions and end every open one, waiting :data:`STOP_SECONDS` at most.
 
-        A session still ending then keeps its hold, which orphan recovery charges in full.
+        A session that never settles after that keeps its hold, which orphan recovery charges in full.
         """
         self._stopping = True
         sessions = list(self._sessions.values())
@@ -76,4 +76,4 @@ class Browsers:
         if sessions:
             _, unfinished = await asyncio.wait([session.task for session in sessions], timeout=STOP_SECONDS)
             if unfinished:
-                log.warning("stopped with %d browser sessions unsettled; their full holds are charged", len(unfinished))
+                log.warning("stopped with %d browser sessions unsettled; each may be charged in full", len(unfinished))

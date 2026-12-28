@@ -32,15 +32,16 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. Open [browser sessions](#browser-sessions) then get up to
-10 seconds to close. While calls are cut off and sessions close, a stop also waits up to 12 seconds for a
-budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check that is already running.
-Either can wait longer than that on a database lock. The stop then logs a warning and
+Before it exits, open [browser sessions](#browser-sessions) get up to 10 seconds to close.
+A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
+waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
 leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
 was being sent goes out again after 5 minutes.
-These waits add up to 22 seconds at most, or 30 with browser sessions on. Give the process 30 seconds to stop,
-or 40 with browser sessions on: `docker stop` kills it after 10 by default, so set `--stop-timeout` (or
-`stop_grace_period` in Compose) to that.
+The 12 seconds run alongside the other waits, so a stop takes up to 22 seconds, or 30 with browser sessions on.
+It can take longer when charging a browser session waits on a database lock.
+Give the process 30 seconds to stop, or 40 with browser sessions on: `docker stop` kills it after 10 by
+default, so set `--stop-timeout` (or `stop_grace_period` in Compose) to that.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
