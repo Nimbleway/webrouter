@@ -40,7 +40,7 @@ DESIGN_STATUS = {
     "rate_limited": 429,
     "concurrency_limited": 429,
     "lane_saturated": 429,
-    "provider_error": 502,
+    "vendor_error": 502,
     "budget_store_unavailable": 503,
     "idempotency_store_unavailable": 503,
     "not_ready": 503,
@@ -61,7 +61,17 @@ def test_the_document_never_offers_a_refused_field() -> None:
     schemas = openapi_document()["components"]["schemas"]
     for name in ("SearchBody", "ExtractBody", "AnswerBody"):
         assert not {"provider_options", "profile", "prefer", "mode"} & set(schemas[name]["properties"])
-        assert {"provider", "include_raw"} <= set(schemas[name]["properties"])
+        assert {"vendor", "include_raw"} <= set(schemas[name]["properties"])
+
+
+def test_no_schema_or_parameter_names_a_provider() -> None:
+    document = openapi_document()
+    for name, schema in document["components"]["schemas"].items():
+        assert "provider" not in schema.get("properties", {}) and "provider" not in schema.get("required", []), name
+    names = {
+        one["name"] for path in document["paths"].values() for op in path.values() for one in op.get("parameters", [])
+    }
+    assert "vendor" in names and "provider" not in names
 
 
 def test_every_code_has_the_status_the_contract_names() -> None:

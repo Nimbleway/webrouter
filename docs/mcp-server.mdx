@@ -12,9 +12,14 @@ routes: `search`, `extract`, `answer`, `research` and a vendor's live data (`liv
 request in words.
 
 It runs as a subprocess of your own client, on your own machine, and reads your
-own credentials out of your own environment. There is no hosted service in the
-middle and nothing to sign up for: each key is sent only to its own vendor,
+own credentials out of your own environment. Calls go straight from there to each
+vendor, with nothing to sign up for: each key is sent only to its own vendor,
 and to nothing else.
+
+<Info>
+  Prefer not to run it yourself? [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs
+  WebRouter for you: one Nimble key reaches many vendors, with no vendor accounts or keys to manage.
+</Info>
 
 For a team, the same server also runs as one shared HTTP service, alone or in
 Docker: see [Serve over HTTP for a team](#serve-over-http-for-a-team).
@@ -937,7 +942,13 @@ opens `file:` alone.
 characters** (about 10,000 tokens) unless the call passes `max_chars`. That is
 far more than the 8,000 a search result gets, because a ref past the cut cannot
 be clicked; it holds the whole tree of a typical article, results page or form.
-A cut tree says so in `truncated` and `note`.
+A cut tree says so in `truncated` and `note`. Password fields are masked: what
+one holds reads `(hidden)`. A field is masked while the page has it as a password
+field, and this is not a guarantee that a snapshot holds no password.
+Some ordinary fields may read `(hidden)` too, such as one that changed while the
+snapshot was taken, and so may a name that repeats one. A page or an iframe that
+does not answer keeps its elements and refs, with every name and text in it
+`(hidden)`: take another snapshot once it has loaded.
 
 A ref is good until the next snapshot or navigation. `browser_click` and
 `browser_type` check before touching the page that exactly one of `ref` and
@@ -1048,6 +1059,16 @@ keeps about 10 KiB of each and drops the middle. Pass `fetch_raw` an `offset` or
 result size when only `offset` is set), so such a client reads the whole
 payload a page per call. `max_chars` counts the page as it is sent, its JSON
 escapes included, so a page of quotes or line breaks stays under the cut too.
+
+A cut page from `extract` (or a `web_run` that read one) is usually best read on
+as text, not as the backend's JSON. Its note gives the `offset` where the shown
+text stopped: `fetch_raw` with `text=true` and that `offset` returns the next
+part of the page text, at most 20,000 characters a call, with nothing repeated,
+and its own `next_offset` until the end. A cut read of several pages pages their
+text joined under each URL. If `load_env` adds a key that masking then removes
+from text before your `offset`, the call is refused and names the offset to
+continue from, so nothing is skipped. `text` must be `true` or `false`; without
+it, `fetch_raw` returns the payload as above.
 
 Everything else — parameter names, vendor selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying

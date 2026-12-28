@@ -178,6 +178,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#promoting-a-provider-option).
   `constants.py`, not chains of `if`.
 - **Private helpers are prefixed with `_`** and may skip docstrings when the
   name and signature already say it. Everything public gets one.
+- **Prefer the simplest change that works**, and reuse an existing helper
+  before writing one. For each new file, class, option and flag, ask what
+  breaks if it is deleted; if nothing does, delete it. Keep the checks on
+  outside input, security, cost and retries, and any public name that has
+  already shipped.
+- **Keep files and functions small.** Review aims for about 200 lines a file and
+  50 lines a function; explain an exception in the PR description. That is
+  guidance for review. The limits `make check` enforces on Python are looser
+  and unchanged: "Keep files and functions small" in [AGENTS.md](AGENTS.md)
+  states them.
 
 ## Comments
 
@@ -214,7 +224,19 @@ A comment that will be wrong after the next refactor is worse than no comment.
   mapping is correct beats three that restate the implementation.
 - **Name the test after the guarantee**, not the function under test:
   `test_unsupported_parameter_is_rejected_not_dropped`, not `test_validate`.
-- **Every bug fix gets a regression test** that fails before the fix.
+- **Every bug fix gets a regression test.** Show that it fails before the fix
+  and passes after.
+- **For changed behavior, try a plausible wrong result** and confirm a test
+  rejects it. An assertion that a mock was called still passes when a header is
+  left out or a ranking is wrong.
+- **Remove a test that protects nothing.** That is a test that covers a state
+  real inputs cannot reach, fails for the same defect as another test with only
+  the input changed, checks a constant, a getter or the framework itself,
+  asserts only that a mock was called, or re-tests a private helper already
+  covered through public behavior. A default a caller depends on is behavior:
+  keep its test.
+- **Before trimming a test, check that a remaining test fails for the same
+  defect.** Keep the tests for distinct boundary cases.
 
 ## Commits and PRs
 
@@ -238,6 +260,10 @@ A pull request should:
 
 Keep PRs small enough to review properly. If a change is large by nature, say so
 up front and suggest an order to read the files in.
+
+The [review checklist](CONTRIBUTING.md#review-checklist) in CONTRIBUTING.md has
+the workflow: what to check before opening a PR, when to ask for review and how
+findings are handled.
 
 ## When a rule is wrong
 
