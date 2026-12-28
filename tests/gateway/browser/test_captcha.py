@@ -170,7 +170,10 @@ async def test_a_refused_open_is_free_and_an_unconfirmed_end_costs_the_whole_hol
         {"sites": ["example.com"]},
         {**CAPTCHA, "sites": []},
         *({**CAPTCHA, "session_usd": price} for price in (0, -1, float("nan"), float("inf"), True)),
-        *({**CAPTCHA, "sites": [site]} for site in ("https://example.com", "*.example.com", "Example.com", "com")),
+        *(
+            {**CAPTCHA, "sites": [site]}
+            for site in ("https://example.com", "example.com/path", "*.example.com", "Example.com", "com", "192.0.2.1")
+        ),
     ],
 )
 def test_solving_needs_a_price_and_plain_site_names(captcha: dict[str, Any]) -> None:

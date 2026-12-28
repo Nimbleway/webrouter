@@ -224,6 +224,9 @@ class BrowserSessions:
                 if self._sessions.get(session_id) is not session:
                     # Closed while this call waited its turn.
                     raise BrowserToolError(self._ended_message(session_id))
+                # A page may have left its sites by itself since the last action: nothing is typed or clicked there.
+                if session.guard.policy.sites and (refusal := await self._settled(session, tool)):
+                    raise refusal
                 try:
                     result = await action(session.handle)
                 except PageClosedError as exc:

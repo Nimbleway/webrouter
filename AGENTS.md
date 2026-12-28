@@ -1253,7 +1253,8 @@ only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
 host:port, with IPv4 read in every spelling a browser accepts. A server with its
 own rules passes `BrowserSessions` a `policy`, whose `sites` limits which hosts
-a page (not what it loads) may be on. It is enforced
+a page (not what it loads) may be on, and is checked before each action as well
+as after it. The policy is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every

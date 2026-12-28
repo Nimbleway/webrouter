@@ -108,7 +108,10 @@ async def test_a_policy_without_sites_leaves_the_other_tabs_open() -> None:
     assert reason and not tab.closed and "page" not in page.context.listeners
 
 
-@pytest.mark.parametrize(("url", "closed"), [("https://192.0.2.1/", True), ("https://example.com/", False)])
+@pytest.mark.parametrize(
+    ("url", "closed"),
+    [("https://192.0.2.1/", True), ("https://example.com/", False), ("chrome-error://chromewebdata/", False)],
+)
 async def test_a_tab_listed_after_its_action_is_closed_on_another_site(url: str, closed: bool) -> None:
     page, tab = FakePlaywrightPage(), _Tab(url)
     await NavigationGuard(POLICY).install(page)  # type: ignore[arg-type]
