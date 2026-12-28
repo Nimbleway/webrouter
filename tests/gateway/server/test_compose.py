@@ -89,12 +89,16 @@ def test_smoke_expects_the_body_readyz_sends() -> None:
     assert expected.group(1) == body
 
 
-def test_smoke_never_takes_its_project_or_image_from_the_caller() -> None:
-    smoke = (COMPOSE_DIR / "smoke.sh").read_text()
-    compose_variables = set(re.findall(r"\$\{(\w+)", (COMPOSE_DIR / "compose.yaml").read_text()))
-    for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
-        assert re.search(rf"^export {name}=[^$\s]+$", smoke, re.MULTILINE), f"smoke.sh must pin {name}"
-    assert "webrouter-gateway:local" not in smoke
+@pytest.mark.parametrize("script", ["smoke.sh", "browser-check.sh"])
+def test_a_live_check_never_takes_its_project_or_images_from_the_caller(script: str) -> None:
+    text = (COMPOSE_DIR / script).read_text()
+    (files,) = re.findall(r"^export COMPOSE_FILE=(\S+)$", text, re.MULTILINE)
+    variables = {
+        name for file in files.split(":") for name in re.findall(r"\$\{(\w+)", (COMPOSE_DIR / file).read_text())
+    }
+    for name in {"COMPOSE_PROJECT_NAME"} | variables - {f"{ENV_PREFIX}MASTER_KEY"}:
+        assert re.search(rf"^export {name}=[^$\s]+$", text, re.MULTILINE), f"{script} must pin {name}"
+    assert not re.search(r"webrouter-[\w-]+:local", text)
 
 
 def test_caddy_proxies_only_the_data_routes() -> None:
