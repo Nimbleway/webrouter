@@ -74,12 +74,24 @@ def test_members_are_added_once_and_removed(admin: TestClient) -> None:
 
 def test_a_team_with_an_enabled_key_cannot_be_deleted(admin: TestClient) -> None:
     admin.post(TEAMS, json={"id": "growth"})
-    admin.post(KEYS, json={"name": "ci", "team": "growth"})
-    assert admin.delete(f"{TEAMS}/growth").json()["error"]["code"] == "team_in_use"
-    admin.post(f"{KEYS}/ci/disable", params={"team": "growth"})
+    for name in ("old", "nightly", "ci"):
+        admin.post(KEYS, json={"name": name, "team": "growth"})
+    admin.post(f"{KEYS}/old/disable", params={"team": "growth"})
+    error = admin.delete(f"{TEAMS}/growth").json()["error"]
+    assert error["code"] == "team_in_use" and error["message"].endswith(": ci, nightly")  # a disabled key is not named
+    for name in ("ci", "nightly"):
+        admin.post(f"{KEYS}/{name}/disable", params={"team": "growth"})
     assert admin.delete(f"{TEAMS}/growth").status_code == 204
     refused = admin.post(f"{KEYS}/ci/enable", params={"team": "growth"})
     assert refused.status_code == 404 and refused.json()["error"]["code"] == "team_not_found"
+
+
+def test_a_refused_delete_names_the_first_twenty_keys_by_name(admin: TestClient) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    for number in reversed(range(teams.NAMED_KEYS + 1)):
+        admin.post(KEYS, json={"name": f"k{number:02}", "team": "growth"})
+    named = admin.delete(f"{TEAMS}/growth").json()["error"]["message"].split(": ")[1].split(", ")
+    assert named == [f"k{number:02}" for number in range(teams.NAMED_KEYS)]
 
 
 def test_a_key_name_is_per_team_and_routes_pick_the_team(admin: TestClient) -> None:

@@ -24,7 +24,8 @@ MSG_NO_TEAM = "no team has that id"
 MSG_TEAM_TAKEN = "a team with that id exists, or did: a deleted team's id stays taken"
 MSG_LOCKED = "gateway.yaml defines that team, so create or delete it there"
 MSG_DEFAULT = f"team {DEFAULT_TEAM!r} holds the keys made without a team and cannot be deleted"
-MSG_IN_USE = "disable the team's keys before deleting it"
+MSG_IN_USE = "disable the team's keys before deleting it: {names}"
+NAMED_KEYS = 20  # a refused delete names at most this many of the team's enabled keys
 MSG_BAD_MEMBER = f"a member is 1 to {MAX_OWNER} characters"
 MSG_NO_MEMBER = "the team has no such member"
 
@@ -100,9 +101,9 @@ def delete_team(engine: Engine, team_id: str, locked: Locked) -> None:
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_DEFAULT)
     with engine.begin() as connection:
         live_team(connection, team_id, locked)
-        keys = select(virtual_key.c.kid).where(virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
-        if connection.execute(keys.limit(1)).first():
-            raise AdminError(AdminCode.TEAM_IN_USE, MSG_IN_USE)
+        keys = select(virtual_key.c.alias).where(virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
+        if names := connection.execute(keys.order_by(virtual_key.c.alias).limit(NAMED_KEYS)).scalars().all():
+            raise AdminError(AdminCode.TEAM_IN_USE, MSG_IN_USE.format(names=", ".join(filter(None, names))))
         connection.execute(delete(team_member).where(team_member.c.team == team_id))
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=datetime.now(UTC)))
 
