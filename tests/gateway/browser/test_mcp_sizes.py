@@ -1,20 +1,28 @@
-"""What the browser tools answer for a page or an image too large to search or to send."""
+"""What the browser tools do with a page or an image too large to search or to send, and where a page is kept."""
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from typing import Any
 
+import httpx
 import pytest
-from tests.gateway.browser.conftest import Client, opened
+from tests.gateway.browser.conftest import SECRET, Client, Stand, app_of, opened
+from tests.gateway.execution.conftest import SET
+from tests.gateway.isolation.gateway_adapter import GatewayPool
 from tests.gateway.mcp.conftest import call, refused
 
+from web_router import AsyncWebRouter
 from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
 from web_router.providers.base import AsyncBrowserHandle
-from web_router.types import ExtractedDocument
+from web_router.providers.nimble import NimbleProvider
+from web_router.types import ExtractedDocument, SearchRequest, SearchResponse
 from web_router.types_page import Screenshot
 from web_router_gateway.browser.constants import MAX_PAGE_TEXT
+from web_router_gateway.execution import Grant
 from web_router_gateway.mcp import browser
+from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.constants_browser import MAX_SCREENSHOT_BYTES, MSG_LARGE_SCREENSHOT
 
 URL = "https://example.com/"
@@ -78,3 +86,35 @@ async def test_an_answer_is_put_together_without_holding_up_other_callers(
         monkeypatch.undo()
         await call(client, "browser_close", session)
     assert threads and threading.get_ident() not in threads
+
+
+@pytest.mark.parametrize(("limit", "one_page"), [("PAGE_RECORDS", 1), ("PAGE_RAW_BYTES", 3000)])
+async def test_page_reads_have_a_store_of_their_own_and_push_out_no_paid_result(
+    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch, limit: str, one_page: int
+) -> None:
+    async def read(self: AsyncBrowserHandle, **_: Any) -> ExtractedDocument:
+        return ExtractedDocument(url=URL, content="Hello" * 400, format="text")
+
+    async def search(self: NimbleProvider, request: SearchRequest) -> SearchResponse:
+        return SearchResponse(provider="nimble", query=request.query, raw={"paid": True})
+
+    def router(_: Any) -> AsyncWebRouter:
+        steel = {"api_key": SECRET, "transport": httpx.MockTransport(stand.steel)}
+        return AsyncWebRouter(provider_config={"steel": steel, "nimble": {"api_key": "k"}}, use_environment=False)
+
+    monkeypatch.setattr(AsyncBrowserHandle, "read", read)
+    monkeypatch.setattr(NimbleProvider, "_asearch", search)
+    monkeypatch.setattr(m, limit, one_page)
+    # The named vendors only: a keyless one would search the real web.
+    grant = Grant(SET, methods=frozenset({"browser", "search"}), providers=frozenset({"steel", "nimble"}))
+    with contextlib.closing(GatewayPool({SET: {"steel": SECRET, "nimble": "k"}}, router).pool) as pool:
+        stand.rig.pool = pool
+        async with gateway(app_of(stand, grant)) as client:
+            session = {"session_id": await opened(client)}
+            made = [await call(client, "search", {"query": "q"})]
+            made += [await call(client, "browser_read", session) for _ in range(2)]
+            handles = [{"handle": one["structuredContent"]["handle"]} for one in made]
+            paid, first, last = [await call(client, "fetch_raw", handle) for handle in handles]
+            await call(client, "browser_close", session)
+    assert "paid" in paid["structuredContent"]["page"] and "Hello" in last["structuredContent"]["page"]
+    assert "Unknown handle" in refused(first, "invalid_request")["message"]

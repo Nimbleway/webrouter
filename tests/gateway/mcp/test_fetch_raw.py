@@ -15,7 +15,7 @@ from tests.gateway.api.conftest import Rig, config
 from tests.gateway.mcp.conftest import call, refused
 from web_router import ExtractResponse
 from web_router.types import ExtractedDocument, ExtractRequest
-from web_router_gateway.mcp import results, tools
+from web_router_gateway.mcp import raw, results
 
 RAW = [{"line": f"row {n}: " + "text " * 20} for n in range(100)]
 """A payload many pages long at 100 characters a page."""
@@ -58,14 +58,14 @@ async def test_pages_of_a_size_asked_add_up_to_the_whole_payload(rig: Rig, vendo
 async def test_an_unpaged_read_is_one_page_of_the_default_size(rig: Rig, vendor: FakeVendor) -> None:
     async with rig.client(rig.app()) as client:
         page = (await call(client, "fetch_raw", {"handle": await _handle(client)}))["structuredContent"]
-    assert page["offset"] == 0 and page["next_offset"] <= tools.max_response_chars() < page["total_chars"]
+    assert page["offset"] == 0 and page["next_offset"] <= raw.max_response_chars() < page["total_chars"]
 
 
 async def test_a_default_page_stays_within_the_cap(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("WEB_ROUTER_MCP_MAX_CHARS", "10000000")
-    monkeypatch.setattr(tools.m, "MAX_PAGE_CHARS", 100)
+    monkeypatch.setattr(raw.m, "MAX_PAGE_CHARS", 100)
     async with rig.client(rig.app()) as client:
         page = (await call(client, "fetch_raw", {"handle": await _handle(client)}))["structuredContent"]
     assert page["next_offset"] <= 100 < page["total_chars"], page
@@ -73,7 +73,7 @@ async def test_a_default_page_stays_within_the_cap(
 
 @pytest.mark.parametrize(
     "extra",
-    [{"max_chars": 5}, {"max_chars": tools.m.MAX_PAGE_CHARS + 1}, {"offset": -1}, {"offset": "0"}, {"format": "raw"}],
+    [{"max_chars": 5}, {"max_chars": raw.m.MAX_PAGE_CHARS + 1}, {"offset": -1}, {"offset": "0"}, {"format": "raw"}],
 )
 async def test_an_argument_the_tool_does_not_honor_is_refused(
     rig: Rig, vendor: FakeVendor, extra: dict[str, Any]
@@ -93,7 +93,7 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
     rig: Rig, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     threads: list[threading.Thread] = []
-    cut, render = tools._page, tools.render_masked
+    cut, render = raw._page, raw.render_masked
 
     def seen(work: Any) -> Any:
         def run(*args: Any) -> Any:
@@ -104,8 +104,8 @@ async def test_a_page_is_cut_and_rendered_off_the_event_loop(
 
     async with rig.client(rig.app()) as client:
         handle = await _handle(client)
-        monkeypatch.setattr(tools, "_page", seen(cut))
-        for module in (tools, results):
+        monkeypatch.setattr(raw, "_page", seen(cut))
+        for module in (raw, results):
             monkeypatch.setattr(module, "render_masked", seen(render))
         await call(client, "fetch_raw", {"handle": handle})
     assert len(threads) == 3 and threading.main_thread() not in threads  # the page, its render, the result

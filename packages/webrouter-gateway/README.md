@@ -87,7 +87,8 @@ arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
   result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
   answers and raw payloads have configured credentials masked.
   Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
-  another replica, does not have them.
+  another replica, does not have them. Pages from `browser_read` are kept apart, so these free reads never
+  push out a result that a key paid for.
 - A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST. The browser tools
   refuse a call that has one, since a repeat would run again, except `browser_close`, which ignores it.
 - A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
