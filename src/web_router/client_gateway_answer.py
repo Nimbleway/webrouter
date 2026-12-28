@@ -20,7 +20,7 @@ from web_router.constants_gateway import (
     MSG_GATEWAY_UNREADABLE,
 )
 from web_router.exceptions import WebRouterError
-from web_router.exceptions_gateway import GatewayError, GatewayProviderError
+from web_router.exceptions_gateway import GatewayError, GatewayVendorError
 from web_router.types_errors import RETRY_AFTER_HEADER
 
 ResponseT = TypeVar("ResponseT", bound=BaseModel)
@@ -76,7 +76,7 @@ def _refusal(provider: str, status: int, headers: Mapping[str, str], data: Any) 
         return GatewayError(GATEWAY_UNREADABLE, message, status_code=status, request_id=request_id)
     code, message = error["code"], str(error.get("message", ""))
     if code == GATEWAY_VENDOR_ERROR:
-        return GatewayProviderError(provider, message, status_code=status, request_id=request_id)
+        return GatewayVendorError(provider, message, status_code=status, request_id=request_id)
     details = error.get("details")
     details = details if isinstance(details, dict) else {}
     wait = headers.get(RETRY_AFTER_HEADER, "")

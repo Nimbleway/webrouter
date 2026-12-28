@@ -10,7 +10,7 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import Rig
-from web_router import AsyncWebRouter, GatewayProviderError, InvalidParameterError
+from web_router import AsyncWebRouter, GatewayVendorError, InvalidParameterError
 
 
 @pytest.fixture
@@ -44,9 +44,9 @@ async def test_each_method_is_served_and_read(
 
 async def test_a_vendor_that_failed_is_told_from_a_refusal(router: AsyncWebRouter, vendor: FakeVendor) -> None:
     vendor.script("vendor-a", "search", Step.fail())
-    with pytest.raises(GatewayProviderError) as failed:
+    with pytest.raises(GatewayVendorError) as failed:
         await router.search("q", vendor="vendor-a")
-    assert failed.value.vendor == "vendor-a" and failed.value.request_id
+    assert (failed.value.vendor, failed.value.code) == ("vendor-a", "vendor_error") and failed.value.request_id
 
 
 BARE = [

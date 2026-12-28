@@ -15,7 +15,7 @@ from web_router.client_requests import build_search_request
 from web_router.constants import ENV_BY_PROVIDER
 from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
-from web_router.exceptions_gateway import GatewayError, GatewayProviderError
+from web_router.exceptions_gateway import GatewayError, GatewayVendorError
 from web_router.types import SearchResponse
 
 URL, KEY, REQUEST_ID = "https://gateway.example.com/team/", "wr-gateway-key-0123456789", "req-1"
@@ -110,12 +110,12 @@ def test_a_refusal_not_marked_retryable_is_not(call: Call, details: Any, wait: s
     assert (caught.value.retryable, caught.value.retry_after) == (False, None)
 
 
-def test_failed_vendors_are_a_provider_error_with_the_request_id(call: Call) -> None:
+def test_failed_vendors_are_a_vendor_error_with_the_code_and_request_id(call: Call) -> None:
     with pytest.raises(ProviderError, match=REQUEST_ID) as caught:
         call(_refusing(502, "vendor_error", {}))
     error = caught.value
-    assert isinstance(error, GatewayProviderError) and error.request_id == REQUEST_ID
-    assert (error.provider, error.status_code, error.retryable) == ("auto", 502, False)
+    assert isinstance(error, GatewayVendorError) and error.request_id == REQUEST_ID
+    assert (error.provider, error.code, error.status_code, error.retryable) == ("auto", "vendor_error", 502, False)
 
 
 @pytest.mark.parametrize(

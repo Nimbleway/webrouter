@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from web_router.constants_gateway import MSG_GATEWAY_REQUEST_ID
+from web_router.constants_gateway import GATEWAY_VENDOR_ERROR, MSG_GATEWAY_REQUEST_ID
 from web_router.exceptions import ConfigurationError, ProviderError, WebRouterError
 from web_router.types_errors import ERROR_KIND_UPSTREAM
 
@@ -48,12 +48,13 @@ class NotInGatewayModeError(ConfigurationError, AttributeError):
     """A name a router in Gateway mode does not have: an ``AttributeError`` too, so ``hasattr`` answers ``False``."""
 
 
-class GatewayProviderError(ProviderError):
+class GatewayVendorError(ProviderError):
     """Every vendor the Gateway tried failed; ``provider`` is the one the call asked for, ``auto`` included."""
 
     def __init__(self, provider: str, message: str, *, status_code: int, request_id: str | None) -> None:
         suffix = MSG_GATEWAY_REQUEST_ID.format(request_id=request_id) if request_id else ""
         super().__init__(provider, message + suffix, kind=ERROR_KIND_UPSTREAM)
+        self.code = GATEWAY_VENDOR_ERROR
         self.status_code = status_code
         self.request_id = request_id
         """The Gateway's ID for the call, to find it in the Gateway's records."""
