@@ -47,7 +47,7 @@ def run_admin(args: argparse.Namespace) -> int:
     action: Action = args.admin_action
     loaded = load_config(args.config)
     try:
-        storable_values(vars(args).values())  # a name the shell passed undecoded must not reach a query
+        storable_values(value for name, value in vars(args).items() if name != "config")  # the file is read
         args.locked_teams = frozenset(team.id for team in loaded.config.teams)  # gateway.yaml's own
         with open_store(loaded.config) as store:
             return action(store.engine, args, loaded.config.budgets.timezone)
