@@ -21,8 +21,10 @@ from web_router import AsyncWebRouter
 from web_router_gateway.api import build_data_app
 from web_router_gateway.auth import KeyCache
 from web_router_gateway.auth.middleware import App
+from web_router_gateway.browser import Browsers
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.constants import PROG, REF_ENV
+from web_router_gateway.execution import Executor
 from web_router_gateway.providers import LoopCloser, RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.secrets import master_key
@@ -35,12 +37,18 @@ class DataPlane:
     pool: RouterPool[AsyncWebRouter, Any]
     closer: LoopCloser
     claims: ClaimStore
+    browsers: Browsers | None = None
 
     def app(self, cache: KeyCache) -> App:
         return build_data_app(self.config, self.pool, self.claims.engine, self.claims, cache)
 
     async def aclose(self) -> None:
-        """Retire every router, then wait for their clients to close on this loop: call it before the loop ends."""
+        """End every browser session, retire every router, then wait for the routers' clients to close on this loop.
+
+        Call it before the loop ends and the store closes: ending a session settles it.
+        """
+        if self.browsers is not None:
+            await self.browsers.aclose()
         self.pool.close()
         await self.closer.wait()
 
@@ -48,7 +56,9 @@ class DataPlane:
 def open_data_plane(config: GatewayConfig, engine: Engine, digester: RequestDigester) -> DataPlane:
     warn_unset_variables(config)
     closer = LoopCloser()
-    return DataPlane(config, gateway_pool(config, closer=closer, engine=engine), closer, ClaimStore(engine, digester))
+    pool, claims = gateway_pool(config, closer=closer, engine=engine), ClaimStore(engine, digester)
+    browsers = Browsers(config, Executor(config, pool, engine, claims), engine) if config.browser.enabled else None
+    return DataPlane(config, pool, closer, claims, browsers)
 
 
 def request_digester(config: GatewayConfig) -> RequestDigester:

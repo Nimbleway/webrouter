@@ -254,6 +254,8 @@ teams:
   credential sets in a lane, or new secrets in one, add none.
 - **`GET /v1/me` and `fetch_raw` skip the lane.** They count toward the key and the team only. Reads of the
   live data catalogue count toward the lane too.
+- **Browser sessions sit outside the lanes.** An open session holds none of a lane's slots. Instead,
+  `browser.max_sessions` caps the sessions open in each Gateway process.
 - **`rpm` counts every call let in, whether or not a vendor is called.** A call counts toward each of its
   key, team and lane limits. It still counts when it is refused afterwards, for a URL it names or for its
   budget. So does a repeat of a retry key. One team's refused calls can use up a lane's minute for the other
