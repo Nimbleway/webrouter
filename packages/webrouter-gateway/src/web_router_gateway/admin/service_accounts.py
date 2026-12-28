@@ -14,13 +14,14 @@ from sqlalchemy import Connection, Engine, insert, select, update
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import NAME_PATTERN, NAME_RULE
-from web_router_gateway.admin.teams import Locked, check_live, live_team, lock_team
+from web_router_gateway.admin.teams import Locked, check_live, live_team
 from web_router_gateway.auth.records import bump
 from web_router_gateway.storage.models import service_account, virtual_key
 
 MSG_BAD_ACCOUNT = f"a service account name is {NAME_RULE}"
 MSG_TAKEN = "the team has a service account with that name, or had: a revoked one's name stays taken"
 MSG_NO_ACCOUNT = "the team has no live service account with that name"
+MSG_KEY_ACCOUNT_REVOKED = "the key's service account is revoked"
 
 
 def create(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
@@ -42,23 +43,22 @@ def list_in(engine: Engine, team_id: str, locked: Locked) -> list[dict[str, Any]
     return [{"team": team_id, "name": row["name"], "revoked": row["revoked_at"] is not None} for row in rows]
 
 
-def require_live(connection: Connection, team_id: str, name: str) -> None:
+def require_live(connection: Connection, team_id: str, name: str, message: str = MSG_NO_ACCOUNT) -> None:
     """Refuse unless ``name`` is a live service account of the team; a key may be bound only to one.
 
-    Call it once the team's row is locked (:func:`live_team` or :func:`lock_team`): the row orders it
-    after, or before, any revoke.
+    Call it once the team's row is locked by :func:`live_team`: the row orders it after, or before,
+    any revoke.
     """
     row = _row(connection, team_id, name)
     if row is None or row["revoked_at"] is not None:
-        raise AdminError(AdminCode.SERVICE_ACCOUNT_NOT_FOUND, MSG_NO_ACCOUNT)
+        raise AdminError(AdminCode.SERVICE_ACCOUNT_NOT_FOUND, message)
 
 
 def revoke(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
     """Revoke the account and disable its keys; returns how many keys stopped working."""
     now = datetime.now(UTC)
     with engine.begin() as connection:
-        # Revoking never waits on the team being live: a team gone from gateway.yaml still holds the keys.
-        lock_team(connection, team_id)
+        live_team(connection, team_id, locked)
         require_live(connection, team_id, name)
         mine = (virtual_key.c.team == team_id, virtual_key.c.service_account == name)
         held = update(virtual_key).where(*mine, virtual_key.c.disabled_at.is_(None)).values(disabled_at=now)

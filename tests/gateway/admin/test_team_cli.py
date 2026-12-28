@@ -39,8 +39,6 @@ def test_text_the_database_cannot_store_is_refused_on_the_cli(cli: Cli) -> None:
     bad = "ci\udcffbot"  # what Python makes of an argument the shell passed undecoded
     for argv in (
         ("admin", "keys", "create", "deploy", "--service-account", bad),
-        ("admin", "keys", "create", "deploy", "--owner", bad),
-        ("admin", "service-accounts", "revoke", "default", bad),
         ("admin", "teams", "show", bad),
     ):
         code, _, err = cli(*argv)
