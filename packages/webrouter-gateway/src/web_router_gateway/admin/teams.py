@@ -2,7 +2,7 @@
 
 A team set in gateway.yaml is locked: it cannot be created or deleted here, only in the file, though
 its members and service accounts live in the database like any team's. A deleted team keeps its id,
-so a later team cannot inherit its old keys' names. Deleting waits until no enabled key and no live
+so a later team cannot inherit its old keys' names. Deleting is refused while an enabled key or a live
 service account is left in it.
 """
 
@@ -27,6 +27,7 @@ MSG_TEAM_TAKEN = "a team with that id exists, or did: a deleted team's id stays 
 MSG_LOCKED = "gateway.yaml defines that team, so create or delete it there"
 MSG_DEFAULT = f"team {DEFAULT_TEAM!r} holds the keys made without a team and cannot be deleted"
 MSG_IN_USE = "disable the team's keys and revoke its service accounts before deleting it"
+NAMED_KEYS = 20  # a refused delete names at most this many of the team's enabled keys
 MSG_BAD_MEMBER = f"a member is 1 to {MAX_OWNER} characters"
 MSG_NO_MEMBER = "the team has no such member"
 
@@ -44,7 +45,8 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
 
     The lock keeps a key from being made in a team that a concurrent delete is removing: whichever
     runs second sees what the first wrote. A gateway.yaml team gets its row here, on its first write,
-    and is live even when the admin API deleted it before the file named it.
+    and is live even when the admin API deleted it before the file named it: its row is restored then, so
+    the team stays visible and deletable once the file drops it.
     """
     row = _locked_row(connection, team_id)
     if row is None and team_id in locked:
@@ -56,6 +58,8 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
         row = _locked_row(connection, team_id)
     if row is None or (row.deleted_at is not None and team_id not in locked):
         raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
+    if row.deleted_at is not None:
+        connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=None))
     return team_id
 
 
@@ -84,7 +88,11 @@ def list_teams(engine: Engine, locked: Locked) -> list[dict[str, Any]]:
     with engine.connect() as connection:
         stored = connection.execute(select(team.c.id).where(team.c.deleted_at.is_(None))).scalars()
         ids = sorted(set(stored) | set(locked))
-        return [_view(connection, team_id, locked) for team_id in ids]
+        members: dict[str, list[str]] = {team_id: [] for team_id in ids}
+        rows = select(team_member.c.team, team_member.c.member).where(team_member.c.team.in_(ids))
+        for team_id, member in connection.execute(rows.order_by(team_member.c.member)):
+            members[team_id].append(member)
+        return [{"id": team_id, "locked": team_id in locked, "members": members[team_id]} for team_id in ids]
 
 
 def check_live(connection: Connection, team_id: str, locked: Locked) -> None:
@@ -95,7 +103,7 @@ def check_live(connection: Connection, team_id: str, locked: Locked) -> None:
 
 
 def read_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
-    """The team's view; it never waits behind a delete."""
+    """The team's view; a read writes nothing and takes no row lock (on SQLite it still opens with BEGIN IMMEDIATE)."""
     with engine.connect() as connection:
         check_live(connection, team_id, locked)
         return _view(connection, team_id, locked)
@@ -108,14 +116,21 @@ def delete_team(engine: Engine | Connection, team_id: str, locked: Locked) -> No
         raise AdminError(AdminCode.TEAM_LOCKED, MSG_DEFAULT)
     with transaction(engine) as connection:
         live_team(connection, team_id, locked)
-        keys = select(virtual_key.c.kid).where(virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
-        accounts = select(service_account.c.name).where(
-            service_account.c.team == team_id, service_account.c.revoked_at.is_(None)
-        )
-        if connection.execute(keys.limit(1)).first() or connection.execute(accounts.limit(1)).first():
+        enabled = (virtual_key.c.team == team_id, virtual_key.c.disabled_at.is_(None))
+        if connection.execute(select(virtual_key.c.kid).where(*enabled).limit(1)).first():
+            raise AdminError(AdminCode.TEAM_IN_USE, _in_use(connection, enabled))
+        live = (service_account.c.team == team_id, service_account.c.revoked_at.is_(None))
+        if connection.execute(select(service_account.c.name).where(*live).limit(1)).first():
             raise AdminError(AdminCode.TEAM_IN_USE, MSG_IN_USE)
         connection.execute(delete(team_member).where(team_member.c.team == team_id))
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=datetime.now(UTC)))
+
+
+def _in_use(connection: Connection, enabled: tuple[Any, ...]) -> str:
+    """The refusal, naming up to ``NAMED_KEYS`` of the enabled keys; a key made before keys had names is not named."""
+    named = select(virtual_key.c.alias).where(*enabled, virtual_key.c.alias.is_not(None))
+    names = connection.execute(named.order_by(virtual_key.c.alias).limit(NAMED_KEYS)).scalars().all()
+    return f"{MSG_IN_USE}: {', '.join(names)}" if names else MSG_IN_USE
 
 
 def add_member(engine: Engine | Connection, team_id: str, member: str, locked: Locked) -> dict[str, Any]:
@@ -136,7 +151,7 @@ def remove_member(engine: Engine | Connection, team_id: str, member: str, locked
         live_team(connection, team_id, locked)
         gone = delete(team_member).where(team_member.c.team == team_id, team_member.c.member == member)
         if not connection.execute(gone).rowcount:
-            raise AdminError(AdminCode.INVALID_REQUEST, MSG_NO_MEMBER)
+            raise AdminError(AdminCode.MEMBER_NOT_FOUND, MSG_NO_MEMBER)
         return _view(connection, team_id, locked)
 
 

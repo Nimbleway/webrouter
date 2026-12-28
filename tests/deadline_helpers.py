@@ -1,4 +1,5 @@
-"""What the per-call deadline tests share: a fake clock, backends over the HTTP base that hang, and a call per method.
+"""What the per-call deadline tests share: a fake clock, backends over the HTTP base that hang, a call per method, and
+registered ``auto`` members.
 
 There is no public parameter for a deadline yet; the tests set one the way the
 router will, with :func:`~web_router.providers._deadline.call_deadline`. The
@@ -15,8 +16,10 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.conftest import FakeProvider
 from web_router.providers import _deadline, base
 from web_router.providers._http import HttpAnswerProvider, HttpExtractProvider, HttpSearchProvider
+from web_router.registry import register_provider, unregister_provider
 from web_router.types import ExtractedDocument, ExtractRequest, ExtractResponse, SearchRequest, SearchResponse
 from web_router.types_answer import AnswerRequest, AnswerResponse
 
@@ -130,3 +133,51 @@ async def _acall(method: str, transport: httpx.MockTransport) -> Any:
     if method == "answer":
         return await _AcmeAnswer(transport=transport).aanswer(AnswerRequest(query="q"))
     return await _AcmeExtract(transport=transport).aextract(ExtractRequest(urls=URLS[:1]))
+
+
+# -- Registered ``auto`` members -----------------------------------------------
+
+
+class _Calls:
+    def __init__(self) -> None:
+        self.started: list[tuple[str, float, float]] = []
+        """(member, when it started, the timeout its request was given)."""
+        self.names: list[str] = []
+
+
+@pytest.fixture(name="calls")
+def calls_fixture() -> Any:
+    record = _Calls()
+    yield record
+    for name in record.names:
+        unregister_provider(name)
+
+
+def _empty_member(calls: _Calls, name: str) -> None:
+    class Member(FakeProvider):
+        def _search(self, request: SearchRequest) -> SearchResponse:
+            calls.started.append((name, 0.0, 0.0))
+            return SearchResponse(provider=name, query=request.query, results=[])
+
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            return self._search(request)
+
+    Member.name = name
+    register_provider(name, Member)
+    calls.names.append(name)
+
+
+def _never_member(calls: _Calls, name: str, waiting: asyncio.Event | None = None) -> None:
+    """An async search member that never answers; ``waiting`` is set once it was asked."""
+
+    class Member(FakeProvider):
+        async def _asearch(self, request: SearchRequest) -> SearchResponse:
+            calls.started.append((name, 0.0, 0.0))
+            if waiting is not None:
+                waiting.set()
+            await asyncio.sleep(30)
+            raise AssertionError  # pragma: no cover
+
+    Member.name = name
+    register_provider(name, Member)
+    calls.names.append(name)

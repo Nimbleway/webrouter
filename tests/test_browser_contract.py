@@ -55,7 +55,7 @@ from web_router.types import (
     StealthLevel,
 )
 
-ROUTER_ONLY_ARGUMENTS = {"self", "provider"}
+ROUTER_ONLY_ARGUMENTS = {"self", "names", "provider"}
 
 PUBLIC_METHODS = ("open", "aopen", "release", "arelease", "status", "astatus", "validate")
 """Everything a caller reaches, all of which enforce something on the backend's behalf."""
@@ -180,9 +180,9 @@ def test_the_stealth_table_lists_exactly_the_declared_levels(provider_cls: type[
             assert provider._build_payload(BrowserRequest(stealth=level)) == unset, "a stealth row no call can reach"
 
 
-def test_local_declares_none_of_the_three() -> None:
+def test_local_solves_captchas_and_declares_neither_stealth_nor_a_proxy() -> None:
     local = get_browser_provider_class("local")
-    assert {"stealth", "proxy_country", "solve_captchas"}.isdisjoint(local.supported_parameters)
+    assert {"stealth", "proxy_country", "solve_captchas"} & local.supported_parameters == {"solve_captchas"}
     assert local.stealth_levels == frozenset()
 
 
@@ -462,7 +462,7 @@ def test_a_collected_handle_that_was_never_released_warns() -> None:
     provider = _fake()
     browser = provider.open(BrowserRequest())
 
-    with pytest.warns(ResourceWarning, match="'session-1' on provider 'fake'"):
+    with pytest.warns(ResourceWarning, match="'session-1' on vendor 'fake'"):
         del browser
         gc.collect()
 
@@ -1018,7 +1018,7 @@ def test_two_fields_the_table_produces_that_meet_are_its_fault_not_the_callers(
     with pytest.raises(ConfigurationError, match="field table sends") as caught:
         build_browser_payload(request, fields, _minutes)
 
-    assert "provider_options" not in str(caught.value)
+    assert "vendor_options" not in str(caught.value)
 
 
 def test_fields_beside_each_other_in_one_object_do_not_meet() -> None:

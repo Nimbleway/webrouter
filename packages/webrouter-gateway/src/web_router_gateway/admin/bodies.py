@@ -18,6 +18,7 @@ from web_router_gateway.errors import REQUEST_ID_HEADER, error_body
 MSG_BAD_BODY = "send a JSON object with the fields this route documents"
 MAX_BODY_BYTES = 64 * 1024  # an admin body holds a name, an owner and a few budgets
 MSG_BODY_TOO_LARGE = f"an admin request body is at most {MAX_BODY_BYTES} bytes"
+MSG_UNSTORABLE = "a name or id holds a character the database cannot store"
 # Not repeated: the field names a caller sent could be anything, a pasted secret included.
 MSG_UNKNOWN_FIELD = "an unknown field was sent; this takes only: {fields}"
 
@@ -61,8 +62,20 @@ def as_text(value: object) -> str:
     return value
 
 
+def storable(text: str) -> str:
+    """``text``, refused if it holds a character the database cannot store."""
+    try:
+        text.encode()  # a lone surrogate, such as one a JSON escape sent, has no encoding
+    except UnicodeEncodeError:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_UNSTORABLE) from None
+    if "\x00" in text:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_UNSTORABLE)
+    return text
+
+
 def maybe_text(value: object) -> str | None:
-    return None if value is None else as_text(value)
+    """An optional text field: ``None`` when absent, else storable text."""
+    return None if value is None else storable(as_text(value))
 
 
 def as_flag(value: object) -> bool:

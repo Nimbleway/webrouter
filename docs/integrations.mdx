@@ -19,14 +19,14 @@ Which backend serves a call stays the caller's choice. The shipped integrations
 are the [MCP server](/integrations#the-mcp-server), [LangChain](/integrations#langchain),
 [Claude](/integrations#claude-agents), and [OpenAI](/integrations#openai).
 
-`auto` uses every key held; see the [`Provider.AUTO`](/providers#search) row in the search table.
+`auto` uses every key held; see the [`VendorName.AUTO`](/providers#search) row in the search table.
 
 ## Framework checklist
 
 When integrating WebRouter:
 
 - [ ] Accept a `search_provider` or `extract_provider` parameter
-- [ ] Default to `"auto"` (WebRouter's default provider)
+- [ ] Default to `"auto"` (WebRouter's default vendor)
 - [ ] Pass it to `WebRouter(search_provider)` or `AsyncWebRouter(...)`
 - [ ] Use `router.search()` or `router.extract()` in your implementation
 - [ ] Let `WebRouterError` propagate or wrap it in your own exception
@@ -34,7 +34,7 @@ When integrating WebRouter:
 - [ ] Document the `auto` behavior above
 
 Error types are in [Errors](/errors). Adding a backend, or keeping one private,
-is [Adding a provider](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#adding-a-provider).
+is [Adding a vendor](https://github.com/Nimbleway/webrouter/blob/main/CONTRIBUTING.md#adding-a-provider).
 
 ## LangChain
 
@@ -95,7 +95,7 @@ web_router_search did not run: it takes only `query`; leave out `max_results`.
 web_router_search failed: nimble: the page's address is the problem, so another backend would fail the same way (kind=target, retryable=false).
 ```
 
-Everything else is your setup — a missing key, an option the provider does not
+Everything else is your setup — a missing key, an option the vendor does not
 map — and raises, because no retry by the model fixes it.
 
 `short_error(exc)` builds that one line for any web-router error, for a CLI's

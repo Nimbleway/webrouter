@@ -63,9 +63,10 @@ def usage_text(view: dict[str, Any]) -> str:
         lines.append(MSG_NO_BUDGET)
     for budget in view["budgets"]:
         kind = "hard" if budget["window_hard"] else "soft"
+        since = "" if budget["period"] == "lifetime" else f", period from {budget['period_start']}"
         lines.append(
-            f"{budget['period']} budget {usd(budget['window_limit_micros'])} ({kind}), period from "
-            f"{budget['period_start']}: spent {budget['spent_usd']}, held {usd(budget['reserved_micros'])}, "
+            f"{budget['period']} budget {usd(budget['window_limit_micros'])} ({kind}){since}: "
+            f"spent {budget['spent_usd']}, held {usd(budget['reserved_micros'])}, "
             f"over {usd(budget['overage_micros'])}, left {budget['remaining_usd']}"
         )
         if budget["window_limit_micros"] != budget["limit_micros"]:

@@ -76,6 +76,7 @@ RECORDED: Mapping[str, Recorded] = {
     "admin_key.create": Recorded(target="kid", delta=("actor", "recover")),
     "admin_key.revoke": Recorded(target="kid"),
     "credential.write": Recorded(target="credential_id"),
+    "timezone.set": Recorded(delta=("zone",)),
 }
 """An action missing here is still recorded, with none of its arguments."""
 KEY_SWITCH = {True: "key.enable", False: "key.disable"}

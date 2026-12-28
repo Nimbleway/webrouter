@@ -1,4 +1,4 @@
-"""``set-credential`` and ``check-credentials``: write vendor secrets in, and prove a restored store opens."""
+"""``set-credential``, ``check-credentials`` and ``rotate-master-key``: the operator's commands on the store."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
 from web_router_gateway.secrets.constants import (
     MSG_ALL_OPEN,
+    MSG_ALREADY_ROTATED,
     MSG_BAD_NAMES,
     MSG_EMPTY_VALUE,
     MSG_FAILED,
@@ -25,7 +26,9 @@ from web_router_gateway.secrets.constants import (
     MSG_NONE_CHECKED,
     MSG_NOT_A_STORED_CREDENTIAL,
     MSG_NOT_STORED,
+    MSG_NOTHING_TO_ROTATE,
     MSG_NOTHING_TYPED,
+    MSG_ROTATED,
     MSG_STORED,
     SET_DESCRIPTION,
 )
@@ -57,7 +60,7 @@ def run_set(args: argparse.Namespace) -> int:
     with _opened(config) as store:
 
         def write(connection: Connection, credential_id: str) -> None:
-            bootstrap(connection, config).write(connection, credential_id, values)
+            bootstrap(connection, config).write(credential_id, values, connection)
 
         perform(store.engine, CLI, "credential.write", write, args.id)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
@@ -77,6 +80,19 @@ def run_check(args: argparse.Namespace) -> int:
     if failed:
         return EXIT_FAILED
     print(f"{PROG}: {MSG_ALL_OPEN.format(count=len(stored)) if stored else MSG_NONE_CHECKED}")
+    return 0
+
+
+def run_rotate(args: argparse.Namespace) -> int:
+    config = load_config(args.config).config
+    with _opened(config) as store:
+        vault = unlock(store.engine, config)
+        rotated = None if vault is None else vault.rotate()
+    if vault is None:
+        message = MSG_NOTHING_TO_ROTATE
+    else:
+        message = MSG_ALREADY_ROTATED if rotated is None else MSG_ROTATED.format(count=rotated)
+    print(f"{PROG}: {message}")
     return 0
 
 

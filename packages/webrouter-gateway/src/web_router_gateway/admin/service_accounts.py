@@ -13,18 +13,20 @@ from typing import Any
 from sqlalchemy import Connection, Engine, insert, select, update
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
-from web_router_gateway.admin.keys import check_name
+from web_router_gateway.admin.keys import NAME_PATTERN, NAME_RULE
 from web_router_gateway.admin.teams import Locked, check_live, live_team, lock_team
 from web_router_gateway.auth.records import bump
 from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import service_account, virtual_key
 
+MSG_BAD_ACCOUNT = f"a service account name is {NAME_RULE}"
 MSG_TAKEN = "the team has a service account with that name, or had: a revoked one's name stays taken"
 MSG_NO_ACCOUNT = "the team has no live service account with that name"
 
 
 def create(engine: Engine | Connection, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
-    check_name(name)
+    if not NAME_PATTERN.fullmatch(name):
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_ACCOUNT)
     with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         if _row(connection, team_id, name) is not None:

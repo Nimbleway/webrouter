@@ -83,18 +83,18 @@ Check it works by naming the backend, since `auto` tries AgentCore only after it
 keyless members:
 
 ```python
-from web_router import Provider, WebRouter
+from web_router import VendorName, WebRouter
 
-response = WebRouter(Provider.AGENTCORE).search("python 3.13 release", max_results=5, include_domains=["python.org"])
-print(response.provider, [result.url for result in response.results])
+response = WebRouter(VendorName.AGENTCORE).search("python 3.13 release", max_results=5, include_domains=["python.org"])
+print(response.vendor, [result.url for result in response.results])
 ```
 
 A date range is AgentCore's own filter:
 
 ```python
-WebRouter(Provider.AGENTCORE).search(
+WebRouter(VendorName.AGENTCORE).search(
     "nvidia earnings",
-    provider_options={"filters": {"publishedDateFilter": {"from": "2026-10-01T00:00:00Z"}}},
+    vendor_options={"filters": {"publishedDateFilter": {"from": "2026-10-01T00:00:00Z"}}},
 )
 ```
 

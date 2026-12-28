@@ -22,8 +22,9 @@ from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
-MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
-MSG_NAME_TAKEN = "a key named {name!r} already exists in team {team!r}"
+NAME_RULE = "1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
+MSG_BAD_NAME = f"a key name is {NAME_RULE}"
+MSG_NAME_TAKEN = "a key with that name already exists in that team"
 MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
 # The name is not repeated: an operator who pastes a token by mistake must not see it echoed.
@@ -78,12 +79,10 @@ def create_key(
 
     A key's ranges cannot be changed later: disable it and create a new key under a new name.
 
-    The caller checks that ``team`` and ``service_account`` exist. Given a ``Connection``, the key is
-    written in the caller's open transaction.
+    The caller checks that ``team`` and ``service_account`` exist, and that a key is not given both an
+    owner and a service account. Given a ``Connection``, the key is written in the caller's open transaction.
     """
     check_name(name)
-    if owner is not None and service_account is not None:
-        raise AdminError(AdminCode.INVALID_REQUEST, MSG_OWNER_OR_ACCOUNT)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     ranges = check_ranges(allowed_cidrs)
@@ -92,7 +91,7 @@ def create_key(
             engine, team=team, owner=owner, service_account=service_account, alias=name, allowed_cidrs=ranges
         )
     except IntegrityError:  # the unique (team, alias) index: the name is taken
-        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN.format(name=name, team=team)) from None
+        raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN) from None
 
 
 def find_key(engine: Engine | Connection, name: str, team: str = DEFAULT_TEAM) -> KeyInfo:

@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from web_router_gateway.admin import service_accounts, teams
-from web_router_gateway.admin.bodies import as_text, only, read_body
+from web_router_gateway.admin.bodies import as_text, only, read_body, storable
 from web_router_gateway.audit.routes import perform_for
 
 ADMIN_V1 = "/admin/v1"
@@ -35,7 +35,8 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
 
         async def endpoint(request: Request) -> Response:
             body = only(await read_body(request), frozenset(fields)) if fields else {}
-            values = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
+            texts = [*request.path_params.values(), *(as_text(body.get(name)) for name in fields)]
+            values = [storable(text) for text in texts]
             if action is None:
                 shown = await run_in_threadpool(work, engine, *values, locked)
             else:
@@ -52,7 +53,11 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
         Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
-        Route(TEAMS + "/{team}/members/{member}", run(teams.remove_member, action="member.remove"), methods=["DELETE"]),
+        Route(
+            TEAMS + "/{team}/members/{member:path}",
+            run(teams.remove_member, action="member.remove"),
+            methods=["DELETE"],
+        ),
         Route(
             ACCOUNTS,
             run(service_accounts.create, "name", status=201, action="service_account.create"),
