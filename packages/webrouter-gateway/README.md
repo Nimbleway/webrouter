@@ -23,8 +23,8 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key and team API
+under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
 listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
@@ -32,11 +32,13 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass (see below) or
-a [budget alert](#budget-alerts) check that is already running. On PostgreSQL either can wait on a locked row,
-and an alert being sent can take up to 10 seconds.
-Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
-`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
+waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
+leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
+was being sent goes out again after 5 minutes.
+Give the process 30 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) to 30.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
@@ -97,6 +99,23 @@ The admin listener serves no MCP.
 NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
+
+Every key belongs to one team. Without `--team TEAM`, a key goes to the `default` team, and the key
+commands and the `/admin/v1/keys` routes (with `?team=TEAM`) find a key by its name in that team. A team
+must exist before it takes keys: a team `gateway.yaml` sets always does, and other teams are made with
+`webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
+
+- `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
+  team and its member list. Membership is a record: it grants and limits nothing, and a key's
+  `--owner` need not be a member.
+- `admin teams delete TEAM` refuses while the team holds an enabled key, and names up to 20 such keys
+  by name. A deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
+- `POST /admin/v1/keys` takes the new key's team as `team` in the body or as `?team=`.
+- A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- A team made here has no team budget and no lane, so a budget on another team, `default` included, does
+  not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
+  each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
+- Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
@@ -547,7 +566,8 @@ notifications:
 - `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
-  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  retry, so a receiver can drop a repeat. A lifetime budget has no period, so its `period_start` is
+  `1970-01-01T00:00:00+00:00`. Ids are unique only within one Gateway's database: give
   each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
