@@ -32,11 +32,13 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass (see below) or
-a [budget alert](#budget-alerts) check that is already running. On PostgreSQL either can wait on a locked row,
-and an alert being sent can take up to 10 seconds.
-Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
-`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
+waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
+leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
+was being sent goes out again after 5 minutes.
+Give the process 30 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) to 30.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
@@ -564,7 +566,8 @@ notifications:
 - `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
-  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  retry, so a receiver can drop a repeat. A lifetime budget has no period, so its `period_start` is
+  `1970-01-01T00:00:00+00:00`. Ids are unique only within one Gateway's database: give
   each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
