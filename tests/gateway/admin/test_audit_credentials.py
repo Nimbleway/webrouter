@@ -73,6 +73,7 @@ def test_a_rotation_and_its_row_are_saved_together_or_not_at_all(stored: Cli, mo
     old = "env:WEB_ROUTER_GATEWAY_MASTER_KEY"
     stored.use_stored_credential("exa-main", master_key="env:GW_TEST_NEW", previous_master_key=old)
     assert stored("rotate-master-key")[0] == 0
+    assert stored("rotate-master-key")[0] == 0  # changes nothing, so it leaves no row
     with stored.store() as store:
         _, row = audit_rows(store.engine)
         assert (row["actor_kind"], row["action"], row["target"], row["delta"]) == ("cli", "master_key.rotate", None, {})

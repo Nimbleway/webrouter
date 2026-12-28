@@ -200,12 +200,14 @@ the database's `audit_event` table: when, who, the action, the team, the target,
 A virtual key is named by its name and its key id.
 
 - An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
-  most for each admin key, and as many for the commands. A name that matches no team or key is left out.
+  most for each admin key, and as many for the commands. A name that matches no team or key is left out,
+  and so is the name of a member or service account.
   A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
 - What is refused before the change starts leaves no row. That covers a request body or command line that cannot be
   read, text the database cannot store and command options that conflict. It also covers a bad budget amount or
   period for a new key, and a call with an invalid admin key.
-- A failed `set-credential` or `rotate-master-key` leaves no row either.
+- A failed `set-credential` or `rotate-master-key` leaves no row either, nor does a rotation that finds the new
+  key already in use. Any other change made twice, such as disabling a disabled key, adds a row each time.
 - Revoking a service account leaves one row, not one more for each key it disables.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.

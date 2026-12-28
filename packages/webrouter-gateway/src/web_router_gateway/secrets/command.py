@@ -87,13 +87,26 @@ def run_rotate(args: argparse.Namespace) -> int:
     config = load_config(args.config).config
     with _opened(config) as store:
         vault = unlock(store.engine, config)
-        rotated = None if vault is None else perform(store.engine, CLI, "master_key.rotate", vault.rotate)
-    if vault is None:
-        message = MSG_NOTHING_TO_ROTATE
-    else:
-        message = MSG_ALREADY_ROTATED if rotated is None else MSG_ROTATED.format(count=rotated)
+        if vault is None:
+            message = MSG_NOTHING_TO_ROTATE
+        else:
+            try:
+                message = MSG_ROTATED.format(count=perform(store.engine, CLI, "master_key.rotate", _rotate, vault))
+            except _AlreadyRotated:
+                message = MSG_ALREADY_ROTATED
     print(f"{PROG}: {message}")
     return 0
+
+
+class _AlreadyRotated(Exception):
+    """Ends the transaction without an audit row: the database already uses the first key."""
+
+
+def _rotate(connection: Connection, vault: Vault) -> int:
+    count = vault.rotate(connection)
+    if count is None:
+        raise _AlreadyRotated
+    return count
 
 
 def _refusal(vault: Vault | None, credential_id: str) -> str | None:
