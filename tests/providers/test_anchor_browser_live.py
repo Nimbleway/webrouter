@@ -6,11 +6,14 @@ viewport and showed whether it had a window frame. ``running`` and ``completed``
 are the statuses it reported while open and once ended.
 
 On 2026-12-28 a session was also found to outlive its CDP client, which is part
-of why ``auto`` tries Anchor first: see ``AUTO_BROWSER_PREFERRED``.
+of why ``auto`` tries Anchor first: see ``AUTO_BROWSER_PREFERRED``. The same day
+Anchor read stealth, CAPTCHA solving and the proxy back as sent, and a session
+asked for a German proxy exited from Germany.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import time
 
@@ -30,6 +33,8 @@ from web_router.providers.anchor import AnchorBrowserProvider
 VIEWPORT = {"width": 1024, "height": 768}
 PAGE = "https://example.com"
 SECONDS_WITHOUT_A_CLIENT = 10
+COUNTRY_PAGE = "https://api.country.is/"
+"""Answers with the country the request came from, as JSON."""
 
 
 @pytest.mark.integration
@@ -99,3 +104,36 @@ def test_live_session_outlives_its_cdp_client() -> None:
 
     assert state == "running"
     assert kept == ["yes"], "one page, the first client's, with what it stored"
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
+def test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy_country() -> None:
+    """Anchor reads stealth, CAPTCHA solving and the proxy back as sent, and the session exits from that country.
+
+    Germany, because a session with no proxy exits from the United States. An
+    option read back is one Anchor took, not proof of what it then did: for
+    stealth and the solver that is the challenge page in ``test_anchor_browser.py``.
+    """
+    from playwright.sync_api import sync_playwright
+
+    provider = AnchorBrowserProvider()
+    headers = {ANCHOR_API_KEY_HEADER: os.environ["ANCHOR_API_KEY"]}
+    with (
+        WebRouter() as router,
+        httpx.Client(base_url=ANCHOR_BASE_URL, headers=headers) as api,
+        router.open_browser(provider, stealth="low", solve_captchas=True, proxy_country="DE", timeout=180) as browser,
+    ):
+        session = api.get(ANCHOR_SESSION_PATH.format(session_id=browser.session_id)).json()["data"]
+        with sync_playwright() as playwright:
+            context = playwright.chromium.connect_over_cdp(browser.cdp_url).contexts[0]
+            page = context.pages[0] if context.pages else context.new_page()
+            page.goto(COUNTRY_PAGE)
+            exit_country = json.loads(page.inner_text("body"))["country"]
+
+    configuration = session["configuration"]
+    assert configuration["browser"]["extra_stealth"] == {"active": True}
+    assert configuration["browser"]["captcha_solver"] == {"active": True}
+    proxy = configuration["session"]["proxy"]
+    assert (proxy["active"], proxy["country_code"]) == (True, "de")
+    assert exit_country == "DE"

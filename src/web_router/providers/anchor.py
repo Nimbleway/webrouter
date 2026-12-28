@@ -15,7 +15,9 @@ https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
 opens a session with all three and gets past a Cloudflare challenge page; it
 cannot tell whether stealth or the CAPTCHA solver cleared it, and it does not
 check the exit country. ``proxy_country`` was confirmed by a separate session
-that exited from the requested country on 2026-12-10.
+that exited from the requested country on 2026-12-10. Since 2026-12-28 a live
+test in ``tests/providers/test_anchor_browser_live.py`` reads all three back
+from Anchor as sent and finds a German proxy's session exiting from Germany.
 Anchor's docs describe one stealth tier (``extra_stealth``), not two,
 so ``stealth="low"`` and ``stealth="high"`` send the same field; nothing in the
 docs distinguishes a stronger level. The docs say extra stealth is silently
