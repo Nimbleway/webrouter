@@ -1,0 +1,1 @@
+Breaking: on the Gateway, `auto` with a mode or another method's prefix now answers 400 for every team; `search:auto` runs as `auto`. A client that sent a mode with `auto` names a vendor that has that mode, or drops the mode; one that sent another method's prefix, such as `extract:auto` to search, drops the prefix.
