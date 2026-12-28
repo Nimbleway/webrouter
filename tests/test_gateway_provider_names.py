@@ -76,10 +76,8 @@ def test_vendor_is_read_as_provider(sent: list[str], method: str, argument: str)
     ("method", "options", "error", "message"),
     [
         ("search", {"vendor": "local"}, ConfigurationError, "vendor='local'"),
-        ("search", {"vendor": object()}, ConfigurationError, "a backend object"),
         ("answer", {"vendor_options": {"a": 1}}, ConfigurationError, r"answer\(vendor_options=\)"),
         ("extract", {"optimize_for": "cost"}, ConfigurationError, r"extract\(optimize_for=\)"),
-        ("open_browser", {"vendor": "steel"}, ConfigurationError, "not 'steel'"),
         ("search", {"vendor": "exa", "provider": "exa"}, TypeError, "not both"),
         ("search", {"vendr": "exa"}, TypeError, "vendr"),
         ("live_data", {"optimize_for": None}, TypeError, "optimize_for"),
@@ -89,11 +87,10 @@ def test_a_vendor_name_no_gateway_can_honour_is_refused_unsent(
     sent: list[str], method: str, options: dict[str, Any], error: type[Exception], message: str
 ) -> None:
     """Under the name the caller wrote; both names of one option, or an unknown one, fail as on a direct router."""
-    args = () if method == "open_browser" else ("https://a.com",)
     for router in (WebRouter, AsyncWebRouter):
         gateway = router(gateway_url="https://gateway.example.com", api_key="wr-key")
         with pytest.raises(error, match=message):
-            result = getattr(gateway, method)(*args, **options)
+            result = getattr(gateway, method)("https://a.com", **options)
             if router is AsyncWebRouter:
                 asyncio.run(result)
     assert sent == []

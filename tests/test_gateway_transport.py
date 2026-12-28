@@ -13,6 +13,7 @@ import pytest
 from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.client_requests import build_search_request
 from web_router.constants import ENV_BY_PROVIDER
+from web_router.constants_user_agent import WEB_ROUTER_USER_AGENT
 from web_router.exceptions import ConfigurationError, DeadlineExceededError, ProviderError
 from web_router.exceptions_gateway import GatewayError, GatewayProviderError
 from web_router.types import SearchResponse
@@ -20,6 +21,7 @@ from web_router.types import SearchResponse
 URL, KEY, REQUEST_ID = "https://gateway.example.com/team/", "wr-gateway-key-0123456789", "req-1"
 PLANTED = "planted-secret"
 ANSWER = {"vendor": "exa", "query": "q", "results": [{"title": "T", "url": "https://example.com"}]}
+NAMES_NO_VENDOR = '{"provider": "exa", "query": "q", "results": []}'
 Handler = Callable[[httpx.Request], httpx.Response]
 Call = Callable[..., SearchResponse]
 
@@ -67,6 +69,7 @@ def test_a_call_sends_the_gateway_key_and_the_callers_options_only(call: Call, m
     (sent,) = seen
     assert (sent.method, str(sent.url)) == ("POST", "https://gateway.example.com/team/v1/search")
     assert sent.headers["Authorization"] == f"Bearer {KEY}"
+    assert sent.headers["User-Agent"] == WEB_ROUTER_USER_AGENT
     assert json.loads(sent.content) == {"query": "q", "max_results": 3, "vendor": "auto"}
     assert PLANTED not in f"{sent.url}{sent.headers.raw}{sent.content!r}"
 
@@ -79,7 +82,7 @@ def test_a_field_a_newer_gateway_added_is_left_out_at_any_depth(call: Call) -> N
 
 
 @pytest.mark.parametrize(
-    "body", [json.dumps({**ANSWER, "results": "none", "new": 1}), '{"query": "q"}', "[1]", "[" * 200_000]
+    "body", [json.dumps({**ANSWER, "results": "none", "new": 1}), NAMES_NO_VENDOR, "[1]", "[" * 200_000]
 )
 def test_an_answer_that_cannot_be_read_says_it_may_have_been_billed(call: Call, body: str) -> None:
     with pytest.raises(GatewayError, match=f"different versions.*may have been billed.*{REQUEST_ID}") as caught:
@@ -97,7 +100,7 @@ def test_a_refusal_carries_what_the_gateway_said(call: Call) -> None:
 
 
 @pytest.mark.parametrize(
-    ("details", "wait"), [({"limit": "x"}, "Wed, 21 Oct 2026 07:28:00 GMT"), (["no", "mapping"], "9" * 400)]
+    ("details", "wait"), [({"retryable": "false"}, "Wed, 21 Oct 2026 07:28:00 GMT"), (["no", "mapping"], "9" * 400)]
 )
 def test_a_refusal_not_marked_retryable_is_not(call: Call, details: Any, wait: str) -> None:
     """Such as one refused after an attempt was sent and billed."""
@@ -114,14 +117,17 @@ def test_failed_vendors_are_a_provider_error_with_the_request_id(call: Call) -> 
     assert (error.provider, error.status_code, error.retryable) == ("auto", 502, False)
 
 
-@pytest.mark.parametrize(("status", "billed"), [(504, True), (404, False), (302, False)])
-def test_an_answer_from_something_else_names_its_status(call: Call, status: int, billed: bool) -> None:
-    """A proxy's own page; a redirect is not followed, so the key goes nowhere else."""
+@pytest.mark.parametrize(
+    ("status", "body", "billed"),
+    [(504, "<html>", True), (404, '{"error": {"code": 404, "message": "no"}}', False), (302, "<html>", False)],
+)
+def test_an_answer_from_something_else_names_its_status(call: Call, status: int, body: str, billed: bool) -> None:
+    """A proxy's own page, or another API's error; a redirect is not followed, so the key goes nowhere else."""
     seen: list[httpx.URL] = []
 
     def handler(sent: httpx.Request) -> httpx.Response:
         seen.append(sent.url)
-        return httpx.Response(status, text="<html>", headers={"Location": "https://elsewhere.example.com/"})
+        return httpx.Response(status, text=body, headers={"Location": "https://elsewhere.example.com/"})
 
     with pytest.raises(GatewayError, match=f"HTTP {status}") as caught:
         call(handler)

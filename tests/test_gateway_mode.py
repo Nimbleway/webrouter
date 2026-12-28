@@ -130,7 +130,7 @@ def test_a_url_no_backend_could_fetch_is_a_failure_and_not_sent(run: Callable[..
         ("search", ("q",), {"budget": False}),
         ("search", ("q",), {"data_apis_only": 0}),
         ("search", ("q",), {"data_apis": True}),
-        ("search", ("q",), {"provider": object()}),
+        ("search", ("q",), {"vendor": object()}),
         ("live_data", ("pdp",), {}),
         ("live_data", (SOURCE,), {"provider": "apify"}),
         ("open_browser", ("steel",), {}),

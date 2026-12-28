@@ -9,12 +9,14 @@ from typing import Any
 
 import pytest
 
+from tests.providers import local_browser_helpers
 from web_router import AsyncWebRouter, Budget, SharedBudget, WebRouter
 from web_router.exceptions import ConfigurationError
 from web_router.providers.exa import ExaProvider
 from web_router.routing import attempt_hooks
 
 GATEWAY = {"gateway_url": "http://127.0.0.1:1", "api_key": "wr-gateway-key-0123456789"}
+launch = local_browser_helpers.launch
 
 
 @pytest.mark.parametrize(
@@ -24,9 +26,13 @@ GATEWAY = {"gateway_url": "http://127.0.0.1:1", "api_key": "wr-gateway-key-01234
         (attempt_hooks(admit=lambda attempt: True), "attempt_hooks"),
     ],
 )
-def test_a_block_that_limits_direct_calls_is_refused(scope: AbstractContextManager[Any], named: str) -> None:
-    with WebRouter(**GATEWAY) as router, scope, pytest.raises(ConfigurationError, match=named):
-        router.search("q")
+def test_a_block_that_limits_direct_calls_is_refused_but_for_a_local_browser(
+    scope: AbstractContextManager[Any], named: str, launch: Any
+) -> None:
+    with WebRouter(**GATEWAY) as router, scope:
+        with pytest.raises(ConfigurationError, match=named):
+            router.search("q")
+        assert router.open_browser("local").cdp_url.startswith("ws://127.0.0.1:")
 
 
 @pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
