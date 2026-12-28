@@ -95,7 +95,8 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
         raise ValueError(MCP_MSG_TEXT_MOVED.format(offset=offset, handle=record.handle, restart=record.text_unmoved))
     size = min(asked, MCP_TEXT_PAGE_MAX_CHARS)
     page = page_of(record, text, offset, size, says=MCP_MSG_TEXT_PAGE, says_next=MCP_MSG_TEXT_NEXT_PAGE)
-    record.text_unmoved = None  # read from text that did not move, so the offsets given from here on are right
+    if record.text_unmoved is not None and page.get("next_offset", len(text)) > record.text_unmoved:
+        record.text_unmoved = None  # this page passed the place that moved, so its next offset is right
     return page
 
 
