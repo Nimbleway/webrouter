@@ -50,6 +50,19 @@ This page takes you from install to a working search and extract in four steps. 
     ```
     Run with no keys set. Results and the answering vendor vary from run to run.
     </Accordion>
+
+    With no keys set, `auto` tries the [free backends](/providers#working-with-no-credentials) in this order. An option such as `country` can leave some out:
+
+    - `search`: Nimble, Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable
+    - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, then Keenable
+
+    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. To see what `auto` went through, read the experimental [decision record](/smart-routing#the-decision-record):
+
+    ```python
+    print([attempt.id for attempt in response.decision.attempts])  # e.g. ['search:nimble', 'search:tavily']
+    ```
+
+    The `timeout` above turns the record on. On a call without one, pass `budget=Budget()` (`from web_router import Budget`), which sets no cap.
   </Step>
   <Step title="Read the pages you found">
     ```python
