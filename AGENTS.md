@@ -731,7 +731,9 @@ A call no vendor could take with `effort` or `search_depth` runs without it.
 The tools take no `vendor`, since the Gateway picks the vendor: a `vendor`, or
 the older `provider`, that a client still sends is ignored. `mode`,
 `vendor_options`, `provider_options`, `optimize_for`, `profile` and `prefer` are
-refused by name there. REST honors `vendor` and refuses `provider`.
+refused by name there. The `browser_*` tools refuse any argument they do not
+list, `vendor` and `provider` included. REST honors `vendor` and refuses
+`provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
