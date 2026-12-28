@@ -64,6 +64,14 @@ def test_a_revoked_account_keeps_its_keys_off_and_takes_no_new_ones(admin: TestC
     assert again.json()["error"]["code"] == "name_taken"
 
 
+def test_a_disabled_key_of_a_live_account_can_be_enabled_again(admin: TestClient, cache: KeyCache) -> None:
+    bot = _key(admin, "deploy", service_account="ci-bot")
+    admin.post(f"{KEYS}/deploy/disable", params={"team": "growth"})
+    enabled = admin.post(f"{KEYS}/deploy/enable", params={"team": "growth"})
+    assert (enabled.status_code, enabled.json()["enabled"]) == (200, True)
+    assert Authenticator(Plane.DATA, cache).authenticate(bearer(bot)).team == "growth"
+
+
 def test_an_account_is_listed_under_its_own_team_only(admin: TestClient) -> None:
     assert admin.get(ACCOUNTS).json()["items"] == [{"team": "growth", "name": "ci-bot", "revoked": False}]
     assert admin.get(f"{TEAMS}/default/service-accounts").json()["items"] == []
