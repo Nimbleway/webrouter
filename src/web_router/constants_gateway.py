@@ -12,9 +12,11 @@ GATEWAY_TIMEOUT_S: Final = 600.0
 """How long a call with no ``timeout`` waits. Long, because giving up early can pay for an answer nobody reads."""
 GATEWAY_CONNECT_TIMEOUT_S: Final = 10.0
 
+GATEWAY_VENDOR_FIELD: Final = "vendor"
+"""What a request and an answer call the backend, which the library's models call ``provider``."""
 GATEWAY_REQUEST_ID_HEADER: Final = "X-WebRouter-Request-Id"
 
-GATEWAY_PROVIDER_ERROR: Final = "provider_error"
+GATEWAY_VENDOR_ERROR: Final = "vendor_error"
 """The Gateway's own code for a call every vendor it tried failed."""
 GATEWAY_UNREACHABLE: Final = "unreachable"
 GATEWAY_CONNECTION_LOST: Final = "connection_lost"

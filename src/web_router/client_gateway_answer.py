@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -10,9 +11,10 @@ from pydantic import BaseModel, ValidationError
 
 from web_router.constants_gateway import (
     EXTRA_FIELD_ERROR,
-    GATEWAY_PROVIDER_ERROR,
     GATEWAY_REQUEST_ID_HEADER,
     GATEWAY_UNREADABLE,
+    GATEWAY_VENDOR_ERROR,
+    GATEWAY_VENDOR_FIELD,
     MSG_GATEWAY_MAY_HAVE_BILLED,
     MSG_GATEWAY_NOT_AN_ERROR_BODY,
     MSG_GATEWAY_UNREADABLE,
@@ -35,6 +37,8 @@ def read_answer(
         data = None
     if status != 200:
         raise _refusal(provider, status, headers, data)
+    if isinstance(data, dict):
+        data["provider"] = data.pop(GATEWAY_VENDOR_FIELD, None)  # the models' own name for it
     try:
         return _known_fields(model, data)
     except ValidationError:
@@ -71,17 +75,18 @@ def _refusal(provider: str, status: int, headers: Mapping[str, str], data: Any) 
             message += MSG_GATEWAY_MAY_HAVE_BILLED
         return GatewayError(GATEWAY_UNREADABLE, message, status_code=status, request_id=request_id)
     code, message = error["code"], str(error.get("message", ""))
-    if code == GATEWAY_PROVIDER_ERROR:
+    if code == GATEWAY_VENDOR_ERROR:
         return GatewayProviderError(provider, message, status_code=status, request_id=request_id)
     details = error.get("details")
     details = details if isinstance(details, dict) else {}
     wait = headers.get(RETRY_AFTER_HEADER, "")
+    seconds = float(wait) if wait.isdecimal() else math.inf  # and float() itself gives inf for hundreds of digits
     return GatewayError(
         code,
         message,
         status_code=status,
         request_id=request_id,
         retryable=details.get("retryable") is True,
-        retry_after=float(wait) if wait.isdecimal() else None,
+        retry_after=seconds if math.isfinite(seconds) else None,
         details=details,
     )

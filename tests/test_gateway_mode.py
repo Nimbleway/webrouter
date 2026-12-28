@@ -21,12 +21,12 @@ GATEWAY = {"gateway_url": "https://gateway.example.com", "api_key": "wr-gateway-
 launch = local_browser_helpers.launch
 ROUTERS = (WebRouter, AsyncWebRouter)
 SOURCE = LiveDataSource(name="pdp", provider="nimble")
-PDP = {"source": "pdp", "provider": "nimble"}
+PDP = {"source": "pdp", "vendor": "nimble"}
 ANSWERS: dict[str, dict[str, Any]] = {
-    "search": {"provider": "exa", "query": "q", "results": []},
-    "extract": {"provider": "exa", "documents": [{"url": "https://a.com", "content": "A"}]},
-    "answer": {"provider": "exa", "query": "q", "answer": "A"},
-    "live_data": {"provider": "nimble", "source": "pdp", "records": []},
+    "search": {"vendor": "exa", "query": "q", "results": []},
+    "extract": {"vendor": "exa", "documents": [{"url": "https://a.com", "content": "A"}]},
+    "answer": {"vendor": "exa", "query": "q", "answer": "A"},
+    "live_data": {"vendor": "nimble", "source": "pdp", "records": []},
 }
 
 REFUSED_NAMES = """benchmark benchmark_extract browse budget cache call_data_api call_vendor data_api data_api_endpoint
@@ -105,7 +105,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any], flo
             {"max_results": 3, "data_apis": False, "data_apis_only": False, "budget": None, "timeout": 7},
             {"query": "q", "max_results": 3},
         ),
-        ("answer", ("q",), {"provider": "EXA", "timeout": 7}, {"query": "q", "provider": "exa"}),
+        ("answer", ("q",), {"provider": "EXA", "timeout": 7}, {"query": "q", "vendor": "exa"}),
         ("live_data", (SOURCE, {"id": 1}), {}, {**PDP, "inputs": {"id": 1}}),
         ("live_data", ("pdp",), {"provider": Provider.NIMBLE, "format": "markdown"}, {**PDP, "format": "markdown"}),
     ],
@@ -113,14 +113,14 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any], flo
 def test_a_call_becomes_one_request(
     run: Callable[..., Any], sent: list[Any], method: str, args: Any, options: Any, body: dict[str, Any]
 ) -> None:
-    assert run(method, *args, **options).provider == ANSWERS[method]["provider"]
-    assert sent == [(method, {"provider": "auto", **body}, options.get("timeout", 600))]
+    assert run(method, *args, **options).provider == ANSWERS[method]["vendor"]
+    assert sent == [(method, {"vendor": "auto", **body}, options.get("timeout", 600))]
 
 
 def test_a_url_no_backend_could_fetch_is_a_failure_and_not_sent(run: Callable[..., Any], sent: list[Any]) -> None:
     response = run("extract", ["https://a.com", "ftp://b.com"], format="html", timeout=7)
     assert [failure.url for failure in response.failures] == ["ftp://b.com"]
-    assert sent == [("extract", {"provider": "auto", "urls": ["https://a.com"], "format": "html"}, 7)]
+    assert sent == [("extract", {"vendor": "auto", "urls": ["https://a.com"], "format": "html"}, 7)]
 
 
 @pytest.mark.parametrize(

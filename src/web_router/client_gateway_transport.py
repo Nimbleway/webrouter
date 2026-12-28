@@ -20,6 +20,7 @@ from web_router.constants_gateway import (
     GATEWAY_TIMEOUT_S,
     GATEWAY_UNREACHABLE,
     GATEWAY_URL_NAME,
+    GATEWAY_VENDOR_FIELD,
     MSG_GATEWAY_CONNECTION_LOST,
     MSG_GATEWAY_KEY,
     MSG_GATEWAY_MAY_BILL,
@@ -64,7 +65,7 @@ class _Transport:
         return httpx.Request(
             "POST",
             self._url + GATEWAY_PATH.format(method=method),
-            json={**request.model_dump(mode="json", exclude_defaults=True), "provider": provider},
+            json={**request.model_dump(mode="json", exclude_defaults=True), GATEWAY_VENDOR_FIELD: provider},
             headers=self._headers,
             extensions={
                 "timeout": httpx.Timeout(seconds, connect=min(seconds, GATEWAY_CONNECT_TIMEOUT_S)).as_dict(),

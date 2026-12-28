@@ -19,7 +19,7 @@ from web_router.types import SearchResponse
 
 URL, KEY, REQUEST_ID = "https://gateway.example.com/team/", "wr-gateway-key-0123456789", "req-1"
 PLANTED = "planted-secret"
-ANSWER = {"provider": "exa", "query": "q", "results": [{"title": "T", "url": "https://example.com"}]}
+ANSWER = {"vendor": "exa", "query": "q", "results": [{"title": "T", "url": "https://example.com"}]}
 Handler = Callable[[httpx.Request], httpx.Response]
 Call = Callable[..., SearchResponse]
 
@@ -67,7 +67,7 @@ def test_a_call_sends_the_gateway_key_and_the_callers_options_only(call: Call, m
     (sent,) = seen
     assert (sent.method, str(sent.url)) == ("POST", "https://gateway.example.com/team/v1/search")
     assert sent.headers["Authorization"] == f"Bearer {KEY}"
-    assert json.loads(sent.content) == {"query": "q", "max_results": 3, "provider": "auto"}
+    assert json.loads(sent.content) == {"query": "q", "max_results": 3, "vendor": "auto"}
     assert PLANTED not in f"{sent.url}{sent.headers.raw}{sent.content!r}"
 
 
@@ -78,7 +78,9 @@ def test_a_field_a_newer_gateway_added_is_left_out_at_any_depth(call: Call) -> N
     assert [one.title for one in answer.results] == ["T", "U"]
 
 
-@pytest.mark.parametrize("body", [json.dumps({**ANSWER, "results": "none", "new": 1}), "[1]", "[" * 200_000])
+@pytest.mark.parametrize(
+    "body", [json.dumps({**ANSWER, "results": "none", "new": 1}), '{"query": "q"}', "[1]", "[" * 200_000]
+)
 def test_an_answer_that_cannot_be_read_says_it_may_have_been_billed(call: Call, body: str) -> None:
     with pytest.raises(GatewayError, match=f"different versions.*may have been billed.*{REQUEST_ID}") as caught:
         call(lambda _: httpx.Response(200, text=body, headers={"X-WebRouter-Request-Id": REQUEST_ID}))
@@ -94,17 +96,19 @@ def test_a_refusal_carries_what_the_gateway_said(call: Call) -> None:
     assert (error.retryable, error.retry_after, error.details) == (True, 7.0, details)
 
 
-@pytest.mark.parametrize("details", [{"limit": "x"}, ["no", "mapping"]])
-def test_a_refusal_not_marked_retryable_is_not(call: Call, details: Any) -> None:
-    date = {"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}
+@pytest.mark.parametrize(
+    ("details", "wait"), [({"limit": "x"}, "Wed, 21 Oct 2026 07:28:00 GMT"), (["no", "mapping"], "9" * 400)]
+)
+def test_a_refusal_not_marked_retryable_is_not(call: Call, details: Any, wait: str) -> None:
+    """Such as one refused after an attempt was sent and billed."""
     with pytest.raises(GatewayError) as caught:
-        call(_refusing(503, "gateway_busy", details, **date))  # refused after an attempt was sent and billed
+        call(_refusing(503, "gateway_busy", details, **{"Retry-After": wait}))
     assert (caught.value.retryable, caught.value.retry_after) == (False, None)
 
 
 def test_failed_vendors_are_a_provider_error_with_the_request_id(call: Call) -> None:
     with pytest.raises(ProviderError, match=REQUEST_ID) as caught:
-        call(_refusing(502, "provider_error", {}))
+        call(_refusing(502, "vendor_error", {}))
     error = caught.value
     assert isinstance(error, GatewayProviderError) and error.request_id == REQUEST_ID
     assert (error.provider, error.status_code, error.retryable) == ("auto", 502, False)
