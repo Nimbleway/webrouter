@@ -109,7 +109,7 @@ budget days start.
 password=$(gcloud secrets versions access latest --secret webrouter-gateway-database-password)
 WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
   uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
-  admin keys create first-key --limit 1 --period day
+  admin keys create first-key --limit 1 --period day; unset password
 ```
 
 The second command prints the virtual key once. The next one waits for you to paste it and press Enter, then
@@ -173,7 +173,8 @@ explains the change. On Cloud Run:
    WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
      WEB_ROUTER_GATEWAY_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key-2) \
      OLD_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-old-master-key) \
-     uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml rotate-master-key
+     uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
+     rotate-master-key; unset password
    ```
 
    If a call that needs a stored credential gets a 503 just after this, the old instance may still be serving.
@@ -183,8 +184,9 @@ explains the change. On Cloud Run:
    be some time after its last call. Then remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`. Run the same
    command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`.
    Apply only if it says that the key opens every stored credential, or that nothing was checked. With the old
-   key gone, an instance cannot start on credentials that still need it. A retry of a call whose outcome is
-   uncertain then gets a 503.
+   key gone, an instance cannot start on credentials that still need it. As in step 2, if the apply fails, fix
+   the cause and apply again at once. Once the old key is gone, a retry of a call whose outcome is uncertain
+   gets a 503.
 
 Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
 not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
@@ -225,7 +227,8 @@ not open such a backup: when you restore one, do steps 2 to 4 again with the sam
   full stop above, up to and including `tofu destroy -target`. Then restore the backup and apply, with both
   keys if the backup is from before you [changed the master key](#change-the-master-key). The new instance
   updates the schema before it starts. If the database password has changed since that backup, set the current
-  one on the database user before you apply.
+  one on the database user before you apply. Then run `check-credentials` with the command in step 3 of
+  the key change, and with the keys that the new instance has.
 - **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`. It
   deletes the daily backups and the ones you took, too. It leaves a final backup for 30 days, your own secrets
   and the images, which still cost money.

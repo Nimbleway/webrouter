@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -139,6 +140,7 @@ def test_cloud_run_starts_the_gateway_and_probes_it() -> None:
     file = _only(r'items {\s+path\s+= "([^"]+)"', GOOGLE_SERVICE)
     assert _only(rf'"{ENV_CONFIG}"\s+value = "([^"]+)"', GOOGLE_SERVICE) == f"{folder}/{file}"
     assert f'secret_data = file("${{path.module}}/{file}")\n' in GOOGLE_SERVICE
+    assert "version = google_secret_manager_secret_version.config.version " in GOOGLE_SERVICE  # an edit takes effect
     mounted, volumes = (
         re.findall(rf'{block} {{\s+name\s+= "(\w+)"', GOOGLE_SERVICE) for block in ("volume_mounts", "volumes")
     )
@@ -161,3 +163,11 @@ def test_the_readme_sets_the_vendor_variables_the_configuration_reads(folder: Pa
     read = re.findall(r"env:([A-Z_]+)", (folder / "gateway.yaml").read_text())
     assert read
     assert read == re.findall(r"^ +vendor_\w+ += { (\w+) =", (folder / "README.md").read_text(), re.MULTILINE)
+
+
+@pytest.mark.parametrize("folder", [AWS_DIR, GOOGLE_DIR], ids=lambda folder: folder.name)
+def test_the_readme_s_key_change_adds_the_old_key_to_the_configuration(folder: Path, tmp_path: Path) -> None:
+    lines = dedent(_only(r"(?s)```yaml\n(.*?) *```", (folder / "README.md").read_text()))
+    (tmp_path / "gateway.yaml").write_text((folder / "gateway.yaml").read_text() + lines)
+    secrets = load_config(tmp_path / "gateway.yaml", environ={}).config.secrets
+    assert secrets.previous_master_key == "env:OLD_MASTER_KEY"
