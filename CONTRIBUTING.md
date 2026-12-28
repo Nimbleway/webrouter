@@ -331,8 +331,35 @@ time.
   `uv run python -m scripts.docs_prose <page>`.
 - Most docs changes need no screenshot. [Screenshots for docs changes](#screenshots-for-docs-changes)
   lists the ones that do.
+- Run the [review checklist](#review-checklist) before you open the PR. It also says when to mark
+  the PR ready and how review findings are handled.
+- Don't commit drafts, decks, PDFs or images for feedback; open a
+  [Discussion](https://github.com/Nimbleway/webrouter/discussions) and attach them.
+
+### Review checklist
+
+Authors run this checklist before opening a PR. Reviewers apply it to the same diff, so a problem
+an author can catch does not cost a review round.
+
+**Checks on the diff.** An author can run every one of these before the PR exists.
+
+1. **Purpose.** Say in the PR description who benefits, what changes for them and which acceptance
+   criteria the diff meets.
+2. **Overlap.** Search for existing code that already does the job, and reuse it. Read the titles
+   of the open and recently merged PRs, and name in the description any that solve the same
+   problem, change the same function, setting or default, or have to merge first. Each new option
+   or abstraction has a real caller in the change, or in a named PR of its stack.
+3. **Depth matches risk.** For a wording change, verify each claim against the code. For a change
+   to routing, defaults, cost or the public API, trace a reachable input through the affected
+   providers and failure paths. Show the result a caller observes, and check that existing callers
+   still work.
+4. **Standards.** Hold the diff to [Tests](STYLE_GUIDE.md#tests) and [Code](STYLE_GUIDE.md#code) in
+   the style guide.
+
+**Handing off to a maintainer.** These steps need the open PR.
+
 - Open the PR as a draft. Mark it ready once Qodo's review covers the latest commit and each
-  finding has a reply starting with `@qodo` (`Fixed in <sha>: <what>` or
+  finding has a reply in its thread starting with `@qodo` (`Fixed in <sha>: <what>` or
   `Not fixing: <reason>`); the maintainers are asked to review only then. Qodo does not review
   drafts on its own; a `/agentic_review` comment asks it to.
 - Push your fixes together; a push may not start a Qodo review. If Qodo has not started, finished or
@@ -340,8 +367,20 @@ time.
   once. Don't ask after each round of fixes; a commit pushed after that review needs its own. If the
   comment starts no review, or Qodo is done with the commit but `qodo-reviewed` is still not green,
   ask a maintainer in the PR.
-- Don't commit drafts, decks, PDFs or images for feedback; open a
-  [Discussion](https://github.com/Nimbleway/webrouter/discussions) and attach them.
+- A green `qodo-reviewed` can mean Qodo skipped the commit. A code owner then reads the diff
+  before approving, as [Merging](#merging) describes.
+
+**Findings.** A reviewer publishes the findings for a commit in one batch, each under one of these:
+
+| Finding | Reviewer action |
+| --- | --- |
+| Blocking | Request changes for broken behavior, a security risk, data loss or a failing required check. Show the evidence. |
+| Before merge | Hold approval until it is fixed, an agreed exception is recorded, or an owned follow-up is linked. An external contributor can link a public GitHub issue. |
+| Follow-up | An optional improvement. Approval can proceed. |
+
+After a new push, the reviewer verifies the fixes, then checks the new commits and the paths they
+affect for regressions. The latest commit needs fresh code-owner approval; [Merging](#merging) has
+the rules.
 
 ### Screenshots for docs changes
 
