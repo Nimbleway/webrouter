@@ -4,11 +4,15 @@ Checked on 2026-12-11. Anchor reported each option back under the session's
 ``configuration`` as sent, the timeouts in minutes, and the page measured the
 viewport and showed whether it had a window frame. ``running`` and ``completed``
 are the statuses it reported while open and once ended.
+
+On 2026-12-28 a session was also found to outlive its CDP client, which is part
+of why ``auto`` tries Anchor first: see ``AUTO_BROWSER_PREFERRED``.
 """
 
 from __future__ import annotations
 
 import os
+import time
 
 import httpx
 import pytest
@@ -24,6 +28,8 @@ from web_router.constants_anchor import (
 from web_router.providers.anchor import AnchorBrowserProvider
 
 VIEWPORT = {"width": 1024, "height": 768}
+PAGE = "https://example.com"
+SECONDS_WITHOUT_A_CLIENT = 10
 
 
 @pytest.mark.integration
@@ -65,3 +71,31 @@ def test_live_session_serves_headless_viewport_and_both_timeouts(headless: bool)
     assert (outer_height == inner_height) is headless, "only a headless page has no window frame"
     assert ANCHOR_SESSION_STATES[session["status"]] == "running"
     assert ANCHOR_SESSION_STATES[ended] == "released"
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
+def test_live_session_outlives_its_cdp_client() -> None:
+    """A second CDP client finds the page the first one left, and what that page stored.
+
+    Each client is its own Playwright, stopped before the next starts, so the
+    page was kept by Anchor and not by a connection left open.
+    """
+    from playwright.sync_api import sync_playwright
+
+    provider = AnchorBrowserProvider()
+    with WebRouter() as router, router.open_browser(provider, timeout=180) as browser:
+        with sync_playwright() as playwright:
+            context = playwright.chromium.connect_over_cdp(browser.cdp_url).contexts[0]
+            page = context.pages[0] if context.pages else context.new_page()
+            page.goto(PAGE)
+            page.evaluate("() => localStorage.setItem('kept', 'yes')")
+        time.sleep(SECONDS_WITHOUT_A_CLIENT)
+        state = browser.status()
+        with sync_playwright() as playwright:
+            contexts = playwright.chromium.connect_over_cdp(browser.cdp_url).contexts
+            pages = [page for context in contexts for page in context.pages if page.url.startswith(PAGE)]
+            kept = [page.evaluate("() => localStorage.getItem('kept')") for page in pages]
+
+    assert state == "running"
+    assert kept == ["yes"], "one page, the first client's, with what it stored"

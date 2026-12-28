@@ -72,6 +72,14 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     Anchor runs a session headful and records it unless told otherwise. Unset
     means unset, so neither is switched off on the caller's behalf: ``headless``
     changes the first, and ``provider_options`` the second.
+
+    Neither default sets Anchor's place in ``auto``: Steel has both, and
+    Browserbase and Hyperbrowser record too. Steel's ``headless`` defaults to
+    ``false`` and its ``recording`` to ``true``; Browserbase's ``recordSession``
+    and Hyperbrowser's ``enableWebRecording`` default to ``true``. Read on
+    2026-12-28 at https://steel.dev/docs/sessions/configuration,
+    https://docs.browserbase.com/reference/api/create-a-session and
+    https://www.hyperbrowser.ai/docs/sessions/parameters.
     """
 
     name: ClassVar[str] = PROVIDER_ANCHOR
