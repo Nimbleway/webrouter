@@ -146,3 +146,18 @@ async def test_a_plan_prompt_no_candidate_carries_is_checked_before_the_router_r
                 await asyncio.to_thread(router.plan, prompt, tool="extract")
     assert ranker.seen == []
     assert len({call.id for call in hooks[0].calls}) == 1  # the candidate's check and the prompt's: one call
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_goal_ranked_plan_sends_its_prompt_to_no_method_check(
+    fake_extract_provider: object, asynchronous: bool
+) -> None:
+    hook, config = Refuser(word="never said"), {"auto": {"chain": ["fake"]}, "fake": {}}
+    prompt = "read https://example.com/a"
+    if asynchronous:
+        async with AsyncWebRouter(provider_config=config, hooks=[hook]) as router:
+            await router.plan(prompt, tool="extract", optimize_for="cost")
+    else:
+        with WebRouter(provider_config=config, hooks=[hook]) as router:
+            await asyncio.to_thread(router.plan, prompt, tool="extract", optimize_for="cost")
+    assert [call.data for call in hook.calls if "prompt" in call.data] == []  # the goal ranks on this machine

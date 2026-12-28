@@ -34,6 +34,10 @@ NO_DECISION = [
     pytest.param(bay(query={"decision": "allow", "failOpenReason": "overloaded"}), id="fail-open-reason"),
     pytest.param(bay(query={"decision": "allow", "failOpenReason": ""}), id="empty-fail-open-reason"),
     pytest.param(
+        bay(results={"results": [{"id": "results.0", "decision": "allow", "failOpenReason": "overloaded"}]}),
+        id="item-allow-with-fail-open-reason",
+    ),
+    pytest.param(
         bay(results={"failOpenReason": "overloaded", "results": [{"id": "results.0", "decision": "deny"}]}),
         id="fail-open-with-results",
     ),

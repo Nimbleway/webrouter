@@ -21,8 +21,13 @@ def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield from with_fake(monkeypatch)
 
 
+ITEM = {"results": [{"id": "input", "decision": "deny", "reason": "blocked"}]}
+
+
 @EITHER
-@pytest.mark.parametrize("handler", [bay(query=DENY), bay(results=DENY)], ids=["query", "results"])
+@pytest.mark.parametrize(
+    "handler", [bay(query=DENY), bay(query=ITEM), bay(results=DENY)], ids=["query", "query item", "results"]
+)
 def test_a_whole_deny_with_a_fail_open_reason_blocks_the_call(
     monkeypatch: pytest.MonkeyPatch, handler: object, fail_open: bool
 ) -> None:
@@ -47,14 +52,15 @@ def test_an_item_denied_with_a_fail_open_reason_is_dropped_whatever_follows(
 
 
 @EITHER
+@pytest.mark.parametrize("other", [200, 503], ids=["other half allowed", "other half unanswered"])
 def test_a_half_denied_whole_with_a_fail_open_reason_blocks_the_check(
-    monkeypatch: pytest.MonkeyPatch, fail_open: bool
+    monkeypatch: pytest.MonkeyPatch, fail_open: bool, other: int
 ) -> None:
     def handler(req: httpx.Request) -> httpx.Response:
         ids = [entry["id"] for entry in json.loads(req.content)["results"]]
         if len(ids) > 1:
             return respond({}, status=413)
-        return respond(DENY if ids == ["results.0"] else {"decision": "allow"})
+        return respond(DENY) if ids == ["results.1"] else respond({"decision": "allow"}, status=other)
 
     serve(monkeypatch, handler)
     with pytest.raises(PolicyError, match="blocked"):

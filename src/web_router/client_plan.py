@@ -81,7 +81,8 @@ class SyncPlan(_Planner, SyncRouted):
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools, goal)
             if parts.router is None:
                 return self._planned(parts, None)
-            check_prompt(self._hooks, checked, parts.req.candidates, prompt)  # before the router reads it
+            if parts.router is self._router:  # before the attached router reads it; a goal's own ranks locally
+                check_prompt(self._hooks, checked, parts.req.candidates, prompt)
             return self._planned(parts, parts.router.call(parts.req))
 
     def run(
@@ -128,7 +129,8 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
             parts = self._plan_request(prompt, budget, tool, screened, allowed_tools, goal)
             if parts.router is None:
                 return self._planned(parts, None)
-            await acheck_prompt(self._hooks, checked, parts.req.candidates, prompt)
+            if parts.router is self._router:
+                await acheck_prompt(self._hooks, checked, parts.req.candidates, prompt)
             return self._planned(parts, await parts.router.acall(parts.req))
 
     async def run(

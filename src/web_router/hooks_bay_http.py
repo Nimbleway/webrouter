@@ -65,11 +65,9 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
             raise PolicyError(BAY_TOO_BIG_REASON) from None  # padding a call must not skip its check
         parts = (results[:middle], results[middle:])
         halves = [asyncio.create_task(_post(bay, head, {"results": part}, got)) for part in parts]
-        try:
-            await asyncio.gather(*halves)
-        finally:
-            for half in halves:
-                half.cancel()  # a block or a refusal in one half stops the other
+        failed = [error for error in await asyncio.gather(*halves, return_exceptions=True) if error]
+        if failed:  # a deny in either half is reported over the other half's failure
+            raise next((error for error in failed if isinstance(error, PolicyError)), failed[0]) from None
         return
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}

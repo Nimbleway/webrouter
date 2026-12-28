@@ -86,7 +86,7 @@ def test_a_deny_for_an_item_stands_after_a_later_allow_for_it(monkeypatch: pytes
 
 
 @pytest.mark.parametrize("fail_open", [False, True])
-def test_a_decided_deny_stands_after_an_undecided_one(monkeypatch: pytest.MonkeyPatch, fail_open: bool) -> None:
+def test_a_deny_said_twice_for_one_item_drops_it_once(monkeypatch: pytest.MonkeyPatch, fail_open: bool) -> None:
     undecided = {"id": "results.0", "decision": "deny", "failOpenReason": ""}
     verdicts = [undecided, {"id": "results.0", "decision": "deny"}, {"id": "results.1", "decision": "allow"}]
     serve(monkeypatch, lambda req: respond({"results": verdicts}))
