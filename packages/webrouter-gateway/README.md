@@ -195,16 +195,17 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
-Every change made with an admin key, the `admin` commands, `set-credential` or `rotate-master-key` adds a row to the database's
-`audit_event` table: when, who, the action, the team, the target, the new values and the outcome. A virtual
-key is named by its name and its key id.
+Every change made with an admin key, the `admin` commands, `set-credential` or `rotate-master-key` adds a row to
+the database's `audit_event` table: when, who, the action, the team, the target, the new values and the outcome.
+A virtual key is named by its name and its key id.
 
 - An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
   most for each admin key, and as many for the commands. A name that matches no team or key is left out.
   A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
-- What is refused before the change starts leaves no row: a request body or command line that cannot be read,
-  command options that conflict, a bad budget amount or period for a new key, and a call with an invalid admin
-  key. Nor does a failed `set-credential` or `rotate-master-key`.
+- What is refused before the change starts leaves no row. That covers a request body or command line that cannot be
+  read, text the database cannot store and command options that conflict. It also covers a bad budget amount or
+  period for a new key, and a call with an invalid admin key.
+- A failed `set-credential` or `rotate-master-key` leaves no row either.
 - Revoking a service account leaves one row, not one more for each key it disables.
 - No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
   member is recorded as typed.
@@ -275,6 +276,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
+It also leaves the changes made through it out of the audit log.
 Go back to it only if you use no lifetime budget, stored zone or service account.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
