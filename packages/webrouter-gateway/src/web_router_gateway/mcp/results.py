@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import base64
 import dataclasses
 import json
 from typing import Any
 
-from mcp.types import CallToolResult, ContentBlock, ImageContent, TextContent
+from mcp.types import CallToolResult, TextContent
 
-from web_router.constants import MCP_MIME_PNG
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
-from web_router.mcp.masking import mask_configured, render_masked
+from web_router.mcp.messages import output_result
 from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.untrusted import tool_output
 from web_router_gateway.api import constants as c
@@ -27,14 +25,9 @@ def repoint(payload: dict[str, Any], tail: str) -> None:
 
 def result(name: str, payload: dict[str, Any] | ToolOutput, request_id: str) -> CallToolResult:
     """``payload`` as JSON text, followed by a snapshot's tree or a screenshot when it has one."""
-    output = tool_output(name, payload)
-    text = render_masked(output.payload)
-    content: list[ContentBlock] = [TextContent(text=text)]
-    if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
-    if output.png is not None:
-        content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
-    return CallToolResult(content=content, structured_content=json.loads(text), _meta={m.META_REQUEST_ID: request_id})
+    answer = output_result(tool_output(name, payload))
+    answer.meta = {m.META_REQUEST_ID: request_id}
+    return answer
 
 
 def refusal(error: BaseException, request_id: str) -> CallToolResult:
