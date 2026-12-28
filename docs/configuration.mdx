@@ -249,7 +249,7 @@ The router in Gateway mode:
   `search` therefore lists no data APIs.
 - Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
   Gateway holds the limits of its callers.
-- Leaves `raw` unset on an answer.
+- Leaves `raw` unset on every response.
 
 Four things to know about the connection:
 
@@ -263,7 +263,7 @@ Four things to know about the connection:
   `DeadlineExceededError`, but the Gateway may still finish the call and bill it. An `extract` then returns no pages,
   while a direct one keeps those read in time. Connecting is the exception: it waits up to 10 seconds, or `timeout`
   if that is shorter, then raises `GatewayError` with the code `unreachable`, and nothing was sent. WebRouter never
-  sends a call again by itself.
+  sends a call again by itself. Repeating a call yourself after a timeout can be charged twice.
 
 ## Which vendors can I actually use?
 
