@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from contextlib import suppress
+from urllib.request import getproxies, proxy_bypass
 
 import httpx
 
@@ -40,6 +41,20 @@ def check_outbound() -> None:
     raise GatewayConfigError(message.format(name=name or _as_set(BYPASS_VARIABLE)))
 
 
+def transport_for(address: str) -> httpx.HTTPTransport:
+    """A transport to ``address`` through the proxy the variables name for it, for a caller that cannot use
+    ``httpx.Client``: that reads them itself, but logs every URL it calls."""
+    url, proxies = httpx.URL(address), getproxies()
+    proxy = proxies.get(url.scheme) or proxies.get("all")
+    if not proxy or proxy_bypass(url.host) or proxy_bypass(url.netloc.decode()):
+        return httpx.HTTPTransport()
+    return httpx.HTTPTransport(proxy=_with_scheme(proxy))
+
+
+def _with_scheme(proxy: str) -> str:
+    return proxy if "://" in proxy else f"http://{proxy}"
+
+
 def _as_set(variable: str) -> str:
     """The form of ``variable`` the clients read: the lower-case one when it is set, even to nothing."""
     return variable if variable in os.environ else variable.upper()
@@ -62,7 +77,7 @@ def _usable(proxy: str | None) -> bool:
     if not proxy:
         return True
     try:
-        httpx.Client(proxy=proxy if "://" in proxy else f"http://{proxy}", trust_env=False).close()
+        httpx.Client(proxy=_with_scheme(proxy), trust_env=False).close()
     except Exception:  # a bad port, an unknown scheme, or SOCKS without its package
         return False
     return True

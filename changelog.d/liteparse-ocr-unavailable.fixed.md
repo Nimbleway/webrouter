@@ -1,0 +1,1 @@
+LiteParse can now return a text PDF when OCR fails, as on a machine that cannot download the OCR language file from GitHub. It does so when every page has readable text and none looks like a scan. Any other file still fails, so extract `auto` goes on to the next backend.

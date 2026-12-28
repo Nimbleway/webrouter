@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from tests.budget import conftest as budget_conftest
 from tests.budget.conftest import Chain, Table, call
 from web_router import BrowseTimeoutError, Budget, BudgetExceededError, DecisionHop, ResearchTimeoutError
 from web_router.constants_budget import SKIP_LATENCY_UNKNOWN, SKIP_OVER_TIME
@@ -96,7 +97,10 @@ def test_a_job_waits_no_longer_than_its_own_timeout_when_that_is_shorter(chain: 
 
 
 @pytest.mark.parametrize("tool", JOBS, indirect=True)
-def test_an_unknown_p90_job_starts_only_while_time_is_left(chain: Chain, priced: Table) -> None:
+def test_an_unknown_p90_job_starts_only_while_time_is_left(
+    chain: Chain, priced: Table, clock: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(budget_conftest, "time", clock)  # first's wait moves the fake clock, not the real one
     chain.raises["first"] = ConfigurationError("first holds no key")
     chain.sleeps["first"] = 0.15  # spends the whole cap before it fails
     with pytest.raises(ProviderError):

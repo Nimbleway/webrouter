@@ -1,1 +1,0 @@
-The self-hosted Gateway gains `webrouter-gateway admin`: `bootstrap` and `revoke` handle admin keys, and `keys create|disable|enable|budget|usage` manages named virtual keys with day, week or month dollar budgets and optional client ranges. The admin listener serves it at `/admin/v1/keys`.

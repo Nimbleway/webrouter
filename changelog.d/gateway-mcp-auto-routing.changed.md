@@ -1,1 +1,0 @@
-Gateway MCP tools no longer take `provider`: the Gateway picks the vendor and falls back by itself. They list only options that a vendor key can serve, run without an `effort` or `search_depth` no vendor can honor and say so, and put the vendor's name in result metadata.

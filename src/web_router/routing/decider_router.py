@@ -23,27 +23,26 @@ from __future__ import annotations
 import asyncio
 import inspect
 from collections.abc import Awaitable, Callable, Generator
-from dataclasses import replace
 from typing import Any, TypeVar
 
 from web_router.constants_decider import MSG_DECIDER_FORM
-from web_router.constants_prefer import MSG_ACCURATE_NEEDS_SCORES
 from web_router.exceptions import ConfigurationError
 from web_router.routing._forms import _declared_timeout
 from web_router.routing._runner import _close, _close_late, _on_thread
 from web_router.routing.accuracy import AccuracyLike, AccuracyScores, accuracy_scores, live_scores, scoped
-from web_router.routing.contract import Prefer, RouteDecision, RouteRequest
+from web_router.routing.contract import OptimizeFor, Prefer, RouteDecision, RouteRequest
 from web_router.routing.decider import Decider, DeciderQuestion
 from web_router.routing.decider_question import decision_for, question_for
 from web_router.routing.decider_reply import checked_reply
 from web_router.routing.registry import aclose_router, discard_router
-from web_router.routing.route_tools import checked_prefer
+from web_router.routing.route_tools import asked_for, router_goal
+from web_router.types_decision import prefer_for_goal
 
 _Factory = TypeVar("_Factory", bound=Callable[..., Any])
 
 
 def takes_config_of(decider: type) -> Callable[[_Factory], _Factory]:
-    """Give a ``**config`` router factory ``decider``'s signature and the router's ``prefer`` and ``accuracy``, so a
+    """Give a ``**config`` router factory ``decider``'s signature and the router's goal and ``accuracy``, so a
     ``router_config`` key it does not take, or one it needs, is a ``ConfigurationError`` when built by name."""
     own = [inspect.Parameter(key, inspect.Parameter.KEYWORD_ONLY, default=None) for key in _ROUTER_KEYS]
     signature = inspect.signature(decider)
@@ -56,12 +55,12 @@ def takes_config_of(decider: type) -> Callable[[_Factory], _Factory]:
     return mark
 
 
-_ROUTER_KEYS = ("prefer", "accuracy")
+_ROUTER_KEYS = ("optimize_for", "prefer", "accuracy")
 """The ``router_config`` keys a decider router factory keeps for the :class:`DeciderRouter` itself."""
 
 
 def decider_router(decider: Callable[..., Decider], config: dict[str, Any]) -> DeciderRouter:
-    """A :class:`DeciderRouter` on ``decider(**config)``, with ``config``'s ``prefer`` and ``accuracy`` its own."""
+    """A :class:`DeciderRouter` on ``decider(**config)``, keeping ``optimize_for``, ``prefer`` and ``accuracy``."""
     own = {key: config.pop(key) for key in _ROUTER_KEYS if key in config}
     return DeciderRouter(decider(**config), **own)
 
@@ -123,23 +122,25 @@ class DeciderRouter:
         owns_decider: bool = True,
         prefer: Prefer | None = None,
         accuracy: AccuracyLike | None = None,
+        optimize_for: OptimizeFor | None = None,
     ) -> None:
         """
         Args:
             decider: An object with ``decide(question)``, ``adecide(question)`` or both.
             owns_decider: Whether ``close()`` and ``aclose()`` close the decider too. True unless set.
-            prefer: What every question asks the decider to prefer: ``cheap``, ``fast`` or ``accurate``. Unset,
-                a request's own ``prefer`` -- one a router service was sent -- is asked.
+            prefer: What a question asks the decider to prefer if its call has no goal of its own: ``cheap``,
+                ``fast`` or ``accurate``. Unset, a request's own ``prefer``, as sent to a router service, is asked.
             accuracy: Scores shown beside each option (:mod:`.accuracy`); at ``accurate``, the shipped ones unless set.
+            optimize_for: The goal, by the name to use in new code: ``cost``, ``speed`` or ``quality`` for ``prefer``'s
+                three, or ``balanced`` to ask for none. It wins over ``prefer``.
 
         Raises:
             ConfigurationError: for a decider with neither method, a ``timeout_s`` that is not a positive
-                number of seconds, an unknown ``prefer``, ``accurate`` with empty scores, or scores refused.
+                number of seconds, an unknown goal or ``prefer``, or scores refused, ones that hold none included.
         """
-        self.prefer = checked_prefer(prefer)
+        self.optimize_for = router_goal(prefer, optimize_for)
+        self.prefer = prefer_for_goal(self.optimize_for)
         self._accuracy = accuracy_scores(accuracy)
-        if self.prefer == "accurate" and not self.scores:
-            raise ConfigurationError(MSG_ACCURATE_NEEDS_SCORES)
         self._decide, self._adecide = getattr(decider, "decide", None), getattr(decider, "adecide", None)
         if not callable(self._decide) and not callable(self._adecide):
             raise ConfigurationError(MSG_DECIDER_FORM.format(kind=type(decider).__name__))
@@ -158,12 +159,8 @@ class DeciderRouter:
     def __repr__(self) -> str:
         return f"DeciderRouter({self.router_name!r}, timeout_s={self.timeout_s})"
 
-    def _asked(self, req: RouteRequest) -> RouteRequest:
-        """``req`` with this router's ``prefer``; unset, the one it came with, never cleared."""
-        return req if self.prefer is None else replace(req, prefer=self.prefer)
-
     def _route(self, req: RouteRequest) -> RouteDecision | Awaitable[RouteDecision]:
-        req = self._asked(req)
+        req = asked_for(req, self.optimize_for)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:
@@ -178,7 +175,7 @@ class DeciderRouter:
         """Ask the decider: ``adecide`` when it has one, else ``decide`` on a worker thread."""
         if not callable(self._adecide):
             return await _on_worker(self._route, req)
-        req = self._asked(req)
+        req = asked_for(req, self.optimize_for)
         req, scores = scoped(req, req.prefer, self._accuracy)
         question = question_for(req, scores)
         if not question.options:

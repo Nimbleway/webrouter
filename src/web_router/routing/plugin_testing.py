@@ -1,16 +1,16 @@
 """A conformance kit for router plugins: run it in the plugin's own tests, with web-router as a test dependency.
 
-Experimental. ``check_router_plugin(factory)`` builds the router as ``router="name"`` would -- ``describe()``
-checked -- and asks it a set of representative calls (:func:`sample_requests`): search, extract, research and
-browse candidates, vendor modes, keyless tiers, budgets, each ``prefer``, and a pinned tool. Every answer must be a
-decision web-router reads, of this wire schema, trying only candidates it was offered. A failure raises
-``AssertionError`` naming the case::
+Experimental. ``check_router_plugin(factory, config)`` builds the router with ``config`` as the factory's own
+keyword arguments, checks its ``describe()``, and asks it a set of representative calls (:func:`sample_requests`):
+search, extract, research and browse candidates, vendor modes, keyless tiers, budgets, each ``prefer``, a call's own
+``optimize_for``, and a pinned tool. Every answer must be a decision web-router reads, of this wire schema, trying
+only candidates it was offered. A failure raises ``AssertionError`` naming the case::
 
     from web_router.routing.plugin_testing import check_router_plugin
     from my_package.router import MyRouter
 
     def test_my_router_meets_the_web_router_contract():
-        check_router_plugin(MyRouter, {"prefer": "cheap"})
+        check_router_plugin(MyRouter, {"optimize_for": "cost"})
 """
 
 from __future__ import annotations
@@ -70,6 +70,8 @@ def _cases() -> dict[str, RouteRequest]:
         "prefer cheap": _request("weather in paris", _SEARCH, prefer="cheap"),
         "prefer fast": _request("weather in paris", _SEARCH, prefer="fast"),
         "prefer accurate": _request("weather in paris", (*_SEARCH, *_ANSWER), prefer="accurate"),
+        "a call's own goal": _request("weather in paris", _SEARCH, optimize_for="speed"),
+        "a call's goal turned off": _request("weather in paris", _SEARCH, optimize_for="balanced"),
         "one keyless candidate": _request("hello", (_SEARCH[-1],)),
     }
 
