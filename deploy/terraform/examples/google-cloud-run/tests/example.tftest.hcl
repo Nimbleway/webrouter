@@ -67,3 +67,14 @@ run "gives_the_service_its_secrets" {
     error_message = "the service cannot read a secret it needs, or can read one it does not"
   }
 }
+
+run "keeps_access_to_the_old_master_key_during_a_key_change" {
+  variables {
+    master_key_secret = "webrouter-gateway-master-key-2"
+    vendor_secrets    = { OLD_MASTER_KEY = { secret = "webrouter-gateway-master-key" } }
+  }
+  assert {
+    condition     = contains(keys(google_secret_manager_secret_iam_member.read), "webrouter-gateway-master-key")
+    error_message = "the grant on the old key is replaced, so the running instance can lose its access"
+  }
+}

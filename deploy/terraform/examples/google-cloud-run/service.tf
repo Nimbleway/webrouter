@@ -36,7 +36,8 @@ resource "google_project_iam_member" "database" {
 }
 
 resource "google_secret_manager_secret_iam_member" "read" {
-  for_each  = merge({ for name, source in local.secrets : name => source.secret }, { config = google_secret_manager_secret.config.secret_id })
+  # One grant for each secret, so a secret keeps its grant when another variable reads it.
+  for_each  = toset(concat([for source in local.secrets : source.secret], [google_secret_manager_secret.config.secret_id]))
   secret_id = each.value
   role      = "roles/secretmanager.secretAccessor"
   member    = google_service_account.this.member

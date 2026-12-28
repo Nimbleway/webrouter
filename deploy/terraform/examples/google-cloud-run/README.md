@@ -142,19 +142,16 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 The [Gateway's README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#rotate-the-master-key)
 explains the change. On Cloud Run:
 
-1. Create a secret for the new key, and one that holds a copy of the old key:
+1. Create a secret for the new key:
 
    ```bash
    key=$(openssl rand -base64 32) && printf '%s' "$key" |
      gcloud secrets create webrouter-gateway-master-key-2 --data-file=-; unset key
-   key=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key) && printf '%s' "$key" |
-     gcloud secrets create webrouter-gateway-old-master-key --data-file=-; unset key
    ```
 
-   A new version of the first secret changes nothing, because `service.tf` reads version 1. The copy is needed
-   too: if the first secret moved to `vendor_secrets`, the same `apply` could remove the service's access to it.
+   A new version of the first secret changes nothing, because `service.tf` reads version 1.
 2. In `terraform.tfvars`, set `master_key_secret = "webrouter-gateway-master-key-2"`, and add
-   `OLD_MASTER_KEY = { secret = "webrouter-gateway-old-master-key" }` to `vendor_secrets`. Add this to
+   `OLD_MASTER_KEY = { secret = "webrouter-gateway-master-key" }` to `vendor_secrets`. Add this to
    `gateway.yaml`, then apply. It needs no new image:
 
    ```yaml
@@ -162,8 +159,6 @@ explains the change. On Cloud Run:
      previous_master_key: env:OLD_MASTER_KEY
    ```
 
-   `apply` takes away the access to the first secret before it starts the new instance. If it fails in between,
-   the old instance serves but cannot restart, so fix the cause and apply again at once.
 3. The old instance has only the old key, and its open calls can run for as long as `timeout` in `service.tf`.
    Wait that long. Then start the Auth Proxy as in [Make a first call](#make-a-first-call), and move the stored
    credentials to the new key from the root of this repository:
@@ -172,7 +167,7 @@ explains the change. On Cloud Run:
    password=$(gcloud secrets versions access latest --secret webrouter-gateway-database-password)
    WEB_ROUTER_GATEWAY_DATABASE_URL="postgresql://gateway:$password@127.0.0.1:5433/gateway" \
      WEB_ROUTER_GATEWAY_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key-2) \
-     OLD_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-old-master-key) \
+     OLD_MASTER_KEY=$(gcloud secrets versions access 1 --secret webrouter-gateway-master-key) \
      uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml \
      rotate-master-key; unset password
    ```
@@ -184,11 +179,11 @@ explains the change. On Cloud Run:
    be some time after its last call. Then remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`. Run the same
    command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`.
    Apply only if it says that the key opens every stored credential, or that nothing was checked. With the old
-   key gone, an instance cannot start on credentials that still need it. As in step 2, if the apply fails, fix
-   the cause and apply again at once. Once the old key is gone, a retry of a call whose outcome is uncertain
-   gets a 503.
+   key gone, an instance cannot start on credentials that still need it. `apply` also removes the access to
+   the old secret. If it fails partway, the running instance serves but cannot restart, so fix the cause and
+   apply again at once. Once the old key is gone, a retry of a call whose outcome is uncertain gets a 503.
 
-Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
+Keep the old secret for as long as you keep a backup from before the change. The new key alone does
 not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
 
 ## Run it day to day
