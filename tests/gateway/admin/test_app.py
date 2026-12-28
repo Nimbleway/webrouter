@@ -164,9 +164,9 @@ def test_an_admin_refusal_carries_its_request_id_in_the_header(admin: TestClient
 
 
 def test_unknown_and_taken_names(admin: TestClient) -> None:
-    admin.post(KEYS, json={"name": "ci-bot"})
-    taken = admin.post(KEYS, json={"name": "ci-bot"})
-    assert taken.status_code == 409 and taken.json()["error"]["code"] == "name_taken"
+    admin.post(KEYS, json={"name": "pasted-secret"})
+    taken = admin.post(KEYS, json={"name": "pasted-secret"})
+    assert taken.status_code == 409 and taken.json()["error"]["code"] == "name_taken" and "pasted" not in taken.text
     for method, path in (("GET", "/nope/usage"), ("POST", "/nope/disable"), ("DELETE", "/nope/budgets/day")):
         missing = admin.request(method, KEYS + path)
         assert missing.status_code == 404 and missing.json()["error"]["code"] == "key_not_found"
