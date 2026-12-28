@@ -238,7 +238,7 @@ other raises `ConfigurationError`. With both `None`, the router calls the vendor
 The router in Gateway mode:
 
 - Serves `search`, `extract`, `answer` and `live_data`. The Gateway picks the vendor, or uses the one you name with
-  `vendor`. A live data source needs its vendor named.
+  `vendor`. A live data source needs its vendor named. `extract` sends an address with no scheme as `https`.
 - Opens `open_browser("local")` on your machine, as a direct router does, but without `solve_captchas`. It opens no
   other browser.
 - Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise

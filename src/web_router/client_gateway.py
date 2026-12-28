@@ -13,10 +13,11 @@ from inspect import signature
 from typing import Any, TypeVar
 
 from web_router.client import AsyncWebRouter, WebRouter, _BaseRouter
+from web_router.client_gateway_extract import GatewayExtract, gateway_extract
 from web_router.client_gateway_provider import both_names, default_for, gateway_provider, well_formed
 from web_router.client_gateway_transport import AsyncGatewayTransport, GatewayTransport
 from web_router.client_live_data import _name_of_source
-from web_router.client_requests import PreparedExtract, build_extract_request, build_search_request
+from web_router.client_requests import build_search_request
 from web_router.constants_gateway import (
     ATTEMPT_HOOKS_BLOCK,
     GATEWAY_ACCEPTS,
@@ -113,11 +114,10 @@ class _GatewayMode:
 
     def _extract_call(
         self, args: tuple[Any, ...], options: dict[str, Any]
-    ) -> tuple[PreparedExtract, _Call[ExtractResponse]]:
+    ) -> tuple[GatewayExtract, _Call[ExtractResponse]]:
         given = self._given("extract", args, options)
-        provider = self._provider("extract", given)
-        prepared = build_extract_request(given["urls"], format=given.get("format"), provider_options=None)
-        return prepared, ("extract", prepared.request, ExtractResponse, provider, given.get("timeout"))
+        provider, prepared = self._provider("extract", given), gateway_extract(given["urls"], given.get("format"))
+        return prepared, ("extract", prepared.sent(), ExtractResponse, provider, given.get("timeout"))
 
     def _answer_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[AnswerResponse]:
         given = self._given("answer", args, options)

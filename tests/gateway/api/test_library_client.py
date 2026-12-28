@@ -10,7 +10,7 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import Rig
-from web_router import AsyncWebRouter, GatewayProviderError
+from web_router import AsyncWebRouter, GatewayProviderError, InvalidParameterError
 
 
 @pytest.fixture
@@ -47,3 +47,28 @@ async def test_a_vendor_that_failed_is_told_from_a_refusal(router: AsyncWebRoute
     with pytest.raises(GatewayProviderError) as failed:
         await router.search("q", vendor="vendor-a")
     assert failed.value.vendor == "vendor-a" and failed.value.request_id
+
+
+BARE = [
+    "docs.example/p",
+    " https://docs.example/q ",
+    "docs.example/r?next=https://docs.example/s",
+    "docs.example:443/t",
+]
+
+
+async def test_an_address_with_no_scheme_or_with_spaces_is_read_and_keeps_its_name(router: AsyncWebRouter) -> None:
+    """A Gateway refuses the whole request for one, where a direct router passes each to the vendor as given."""
+    urls = [*BARE, "https://docs.example/p", "http://docs.example/v"]
+    answer = await router.extract(urls, vendor="vendor-a")
+    assert sorted(page.url for page in answer.documents) == sorted(urls) and answer.failures == []
+
+
+async def test_a_url_no_vendor_could_fetch_fails_alone_and_unsent(router: AsyncWebRouter, vendor: FakeVendor) -> None:
+    refused = ["file:///etc/passwd", "host:8080/path", "\n", "/path"]
+    answer = await router.extract(["https://docs.example/p", *refused], vendor="vendor-a")
+    assert [page.url for page in answer.documents] == ["https://docs.example/p"]
+    assert [(failure.url, failure.kind) for failure in answer.failures] == [(url, "bad_request") for url in refused]
+    with pytest.raises(InvalidParameterError, match="urls"):
+        await router.extract("\n", vendor="vendor-a")
+    assert [call.subject for call in vendor.ledger.calls] == ["https://docs.example/p"]

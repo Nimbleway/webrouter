@@ -29,7 +29,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(GatewayTransport, "call", lambda self, *call: seen.append(call[3]))
     monkeypatch.setattr(AsyncGatewayTransport, "call", acall)
-    monkeypatch.setattr("web_router.client_requests.PreparedExtract.with_failures", lambda self, response: response)
+    monkeypatch.setattr("web_router.client_gateway.GatewayExtract.with_failures", lambda self, response: response)
     return seen
 
 

@@ -105,6 +105,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any], flo
             {"max_results": 3, "data_apis": False, "data_apis_only": False, "budget": None, "timeout": 7},
             {"query": "q", "max_results": 3},
         ),
+        ("extract", ("https://a.com",), {"format": "html"}, {"urls": ["https://a.com"], "format": "html"}),
         ("answer", ("q",), {"provider": "EXA", "timeout": 7}, {"query": "q", "vendor": "exa"}),
         ("live_data", (SOURCE, {"id": 1}), {}, {**PDP, "inputs": {"id": 1}}),
         ("live_data", ("pdp",), {"provider": Provider.NIMBLE, "format": "markdown"}, {**PDP, "format": "markdown"}),
@@ -115,12 +116,6 @@ def test_a_call_becomes_one_request(
 ) -> None:
     assert run(method, *args, **options).provider == ANSWERS[method]["vendor"]
     assert sent == [(method, {"vendor": "auto", **body}, options.get("timeout", 600))]
-
-
-def test_a_url_no_backend_could_fetch_is_a_failure_and_not_sent(run: Callable[..., Any], sent: list[Any]) -> None:
-    response = run("extract", ["https://a.com", "ftp://b.com"], format="html", timeout=7)
-    assert [failure.url for failure in response.failures] == ["ftp://b.com"]
-    assert sent == [("extract", {"vendor": "auto", "urls": ["https://a.com"], "format": "html"}, 7)]
 
 
 @pytest.mark.parametrize(
