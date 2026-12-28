@@ -10,7 +10,7 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Collection, Mapping
 from ipaddress import IPv6Address
-from typing import Any
+from typing import Any, cast
 
 from web_router.constants_cache import (
     ANSWER_KEYED,
@@ -37,6 +37,7 @@ from web_router.constants_cache import (
     SEARCH_UNKEYED,
 )
 from web_router.exceptions_cache import UncacheableCallError
+from web_router.types_vendor import VendorNames, vendor_names
 
 
 def search_key_params(params: Mapping[str, Any]) -> dict[str, Any]:
@@ -142,10 +143,13 @@ def _port(sent: str | None, default: int) -> str:
 
 
 def _refuse_unkeyed(params: Mapping[str, Any], keyed: Collection[str], unkeyed: Collection[str]) -> None:
-    if params.get("provider_options"):
+    newer = VendorNames.__annotations__
+    names = cast("VendorNames[Any]", {name: value for name, value in params.items() if name in newer})
+    _, options = vendor_names(params.get("provider"), params.get("provider_options"), names)
+    if options:
         raise UncacheableCallError(CACHE_BYPASS_PROVIDER_OPTIONS)
     for name, value in params.items():
-        if value is not None and name not in keyed and name not in unkeyed:
+        if value is not None and name not in keyed and name not in unkeyed and name not in newer:
             raise UncacheableCallError(CACHE_BYPASS_UNKEYED, param=name)
 
 

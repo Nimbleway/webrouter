@@ -18,7 +18,7 @@ def test_a_provider_asked_for_a_method_it_does_not_serve_says_so() -> None:
 
 
 def test_a_name_nothing_registers_is_still_unknown() -> None:
-    with pytest.raises(ProviderNotFoundError, match="Unknown provider 'nope'"):
+    with pytest.raises(ProviderNotFoundError, match="Unknown vendor 'nope'"):
         WebRouter().search("x", provider="nope")
 
 

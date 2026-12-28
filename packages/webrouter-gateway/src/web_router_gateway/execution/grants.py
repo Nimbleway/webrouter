@@ -6,6 +6,7 @@ pooled router with a wider key never reaches a backend it was not granted.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -18,7 +19,7 @@ from web_router.types import provider_name
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.budgets import estimate_micros
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.constants_providers import PROFILE_AUTO
+from web_router_gateway.constants_providers import BROWSER_METHOD, PROFILE_AUTO
 from web_router_gateway.execution.constants import MSG_AUTO_SPELLED, OPERATIONS, PROVIDER_FIELD
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.providers.keys import Route
@@ -27,7 +28,8 @@ from web_router_gateway.providers.profiles import profile_refusal
 
 @dataclass(frozen=True)
 class Grant:
-    """One key's permissions. ``None`` for ``methods`` or ``providers`` means every one."""
+    """One key's permissions. ``None`` for ``methods`` or ``providers`` means every one, except browser sessions,
+    which ``methods`` has to name."""
 
     credential_set: str
     methods: frozenset[str] | None = None
@@ -55,7 +57,7 @@ class Grant:
         return self.allows_method(method) and self.reaches(backend(provider))
 
     def allows_method(self, method: str) -> bool:
-        return self.methods is None or method in self.methods
+        return method != BROWSER_METHOD if self.methods is None else method in self.methods
 
     def reaches(self, name: str) -> bool:
         """Whether a call may reach the backend registered as ``name``."""
@@ -133,11 +135,14 @@ def grant_for(config: GatewayConfig, principal: Principal) -> Grant:
 
 
 def _credential_set(config: GatewayConfig, team_id: str | None) -> str:
-    """The first set of the team's lane, else the first set gateway.yaml defines; with none, nothing can run."""
+    """One set of the team's lane, drawn by weight, else the first set gateway.yaml defines; with none, nothing can run.
+
+    Drawn, not taken in turn: a call asks for its grant more than once, which would skew a turn.
+    """
     team = next((one for one in config.teams if one.id == team_id), None)
     lane = None if team is None else next((one for one in config.lanes if one.id == team.lane), None)
     if lane is not None:
-        return lane.sets[0].set
+        return random.choices(lane.sets, [entry.weight for entry in lane.sets])[0].set
     if not config.credential_sets:
         raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE)
     return config.credential_sets[0].id

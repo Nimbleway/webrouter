@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "WebRouter",
-  "description": "Search, read and browse the web from your agent through one interface, across 35+ providers, plus a catalog of 3,500+ API endpoints from 475+ vendors. Free to start, no key.",
+  "description": "Search, read and browse the web from your agent through one interface, across 35+ vendors, plus a catalog of 3,500+ API endpoints from 475+ data APIs. Free to start, no key.",
   "colors": {
     "primary": "#202c26",
     "light": "#d1ddbf",
@@ -101,6 +101,7 @@
             "group": "Reference",
             "pages": [
               "configuration",
+              "names",
               "errors",
               "cache-key-spec"
             ]
@@ -126,7 +127,7 @@
               "integrations/haystack",
               "integrations/opik",
               "integrations/graphgen",
-              "integrations/links/llamaindex",
+              "integrations/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
             ]
@@ -144,7 +145,7 @@
               "integrations/hermes-agent",
               "integrations/opencode",
               "integrations/gsd-core",
-              "integrations/links/gpt-researcher",
+              "integrations/gpt-researcher",
               "integrations/links/hob",
               "integrations/hercules",
               "integrations/links/shibaclaw",
@@ -241,8 +242,16 @@
   },
   "redirects": [
     {
+      "source": "/integrations/links/gpt-researcher",
+      "destination": "/integrations/gpt-researcher"
+    },
+    {
       "source": "/install",
       "destination": "/quickstart"
+    },
+    {
+      "source": "/integrations/links/llamaindex",
+      "destination": "/integrations/llamaindex"
     }
   ]
 }

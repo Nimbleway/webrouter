@@ -11,7 +11,7 @@ from tests.cache._routers import Build, Q, of
 from tests.routing_plugin_helpers import NAME, entry, installed_fixture  # noqa: F401
 from tests.routing_remote_helpers import config, running
 from web_router.routing import DeciderReply, DeciderRouter
-from web_router.routing.preferred import PreferredRouter
+from web_router.routing.optimize_for import OptimizeForRouter
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
 CHAIN = ["exa:exa-instant", "exa", "tavily", "nimble"]
@@ -35,12 +35,12 @@ ROUTERS: dict[str, dict[str, Any]] = {
     "no router": {},
     "data-driven": {"router": "data-driven", "route_tools": ["search"]},
     "data-driven, modes": {"router": "data-driven", "route_tools": ["search"], "route_modes": True},
-    "cheap": {"router": PreferredRouter("cheap")},
-    "cheap, modes": {"router": PreferredRouter("cheap", route_modes=True)},
-    "fast, modes": {"router": PreferredRouter("fast", route_modes=True)},
-    "accurate": {"router": PreferredRouter("accurate")},
+    "cheap": {"router": OptimizeForRouter("cost")},
+    "cheap, modes": {"router": OptimizeForRouter("cost", route_modes=True)},
+    "fast, modes": {"router": OptimizeForRouter("speed", route_modes=True)},
+    "accurate": {"router": OptimizeForRouter("quality")},
     "rules": {"router": "rules"},
-    "fallback": {"router": "fallback", "router_config": {"routers": [PreferredRouter("cheap")]}},
+    "fallback": {"router": "fallback", "router_config": {"routers": [OptimizeForRouter("cost")]}},
     "decider": {"router": DeciderRouter(LastOption())},
     "plugin": {"router": NAME},
 }

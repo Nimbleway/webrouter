@@ -6,7 +6,7 @@ description: "Give RAGFlow agents keyless web search and page extraction through
 [RAGFlow](https://github.com/infiniflow/ragflow) connects to external MCP servers
 over Streamable HTTP or SSE, not stdio. So WebRouter runs as its own HTTP
 server, and RAGFlow's agents call its `search` and `extract` tools. Neither tool
-needs a provider key. WebRouter runs in the server you start, not inside
+needs a vendor key. WebRouter runs in the server you start, not inside
 RAGFlow. The backend that serves a call gets its query or URL and bills the key
 the server holds for it; with none, nothing is billed.
 
@@ -78,7 +78,7 @@ wrong.
 ## Keyless, and what keys add
 
 [Free web access](/free-web-access) lists the keyless backends `search` and
-`extract` run on, and [Providers](/providers) the keys that add more. Restart
+`extract` run on, and [Vendors](/providers) the keys that add more. Restart
 the server after adding a key. To give the agent more tools, add them to
 `WEB_ROUTER_MCP_TOOLS`: `answer` and `research` need a key for a backend that
 serves them. The server's `web-router://capabilities` resource shows which

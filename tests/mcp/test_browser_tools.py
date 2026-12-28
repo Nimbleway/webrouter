@@ -321,7 +321,7 @@ async def test_open_offers_no_way_to_pass_browser_switches(session: WebRouterToo
     properties = tool.input_schema["properties"]
 
     assert {"provider_options", "profile", "persist_profile"}.isdisjoint(properties)
-    assert {"headless", "timeout", "provider"} <= set(properties)
+    assert {"headless", "timeout", "vendor"} <= set(properties)
     assert "BILLS" in (tool.description or "")
 
     message = _error(
