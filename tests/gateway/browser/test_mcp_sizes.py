@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
@@ -13,6 +14,7 @@ from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import Screenshot
 from web_router_gateway.browser.constants import MAX_PAGE_TEXT
+from web_router_gateway.mcp import browser
 from web_router_gateway.mcp.constants_browser import MAX_SCREENSHOT_BYTES, MSG_LARGE_SCREENSHOT
 
 URL = "https://example.com/"
@@ -54,3 +56,25 @@ async def test_a_screenshot_over_the_limit_is_refused_and_the_session_stays(
     else:
         assert shot["isError"] is False
     assert closed["structuredContent"]["state"] == "closed"
+
+
+async def test_an_answer_is_put_together_without_holding_up_other_callers(
+    gateway: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result, threads = browser.result, []
+
+    def recorded(*given: Any) -> Any:
+        threads.append(threading.get_ident())
+        return result(*given)
+
+    async def screenshot(self: AsyncBrowserHandle, **_: Any) -> Screenshot:
+        return Screenshot(png=b"x", width=1, height=1, url=URL)
+
+    monkeypatch.setattr(AsyncBrowserHandle, "screenshot", screenshot)
+    async with gateway() as client:
+        session = {"session_id": await opened(client)}
+        monkeypatch.setattr(browser, "result", recorded)
+        await call(client, "browser_screenshot", session)
+        monkeypatch.undo()
+        await call(client, "browser_close", session)
+    assert threads and threading.get_ident() not in threads
