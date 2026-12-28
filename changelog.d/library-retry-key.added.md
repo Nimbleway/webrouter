@@ -1,0 +1,1 @@
+In Gateway mode, `search`, `extract`, `answer` and `live_data` take `idempotency_key`, sent as `Idempotency-Key`. Repeating a call with the same key after a timeout or a lost connection is never charged twice. The Gateway keeps no answers, so repeating a call that finished raises `GatewayError` with the code `already_completed`.

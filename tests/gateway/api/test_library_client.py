@@ -10,7 +10,7 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import Rig
-from web_router import AsyncWebRouter, GatewayVendorError, InvalidParameterError
+from web_router import AsyncWebRouter, GatewayError, GatewayVendorError, InvalidParameterError
 
 
 @pytest.fixture
@@ -33,12 +33,14 @@ async def router(rig: Rig, held_pool: Any, monkeypatch: pytest.MonkeyPatch) -> A
         ("live_data", {"source": "books_pdp", "inputs": {"isbn": "9780140449136"}}, ["data", "records"]),
     ],
 )
-async def test_each_method_is_served_and_read(
+async def test_each_method_is_served_and_read_and_runs_once_under_one_retry_key(
     router: AsyncWebRouter, vendor: FakeVendor, method: str, options: dict[str, Any], payload: list[str]
 ) -> None:
-    answer = await getattr(router, method)(**options, vendor="vendor-a")
+    answer = await getattr(router, method)(**options, vendor="vendor-a", idempotency_key="once")
     assert answer.vendor == "vendor-a"
     assert all(getattr(answer, name) for name in payload), "a field the library does not know is dropped"
+    with pytest.raises(GatewayError, match="already_completed"):
+        await getattr(router, method)(**options, vendor="vendor-a", idempotency_key="once")
     assert [(call.provider, call.method) for call in vendor.ledger.calls] == [("vendor-a", method)]
 
 
@@ -47,6 +49,21 @@ async def test_a_vendor_that_failed_is_told_from_a_refusal(router: AsyncWebRoute
     with pytest.raises(GatewayVendorError) as failed:
         await router.search("q", vendor="vendor-a")
     assert (failed.value.vendor, failed.value.code) == ("vendor-a", "vendor_error") and failed.value.request_id
+
+
+async def test_a_key_is_spent_by_a_failed_call_and_belongs_to_one_set_of_inputs(
+    router: AsyncWebRouter, vendor: FakeVendor
+) -> None:
+    """A vendor may bill a call it failed; the timeout is the caller's own wait, not an input."""
+    vendor.script("vendor-a", "search", Step.fail())
+    with pytest.raises(GatewayVendorError) as failed:
+        await router.search("q", vendor="vendor-a", idempotency_key="once")
+    with pytest.raises(GatewayError, match="already_completed") as repeated:
+        await router.search("q", vendor="vendor-a", timeout=9, idempotency_key="once")
+    assert repeated.value.details["original_request_id"] == failed.value.request_id
+    with pytest.raises(GatewayError, match="idempotency_conflict"):
+        await router.search("other", vendor="vendor-a", idempotency_key="once")
+    assert [call.subject for call in vendor.ledger.calls] == ["q"]
 
 
 BARE = [

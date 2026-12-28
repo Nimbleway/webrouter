@@ -21,6 +21,7 @@ from typing import Any
 
 from typing_extensions import Unpack
 
+from web_router.client_names import LiveDataNames, without_retry_key
 from web_router.live_data_any import asearch_every_backend, search_every_backend
 from web_router.live_data_backends import backend_for
 from web_router.live_data_compat_router import AsyncTemplateMethods, SyncTemplateMethods
@@ -30,7 +31,7 @@ from web_router.live_data_search import asearch_live_data_sources, search_live_d
 from web_router.providers.base import LiveDataProvider
 from web_router.types import ExtractFormat, Provider
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage
-from web_router.types_vendor import VendorNames, one_vendor, vendor_names
+from web_router.types_vendor import one_vendor, vendor_names
 
 
 def _keywords(query: str | None) -> str | None:
@@ -101,7 +102,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames[LiveDataProvider]],
+        **names: Unpack[LiveDataNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted, fetched for this call.
 
@@ -120,7 +121,7 @@ class SyncLiveData(SyncTemplateMethods, _LiveDataLookup):
         which names its own backend, or a bare name with ``provider`` --
         optional when this router has one live data backend.
         """
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options = vendor_names(provider, provider_options, without_retry_key(names))
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return run(self, backend_for(self, source, provider)[0], request)  # checked before a backend is looked up
 
@@ -164,10 +165,10 @@ class AsyncLiveData(AsyncTemplateMethods, _LiveDataLookup):
         provider: str | Provider | LiveDataProvider | None = None,
         format: ExtractFormat | None = None,
         provider_options: dict[str, Any] | None = None,
-        **names: Unpack[VendorNames[LiveDataProvider]],
+        **names: Unpack[LiveDataNames[LiveDataProvider]],
     ) -> LiveDataResponse:
         """Run one of ``provider``'s live data sources and return what it extracted. As on the sync router."""
-        provider, provider_options = vendor_names(provider, provider_options, names)
+        provider, provider_options = vendor_names(provider, provider_options, without_retry_key(names))
         request = self._live_data_request(_name_of_source(source), inputs, format, provider_options)
         return await arun(self, backend_for(self, source, provider)[0], request)
 
