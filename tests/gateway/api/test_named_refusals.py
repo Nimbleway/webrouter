@@ -33,6 +33,7 @@ async def test_a_vendor_that_cannot_run_is_told_apart_with_its_next_step(
     assert says in error["message"] and "leave vendor out" in error["message"]
     assert error["details"].get("vendor") == (None if reason == "unknown_vendor" else body["vendor"])
     assert "exxa" not in str(error), "a name the library does not know is never sent back"
+    assert "provider" not in str(error)
 
 
 async def test_live_data_which_needs_a_vendor_is_told_to_name_another(rig: Rig, holding: Holding) -> None:

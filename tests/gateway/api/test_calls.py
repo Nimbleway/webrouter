@@ -112,5 +112,5 @@ async def test_a_call_every_backend_fails_is_a_502(client: httpx.AsyncClient, ve
         vendor.script(name, "search", Step.fail(503))
     response = await client.post("/v1/search", json={"query": "q"})
     refusal(response, 502, "vendor_error")
-    assert "vendor-a" not in response.text and "vendor-b" not in response.text
+    assert "vendor-a" not in response.text and "vendor-b" not in response.text and "provider" not in response.text
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a", "vendor-b"]

@@ -51,19 +51,19 @@ async def test_a_field_the_gateway_does_not_take_is_refused(client: httpx.AsyncC
 
 
 @pytest.mark.parametrize(
-    ("field", "says"),
+    ("field", "value", "says"),
     [
-        ("provider", "takes vendor, not provider; rename the field"),
-        ("vendor_options", "does not take vendor_options; leave it out"),
-        ("optimize_for", "does not take optimize_for yet; leave it out"),
+        ("provider", "vendor-a", "takes vendor, not provider; rename the field"),
+        ("provider", None, "takes vendor, not provider; rename the field"),
+        ("provider", "", "takes vendor, not provider; rename the field"),
+        ("vendor_options", "vendor-a", "does not take vendor_options; leave it out"),
+        ("optimize_for", "vendor-a", "does not take optimize_for yet; leave it out"),
     ],
 )
 async def test_a_field_renamed_or_not_taken_yet_is_refused_with_what_to_do(
-    client: httpx.AsyncClient, vendor: FakeVendor, field: str, says: str
+    client: httpx.AsyncClient, vendor: FakeVendor, field: str, value: str | None, says: str
 ) -> None:
-    error = refusal(
-        await client.post("/v1/search", json={"query": "q", field: "vendor-a"}), 400, "unsupported_parameter"
-    )
+    error = refusal(await client.post("/v1/search", json={"query": "q", field: value}), 400, "unsupported_parameter")
     assert error["details"] == {"fields": [field]} and says in error["message"] and not vendor.ledger.calls
 
 
@@ -110,7 +110,9 @@ async def test_a_backend_outside_the_grant_is_refused_with_403(
     app = rig.app(grants=lambda _: Grant(SET, providers=providers))
     async with rig.client(app) as client:
         body = {"query": "q", "vendor": provider}
-        refusal(await client.post("/v1/search", json=body), 403, "vendor_not_allowed")
+        response = await client.post("/v1/search", json=body)
+    refusal(response, 403, "vendor_not_allowed")
+    assert "provider" not in response.text
     assert not vendor.ledger.calls
 
 
