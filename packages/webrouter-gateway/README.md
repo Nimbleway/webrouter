@@ -106,8 +106,8 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 - `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
   team and its member list. Membership is a record: it grants and limits nothing, and a key's
   `--owner` need not be a member.
-- `admin teams delete TEAM` refuses while the team holds an enabled key, and names up to 20 of them. A
-  deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
+- `admin teams delete TEAM` refuses while the team holds an enabled key, and names up to 20 such keys
+  by name. A deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
 - `POST /admin/v1/keys` takes the new key's team as `team` in the body or as `?team=`.
 - A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
 - Every admin key manages every team.

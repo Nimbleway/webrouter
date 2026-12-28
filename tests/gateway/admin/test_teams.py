@@ -13,7 +13,7 @@ from web_router_gateway.admin import keys, operations, teams
 from web_router_gateway.admin.app import KEYS, build_admin_app
 from web_router_gateway.admin.keys import MAX_OWNER
 from web_router_gateway.admin.team_routes import TEAMS
-from web_router_gateway.auth import Authenticator, KeyCache, create_admin_key
+from web_router_gateway.auth import Authenticator, KeyCache, create_admin_key, create_virtual_key
 from web_router_gateway.storage.models import team as team_table
 
 
@@ -86,12 +86,20 @@ def test_a_team_with_an_enabled_key_cannot_be_deleted(admin: TestClient) -> None
     assert refused.status_code == 404 and refused.json()["error"]["code"] == "team_not_found"
 
 
-def test_a_refused_delete_names_the_first_twenty_keys_by_name(admin: TestClient) -> None:
+def test_a_refused_delete_names_the_first_twenty_keys_by_name(admin: TestClient, engine: Engine) -> None:
     admin.post(TEAMS, json={"id": "growth"})
-    for number in reversed(range(teams.NAMED_KEYS + 1)):
+    create_virtual_key(engine, team="growth")  # a key made before keys had names blocks too, but is not named
+    for number in reversed(range(21)):
         admin.post(KEYS, json={"name": f"k{number:02}", "team": "growth"})
     named = admin.delete(f"{TEAMS}/growth").json()["error"]["message"].split(": ")[1].split(", ")
-    assert named == [f"k{number:02}" for number in range(teams.NAMED_KEYS)]
+    assert named == [f"k{number:02}" for number in range(20)]
+
+
+def test_a_team_whose_only_enabled_key_has_no_name_is_refused_without_names(admin: TestClient, engine: Engine) -> None:
+    admin.post(TEAMS, json={"id": "growth"})
+    create_virtual_key(engine, team="growth")
+    error = admin.delete(f"{TEAMS}/growth").json()["error"]
+    assert (error["code"], error["message"]) == ("team_in_use", teams.MSG_IN_USE)
 
 
 def test_a_key_name_is_per_team_and_routes_pick_the_team(admin: TestClient) -> None:
