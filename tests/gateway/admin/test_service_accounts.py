@@ -126,3 +126,9 @@ def test_a_key_holder_the_database_cannot_store_is_refused(admin: TestClient) ->
         admin.post(KEYS, json={"name": "deploy", "team": "growth", "owner": "a\x00na"}),
     ]
     assert [answer.json()["error"]["code"] for answer in refused] == ["invalid_request"] * len(refused)
+
+
+def test_a_bad_account_name_is_refused_as_an_account_name(admin: TestClient) -> None:
+    refused = admin.post(ACCOUNTS, json={"name": "CI Bot"})
+    error = refused.json()["error"]
+    assert (refused.status_code, error["message"]) == (422, service_accounts.MSG_BAD_ACCOUNT)
