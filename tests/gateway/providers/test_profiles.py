@@ -53,6 +53,7 @@ def _fallback(*members: Any) -> dict[str, Any]:
 LOCAL = [
     {"router": "optimize_for", "options": {"optimize_for": "cost"}},
     {"router": "preferred", "options": {"prefer": "cheap"}},
+    {"router": "data-driven"},
     {"router": "fallback", "options": {"routers": ["rules", {"name": "preferred", "prefer": "cheap"}]}},
 ]
 NETWORK = [REMOTE, {"router": "acme-plugin"}, _fallback("rules", {"name": "remote", "url": URL}) | {"secret": SECRET}]
@@ -146,6 +147,16 @@ def test_with_the_switch_on_a_free_decider_loads_and_runs() -> None:
     config = _config(REMOTE | {"options": {"url": URL, **FREE}}, external=True)
 
     assert profile_refusal(config, "p") is None
+
+
+def test_a_local_name_a_registered_factory_took_over_may_decide_anywhere() -> None:
+    register_router("optimize_for", lambda **_: lambda request: None)
+    try:
+        with pytest.raises(ValidationError, match="decision_cost_usd: 0"):
+            _config(LOCAL[0], external=True)
+        assert profile_refusal(_config(LOCAL[0]), "p") == MSG_DECIDERS_OFF
+    finally:
+        unregister_router("optimize_for")
 
 
 def test_a_team_profile_gateway_yaml_does_not_define_is_refused() -> None:

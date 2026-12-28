@@ -491,7 +491,7 @@ teams:
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
 - **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
   `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
-  whatever the switch.
+  whatever the switch. A router an application registers under one of these names counts as any other router.
 - **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
   `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with

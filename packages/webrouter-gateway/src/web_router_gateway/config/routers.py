@@ -23,6 +23,7 @@ from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUT
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.routing.registry import is_builtin, is_plugin
 from web_router_gateway.constants import (
     HIDDEN,
     MSG_PROFILE_AUTO,
@@ -38,6 +39,13 @@ from web_router_gateway.constants_providers import PROFILE_AUTO
 
 LOCAL_ROUTERS = frozenset({PROFILE_AUTO, RULES_ROUTER_NAME, CHEAPEST_ROUTER_NAME, PREFERRED_ROUTER_NAME})
 LOCAL_ROUTERS |= {OPTIMIZE_FOR_ROUTER_NAME, DATA_DRIVEN_ROUTER_NAME}
+
+
+def is_local(name: str) -> bool:
+    """Whether ``name`` decides on this machine: a local router's name no registered factory has taken over."""
+    return name == PROFILE_AUTO or (name in LOCAL_ROUTERS and (is_builtin(name) or is_plugin(name)))
+
+
 KEYED_ROUTERS = frozenset({REMOTE_ROUTER_NAME, LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME, GEMINI_ROUTER_NAME})
 BUILT_IN = LOCAL_ROUTERS | KEYED_ROUTERS | {FALLBACK_ROUTER_NAME}  # a name any other could be a pasted secret
 PRICE: Final = ROUTER_COST_ATTR  # the Gateway's own option: taken out before the router is built
@@ -58,7 +66,7 @@ def profile_problem(
     if PROFILE_AUTO in (profile_id, router):
         return MSG_PROFILE_AUTO
     problem = _shape_problem([name for name, _ in routers], secret=secret)
-    if problem is None and external and any(name not in LOCAL_ROUTERS and not free(price) for name, price in routers):
+    if problem is None and external and any(not is_local(name) and not free(price) for name, price in routers):
         problem = MSG_PROFILE_UNPRICED
     if problem is not None:
         return problem
