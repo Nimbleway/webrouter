@@ -1,1 +1,0 @@
-Gateway: `up` serves `/healthz` and a dependency-aware `/readyz` on both listeners, and a private Prometheus `/metrics` on the admin listener, readable only with a rotating scrape token. A shared database outage keeps replicas in rotation; a broken local store fails readiness. Label values are fixed words, and each metric names how to combine it across replicas.

@@ -77,3 +77,14 @@ def test_a_key_shaped_like_an_option_is_shown_up_to_its_length(key: str, shown: 
         _config({"router": "remote", "options": {"url": URL, key: 1}, "secret": SECRET})
 
     assert (repr(key) in refused.value.errors()[0]["msg"]) is shown
+
+
+@pytest.mark.parametrize(
+    ("router", "shown"), [(PASTED, False), ("pasted-router-name", False), ("cheapest_first", True)]
+)
+def test_a_router_name_is_shown_only_when_it_is_built_in(router: str, shown: bool) -> None:
+    with pytest.raises(ValidationError) as refused:  # an unknown name may be a pasted key; a built-in one is not
+        _config({"router": router, "options": {"unknown_option": 1}})
+
+    message = refused.value.errors()[0]["msg"]
+    assert "cannot be built" in message and (router in message) is shown

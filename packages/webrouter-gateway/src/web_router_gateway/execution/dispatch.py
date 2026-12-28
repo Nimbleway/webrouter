@@ -21,6 +21,7 @@ from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, decided, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
 from web_router_gateway.routing import deciding
+from web_router_gateway.storage.events.clean import identifier
 
 HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
 
@@ -58,13 +59,15 @@ class Dispatched:
     settled: Settled
 
 
+@dataclass
 class Sent:
-    """Set once a call is handed to its router: a call never handed over gives its hold back.
+    """Whether a call on ``credential_set`` was handed to its router: one never handed over gives its hold back.
 
     ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing.
     """
 
-    started = False
+    credential_set: str
+    started: bool = False
     refused: ClaimError | None = None
 
 
@@ -110,10 +113,37 @@ async def dispatch(
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
             raise
     settled = _settled(call, response, results, holds, started)
+    # Before settling, so a store that fails here still leaves the reason logged.
+    log_failures(request_id, sent.credential_set, settled, holds.refused)
     await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     if response is not None:
         return Dispatched(response, settled), HTTP_OK
     return Dispatched(None, settled), HTTP_BAD_GATEWAY if holds.refused is None else holds.refused.status
+
+
+def log_failures(request_id: str, credential_set: str, settled: Settled, stopped: ExecutionError | None = None) -> None:
+    """Tell the operator which backends failed, how and on which set, so a refused key reads apart from an outage.
+
+    A call no backend answered is a warning, naming the budget hold that stopped its chain if one did; failed
+    attempts a fallback made up for are info. Each attempt is named by its backend and its label alone: no key,
+    URL, header or text the backend sent. Only a call that ends is logged: one cancelled by a stop is not.
+    """
+    failed = ", ".join(f"{r.provider}={_label(r.error)}" for r in settled.results if r.error is not None)
+    if settled.selected is None:
+        why = "" if stopped is None else f"; stopped by {stopped.code.value}"
+        text = "request %s, credential set %s: no backend answered this %s call: %s%s"
+        log.warning(text, request_id, credential_set, settled.method, failed or "none", why)
+    elif failed:
+        text = "request %s, credential set %s: %s answered this %s call after %s"
+        log.info(text, request_id, credential_set, settled.selected, settled.method, failed)
+
+
+def _label(error: str) -> str:
+    """An HTTP status, an error class or a code as it is; anything else, such as text or a token, as ``unknown``."""
+    try:
+        return identifier(error, "error") or "unknown"
+    except ValueError:
+        return "unknown"
 
 
 def unsent(results: list[AttemptResult]) -> bool:

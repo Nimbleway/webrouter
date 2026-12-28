@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -56,9 +57,9 @@ def _wait_ready(env: dict[str, str], process: subprocess.Popen[str]) -> None:
     raise AssertionError("up never started listening")
 
 
-@pytest.fixture
-def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
-    env = _env(tmp_path / "data")
+@contextmanager
+def running_up(data_dir: Path, **extra: str) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
+    env = _env(data_dir, **extra)
     process = _start(env)
     try:
         _wait_ready(env, process)
@@ -67,6 +68,12 @@ def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[s
         if process.poll() is None:
             process.kill()
             process.communicate()
+
+
+@pytest.fixture
+def running(tmp_path: Path) -> Iterator[tuple[dict[str, str], subprocess.Popen[str]]]:
+    with running_up(tmp_path / "data") as up:
+        yield up
 
 
 def test_both_listeners_answer_on_their_own_ports(running: tuple[dict[str, str], subprocess.Popen[str]]) -> None:
@@ -91,25 +98,19 @@ def test_both_listeners_answer_the_probes_and_only_admin_has_metrics(
 
 
 def test_with_a_scrape_token_only_the_admin_listener_serves_metrics(tmp_path: Path) -> None:
-    config = tmp_path / "gateway.yaml"
-    config.write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
-    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token-for-tests")
-    process = _start(env)
-    try:
-        _wait_ready(env, process)
-        bearer = {"Authorization": "Bearer scrape-token-for-tests"}
+    (config := tmp_path / "gateway.yaml").write_text("telemetry:\n  scrape_tokens: ['env:SCRAPE_TOKEN']\n")
+    bearer = {"Authorization": "Bearer scrape-token"}
+    with running_up(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config), SCRAPE_TOKEN="scrape-token") as (env, _):
         data = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/metrics", headers=bearer)
         assert data.status_code == 401  # a scrape token is no data key, and the data listener has no /metrics
         admin = httpx.get(f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/metrics", headers=bearer)
         assert admin.status_code == 200
         assert 'webrouter_gateway_phase{phase="ready"} 1' in admin.text
-    finally:
-        process.kill()
-        process.communicate()
 
 
-def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
-    env = _env(tmp_path / "data")
+def test_the_admin_listener_serves_the_admin_api_in_the_configured_time_zone(tmp_path: Path) -> None:
+    (config := tmp_path / "gateway.yaml").write_text("budgets: { timezone: Asia/Tokyo }\n")
+    env = _env(tmp_path / "data", WEB_ROUTER_GATEWAY_CONFIG=str(config))
     gateway = [sys.executable, "-m", "web_router_gateway"]
     subprocess.run([*gateway, "migrate"], env=env, capture_output=True, check=True)
     minted = subprocess.run([*gateway, "admin", "bootstrap"], env=env, capture_output=True, text=True, check=True)
@@ -117,9 +118,10 @@ def test_the_admin_listener_serves_the_admin_api(tmp_path: Path) -> None:
     try:
         _wait_ready(env, process)
         keys = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_ADMIN_PORT']}/admin/v1/keys"
-        token = minted.stdout.strip()
-        created = httpx.post(keys, json={"name": "ci-bot"}, headers={"Authorization": f"Bearer {token}"})
+        body = {"name": "ci-bot", "budgets": [{"period": "day", "limit_usd": 5}]}
+        created = httpx.post(keys, json=body, headers={"Authorization": f"Bearer {minted.stdout.strip()}"})
         assert created.status_code == 201, created.text
+        assert created.json()["budgets"][0]["period_start"].endswith("T00:00:00+09:00")
     finally:
         process.kill()
         process.communicate()

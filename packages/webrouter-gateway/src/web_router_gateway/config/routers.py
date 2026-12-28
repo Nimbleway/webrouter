@@ -1,7 +1,7 @@
 """Which routers decide on this machine, and the routers a routing profile is made of.
 
-Local routers -- rules, cheapest first, preferred and the data-driven plugin -- decide without the network. Every
-other router, an installed plugin the Gateway does not know included, is taken to ask a decider over the network.
+Local routers -- optimize_for, its older names, rules and the data-driven plugin -- decide without the network.
+Every other router, an installed plugin the Gateway does not know included, is taken to ask a decider over the network.
 A network router runs only when its options declare what one decision costs; a price above zero is held on the
 call's budget before its decider is asked (:mod:`web_router_gateway.routing`).
 """
@@ -21,7 +21,7 @@ from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
 from web_router.constants_invoke import ROUTER_COST_ATTR
-from web_router.constants_prefer import PREFERRED_ROUTER_NAME
+from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
@@ -40,8 +40,9 @@ from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.routing.priced import PRICED_ROUTER
 
 LOCAL_ROUTERS = frozenset({PROFILE_AUTO, RULES_ROUTER_NAME, CHEAPEST_ROUTER_NAME, PREFERRED_ROUTER_NAME})
-LOCAL_ROUTERS |= {DATA_DRIVEN_ROUTER_NAME}
+LOCAL_ROUTERS |= {OPTIMIZE_FOR_ROUTER_NAME, DATA_DRIVEN_ROUTER_NAME}
 KEYED_ROUTERS = frozenset({REMOTE_ROUTER_NAME, LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME, GEMINI_ROUTER_NAME})
+BUILT_IN = LOCAL_ROUTERS | KEYED_ROUTERS | {FALLBACK_ROUTER_NAME}  # a name any other could be a pasted secret
 PRICE: Final = ROUTER_COST_ATTR  # the Gateway's own option: taken out before the router is built
 NAME: Final = "name"
 INNER: Final = "inner"
@@ -70,7 +71,8 @@ def profile_problem(
         with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
             pass
     except ConfigurationError as error:  # the library's reason names the router or option at fault
-        return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), options).replace("{", "{{").replace("}", "}}")
+        written: JsonValue = options if router in BUILT_IN else list[JsonValue]([router, options])
+        return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), written).replace("{", "{{").replace("}", "}}")
     return None
 
 

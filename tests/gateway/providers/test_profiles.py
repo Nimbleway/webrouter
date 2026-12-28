@@ -51,6 +51,7 @@ def _fallback(*members: Any) -> dict[str, Any]:
 
 
 LOCAL = [
+    {"router": "optimize_for", "options": {"optimize_for": "cost"}},
     {"router": "preferred", "options": {"prefer": "cheap"}},
     {"router": "fallback", "options": {"routers": ["rules", {"name": "preferred", "prefer": "cheap"}]}},
 ]
