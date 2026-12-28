@@ -33,3 +33,14 @@ def test_a_team_set_in_gateway_yaml_is_locked_on_the_cli(cli: Cli) -> None:
     code, _, err = cli("admin", "teams", "delete", "search")
     assert code == EXIT_REFUSED and "gateway.yaml" in err
     assert '"locked": true' in cli("admin", "teams", "list")[1]
+
+
+def test_text_the_database_cannot_store_is_refused_on_the_cli(cli: Cli) -> None:
+    bad = "ci\udcffbot"  # what Python makes of an argument the shell passed undecoded
+    for argv in (
+        ("admin", "keys", "create", "deploy", "--service-account", bad),
+        ("admin", "keys", "create", "deploy", "--owner", bad),
+        ("admin", "service-accounts", "revoke", "default", bad),
+    ):
+        code, _, err = cli(*argv)
+        assert code == EXIT_REFUSED and err.startswith("webrouter-gateway:")
