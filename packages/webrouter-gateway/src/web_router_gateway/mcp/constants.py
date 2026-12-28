@@ -67,6 +67,8 @@ META_COST_USD = "webrouter/cost_usd"
 META_REQUEST_ID = "webrouter/request_id"
 META_PROVIDER = "webrouter/provider"
 """The vendor that answered: for whoever runs the agent, and kept out of the text the agent reads."""
+PAYLOAD_VENDOR = "vendor"
+"""A shaped result's second key for the vendor's name, beside ``provider``."""
 FIELD_RETRY_AFTER = "retry_after"
 
 MAX_RECORDS = 4096

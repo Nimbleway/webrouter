@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import dataclasses
 import logging
 from collections.abc import Callable, Iterator
 
@@ -23,6 +22,7 @@ from web_router.mcp.masking import masking_too
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
+from web_router.types_errors import TARGET_GONE_STATUSES
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
@@ -152,10 +152,13 @@ class Session:
         try:
             self.id = await self.pages.open(opener)
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
-            log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
-            self._refused = isinstance(error, WebRouterError) and never_started(error)
+            log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
+            unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
+            # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
+            gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
+            self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))
             failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
-            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED
+            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED if unopened else c.MSG_UNUSABLE
             raise failed from None
         self._opened.set_result(None)
 
@@ -188,4 +191,4 @@ class Session:
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
         allowed = self._config.policy.default.allow_private_networks
-        return dataclasses.replace(NavigationPolicy.for_session(cdp_url, allow_files=False), allow_private=allowed)
+        return NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)

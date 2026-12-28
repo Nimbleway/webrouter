@@ -45,7 +45,7 @@ def me_route(
         try:
             principal = _principal(request)
             grant = grants(principal)
-            async with limiter.admit(principal):
+            async with limiter.admit(principal, lane=False):
                 own = await run_in_threadpool(_own, engine, config, principal)
             body = {**own, "capabilities": capabilities(grant, config)}
             return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})

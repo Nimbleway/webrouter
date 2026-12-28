@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -155,12 +154,16 @@ def gateway(stand: Stand) -> Client:
     return client
 
 
+async def until(done: Callable[[], object]) -> None:
+    """Wait for ``done`` to be true; fail when it is not within five seconds."""
+    async with asyncio.timeout(5):
+        while not done():
+            await asyncio.sleep(0.01)
+
+
 async def ended(session: Session) -> None:
     """Wait for ``session`` to end on its own; fail when it does not."""
-    limit = time.monotonic() + 5
-    while not session.task.done() and time.monotonic() < limit:
-        await asyncio.sleep(0.01)
-    assert session.task.done()
+    await until(session.task.done)
 
 
 async def opened(client: httpx.AsyncClient) -> str:

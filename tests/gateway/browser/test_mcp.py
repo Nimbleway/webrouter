@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Client, Stand, app_of, opened
-from tests.gateway.execution.conftest import SET
+from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import call, listed, refused
 
 from web_router.constants import MCP_BROWSER_TOOLS
@@ -162,6 +162,29 @@ async def test_a_refused_address_names_no_setting_the_gateway_does_not_read(
         message = refused(await call(client, "browser_goto", {**session, "url": url}), "invalid_request")["message"]
         await call(client, "browser_close", session)
     assert says in message and "WEB_ROUTER" not in message and page == []
+
+
+async def test_a_session_opens_acts_and_closes_while_its_teams_lane_is_full(
+    gateway: Client, stand: Stand, page: list[Any]
+) -> None:
+    lanes = [{"id": "bulk", "sets": [{"set": SET}], "limits": {"rpm": 1}}]
+    credentials = [{"id": "steel", "vendor": "steel", "values": {"api_key": "env:STEEL_API_KEY"}}]
+    held = {"credentials": credentials, "credential_sets": [{"id": SET, "members": ["steel"]}]}
+    app = app_of(
+        stand,
+        Grant(SET, methods=frozenset({"browser", "search"})),
+        **held,
+        lanes=lanes,
+        teams=[{"id": TEAM, "lane": "bulk"}],
+    )
+    async with gateway(app) as client:
+        await call(client, "search", {"query": "books"})  # no vendor here can search, yet it takes the lane's one call
+        full = refused(await call(client, "search", {"query": "books"}), "rate_limited")
+        assert full["details"]["scope"] == "lane"
+        session = {"session_id": await opened(client)}
+        for tool in ("browser_read", "browser_close"):
+            answer = await call(client, tool, session)
+            assert answer["isError"] is False, answer
 
 
 async def test_actions_count_toward_the_keys_rate_but_a_close_always_runs(gateway: Client, page: list[Any]) -> None:

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
-from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended
+from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended, until
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE
 
 from web_router_gateway.api.registry import ApiError
@@ -55,11 +55,11 @@ async def test_an_idle_session_ends_after_five_minutes(stand: Stand) -> None:
 async def test_a_key_is_told_to_retry_at_every_moment_its_session_opens_or_ends(stand: Stand, idle: bool) -> None:
     _, open_session = stand.browsers()
 
-    async def refusals(until: asyncio.Task[Any]) -> set[str]:
-        """What each open is told, asked on every turn of the loop until the task ``until`` is done."""
+    async def refusals(task: asyncio.Task[Any]) -> set[str]:
+        """What each open is told, asked on every turn of the loop until ``task`` is done."""
         told = set()
         async with asyncio.timeout(5):
-            while not until.done():
+            while not task.done():
                 with pytest.raises((ApiError, ExecutionError)) as refused:
                     await open_session()
                 told.add(refused.value.message)
@@ -146,8 +146,7 @@ async def test_a_failed_renewal_is_tried_again_and_the_session_goes_on(
     expiry = select(budget_reservations.c.expires_at)
     with stand.rig.engine.begin() as connection:
         connection.execute(budget_reservations.update().values(expires_at=1))
-    while len(tries) < 3:
-        await asyncio.sleep(0.01)
+    await until(lambda: len(tries) >= 3)
     with stand.rig.engine.connect() as connection:
         assert connection.execute(expiry).scalar_one() > 1
     await session.close()

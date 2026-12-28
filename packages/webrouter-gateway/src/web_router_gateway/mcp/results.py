@@ -9,7 +9,8 @@ from typing import Any
 
 from mcp.types import CallToolResult, ContentBlock, ImageContent, TextContent
 
-from web_router.constants import MCP_MIME_PNG, MCP_MSG_TRUNCATED
+from web_router.constants import MCP_MIME_PNG
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 from web_router.mcp.masking import mask_configured, render_masked
 from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.untrusted import tool_output
@@ -17,14 +18,11 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import failure_of
 from web_router_gateway.mcp import constants as m
 
-FETCH_RAW_TAIL = MCP_MSG_TRUNCATED.partition("{dropped}")[2]
-"""The cut note's pointer at ``fetch_raw``, which a result whose record kept no payload must not carry."""
-
 
 def repoint(payload: dict[str, Any], tail: str) -> None:
     """Have the cut note of ``payload``, if it has one, say ``tail`` in place of pointing at ``fetch_raw``."""
     if isinstance(payload.get("note"), str):
-        payload["note"] = payload["note"].replace(FETCH_RAW_TAIL, tail)
+        payload["note"] = payload["note"].replace(MCP_MSG_RAW_HINT, tail)
 
 
 def result(name: str, payload: dict[str, Any] | ToolOutput, request_id: str) -> CallToolResult:
