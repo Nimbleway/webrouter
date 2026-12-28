@@ -12,11 +12,11 @@ from web_router_gateway.storage.models import usage_daily, virtual_key
 
 @dataclass(frozen=True)
 class DailyUsage:
-    """One UTC day's charges by one owner, provider, method and outcome; ``None`` is a value nobody recorded."""
+    """One UTC day's charges by one owner, vendor, method and outcome; ``None`` is a value nobody recorded."""
 
     day: date
     owner: str | None
-    provider: str | None
+    vendor: str | None
     """The backend that answered or, when none did, the one tried; ``None`` for several, or a late settlement."""
     method: str | None
     outcome: str | None
@@ -54,7 +54,7 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
         DailyUsage(
             day=row.day,
             owner=row.owner,
-            provider=row.provider or None,
+            vendor=row.provider or None,  # the stored column keeps its first name
             method=row.method or None,
             outcome=row.outcome or None,
             charges=int(row.charges),

@@ -2,8 +2,8 @@
 
 Permits are always taken key first, then team, then lane, so two callers never wait on each other in a
 cycle. If one refuses, the permits already taken go back before the refusal reaches the caller, and a
-refused call never counts toward any rate. A lane is counted by its id alone, so new secrets in its
-credential set, and the new router they bring, add no room to it.
+refused call never counts toward any rate. A lane is counted by its id alone, so more credential
+sets or new secrets, and the routers they bring, add no room to it.
 """
 
 from __future__ import annotations

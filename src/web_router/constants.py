@@ -12,6 +12,9 @@ from typing import Any, Literal, get_args
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
+from web_router.constants_fetch_raw import MCP_ARG_HANDLE as MCP_ARG_HANDLE
+from web_router.constants_fetch_raw import MCP_ARG_MAX_CHARS as MCP_ARG_MAX_CHARS
+from web_router.constants_fetch_raw import MCP_DESC_FETCH_RAW, MCP_FETCH_RAW_PROPERTIES
 from web_router.constants_jina import JINA_ACCEPT as JINA_ACCEPT
 from web_router.constants_jina import JINA_API_KEY_PREFIX as JINA_API_KEY_PREFIX
 from web_router.constants_jina import JINA_BASE_URL as JINA_BASE_URL
@@ -1794,6 +1797,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLES: tuple[str, ...] = (
     "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
     "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
     "chrome-linux64/chrome",
+    "chrome-linux-arm64/chrome",
     "chrome-linux/chrome",
     "chrome-win64/chrome.exe",
     "chrome-win/chrome.exe",
@@ -1813,9 +1817,8 @@ LOCAL_BROWSER_ARGS: tuple[str, ...] = (
 
 Port 0 lets the browser pick a free port and write it to
 :data:`LOCAL_DEVTOOLS_PORT_FILE`, so two sessions never race for one. The
-address is pinned rather than left to the browser's default, because anyone who
-can reach the port drives the browser with no credential at all. The first-run
-flags keep a fresh profile from opening dialogs over the page.
+address is pinned rather than left to the browser's default, because anyone who can reach the port drives the browser
+with no credential at all. The first-run flags keep a fresh profile from opening dialogs over the page.
 """
 
 LOCAL_BROWSER_USER_DATA_ARG = "--user-data-dir={path}"
@@ -3281,7 +3284,6 @@ MCP_RESOURCE_DESCRIPTION = (
 MCP_MIME_JSON = "application/json"
 
 MCP_ARG_PROVIDER = "provider"
-MCP_ARG_HANDLE = "handle"
 
 MCP_METHOD_BROWSER = AUTO_CHAIN_BROWSER
 """How the capabilities resource keys a method whose tools are not named after it.
@@ -3353,13 +3355,7 @@ MCP_ARG_SESSION_ID = "session_id"
 MCP_ARG_FORMAT = "format"
 MCP_ARG_REF = "ref"
 MCP_ARG_SELECTOR = "selector"
-MCP_ARG_MAX_CHARS = "max_chars"
 
-MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
-    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
-    "offset": {"type": "integer", "minimum": 0},
-    MCP_ARG_MAX_CHARS: {"type": "integer", "minimum": 6},
-}
 MCP_ARG_STEALTH = "stealth"
 
 # `provider_options`, `profile` and `persist_profile` are left out on purpose.
@@ -3568,11 +3564,6 @@ MCP_DESC_BROWSE = (
 MCP_DESC_BROWSE_STATUS = (
     "Waits up to {wait:g}s on a task `browse` started: its state, or the answer and the agent's steps once it "
     "has one. Free."
-)
-
-MCP_DESC_FETCH_RAW = (
-    "The backend's full, unshaped payload for a handle, for the rest of a cut result: instant, but can be very "
-    "large. offset/max_chars page it if your client cuts long results. Browser session URLs and keys are redacted."
 )
 
 MCP_DESC_BROWSER_OPEN = (

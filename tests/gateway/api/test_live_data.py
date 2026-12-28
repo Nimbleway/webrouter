@@ -19,7 +19,7 @@ from web_router_gateway.api.constants import MAX_INPUT_DEPTH, MAX_INPUT_VALUES, 
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import attempt_events, spend_events
 
-RUN = {"source": "books_pdp", "inputs": {"isbn": "9780140449136"}, "provider": "vendor-b"}
+RUN = {"source": "books_pdp", "inputs": {"isbn": "9780140449136"}, "vendor": "vendor-b"}
 
 
 def recorded(rig: Rig) -> tuple[list[tuple[str, str, int]], list[tuple[str, str]]]:
@@ -38,7 +38,8 @@ async def test_a_priced_run_is_one_attempt_charged_its_list_price(rig: Rig, vend
         response = await client.post("/v1/live_data", json=RUN)
     body = response.json()
     assert response.status_code == 200, body
-    assert body["provider"] == "vendor-b" and body["data"] == {"title": "vendor-b"} and "raw" not in body
+    assert body["vendor"] == "vendor-b" and body["data"] == {"title": "vendor-b"} and "raw" not in body
+    assert "provider" not in body
     assert Decimal(response.headers["x-webrouter-cost-usd"]) == Decimal("0.002")
     assert "x-webrouter-cost-source" not in response.headers
     assert [(call.provider, call.method) for call in vendor.ledger.calls] == [("vendor-b", "live_data")]
@@ -72,11 +73,11 @@ async def test_a_backend_outside_the_grant_is_refused_before_any_vendor_call(rig
 
 @pytest.mark.parametrize("provider", [None, "auto", "AUTO", "live_data:vendor-b", "vendor-b:fast"])
 async def test_a_run_must_name_its_backend(client: httpx.AsyncClient, vendor: FakeVendor, provider: str | None) -> None:
-    body: dict[str, Any] = {key: value for key, value in RUN.items() if key != "provider"}
+    body: dict[str, Any] = {key: value for key, value in RUN.items() if key != "vendor"}
     if provider is not None:
-        body["provider"] = provider
+        body["vendor"] = provider
     error = refusal(await client.post("/v1/live_data", json=body), 400, "invalid_request")
-    assert provider or {"field": "provider", "type": "missing"} in error["details"]["errors"]
+    assert provider or {"field": "vendor", "type": "missing"} in error["details"]["errors"]
     assert not vendor.ledger.calls
 
 
@@ -145,7 +146,7 @@ async def test_a_failed_run_is_metered_as_a_failed_search_is(rig: Rig, vendor: F
     """A sent attempt is charged its estimate, as every method's is, since the vendor may have billed it."""
     vendor.script("vendor-b", "live_data", Step.fail(503))
     async with rig.client(rig.app()) as client:
-        refusal(await client.post("/v1/live_data", json=RUN), 502, "provider_error")
+        refusal(await client.post("/v1/live_data", json=RUN), 502, "vendor_error")
     assert recorded(rig) == ([("live_data", None, 2000)], [("vendor-b", "failed")])
 
 
@@ -169,7 +170,7 @@ async def test_inputs_at_the_limits_are_run(client: httpx.AsyncClient) -> None:
 
 async def test_a_backends_own_words_never_reach_the_caller(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
     response = await client.post("/v1/live_data", json={**RUN, "source": BROKEN, "include_raw": True})
-    refusal(response, 502, "provider_error")
+    refusal(response, 502, "vendor_error")
     assert VENDOR_WORDS not in response.text and len(vendor.ledger.calls) == 1
 
 
@@ -189,10 +190,10 @@ async def test_a_source_the_backend_lacks_is_not_sent_or_charged(rig: Rig, vendo
 
 async def test_a_source_the_backend_answers_it_lacks_is_settled_as_sent(rig: Rig, vendor: FakeVendor) -> None:
     async with rig.client(rig.app()) as client:
-        refusal(await client.post("/v1/live_data", json={**RUN, "source": GONE}), 502, "provider_error")
+        refusal(await client.post("/v1/live_data", json={**RUN, "source": GONE}), 502, "vendor_error")
     assert len(vendor.ledger.calls) == 1 and recorded(rig) == ([("live_data", None, 2000)], [("vendor-b", "failed")])
 
 
 async def test_a_backend_not_configured_is_a_422(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
-    refusal(await client.post("/v1/live_data", json={**RUN, "provider": "nobody"}), 422, "no_backend_configured")
+    refusal(await client.post("/v1/live_data", json={**RUN, "vendor": "nobody"}), 422, "no_backend_configured")
     assert not vendor.ledger.calls

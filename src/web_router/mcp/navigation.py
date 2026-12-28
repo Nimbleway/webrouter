@@ -37,7 +37,7 @@ import contextlib
 import socket
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 from urllib.parse import urlsplit
 
 from web_router._hosts import host_address, is_loopback, is_metadata
@@ -83,10 +83,10 @@ class NavigationPolicy:
     allow_private: bool = True
 
     @classmethod
-    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None) -> NavigationPolicy:
-        """The policy for a session whose CDP endpoint is ``cdp_url``; ``file:`` per the environment unless given."""
-        host, port = _host_port(cdp_url)
-        return cls(host, port, files_allowed() if allow_files is None else allow_files, private_allowed())
+    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None, allow_private: bool | None = None) -> Self:
+        """The policy for a session whose CDP endpoint is ``cdp_url``; each rule per the environment unless given."""
+        files = files_allowed() if allow_files is None else allow_files
+        return cls(*_host_port(cdp_url), files, private_allowed() if allow_private is None else allow_private)
 
     def refusal(self, url: str, *, websocket: bool = False, current: bool = False, frame: bool = False) -> str | None:
         """Why ``url`` may not be opened, or ``None`` if it may.

@@ -48,6 +48,7 @@ _REFUSED = [
     "\u00e9.xn--",
     "\u00e9.xn--abc-.com",
     "\u00e9.xn--xn---epa.example",
+    "\u00e9.xn--dca.example",  # decodes to É, which a browser encodes as xn--9ca
     _JOINER,
     "\u0301a.com",
 ]

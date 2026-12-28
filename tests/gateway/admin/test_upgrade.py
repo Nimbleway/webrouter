@@ -23,7 +23,7 @@ from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import budget_windows, key_budgets, metadata
+from web_router_gateway.storage.models import budget_windows, key_budgets, metadata, team
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -43,24 +43,25 @@ def _migrate_to(engine: Engine, revision: str) -> None:
         command.upgrade(migrate.alembic_config(connection), revision)
 
 
-@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0009"])
-def test_an_earlier_schema_upgrades_with_its_keys(bare: Engine, revision: str) -> None:
+@pytest.mark.parametrize("revision", ["0006", "0007", "0008", "0009", "0010", "0011"])
+def test_an_earlier_schema_upgrades_with_its_keys_and_a_row_for_each_team(bare: Engine, revision: str) -> None:
     _migrate_to(bare, revision)
-    data = records.create_virtual_key(bare, team="default", alias="ci")
+    named = [("default", "ci"), ("a", "ci"), ("a", "deploy")]
+    kids = [records.create_virtual_key(bare, team=name, alias=alias).kid for name, alias in named]
     admin = records.create_admin_key(bare, actor="ops")
     migrate.upgrade(bare)
     with bare.connect() as connection:
         state = read_state(connection)
         assert state is not None and state.schema_version == SCHEMA_VERSION
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []
-        assert records.load(connection, Plane.DATA, data.kid) is not None
         assert records.load(connection, Plane.ADMIN, admin.kid) is not None
-    assert find_key(bare, "ci").kid == data.kid
+        assert sorted(connection.scalars(select(team.c.id).where(team.c.deleted_at.is_(None)))) == ["a", "default"]
+    assert [find_key(bare, alias, name).kid for name, alias in named] == kids
 
 
 def test_the_previous_schema_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0009")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 9"):
+    _migrate_to(bare, "0011")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 11"):
         check(read_state(connection))
 
 

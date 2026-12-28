@@ -34,7 +34,7 @@ async def test_only_the_authorized_call_reaches_the_fallback(rig: Rig, vendor: F
         await executor.run(NARROW, search("narrow-call"), request_id=new_id())
     served = await executor.run(WIDE, search("wide-call"), request_id=new_id())
 
-    assert refused.value.code is ExecutionCode.PROVIDER_ERROR
+    assert refused.value.code is ExecutionCode.VENDOR_ERROR
     assert refused.value.status == 502
     assert "vendor-b" not in refused.value.message
     assert served.response.provider == "vendor-b"
