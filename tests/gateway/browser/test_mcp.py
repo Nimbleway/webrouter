@@ -6,11 +6,10 @@ import json
 from typing import Any
 
 import pytest
-from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Client, Stand, app_of, opened
+from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, TOOLS, Client, Stand, app_of, opened
 from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import call, listed, refused
 
-from web_router.constants import MCP_BROWSER_TOOLS
 from web_router.exceptions import BrowserActionTimeoutError
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
@@ -53,10 +52,10 @@ def page(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
 
 async def test_the_browser_tools_need_the_grant_and_a_gateway_that_offers_them(gateway: Client, stand: Stand) -> None:
     async with gateway() as client:
-        assert await listed(client) == [*MCP_BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*TOOLS, "fetch_raw"]
     for app in (app_of(stand, Grant(SET)), app_of(stand, offered=False)):
         async with gateway(app) as client:
-            assert not set(MCP_BROWSER_TOOLS) & set(await listed(client))
+            assert not set(TOOLS) & set(await listed(client))
             refused(await call(client, "browser_open", {}), "method_not_allowed")
             refused(await call(client, "browser_open", {}, idempotency_key="k"), "method_not_allowed")
     assert not stand.steel.opens

@@ -28,6 +28,18 @@ from web_router_gateway.storage.store import open_store
 __all__ = ["postgres_database", "target"]
 
 Client = Callable[..., httpx.AsyncClient]
+TOOLS = [
+    "browser_open",
+    "browser_goto",
+    "browser_snapshot",
+    "browser_click",
+    "browser_type",
+    "browser_press",
+    "browser_screenshot",
+    "browser_read",
+    "browser_close",
+]
+"""Written out, not read from the library: a tool it drops or renames must fail a test here."""
 SECRET = "test-steel-key-0001"
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
