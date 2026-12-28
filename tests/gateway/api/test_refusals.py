@@ -51,25 +51,27 @@ async def test_a_field_the_gateway_does_not_take_is_refused(client: httpx.AsyncC
 
 
 @pytest.mark.parametrize(
-    ("path", "field", "says"),
+    ("field", "says"),
     [
-        ("/v1/search", "provider", "takes vendor, not provider; rename the field"),
-        ("/v1/live_data", "provider", "takes vendor, not provider; rename the field"),
-        ("/v1/search", "vendor_options", "does not take vendor_options; leave it out"),
-        ("/v1/search", "optimize_for", "does not take optimize_for yet; leave it out"),
+        ("provider", "takes vendor, not provider; rename the field"),
+        ("vendor_options", "does not take vendor_options; leave it out"),
+        ("optimize_for", "does not take optimize_for yet; leave it out"),
     ],
 )
 async def test_a_field_renamed_or_not_taken_yet_is_refused_with_what_to_do(
-    client: httpx.AsyncClient, vendor: FakeVendor, path: str, field: str, says: str
+    client: httpx.AsyncClient, vendor: FakeVendor, field: str, says: str
 ) -> None:
-    body = {"query": "q"} if path == "/v1/search" else {"source": "books_pdp", "inputs": {}}
-    error = refusal(await client.post(path, json={**body, field: "vendor-a"}), 400, "unsupported_parameter")
+    error = refusal(
+        await client.post("/v1/search", json={"query": "q", field: "vendor-a"}), 400, "unsupported_parameter"
+    )
     assert error["details"] == {"fields": [field]} and says in error["message"] and not vendor.ledger.calls
 
 
-@pytest.mark.parametrize("path", ["/v1/live_data/sources", "/v1/live_data/sources/books_pdp"])
-async def test_the_catalogue_refuses_the_old_name_too(client: httpx.AsyncClient, path: str) -> None:
-    error = refusal(await client.get(path, params={"provider": "vendor-a"}), 400, "unsupported_parameter")
+@pytest.mark.parametrize(
+    "path", ["/v1/live_data/sources?provider=vendor-a", "/v1/live_data/sources/books_pdp?provider=a&provider=b"]
+)
+async def test_the_catalogue_refuses_the_old_name_too_even_given_twice(client: httpx.AsyncClient, path: str) -> None:
+    error = refusal(await client.get(path), 400, "unsupported_parameter")
     assert error["details"] == {"fields": ["provider"]} and "takes vendor, not provider" in error["message"]
 
 

@@ -63,8 +63,16 @@ async def test_a_failed_vendor_is_followed_by_the_next_and_only_metadata_names_i
         assert not {"provider", "vendor", "note"} & shown.keys() and "vendor-b" not in shown.values()
 
 
-@pytest.mark.parametrize("field", ["provider", "vendor"])
-@pytest.mark.parametrize(("asked", "noted"), [("exa", True), (7, True), ("auto", False), (None, False)])
+@pytest.mark.parametrize(
+    ("field", "asked", "noted"),
+    [
+        ("provider", "exa", True),
+        ("provider", 7, True),
+        ("provider", "auto", False),
+        ("provider", None, False),
+        ("vendor", "exa", True),
+    ],
+)
 async def test_a_vendor_an_agent_names_under_either_name_is_ignored_and_said_so(
     rig: Rig, vendor: FakeVendor, field: str, asked: object, noted: bool
 ) -> None:

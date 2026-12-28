@@ -130,9 +130,9 @@ def shown(found: BaseModel, *, include_raw: bool) -> dict[str, Any]:
 def _query(model: type[SourceQuery], request: Request) -> SourceQuery:
     """The query string, checked: each name given once, none the route does not take."""
     params = request.query_params
+    refuse_old_names(params)
     if any(len(params.getlist(name)) > 1 for name in params):
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_QUERY_TWICE)
-    refuse_old_names(params)
     try:
         query = model.model_validate(dict(params))
     except ValidationError as error:
