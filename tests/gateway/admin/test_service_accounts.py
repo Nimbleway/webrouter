@@ -82,8 +82,9 @@ def test_a_key_binds_only_to_an_account_of_its_own_team(admin: TestClient) -> No
 
 
 def test_a_key_has_an_owner_or_an_account_not_both(admin: TestClient) -> None:
-    both = admin.post(KEYS, json={"name": "x", "team": "growth", "owner": "ana", "service_account": "ci-bot"})
-    assert both.status_code == 422
+    for account in ("ci-bot", "nobody"):
+        both = admin.post(KEYS, json={"name": "x", "team": "growth", "owner": "ana", "service_account": account})
+        assert both.json()["error"]["message"] == keys.MSG_OWNER_OR_ACCOUNT
 
 
 def test_a_team_with_a_live_account_cannot_be_deleted(admin: TestClient) -> None:

@@ -50,6 +50,8 @@ def create(
     """
     if len({spec.period for spec in limits}) != len(limits):  # the second would silently replace the first
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
+    if owner is not None and service_account is not None:  # checked first: neither holder needs looking up
+        raise AdminError(AdminCode.INVALID_REQUEST, keys.MSG_OWNER_OR_ACCOUNT)
     with engine.begin() as connection:
         ranges = keys.check_ranges(allowed_cidrs)
         teams.live_team(connection, team, locked)

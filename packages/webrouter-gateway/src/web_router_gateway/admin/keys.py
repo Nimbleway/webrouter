@@ -78,12 +78,10 @@ def create_key(
 
     A key's ranges cannot be changed later: disable it and create a new key under a new name.
 
-    The caller checks that ``team`` and ``service_account`` exist. Given a ``Connection``, the key is
-    written in the caller's open transaction.
+    The caller checks that ``team`` and ``service_account`` exist, and that a key is not given both an
+    owner and a service account. Given a ``Connection``, the key is written in the caller's open transaction.
     """
     check_name(name)
-    if owner is not None and service_account is not None:
-        raise AdminError(AdminCode.INVALID_REQUEST, MSG_OWNER_OR_ACCOUNT)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     ranges = check_ranges(allowed_cidrs)
