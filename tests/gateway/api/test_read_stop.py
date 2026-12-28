@@ -14,7 +14,7 @@ from web_router import AsyncWebRouter
 from web_router_gateway.api import constants as c
 from web_router_gateway.api import me
 
-PATHS = ["/v1/live_data/sources?provider=vendor-a", f"/v1/live_data/sources/{SOURCE}?provider=vendor-a", "/v1/me"]
+PATHS = ["/v1/live_data/sources?vendor=vendor-a", f"/v1/live_data/sources/{SOURCE}?vendor=vendor-a", "/v1/me"]
 
 
 def cancelled(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:

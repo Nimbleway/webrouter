@@ -32,7 +32,7 @@ async def test_a_backend_outside_the_grant_is_never_called_even_by_name(rig: Rig
     app = rig.app(grants=lambda _: Grant(SET, providers=frozenset({"vendor-a"})))
     async with rig.client(app) as client:
         vendor.script("vendor-a", "search", Step.fail(503))
-        refused(await call(client, "search", {"query": "q", "provider": "vendor-b"}), "provider_error")
+        refused(await call(client, "search", {"query": "q", "provider": "vendor-b"}), "vendor_error")
     assert [one.provider for one in vendor.ledger.calls] == ["vendor-a"]
 
 

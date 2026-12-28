@@ -58,22 +58,39 @@ async def test_a_failed_vendor_is_followed_by_the_next_and_only_metadata_names_i
     async with rig.client(rig.app()) as client:
         result = await call(client, "search", {"query": "q"})
     assert result["isError"] is False and sent_to(vendor) == ["vendor-a", "vendor-b"]
-    assert result["_meta"]["webrouter/provider"] == "vendor-b"
+    assert result["_meta"]["webrouter/vendor"] == "vendor-b"
     for shown in (result["structuredContent"], json.loads(result["content"][0]["text"])):
         assert not {"provider", "vendor", "note"} & shown.keys() and "vendor-b" not in shown.values()
 
 
-@pytest.mark.parametrize(("asked", "noted"), [("exa", True), (7, True), ("auto", False), (None, False)])
-async def test_a_provider_an_older_client_sends_is_ignored_and_said_so(
-    rig: Rig, vendor: FakeVendor, asked: object, noted: bool
+@pytest.mark.parametrize(
+    ("field", "asked", "noted"),
+    [
+        ("provider", "exa", True),
+        ("provider", 7, True),
+        ("provider", "auto", False),
+        ("provider", None, False),
+        ("vendor", "exa", True),
+    ],
+)
+async def test_a_vendor_an_agent_names_under_either_name_is_ignored_and_said_so(
+    rig: Rig, vendor: FakeVendor, field: str, asked: object, noted: bool
 ) -> None:
     async with rig.client(rig.app()) as client:
-        result = await call(client, "search", {"query": "q", "provider": asked})
+        result = await call(client, "search", {"query": "q", field: asked})
     assert result["isError"] is False and sent_to(vendor) == ["vendor-a"]
-    assert ("provider was ignored" in result["structuredContent"].get("note", "")) is noted
+    note = result["structuredContent"].get("note", "")
+    assert (f"Ignored {field}: the Gateway picks the vendor" in note) is noted, note
 
 
-@pytest.mark.parametrize("field", ["mode", "provider_options", "profile", "prefer"])
+async def test_both_names_at_once_are_named_in_one_note(rig: Rig, vendor: FakeVendor) -> None:
+    async with rig.client(rig.app()) as client:
+        result = await call(client, "search", {"query": "q", "provider": "exa", "vendor": "tavily"})
+    assert result["isError"] is False and sent_to(vendor) == ["vendor-a"]
+    assert result["structuredContent"]["note"].startswith("Ignored provider and vendor: the Gateway picks the vendor")
+
+
+@pytest.mark.parametrize("field", ["mode", "provider_options", "vendor_options", "optimize_for", "profile", "prefer"])
 async def test_any_other_vendor_setting_is_refused_by_name(rig: Rig, vendor: FakeVendor, field: str) -> None:
     async with rig.client(rig.app()) as client:
         error = refused(await call(client, "search", {"query": "q", field: "x"}), "unsupported_parameter")
@@ -175,4 +192,4 @@ async def test_an_index_the_vendor_could_not_search_is_said_not_to_have_been(
         lost = await call(client, "search", {"query": "q", "index": "news", "provider": "exa"})
     assert kept["structuredContent"]["index"] == "news" and "note" not in kept["structuredContent"]
     note = lost["structuredContent"]["note"]
-    assert "provider was ignored" in note and "general web" in note and "'news'" in note
+    assert "Ignored provider" in note and "general web" in note and "'news'" in note

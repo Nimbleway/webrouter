@@ -84,7 +84,7 @@ class Executor:
             renewing = asyncio.create_task(
                 every(HOLD_RENEW_SECONDS, renew_holds, self._engine, holds, what="renew a call's budget holds")
             )
-            sent = Sent()
+            sent = Sent(grant.credential_set)
             send = functools.partial(self._send, principal, router, call.without(dropped), holds, sent, request_id)
             body = call.inputs()  # as asked, so a retry matches whatever was left out
             try:
@@ -104,7 +104,7 @@ class Executor:
             await self._give_back(request_id)
             raise sent.refused
         if done.response is None:
-            raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
+            raise holds.refused or ExecutionError(ExecutionCode.VENDOR_ERROR)
         answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
         return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros), dropped)
 
@@ -165,6 +165,7 @@ class Executor:
             try:
                 router = await stack.enter_async_context(self._pool.lease_async(Route(grant.credential_set)))
             except CredentialError as error:
+                log.warning("credential set %s cannot be used: check its credentials and secrets", grant.credential_set)
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error
             except (PoolFullError, PoolClosedError) as error:
                 raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from error

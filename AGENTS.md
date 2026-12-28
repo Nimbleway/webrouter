@@ -729,9 +729,10 @@ serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
 The Gateway's MCP tools add two more, and the result's `note` reports each.
 A call no vendor could take with `effort` or `search_depth` runs without it.
-The tools take no `provider`, since the Gateway picks the vendor: one that an
-older client still sends is ignored. `mode`, `provider_options`, `profile` and
-`prefer` are refused by name there, and REST still honors `provider`.
+The tools take no `vendor`, since the Gateway picks the vendor: a `vendor`, or
+the older `provider`, that a client still sends is ignored. `mode`,
+`vendor_options`, `provider_options`, `optimize_for`, `profile` and `prefer` are
+refused by name there. REST honors `vendor` and refuses `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one
@@ -1750,12 +1751,21 @@ plumbing — never the network, and never `OPENAI_API_KEY` or
 
 ## Pull requests
 
+Authors and reviewers work from one checklist, the
+[Review checklist in CONTRIBUTING.md](CONTRIBUTING.md#review-checklist), held to
+[Tests](STYLE_GUIDE.md#tests) and [Code](STYLE_GUIDE.md#code) in STYLE_GUIDE.md and to the rules in this
+file that the diff touches.
+
+- **Before you open a PR**, run the checklist on your diff. In your handoff to the human, cite the
+  checklist, give the evidence for each check (the command or the input, and what it showed) and state
+  what you could not verify.
+- **When you review a PR**, apply the same checklist to the same diff. In your review, cite the
+  checklist, group the findings the way it does, give the evidence for each one (the affected line,
+  and the input and result that show it) and state what you could not verify.
+
 Open PRs as drafts: `gh pr create --draft --body-file <file>`, with the body following
-`.github/pull_request_template.md` (same headings, comments removed). Draft PRs do not request
-the code owners' review yet. Mark ready only after Qodo's "Code Review by Qodo" comment covers the
-latest commit and every finding has a reply in its thread, starting with `@qodo`:
-`Fixed in <sha>: <what>` or `Not fixing: <reason>`. Qodo does not review drafts on its own, so a
-`/agentic_review` comment on the draft is a good way to ask for one.
+`.github/pull_request_template.md` (same headings, comments removed). The checklist says when to mark
+the PR ready, how to answer Qodo's findings and when to ask for another Qodo review.
 
 Keep the diff to the change: no docstring rewraps, drive-by cleanups or reformatting of code it
 does not need. If the PR conflicts with its base, merge the base before asking for review, since CI
@@ -1785,10 +1795,7 @@ a screenshot that section does not call for.
 
 ### Merging
 
-Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging). Push your fixes together. If
-Qodo has not started, finished or skipped a review of the latest commit after your last push, comment
-`/agentic_review` once, not after every push. Handle its findings before handing the PR off for approval.
-[Commits and pull requests in CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests) says when to ask.
+Follow the [merge policy in CONTRIBUTING.md](CONTRIBUTING.md#merging).
 
 A change users would notice adds a fragment, `changelog.d/<name>.<type>.md`, holding one entry of at
 most 400 characters (format in `changelog.d/README.md`); never edit `CHANGELOG.md`, which `make changelog`

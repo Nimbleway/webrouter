@@ -1,4 +1,4 @@
-"""Blocking work the probes and the scrape wait on, run where a hang can never hold up the process's exit."""
+"""Blocking work run where a hang can never hold up the process's exit."""
 
 from __future__ import annotations
 
