@@ -82,6 +82,7 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert read["_meta"]["webrouter/vendor"] == "steel"
     for answer in (went, looked, shot, read, raw, closed):  # the vendor is not named to the agent
         assert "provider" not in json.dumps(answer) and "vendor" not in answer["structuredContent"]
+        assert answer["_meta"]["webrouter/request_id"]
     assert [name for name, _ in page] == ["goto", "snapshot", "screenshot", "read"]
     assert stand.holds() == [("settled", MINUTE_MICROS)] and len(stand.events()) == 1
     assert not stand.steel.running

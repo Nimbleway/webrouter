@@ -81,7 +81,7 @@ async def run_browser_tool(
         closed = {MCP_ARG_SESSION_ID: session.id, "state": "closed"}
         return result(name, {**closed, "note": note} if note else closed, request_id)
 
-    def keep_masked(tool: str, raw: Any) -> Record:
+    def keep_masked(tool: str, raw: Any, text: str | None = None) -> Record:  # ``text`` is not kept: ``raw`` holds it
         return keep(tool, mask_configured(raw))
 
     with session.masking():
