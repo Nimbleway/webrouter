@@ -3,7 +3,8 @@
 The first attempt uses the hold the call reserved before its retry claim, grown to its price if the route sent a
 dearer backend first than the estimate listed; each later one reserves its own, as
 ``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
-before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
+before a named backend. That hook is synchronous, so growing the first hold and reserving a fallback's are each a
+short blocking write to the ledger.
 """
 
 from __future__ import annotations
