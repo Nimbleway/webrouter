@@ -8,6 +8,7 @@ import pytest
 from tests.gateway.browser.conftest import Client, Stand, opened
 from tests.gateway.mcp.conftest import call, refused
 
+from web_router.constants import MCP_BROWSER_TOOLS
 from web_router.providers.base import AsyncBrowserHandle
 from web_router_gateway.mcp.constants import MSG_BROWSER_RETRY_KEY
 
@@ -22,12 +23,14 @@ async def test_a_retry_key_is_refused_before_anything_runs_but_never_holds_up_a_
 
     monkeypatch.setattr(AsyncBrowserHandle, "click", click)
     async with gateway() as client:
-        unopened = await call(client, "browser_open", {}, idempotency_key="k")
+        answers = [
+            await call(client, tool, {}, idempotency_key=7) for tool in MCP_BROWSER_TOOLS if tool != "browser_close"
+        ]
         assert not stand.steel.opens
         session = {"session_id": await opened(client)}
-        unclicked = await call(client, "browser_click", {**session, "ref": "e1"}, idempotency_key="k")
+        answers.append(await call(client, "browser_click", {**session, "ref": "e1"}, idempotency_key="k"))
         closed = await call(client, "browser_close", session, idempotency_key="k")
-    for answer in (unopened, unclicked):
+    for answer in answers:
         assert refused(answer, "invalid_request")["message"] == MSG_BROWSER_RETRY_KEY
     assert not clicked
     assert closed["structuredContent"]["state"] == "closed" and not stand.steel.running

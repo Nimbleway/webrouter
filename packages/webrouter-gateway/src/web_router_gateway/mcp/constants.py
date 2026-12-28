@@ -104,5 +104,6 @@ MSG_RAW_PAST_END = "fetch_raw's offset {offset} is past the end of this payload,
 MSG_RAW_PAGE = "fetch_raw's {name!r} must be a whole number from {minimum} to {maximum}, not {value!r}."
 MSG_BAD_IDEMPOTENCY_KEY = "_meta.idempotency_key must be a string."
 MSG_BROWSER_RETRY_KEY = (
-    "The browser tools take no _meta.idempotency_key, so nothing was run: a repeated call would run again."
+    "Nothing was run: this tool cannot honor _meta.idempotency_key, as a repeated call would run again. "
+    "Send the call without it."
 )

@@ -58,6 +58,7 @@ async def test_the_browser_tools_need_the_grant_and_a_gateway_that_offers_them(g
         async with gateway(app) as client:
             assert not set(MCP_BROWSER_TOOLS) & set(await listed(client))
             refused(await call(client, "browser_open", {}), "method_not_allowed")
+            refused(await call(client, "browser_open", {}, idempotency_key="k"), "method_not_allowed")
     assert not stand.steel.opens
 
 
