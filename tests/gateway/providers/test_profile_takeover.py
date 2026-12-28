@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from tests.gateway.providers.test_profiles import FREE, _config
 from web_router.routing.registry import register_router, unregister_router
+from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.constants_providers import MSG_DECIDERS_OFF
 from web_router_gateway.providers.profiles import profile_refusal
 
@@ -43,3 +44,10 @@ def test_a_local_name_a_registered_factory_took_over_may_decide_anywhere(taken: 
         _config(taken, external=True)
     assert profile_refusal(_config(taken), "p") == MSG_DECIDERS_OFF
     assert profile_refusal(_config(_priced(taken), external=True), "p") is None
+
+
+@pytest.mark.parametrize("taken", [TAKEN[1]], indirect=True, ids=["fallback"])
+@pytest.mark.usefixtures("taken")
+def test_a_fallback_an_application_registered_is_given_its_options_as_written() -> None:
+    options = {"routers": ["remote", {"name": "rules", **FREE}], **FREE}
+    assert router_arguments("fallback", options, "k")["router_config"] == {"routers": options["routers"]}

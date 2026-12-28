@@ -133,7 +133,7 @@ def router_arguments(router: str, options: dict[str, JsonValue], secret: str | N
     config.pop(PRICE, None)
     if router in KEYED_ROUTERS:
         config[_KEY] = secret
-    elif router == FALLBACK_ROUTER_NAME and isinstance(config.get(MEMBERS), list):
+    elif router == FALLBACK_ROUTER_NAME and not registered(router) and isinstance(config.get(MEMBERS), list):
         config[MEMBERS] = [_keyed_member(member, secret) for member in config[MEMBERS]]
     return {"router": router, "router_config": config}
 
