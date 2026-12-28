@@ -186,7 +186,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
-Go back to it only if you use neither.
+Go back to it only if you use none of lifetime budgets, a stored zone and service accounts.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
