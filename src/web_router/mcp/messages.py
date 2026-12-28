@@ -31,14 +31,19 @@ _LOG = logging.getLogger(__name__)
 
 def output_result(output: ToolOutput) -> CallToolResult:
     """A tool's output as content blocks, every configured credential masked."""
-    text = render_masked(output.payload)
+    text = _encodable(render_masked(output.payload))
     content: list[ContentBlock] = [TextContent(text=text)]
     if output.text is not None:
-        content.append(TextContent(text=mask_configured(output.text)))
+        content.append(TextContent(text=_encodable(mask_configured(output.text))))
     if output.png is not None:
         content.append(ImageContent(data=base64.b64encode(output.png).decode("ascii"), mime_type=MCP_MIME_PNG))
     # The same object as the first text block, for a client reading structured results: what the model read.
     return CallToolResult(content=content, structured_content=json.loads(text))
+
+
+def _encodable(text: str) -> str:
+    """``text`` with ``?`` for half a character: a page's script can leave one, and it has no UTF-8 form to send."""
+    return text.encode("utf-8", "replace").decode()
 
 
 def failure_result(exc: Exception) -> CallToolResult:
