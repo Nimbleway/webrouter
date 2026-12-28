@@ -74,12 +74,15 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     found = answer.get("results")
     found = found if isinstance(found, list) else []
     _mask_reasons([answer, *found], bay.key)
+    denials = [item for item in found if isinstance(item, dict) and item.get("decision") == BAY_DENY]
+    if denials and "results" not in sent:  # a query's item deny holds, with a failOpenReason or without
+        raise PolicyError(denials[0].get("reason"))
     if found and answer.get("failOpenReason") is None and answer.get("decision") != BAY_DENY:
         got.extend(found)
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
     else:  # a whole allow decides each result it was sent, so a 413 half answered whole still counts
-        refused = {item.get("id") for item in found if isinstance(item, dict) and item.get("decision") == BAY_DENY}
+        refused = {item.get("id") for item in denials}
         got.extend(_verdict(entry.get("id"), refused) for entry in sent.get("results", []))
 
 

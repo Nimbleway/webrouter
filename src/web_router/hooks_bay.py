@@ -15,7 +15,6 @@ from web_router._environment import env_value
 from web_router._urls import host_of
 from web_router.constants_bay import (
     BAY_CALLER_LIBRARY,
-    BAY_DENY,
     BAY_NO_DECISION,
     BAY_PRODUCT,
     BAY_PRODUCT_OTHER,
@@ -27,7 +26,6 @@ from web_router.constants_bay import (
     MSG_BAY_URL,
 )
 from web_router.exceptions import ConfigurationError
-from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, no_decision
 from web_router.hooks_bay_http import ask
 from web_router.hooks_bay_results import checked_data
@@ -68,12 +66,8 @@ class BayHook:
 
     async def before_call(self, call: PolicyCall) -> None:
         """Ask Bay about the call's input; its results check sends the same request id."""
-        verdicts = await ask(self, "query", _product(call.method), call.id, {"input": call.data})
-        refused = [item for item in verdicts if isinstance(item, dict) and item.get("decision") == BAY_DENY]
-        if refused:
-            raise PolicyError(refused[0].get("reason"))  # an explicit deny holds, even on an item
-        if verdicts:
-            no_decision(self, BAY_NO_DECISION)  # other item verdicts are not a decision on a query
+        if await ask(self, "query", _product(call.method), call.id, {"input": call.data}):
+            no_decision(self, BAY_NO_DECISION)  # item verdicts are not a decision on a query
 
     async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
         """``response`` without the items Bay denied, or ``None`` when it denied none."""

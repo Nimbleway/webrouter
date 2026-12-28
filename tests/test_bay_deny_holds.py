@@ -22,11 +22,14 @@ def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 ITEM = {"results": [{"id": "input", "decision": "deny", "reason": "blocked"}]}
+ITEM_UNDECIDED = {**ITEM, "failOpenReason": "overloaded"}
 
 
 @EITHER
 @pytest.mark.parametrize(
-    "handler", [bay(query=DENY), bay(query=ITEM), bay(results=DENY)], ids=["query", "query item", "results"]
+    "handler",
+    [bay(query=DENY), bay(query=ITEM), bay(query=ITEM_UNDECIDED), bay(results=DENY)],
+    ids=["query", "query item", "query item beside a fail-open reason", "results"],
 )
 def test_a_whole_deny_with_a_fail_open_reason_blocks_the_call(
     monkeypatch: pytest.MonkeyPatch, handler: object, fail_open: bool
