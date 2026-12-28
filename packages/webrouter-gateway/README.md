@@ -390,6 +390,9 @@ teams:
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
   A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
+- **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
+  `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
+  before anything is held, whatever `unpriced` says, because one hold could not cover where the call goes.
 - **A call holds the price of the vendor its profile sends first.** When that vendor costs more than the one the
   call first held for, the call's one hold grows to its price before it is sent, so a budget with room for that
   vendor alone serves the call, and one without room refuses it with nothing sent.

@@ -65,7 +65,7 @@ def profile_problem(
     try:  # attached to a client as each call is, which connects to nothing: a bad router or option fails here
         with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
             pass
-    except ConfigurationError as error:  # the library's reason names the router or option at fault
+    except (ConfigurationError, ValueError, TypeError) as error:  # a plugin's own reason may quote a value bare
         written: JsonValue = options if router in BUILT_IN else list[JsonValue]([router, options])
         return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), written).replace("{", "{{").replace("}", "}}")
     return None
