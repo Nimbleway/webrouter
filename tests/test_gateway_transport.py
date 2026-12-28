@@ -188,6 +188,7 @@ def test_a_call_out_of_time_before_it_is_sent_bills_nothing(call: Call, handler:
     [
         ("", KEY, "needs its url"),
         ("http://gateway.example.com", KEY, "The Gateway's url must use https"),
+        ("https://a..b", KEY, "The Gateway's url is not an absolute"),
         (URL, "", "api_key must be a non-empty"),
         (URL, " \n", "api_key must be a non-empty"),
         (URL, f"{PLANTED}\n{PLANTED}", "api_key must be a non-empty"),

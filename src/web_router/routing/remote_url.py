@@ -57,9 +57,12 @@ def checked_url(url: object, httpx: Any, field: str = "url", *, name: str | None
         raise ConfigurationError(MSG_REMOTE_URL.format(name=name))
     try:
         parsed = httpx.URL(url)
+        host = parsed.host  # a malformed xn-- label fails here
+        # An empty or too long label fails here, not on the first call. `host` itself would refuse some valid names.
+        parsed.raw_host.decode("ascii").encode("idna")
     except (httpx.InvalidURL, TypeError, ValueError):
         raise ConfigurationError(MSG_REMOTE_URL.format(name=name)) from None
-    scheme, host = parsed.scheme.lower(), parsed.host
+    scheme = parsed.scheme.lower()
     if not host or scheme not in (REMOTE_SECURE_SCHEME, REMOTE_LOOPBACK_SCHEME):
         raise ConfigurationError(MSG_REMOTE_URL.format(name=name))
     if "?" in url or "#" in url:  # credentials are an @ in the authority, which _ambiguous refuses
