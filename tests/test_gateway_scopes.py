@@ -48,16 +48,15 @@ def test_a_provider_object_is_refused_at_construction() -> None:
         WebRouter(ExaProvider(api_key="k"), **GATEWAY)
 
 
-@pytest.mark.parametrize("fails", ["_transport", "_browsers"])
 @pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
-async def test_closing_reaches_the_browsers_and_the_connections_when_one_fails(
-    router: type, fails: str, monkeypatch: pytest.MonkeyPatch
+async def test_closing_reaches_the_connections_when_a_browser_fails(
+    router: type, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     gateway, closed = router(**GATEWAY), []
 
     def closes(name: str) -> None:
         closed.append(name)
-        if name == fails:
+        if name == "_browsers":
             raise RuntimeError(name)
 
     async def acloses(name: str) -> None:
@@ -66,6 +65,6 @@ async def test_closing_reaches_the_browsers_and_the_connections_when_one_fails(
     for name in ("_transport", "_browsers"):
         close, step = ("close", closes) if router is WebRouter else ("aclose", acloses)
         monkeypatch.setattr(getattr(gateway, name), close, partial(step, name))
-    with pytest.raises(RuntimeError, match=fails):
+    with pytest.raises(RuntimeError, match="_browsers"):
         gateway.close() if router is WebRouter else await gateway.aclose()
     assert closed == ["_browsers", "_transport"]

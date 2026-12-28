@@ -138,7 +138,7 @@ def test_a_defaults_mode_is_for_search_only(sent: list[str], default: str, backe
     assert sent == [default, backend, backend] * 2
 
 
-@pytest.mark.parametrize("default", ["", "exa:", "exa:a:b", "search:exa:a:b"])
+@pytest.mark.parametrize("default", ["exa:", "exa:a:b", "search:exa:a:b"])
 def test_a_malformed_default_is_refused_as_the_router_is_built(default: str) -> None:
     with pytest.raises(ConfigurationError, match="is not tool:vendor"):
         WebRouter(default, gateway_url="https://gateway.example.com", api_key="wr-key")

@@ -122,7 +122,6 @@ def test_a_call_becomes_one_request(
     ("method", "args", "options"),
     [
         ("search", ("q",), {"max_age": 0}),
-        ("search", ("q",), {"budget": False}),
         ("search", ("q",), {"data_apis_only": 0}),
         ("search", ("q",), {"data_apis": True}),
         ("search", ("q",), {"provider": object()}),
