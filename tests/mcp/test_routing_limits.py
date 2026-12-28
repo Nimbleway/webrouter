@@ -191,6 +191,15 @@ async def test_extract_chosen_with_no_page_to_read_still_searches(
     assert shaped["tool"] == "search" and members == ["first"]
 
 
+async def test_an_address_the_rules_refuse_is_never_blamed_on_the_budget(members: list[str], costs: Costs) -> None:
+    costs["search", "first"] = 0.0
+    tools = _asking("route_to_extract", 0.001)
+    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="read http://127.0.0.1/report")
+    assert shaped["tool"] == "search" and members == ["first"]
+    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt=f"read http://127.0.0.1/report and {URL}")
+    assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, ["first"])
+
+
 async def test_a_spent_budget_is_the_reason_where_search_is_not_served(
     members: list[str], costs: Costs, monkeypatch: pytest.MonkeyPatch
 ) -> None:

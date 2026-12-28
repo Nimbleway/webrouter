@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import TYPE_CHECKING, Any
 
-from web_router._urls import urls_in
+from web_router._urls import host_of, urls_in
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -36,6 +36,7 @@ from web_router.constants_mcp_context import (
     MCP_MSG_READ_OVER_BUDGET,
 )
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
+from web_router.constants_urls import URL_REFUSED_KEY
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
@@ -116,15 +117,14 @@ def _refusal(reasons: Collection[str], over_budget: str = MCP_MSG_NOTHING_FITS) 
 
 def _unread(plan: Plan) -> dict[str, str]:
     """The readers the budget left out, each with why, when the router's first choice was to read a page the prompt
-    names and none is left; empty otherwise, as for an extract set aside for having no URL."""
+    names and none is left; empty otherwise, as for an extract set aside for having no URL it may read."""
     first = next((name for name in plan.decision.ignored or () if name in TOOLS), None)
     readers = candidate_id(MCP_TOOL_EXTRACT, "")
     left = any(cid.startswith(readers) for cid in plan.decision.offered or ())
-    return (
-        budget_dropped(plan, MCP_TOOL_EXTRACT)
-        if first == MCP_TOOL_EXTRACT and urls_in(plan.prompt) and not left
-        else {}
-    )
+    if first != MCP_TOOL_EXTRACT or left:
+        return {}
+    named = {URL_REFUSED_KEY.format(host=host_of(url)) for url in urls_in(plan.prompt)}
+    return budget_dropped(plan, MCP_TOOL_EXTRACT) if named - (plan.decision.dropped or {}).keys() else {}
 
 
 def _blocked(plan: Plan, served: Collection[str]) -> str | None:
