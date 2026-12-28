@@ -80,3 +80,22 @@ async def test_a_page_lost_after_it_moved_still_ends_its_session() -> None:
     with pytest.raises(BrowserToolError, match="the page is gone"):
         await sessions.run(session_id, "browser_type", act)
     assert sessions._sessions == {}
+
+
+async def test_what_a_page_read_off_its_sites_is_withheld_though_it_closed_meanwhile() -> None:
+    sessions = BrowserSessions(policy=lambda _: NavigationPolicy(sites=("example.com",)))
+    handle, page = _Connecting(0), _Page()
+
+    async def opener() -> Any:
+        return handle
+
+    async def read(_: object) -> str:
+        page.url, page.closed = "https://192.0.2.1/", True
+        return "text of another site"
+
+    session_id = await sessions.open(opener)
+    await handle.install(page)
+    page.context.pages = [page]  # type: ignore[attr-defined]
+
+    with pytest.raises(BrowserToolError, match="browser_read refused"):
+        await sessions.run(session_id, "browser_read", read)
