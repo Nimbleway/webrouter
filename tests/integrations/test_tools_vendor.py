@@ -54,15 +54,21 @@ def providers() -> Iterator[None]:
 
 
 @pytest.mark.parametrize("old", list(CALLS))
-@pytest.mark.parametrize("vendor_name", [False, True])
-def test_a_tool_calls_the_backend_named_under_either_name(old: str, vendor_name: bool) -> None:
-    name = old.replace("provider", "vendor") if vendor_name else old
-    tools = WebRouterTools(WebRouter("fake"), methods=("search", "extract", "answer"), **{name: "named"})
+def test_a_tool_calls_the_backend_named_under_its_vendor_name(old: str) -> None:
+    tools = WebRouterTools(
+        WebRouter("fake"), methods=("search", "extract", "answer"), **{old.replace("provider", "vendor"): "named"}
+    )
 
     result = tools.call(*CALLS[old])
 
     assert not result.is_error
     assert result.provider == "named"
+
+
+def test_the_vendor_is_also_the_extract_and_answer_backend_when_it_serves_them() -> None:
+    tools = WebRouterTools(WebRouter("fake"), methods=("search", "extract", "answer"), vendor="named")
+
+    assert (tools.extract_provider, tools.answer_provider) == ("named", "named")
 
 
 @pytest.mark.parametrize("old", list(CALLS))
@@ -77,7 +83,7 @@ def test_the_langchain_toolkit_extracts_on_the_backend_named_under_either_name()
     pytest.importorskip("langchain_core")
     from web_router.integrations.langchain import web_router_tools
 
-    for name in ("extract_provider", "extract_vendor"):
+    for name in ("extract_provider", "extract_vendor"):  # no other test passes extract_provider to the toolkit
         _, extract = web_router_tools(WebRouter("fake"), **{name: "named"})
         message = extract.invoke(
             {"type": "tool_call", "name": extract.name, "args": CALLS["extract_provider"][1], "id": "1"}

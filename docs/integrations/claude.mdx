@@ -70,7 +70,7 @@ The question goes to the first backend that fits:
 2. `vendor`, when that backend can answer.
 3. The router's default answer backend.
 
-When you set no `answer_vendor` and neither of the others fits, building the
+When you name no answer backend and neither of the others fits, building the
 tools raises `NoAnswerVendorError`. A backend you name in `answer_vendor`,
 other than `auto`, is checked only when the agent first calls the answer tool.
 
