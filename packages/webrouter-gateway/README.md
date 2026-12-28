@@ -135,8 +135,8 @@ browser:
   If the store fails while a session is being settled, the whole hold is charged later. When the
   vendor does not confirm the end or the store fails, the answer of `browser_close` has a `note` that says so.
 - **Actions are free.** `browser_open` and each action count toward the key's and the team's limits, but not the
-  lane's. `browser_close` counts toward none, so a key over its limit can still end its session. A screenshot
-  over 8 MB is refused, with a hint to take it without `full_page`.
+  lane's. A `browser_close` of the key's own session counts toward none, so a key over its limit can still end
+  it. A screenshot over 8 MB is refused, with a hint to take it without `full_page`.
 - **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
   says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
   while it is read.

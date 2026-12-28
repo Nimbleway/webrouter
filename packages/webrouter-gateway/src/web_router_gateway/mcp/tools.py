@@ -21,7 +21,7 @@ from typing import Any
 
 from mcp.types import CallToolResult, Tool
 
-from web_router.constants import MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE
+from web_router.constants import MCP_ARG_SESSION_ID, MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
 from web_router.mcp.masking import render_masked
 from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
@@ -108,11 +108,13 @@ class GatewayTools:
                     return await asyncio.to_thread(result, name, await self._raw(principal, arguments), request_id)
             if name in MCP_BROWSER_TOOLS and browsers:
                 keep, grant = functools.partial(self.handles.add, principal.kid), self.grants(principal)
-                closing = name == MCP_TOOL_BROWSER_CLOSE  # never held back: the session costs money until it ends
+                closing = name == MCP_TOOL_BROWSER_CLOSE
                 if retry_key is not None and not closing:
                     raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BROWSER_RETRY_KEY)
+                # The key's own close is never held back: its session costs money until it ends.
+                own = closing and browsers.holds(principal, arguments.get(MCP_ARG_SESSION_ID))
                 # Outside the lanes: ``browser.max_sessions`` caps the sessions instead.
-                async with contextlib.nullcontext() if closing else self.limiter.admit(principal, lane=False):
+                async with contextlib.nullcontext() if own else self.limiter.admit(principal, lane=False):
                     return await run_browser_tool(browsers, principal, grant, name, arguments, request_id, keep)
             if name not in self.methods(principal):  # a tool this key is not shown is refused the same way
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)

@@ -55,10 +55,14 @@ class Browsers:
 
     def find(self, principal: Principal, session_id: str) -> Session:
         """``principal``'s open session ``session_id``: one refusal for an unknown, a settled or another key's id."""
-        session = self._sessions.get(principal.kid)
-        if session is None or session.id != session_id:
+        if not self.holds(principal, session_id):
             raise ApiError(ApiCode.INVALID_REQUEST, MSG_NOT_OPEN)
-        return session
+        return self._sessions[principal.kid]
+
+    def holds(self, principal: Principal, session_id: object) -> bool:
+        """Whether :meth:`find` would return a session for ``session_id``, which may be anything a caller sent."""
+        session = self._sessions.get(principal.kid)
+        return session is not None and session.id is not None and session.id == session_id
 
     async def aclose(self) -> None:
         """Refuse new sessions and end every open one, waiting :data:`STOP_SECONDS` at most.
