@@ -154,6 +154,13 @@ def _viewed(content: str, request: str) -> tuple[HandleStore, dict[str, Any]]:
     return store, shape_read(store.add, MCP_TOOL_WEB_RUN, response, request=request)
 
 
+def test_a_server_whose_fetch_raw_pages_no_text_shows_the_start_and_never_points_at_text_pages() -> None:
+    response = ExtractResponse(provider="p", documents=[ExtractedDocument(url=URL, content=PAGE)], raw=[{}])
+    shaped = shape_read(HandleStore().add, MCP_TOOL_WEB_RUN, response, request="treasurer board", text_pages=False)
+    assert shaped["truncated"] and PAGE.startswith(shaped["documents"][0]["content"][:500])
+    assert "text=true" not in render(shaped)
+
+
 def test_matches_in_the_opening_do_not_use_up_room_for_matches_further_down() -> None:
     page = "treasurer " * 150 + PAGE
     view = relevant_view(page, "treasurer", 3300)

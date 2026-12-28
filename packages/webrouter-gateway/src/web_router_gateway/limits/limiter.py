@@ -64,7 +64,7 @@ class Limiter:
 
     @asynccontextmanager
     async def admit(self, principal: Principal, *, lane: bool = True) -> AsyncIterator[tuple[Permit, ...]]:
-        """Hold the caller's permits for the body of the ``async with``; ``lane=False`` for a read no vendor serves.
+        """Hold the caller's permits for the body of the ``async with``; ``lane=False`` leaves its lane out.
 
         Raises:
             LimitError: a limit refused the call; no permit is held and no provider was called.

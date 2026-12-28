@@ -11,7 +11,6 @@ from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, S
 
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.browsers import BrowserSessions
-from web_router_gateway.api import ApiError
 from web_router_gateway.browser import Session
 from web_router_gateway.browser import meter as meter_module
 from web_router_gateway.browser import table as table_module
@@ -119,8 +118,9 @@ async def test_a_cancelled_open_leaves_no_session(stand: Stand) -> None:
     with pytest.raises(asyncio.CancelledError):
         await opening
     (session,) = table._sessions.values()
-    with pytest.raises(ApiError, match="still opening or ending"):
+    with pytest.raises(ExecutionError) as between:
         await open_session()
+    assert "still opening or ending" in between.value.message and between.value.retryable
     stand.steel.gate.set()
     await ended(session)
     assert not stand.steel.running

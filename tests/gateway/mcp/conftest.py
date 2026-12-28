@@ -19,13 +19,15 @@ from web_router.providers.nimble import NimbleProvider
 from web_router.types import SearchRequest, SearchResponse
 
 ACCEPT = {"Accept": "application/json, text/event-stream"}
+HEADERS = {**ACCEPT, "Content-Type": "application/json"}
 INITIALIZE = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}
 
 
 async def rpc(client: httpx.AsyncClient, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     """One JSON-RPC request to ``/mcp``; its ``result``, asserting the transport answered 200 without an error."""
     message: dict[str, Any] = {"jsonrpc": "2.0", "id": 1, "method": method, **({"params": params} if params else {})}
-    response = await client.post("/mcp", json=message, headers=ACCEPT)
+    body = json.dumps(message)  # not httpx's own ``json=``, which refuses to send NaN
+    response = await client.post("/mcp", content=body, headers=HEADERS)
     assert response.status_code == 200, response.text
     answer = response.json()
     assert "error" not in answer, answer

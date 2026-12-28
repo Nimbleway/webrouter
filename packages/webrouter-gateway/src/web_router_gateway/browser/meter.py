@@ -55,8 +55,10 @@ class Meter:
         with self.engine.connect() as connection:
             return renew(connection, self.request_id, expires_at)
 
-    def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> None:
+    def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> bool:
         """Charge the minutes begun in ``seconds``; all of the hold unless the vendor confirmed the release.
+
+        Returns whether the charge is known to be recorded.
 
         An open that was ``refused``, by the vendor or before it was asked, costs nothing, as a refused paid call does.
 
@@ -66,9 +68,10 @@ class Meter:
         charged = 0 if refused else self.micros(begun if released else SESSION_MINUTES)
         try:
             with self.engine.connect() as connection:
-                settle(connection, self.request_id, charged, sink=sink_for(self._record(seconds, opened)))
+                return settle(connection, self.request_id, charged, sink=sink_for(self._record(seconds, opened)))
         except SQLAlchemyError:
             log.warning("could not settle a browser session; orphan recovery charges its full hold", exc_info=True)
+            return False
 
     def _record(self, seconds: float, opened: bool) -> CallRecord:
         outcome, held = ANSWERED if opened else FAILED, self.micros(SESSION_MINUTES)

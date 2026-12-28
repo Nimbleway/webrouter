@@ -28,10 +28,13 @@ def shape_read(
     *,
     raw: Any = None,
     request: str | None = None,
+    text_pages: bool = True,
 ) -> dict[str, Any]:
     """``response`` shaped to fit, its page text and its payload (``raw`` when given) stored by ``keep``.
 
     With ``request``, one page too long to fit shows its opening and the parts that match it, not only its start.
+    ``text_pages`` off keeps ``text=true`` out of a cut result, for a server whose ``fetch_raw`` has none: such a
+    page shows its start, since every part skipped would point there.
     """
     documents = [
         document.model_copy(update={"url": mask_configured(document.url), "content": mask_configured(document.content)})
@@ -41,8 +44,8 @@ def shape_read(
     record = keep(tool, raw=whole_of(response) if raw is None else raw, text=document_text(masked))
     record.text_stamp = configured_stamp()
     budget = result_budget(MCP_TOOL_EXTRACT)
-    start = shape_extract(masked, record.handle, budget=budget, text_pages=True)
-    if request and len(documents) == 1 and start["truncated"]:
+    start = shape_extract(masked, record.handle, budget=budget, text_pages=text_pages)
+    if request and text_pages and len(documents) == 1 and start["truncated"]:
         return _shape_view(masked, record.handle, request, budget, shown_chars(start["documents"][0])) or start
     return start
 

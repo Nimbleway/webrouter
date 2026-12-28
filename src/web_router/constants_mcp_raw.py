@@ -6,7 +6,7 @@ MCP_MSG_RAW_HINT = " fetch_raw with this handle returns it all."
 """Where a cut result says the rest is."""
 
 MCP_MSG_RAW_HINT_MORE = " fetch_raw with this handle returns more of it."
-"""Not used here any more; kept for code that imports it."""
+"""Not used here; the Gateway says it for a page read cut at its text limit."""
 
 MCP_MSG_RAW_HINT_OVERSIZED = " Call fetch_raw with handle {handle!r} for the backend's untouched payload."
 """Where a field left out whole says it is."""
