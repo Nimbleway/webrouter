@@ -40,7 +40,7 @@ class DataPlane:
     browsers: Browsers | None = None
 
     def app(self, cache: KeyCache) -> App:
-        return build_data_app(self.config, self.pool, self.claims.engine, self.claims, cache)
+        return build_data_app(self.config, self.pool, self.claims.engine, self.claims, cache, browsers=self.browsers)
 
     async def aclose(self) -> None:
         """End every browser session, retire every router, then wait for the routers' clients to close on this loop.

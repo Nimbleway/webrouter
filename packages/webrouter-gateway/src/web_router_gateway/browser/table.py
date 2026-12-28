@@ -40,8 +40,11 @@ class Browsers:
         if not grant.allows_method(BROWSER_METHOD):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
         if (mine := self._sessions.get(principal.kid)) is not None:
-            # Named, since a client that gave up on its open never learned the id it has to close.
-            raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id) if mine.id else MSG_BETWEEN)
+            if mine.usable:  # named, since a client that gave up on its open never learned the id it has to close
+                raise ApiError(ApiCode.INVALID_REQUEST, MSG_ONE_SESSION.format(id=mine.id))
+            between = ExecutionError(ExecutionCode.GATEWAY_BUSY)
+            between.message = MSG_BETWEEN
+            raise between
         if self._stopping or len(self._sessions) >= self._config.browser.max_sessions:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
         session = Session(self._config, self._executor, self._engine, principal, grant, request_id, self._clock)
@@ -52,15 +55,19 @@ class Browsers:
 
     def find(self, principal: Principal, session_id: str) -> Session:
         """``principal``'s open session ``session_id``: one refusal for an unknown, a settled or another key's id."""
-        session = self._sessions.get(principal.kid)
-        if session is None or session.id != session_id:
+        if not self.holds(principal, session_id):
             raise ApiError(ApiCode.INVALID_REQUEST, MSG_NOT_OPEN)
-        return session
+        return self._sessions[principal.kid]
+
+    def holds(self, principal: Principal, session_id: object) -> bool:
+        """Whether :meth:`find` would return a session for ``session_id``, which may be anything a caller sent."""
+        session = self._sessions.get(principal.kid)
+        return session is not None and session.id is not None and session.id == session_id
 
     async def aclose(self) -> None:
         """Refuse new sessions and end every open one, waiting :data:`STOP_SECONDS` at most.
 
-        A session still ending then keeps its hold, which orphan recovery charges in full.
+        A session that never settles after that keeps its hold, which orphan recovery charges in full.
         """
         self._stopping = True
         sessions = list(self._sessions.values())
@@ -69,4 +76,4 @@ class Browsers:
         if sessions:
             _, unfinished = await asyncio.wait([session.task for session in sessions], timeout=STOP_SECONDS)
             if unfinished:
-                log.warning("stopped with %d browser sessions unsettled; their full holds are charged", len(unfinished))
+                log.warning("stopped with %d browser sessions unsettled; each may be charged in full", len(unfinished))
