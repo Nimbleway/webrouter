@@ -25,6 +25,7 @@ from web_router.constants_anchor import (
     ANCHOR_BASE_URL,
     ANCHOR_EXTRACT_PATH,
     ANCHOR_EXTRACT_TIMEOUT,
+    ANCHOR_UNTYPED,
     MSG_ANCHOR_NOT_HTML,
 )
 from web_router.constants_extract import EXTRACT_CONTENT_TYPE_HEADER
@@ -81,7 +82,7 @@ class AnchorExtractProvider(HttpExtractProvider):
 
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
         if payload["content"] is None:
-            error = MSG_ANCHOR_NOT_HTML.format(content_type=payload["content_type"] or "no content type")
+            error = MSG_ANCHOR_NOT_HTML.format(content_type=payload["content_type"] or ANCHOR_UNTYPED)
             failure = ExtractFailure(url=urls[0], error=error)
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload])
 

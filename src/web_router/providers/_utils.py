@@ -272,7 +272,7 @@ def best_text(body: str | None, description: str | None) -> str:
 
 def is_html(content_type: str) -> bool:
     """Whether a ``Content-Type`` names an HTML page, whatever its case or the parameters after it."""
-    return content_type.strip().lower().startswith(EXTRACT_HTML_CONTENT_TYPES)
+    return content_type.partition(";")[0].strip().lower() in EXTRACT_HTML_CONTENT_TYPES
 
 
 def nonempty_text(value: Any) -> str | None:

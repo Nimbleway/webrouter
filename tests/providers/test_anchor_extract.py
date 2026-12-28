@@ -95,9 +95,10 @@ def test_a_format_the_unlocker_cannot_return_is_refused_before_a_fetch_is_billed
         ("application/pdf", "application/pdf"),
         ("application/json", "application/json"),
         ("text/plain;charset=utf-8", "text/plain"),
+        ("text/htmlish", "text/htmlish"),
         (None, "no content type"),
     ],
-    ids=["pdf", "json", "plain-text", "untyped"],
+    ids=["pdf", "json", "plain-text", "starts-like-html", "untyped"],
 )
 def test_a_body_that_is_not_a_page_is_a_failure_naming_its_type(
     monkeypatch: pytest.MonkeyPatch, content_type: str | None, named: str

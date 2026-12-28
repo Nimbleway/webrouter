@@ -32,11 +32,11 @@ MSG_EXTRACT_NEAR_EMPTY: Final = (
 EXTRACT_CONTENT_TYPE_HEADER: Final = "content-type"
 """The response header that names a body's media type, on a backend that answers with the page itself."""
 
-EXTRACT_HTML_CONTENT_TYPES: Final = ("text/html", "application/xhtml")
+EXTRACT_HTML_CONTENT_TYPES: Final = frozenset({"text/html", "application/xhtml+xml"})
 """Media types that are a page's HTML, so a body served as one may be labelled ``html``.
 
-Prefixes, in lower case: ``application/xhtml+xml`` and a trailing ``; charset=utf-8`` match, and
-:func:`~web_router.providers._utils.is_html` lowers what it compares, since a media type's case carries no meaning.
+:func:`~web_router.providers._utils.is_html` compares the type alone, in lower case: its case and the parameters after
+it, such as ``; charset=utf-8``, carry no meaning here, and a longer type that only starts like one is another type.
 """
 
 EXTRACT_NEAR_EMPTY_CHARS: Final = 64

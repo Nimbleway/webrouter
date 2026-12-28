@@ -152,6 +152,9 @@ MSG_ANCHOR_NOT_HTML = "Anchor fetched {content_type}, which it passes through as
 PDF, a download, JSON, XML and plain text, and a PDF, JSON and plain text did on 2026-12-28. None of them is the HTML
 a caller asked for."""
 
+ANCHOR_UNTYPED = "a body with no content type"
+"""What :data:`MSG_ANCHOR_NOT_HTML` names when Anchor's answer carries no ``Content-Type`` at all."""
+
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
 
 LOG_ANCHOR_SESSION_NOT_ENDED = "anchor: could not end task session %s (%s); it ends at Anchor's own timeout"
