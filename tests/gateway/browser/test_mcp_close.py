@@ -7,7 +7,9 @@ import asyncio
 import httpx
 import pytest
 from sqlalchemy.exc import OperationalError
+from tests.gateway.browser import conftest as stands
 from tests.gateway.browser.conftest import (
+    FIVE_MINUTES_MICROS,
     FULL_MICROS,
     Client,
     Stand,
@@ -15,9 +17,11 @@ from tests.gateway.browser.conftest import (
     opened,
     until,
 )
-from tests.gateway.mcp.conftest import call, refused
+from tests.gateway.mcp.conftest import HEADERS, call, refused
 
+from web_router_gateway.auth import KeyCache, Plane, parse, set_off
 from web_router_gateway.browser import meter as meter_module
+from web_router_gateway.browser.constants import IDLE_SECONDS
 from web_router_gateway.mcp.constants_browser import MSG_UNCONFIRMED, MSG_UNRECORDED
 
 
@@ -73,3 +77,22 @@ async def test_a_close_without_an_id_counts_while_the_session_opens(gateway: Cli
         refused(await call(client, "browser_close", {}), "rate_limited")
         stand.steel.gate.set()
         await opening
+
+
+async def test_a_disabled_keys_session_is_closed_and_charged_once_it_is_idle(
+    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(stands, "KeyCache", lambda engine: KeyCache(engine, version_check=0))
+    async with gateway(app_of(stand)) as client:
+        session = {"session_id": await opened(client)}
+        key = parse(client.headers["Authorization"].removeprefix("Bearer "))
+        assert key and set_off(stand.rig.engine, Plane.DATA, key.kid, off=True)
+        for tool in ("browser_snapshot", "browser_close"):
+            params = {"name": tool, "arguments": session}
+            message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+            assert (await client.post("/mcp", json=message, headers=HEADERS)).status_code == 401
+        assert stand.steel.running and not stand.steel.releases
+        stand.clock.now += IDLE_SECONDS
+        await until(lambda: stand.holds() != [("held", None)])
+    assert not stand.steel.running
+    assert stand.holds() == [("settled", FIVE_MINUTES_MICROS)]
