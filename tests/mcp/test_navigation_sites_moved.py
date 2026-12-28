@@ -112,3 +112,4 @@ async def test_a_page_that_cannot_be_sent_back_is_refused_and_logged_without_its
 
     assert "metadata" in (await guard.settle() or "")
     assert [(record.levelname, record.args) for record in caplog.records] == [("WARNING", ("RuntimeError",))]
+    assert "169.254" not in caplog.text  # no traceback either, which would print the address
