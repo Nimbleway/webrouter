@@ -23,6 +23,8 @@ def test_an_operator_runs_a_team_from_the_cli(cli: Cli) -> None:
     assert revoked["keys_disabled"] == 1
     usage = json.loads(cli("admin", "keys", "usage", "deploy", "--team", "growth", "--json")[1])
     assert usage["enabled"] is False and usage["service_account"] == "ci-bot"
+    enable = cli("admin", "keys", "enable", "deploy", "--team", "growth")
+    assert enable[0] == EXIT_REFUSED and "service account is revoked" in enable[2]
     assert cli("admin", "teams", "remove-member", "growth", "ana")[0] == 0
     assert cli("admin", "teams", "delete", "growth")[0] == 0
     assert "growth" not in cli("admin", "teams", "list")[1]
