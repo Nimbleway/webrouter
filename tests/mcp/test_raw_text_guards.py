@@ -84,6 +84,22 @@ async def test_a_key_loaded_between_a_cut_read_and_its_continuation_asks_to_rest
     assert await _rest(tools, shaped["handle"], 6) == f"{VENDOR_MASK} {WORDS}"
 
 
+async def test_a_short_page_before_the_moved_text_keeps_the_old_offset_refused(
+    isolated_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tools = _serve(monkeypatch, WebRouterTools(AsyncWebRouter("auto")), f"intro {EARLY} {WORDS}")
+    shaped = await ok_on(tools, MCP_TOOL_EXTRACT, urls=[URL])
+    offset = _offset(shaped)
+    await _load(tools, isolated_home / ".env", **{ENV_TAVILY_API_KEY: EARLY})
+
+    page = await ok_on(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=0, max_chars=6)
+    assert page["page"] == "intro " and page["next_offset"] == 6
+
+    failed, message = await outcome(tools, MCP_TOOL_FETCH_RAW, handle=shaped["handle"], text=True, offset=offset)
+    assert failed and "offset 6:" in message
+    assert await _rest(tools, shaped["handle"], 6) == f"{VENDOR_MASK} {WORDS}"
+
+
 async def test_a_key_loaded_that_only_appears_after_the_cut_leaves_the_continuation_where_it_was(
     isolated_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
