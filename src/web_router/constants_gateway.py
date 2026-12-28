@@ -43,7 +43,16 @@ MSG_GATEWAY_UNREADABLE: Final = (
 )
 
 _WEB_OPTIONS = {"include_domains", "exclude_domains", "country", "locale", "recency", "safe_search"}
-_SESSION_OPTIONS = {"proxy_country", "stealth", "profile", "persist_profile", "idle_timeout", "viewport", "headless"}
+_SESSION_OPTIONS = {
+    "proxy_country",
+    "stealth",
+    "profile",
+    "persist_profile",
+    "idle_timeout",
+    "viewport",
+    "headless",
+    "solve_captchas",
+}
 GATEWAY_ACCEPTS: Final[dict[str, set[str]]] = {
     "search": {"query", "provider", "vendor", "timeout", "max_results", "search_depth", "effort", "index"}
     | _WEB_OPTIONS,

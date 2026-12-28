@@ -98,13 +98,14 @@ def test_a_vendor_name_no_gateway_can_honour_is_refused_unsent(
 
 
 @pytest.mark.parametrize("router", [WebRouter, AsyncWebRouter])
-def test_vendor_options_reach_the_local_browser(router: Any) -> None:
+def test_vendor_options_and_solve_captchas_reach_the_local_browser_alone(router: Any) -> None:
     gateway = router(gateway_url="https://gateway.example.com", api_key="wr-key")
-    gateway._browsers = Mock(spec=gateway._browsers)
-    opened = gateway.open_browser(vendor="local", vendor_options={"a": 1})
+    gateway._browsers, gateway._transport = Mock(spec=gateway._browsers), Mock()
+    opened = gateway.open_browser(vendor="local", vendor_options={"a": 1}, solve_captchas=True)
     if router is AsyncWebRouter:
         asyncio.run(opened)
-    assert gateway._browsers.open_browser.call_args.kwargs == {"provider_options": {"a": 1}}
+    assert gateway._browsers.open_browser.call_args.kwargs == {"provider_options": {"a": 1}, "solve_captchas": True}
+    assert gateway._transport.mock_calls == []
 
 
 def test_the_routers_default_and_a_sources_vendor_are_checked_too(sent: list[str]) -> None:

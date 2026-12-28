@@ -42,7 +42,7 @@ REFUSED_ARGUMENTS = {
     "extract": {*OPTIONS, "optimize_for", "profile", "budget", "data_apis", "configured_only", "max_age"},
     "answer": {*OPTIONS, "optimize_for", "budget", "max_age"},
     "live_data": OPTIONS,
-    "open_browser": {"solve_captchas"},
+    "open_browser": set(),
 }
 REFUSED_OPTIONS: dict[str, Any] = {
     "provider_config": {"exa": {"api_key": "k"}},
@@ -129,7 +129,6 @@ def test_a_call_becomes_one_request(
         ("live_data", ("pdp",), {}),
         ("live_data", (SOURCE,), {"provider": "apify"}),
         ("open_browser", ("steel",), {}),
-        ("open_browser", ("local",), {"solve_captchas": True}),
     ],
 )
 def test_what_a_gateway_cannot_honour_is_refused_unsent(
