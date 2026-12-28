@@ -379,7 +379,7 @@ team one with `profile`:
 routing:
   external_deciders: false
   profiles:
-    - { id: cheap, router: preferred, options: { prefer: cheap } }
+    - { id: cheap, router: optimize_for, options: { optimize_for: cost } }
     - id: ranked
       router: remote
       options: { url: https://router.example.com/route, decision_cost_usd: 0 }
@@ -396,8 +396,9 @@ teams:
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
   profile's router once, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
-- **Local routers need no network.** `rules`, `cheapest_first`, `preferred` and `data-driven`, and a
-  `fallback` made only of them, decide on the Gateway's own machine and run whatever the switch.
+- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
+  `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
+  whatever the switch.
 - **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
   `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
