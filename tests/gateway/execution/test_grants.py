@@ -47,13 +47,12 @@ def test_a_teams_lane_splits_its_calls_across_its_credential_sets_by_weight() ->
     assert abs(drawn["second"] - 3000) < 200  # over 7 standard deviations: chance alone does not fail this
 
 
-def test_a_lane_draws_the_set_and_the_teams_profile_routes_on_it() -> None:
-    lanes = [{"id": "fast", "sets": [{"set": "second"}]}]
-    routing = {"profiles": [{"id": "cheap", "router": "preferred", "options": {"prefer": "cheap"}}]}
+def test_a_lane_draws_the_set_and_the_teams_profile_routes_on_whichever_it_drew() -> None:
+    lanes = [{"id": "fast", "sets": [{"set": "first"}, {"set": "second", "weight": 3}]}]
+    routing = {"profiles": [{"id": "cheap", "router": "optimize_for", "options": {"optimize_for": "cost"}}]}
     on_lane = gateway(lanes=lanes, routing=routing, teams=[{"id": TEAM, "lane": "fast", "profile": "cheap"}])
-    grant = grant_for(on_lane, NARROW)
-    assert grant.route(None) == Route("second", profile="cheap")
-    assert grant.route("tavily") == Route("second")
+    routes = {grant_for(on_lane, NARROW).route(None) for _ in range(200)}
+    assert routes == {Route("first", profile="cheap"), Route("second", profile="cheap")}
 
 
 @pytest.mark.parametrize(

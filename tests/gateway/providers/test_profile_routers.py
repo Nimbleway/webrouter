@@ -120,17 +120,17 @@ async def test_a_rotated_key_reaches_the_decider_on_a_new_router(
     server, recorder = decider
     closer, secrets = SpyCloser(), {**environ, "GW_ROUTER_KEY": "test-old-router-key"}
     pool = gateway_pool(_config(tmp_path, _remote(server), external=True), secrets, closer)
-    async with pool.lease_async(RANKED) as stale:
+    async with pool.lease_async(RANKED) as stale:  # a call still running when the key changes
+        secrets["GW_ROUTER_KEY"] = KEY
+        async with pool.lease_async(RANKED) as fresh:
+            await fresh.search("q")
+        assert len(recorder.bodies) == 1
+        assert closer.closed == []  # not closed under the running call
         await stale.search("q")
-    assert recorder.bodies == []  # the service turned the old key away before deciding
-
-    secrets["GW_ROUTER_KEY"] = KEY
-    async with pool.lease_async(RANKED) as fresh:
-        await fresh.search("q")
+        assert len(recorder.bodies) == 1  # it finished on the old key, which the service turned away
 
     assert fresh is not stale
     assert closer.closed == [stale]
-    assert len(recorder.bodies) == 1
 
 
 async def test_a_missing_decider_key_fails_the_lease_closed(
