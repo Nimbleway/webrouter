@@ -110,6 +110,9 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
   by name. A deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
 - `POST /admin/v1/keys` takes the new key's team as `team` in the body or as `?team=`.
 - A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- A team made here has no team budget and no lane, so a budget on another team, `default` included, does
+  not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
+  each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
