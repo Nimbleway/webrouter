@@ -51,7 +51,7 @@ MSG_ENDED = (
     "This browser session ended before the tool finished, so there is no answer. What the tool did on the page may "
     "have taken effect. Open another session with browser_open."
 )
-MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be of type {kind}."
+MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be a usable value of type {kind}."
 
 REWORDED = {
     MCP_MSG_BROWSER_REFUSED_FILE.format(env_var=ENV_MCP_BROWSER_ALLOW_FILE_URLS): (

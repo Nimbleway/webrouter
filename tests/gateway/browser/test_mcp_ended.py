@@ -13,12 +13,13 @@ from tests.gateway.mcp.conftest import call, refused
 from web_router.exceptions import BrowserActionTimeoutError
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types_page import PageSnapshot
+from web_router_gateway.browser.constants import SESSION_MINUTES
 from web_router_gateway.mcp.constants_browser import MSG_ENDED
 
 
-@pytest.mark.parametrize("fails", [False, True])
+@pytest.mark.parametrize(("closed", "fails"), [(True, False), (True, True), (False, False)])
 async def test_an_action_whose_session_ends_says_so_and_nothing_else(
-    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch, fails: bool
+    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch, closed: bool, fails: bool
 ) -> None:
     acting, go_on = asyncio.Event(), asyncio.Event()
 
@@ -35,14 +36,17 @@ async def test_an_action_whose_session_ends_says_so_and_nothing_else(
         action = group.create_task(call(client, "browser_snapshot", session))
         await acting.wait()
         stand.steel.gate = asyncio.Event()  # the vendor takes its time to end the session
-        closing = group.create_task(call(client, "browser_close", session))
+        if closed:
+            closing = group.create_task(call(client, "browser_close", session))
+        else:
+            stand.clock.now += SESSION_MINUTES * 60
         await until(lambda: stand.steel.releases)
         go_on.set()
         late = await call(client, "browser_snapshot", session)
         for answer in (await action, late):
             assert refused(answer, "invalid_request")["message"] == MSG_ENDED
         stand.steel.gate.set()
-        assert (await closing)["isError"] is False
+        assert not closed or (await closing)["isError"] is False
 
 
 async def test_another_keys_session_is_answered_as_an_unknown_one(gateway: Client, stand: Stand) -> None:

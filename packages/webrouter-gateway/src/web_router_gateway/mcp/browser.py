@@ -95,7 +95,10 @@ async def run_browser_tool(
 
 
 def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """``arguments`` that were set, once each is one ``tool`` takes, of its type, and none it needs is missing."""
+    """``arguments`` that were set, once each is one ``tool`` takes, of its type, and none it needs is missing.
+
+    The library checks the same inside its own server, against arguments the Gateway does not offer.
+    """
     takes = PROPERTIES[tool]
     given = {name: value for name, value in arguments.items() if value is not None}
     if unknown := sorted(set(given) - set(takes)):
@@ -109,7 +112,9 @@ def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
     for name, value in given.items():
         kind = takes[name]["type"]
         wrong = not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean")
-        if wrong or (kind != "string" and not abs(value) <= sys.float_info.max):  # JSON may hold NaN and 1e999
+        if wrong or (
+            kind != "string" and not abs(value) <= sys.float_info.max
+        ):  # JSON may hold NaN, 1e999 or 400 digits
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
     return given
 
