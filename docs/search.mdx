@@ -86,7 +86,8 @@ less under its name.
 | `deep` | The whole page | `standard` + `full_content` | `advanced` + raw content | `full_page` | whole text | `text` | refused | refused | refused | refused | `need_content` |
 
 Octen serves `fast` (`full_content` at its default of 2,048 tokens a page) and `deep` (100,000 tokens, its
-maximum), and refuses `lite`: its default highlight runs to about 2,000 characters. Linkup, AgentCore,
+maximum), and refuses `lite`: its default highlight runs to about 2,000 characters. Epochal caps its snippet at
+500 characters for `lite` and 3,000 for `fast`, and returns the page's text for `deep`. Linkup, AgentCore,
 Parallel MCP, Valyu, Seltz, Keirolabs, SpecStream and Diffbot do not map it. Where a vendor's size setting
 does not bind (Tavily's `basic` returns up to three chunks of about 500
 characters, You.com's snippets can run past 500, Exa's highlights cap,
@@ -146,6 +147,7 @@ date gets today (UTC) minus 1, 7, 30 or 365 days.
 | Valyu | `start_date` |
 | Seltz | `from_date` as an offset from now (`now-1d`, `now-7d`, `now-1M`, `now-1y`): month and year are calendar ones |
 | Octen | `time_range` (`day`, `week`, `month`, `year`) |
+| Epochal | `published_after`, a start date |
 
 WebIQ, Parallel MCP, Keirolabs, SpecStream and Diffbot do not map it.
 
@@ -267,6 +269,7 @@ backend.
 | WebIQ | A `country` or `locale` that is not two letters (a regional locale sends its language); a query past 1,000 characters; a domain filter that is not a host name, optionally with a path; more than 250 domains in either list |
 | Keenable | More than one `include_domains` entry |
 | Firecrawl | Both domain lists at once; a domain entry that is not a host name (`github.com`, not `github.com/python` or `https://github.com`); a query past 2,048 characters with its `site:` operators |
+| Epochal | More than 200 domains across both lists; a domain in both of them |
 | DeepSeek | A query past 128 characters with its operators |
 | Brave, DeepSeek | A domain filter that is not a host name, optionally with a path, because it goes into the query as `site:` |
 | You.com MCP | An `include_domains` entry that is not a host name, because it goes into the query as `site:` |

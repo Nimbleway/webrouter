@@ -14,7 +14,7 @@ used here for identification only.
 
 ## Which vendor serves which method
 
-The table has one row per vendor: 37 as of December 2026.
+The table has one row per vendor: 39 as of December 2026.
 
 | Vendor | Search | Extract | Live data | Answer | Research | Browser session | Browse |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ The table has one row per vendor: 37 as of December 2026.
 | [Context.dev](https://context.dev) | ✓ keyless, opt-in |  |  |  |  |  |  |
 | [DeepSeek](https://api-docs.deepseek.com) | ✓ | ✓ |  |  |  |  |  |
 | [Diffbot](https://www.diffbot.com) | ✓ | ✓ |  |  | ✓ |  |  |
+| [Epochal](https://epochal.com/live-search) | ✓ |  |  |  |  |  |  |
 | [Exa](https://exa.ai) | ✓ keyless | ✓ |  | ✓ |  |  |  |
 | [Firecrawl](https://firecrawl.dev) | ✓ keyless | ✓ keyless |  |  |  |  |  |
 | [Hyperbrowser](https://hyperbrowser.ai) |  |  |  |  |  | ✓ |  |
@@ -110,6 +111,7 @@ and what `response.vendor` and `configured_providers()` report back.
 | `VendorName.JINA` | `jina` | [Jina Search](https://s.jina.ai/openapi.json) | direct HTTP, `GET s.jina.ai`; needs `JINA_API_KEY`, unlike Reader | `max_results` (sent as `num`, at most 20), `search_depth` (`lite`, `deep`: unless `deep`, `X-Respond-With: no-content`, so Jina reads no page) |
 | `VendorName.OXYLABS` | `oxylabs` | [Oxylabs Web Scraper API](https://developers.oxylabs.io/products/web-scraper-api/targets/search-engines/google/search/web-search), its `google_search` source | direct HTTP, one parsed Google page | `max_results` (sent as `limit`, and applied to the results). Organic results only; the rest of the page stays in `raw` |
 | `VendorName.DIFFBOT` | `diffbot` | [Diffbot Web Search](https://www.diffbot.com/docs/web-search/) | direct HTTP, `POST /api/v1/web_search` | `max_results` (sent as `size`; Limit 400). Each search result includes relevance score, highlight chunks, and a publish date if found. Operators like `site:`, `after:` and `before:` may also be used as filters in the query. |
+| `VendorName.EPOCHAL` | `epochal` | [Epochal Live Search](https://docs.epochal.com/docs/search) | direct HTTP, `POST /v1/search`; from the United States only, for now | `max_results` (at most 20), `include_domains`, `exclude_domains`, `country`, `locale`, `recency`, `search_depth`. No score. Mapped from Epochal's reference, not yet checked live |
 | `VendorName.APIFY` | `apify` | [Apify Web Search](https://apify.com/apify/web-search) | direct HTTP, `POST /` on the Actor's server interface | `max_results`, `include_domains` and `exclude_domains` (at most 10 each), `country`, `locale`, `recency` (sent as `dateFrom`); `search_depth` `lite` only, a snippet per result. `provider=duckduckgo` and `location` through `vendor_options` |
 | `VendorName.YOU_MCP` | `you-mcp` | [You.com MCP](https://api.you.com/mcp) | direct HTTP, **no key** | all but `effort` |
 | `VendorName.EXA_MCP` | `exa-mcp` | [Exa MCP](https://exa.ai/docs/reference/exa-mcp), its `web_search_advanced_exa` tool | direct HTTP, **no key** | all but `locale` |
@@ -293,7 +295,7 @@ Every backend you hold a key for is a candidate, in a fixed order:
 
 | Method | Keyed members, in order | Then keyless | Then members added since, with a key |
 | --- | --- | --- | --- |
-| `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Jina, Oxylabs, Diffbot |
+| `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Jina, Oxylabs, Diffbot, Epochal |
 | `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot |
 | `research` | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot | none | none |
 
@@ -304,7 +306,7 @@ accuracy to tell apart are ordered by cost, then speed.
 explains the method, and how close the top backends are. Every
 key for a vendor in the first column comes before the free tier. A key for a member added since comes after it. So a key you hold only for research,
 Perplexity's say, serves your plain searches too. Keenable, DeepSeek, AgentCore, the three LiteLLM routes, Valyu, Seltz, Octen, Keirolabs, SpecStream,
-Firecrawl, Apify, Context.dev, Jina, Oxylabs and Diffbot have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
+Firecrawl, Apify, Context.dev, Jina, Oxylabs, Diffbot and Epochal have no rows in those results, so they come after the keyless tier until a scan places them: with a gateway set up, a plain
 `WebRouter().search()` is still served by a keyless member first, so name `VendorName.AGENTCORE` to reach it. For extract, the backends that
 joined later come after the keyless tier, so holding one more key never moves a
 call that was already being served. None of extract's, research's or browse's orders is

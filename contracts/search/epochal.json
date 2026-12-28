@@ -1,0 +1,107 @@
+{
+  "provider": "epochal",
+  "method": "search",
+  "class": "web_router.providers.epochal.EpochalProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://api.epochal.com",
+    "paths": {
+      "search_path": "/v1/search"
+    },
+    "method": "POST",
+    "auth_header": "x-api-key"
+  },
+  "credentials": [
+    "EPOCHAL_API_KEY"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "body.query": "probe query"
+  },
+  "options": {
+    "max_results": {
+      "sample": {
+        "body.num_results": 3
+      }
+    },
+    "search_depth": {
+      "lite": {
+        "body.max_snippet_characters": 500
+      },
+      "fast": {
+        "body.max_snippet_characters": 3000
+      },
+      "deep": {
+        "body.include_text": true
+      }
+    },
+    "include_domains": {
+      "sample": {
+        "body.domains": [
+          "example.com"
+        ]
+      }
+    },
+    "exclude_domains": {
+      "sample": {
+        "body.exclude_domains": [
+          "example.org"
+        ]
+      }
+    },
+    "country": {
+      "sample": {
+        "body.location": "US"
+      }
+    },
+    "locale": {
+      "sample": {
+        "body.languages": [
+          "en"
+        ]
+      }
+    },
+    "recency": {
+      "day": {
+        "body.published_after": "2026-01-14T00:00:00Z"
+      },
+      "week": {
+        "body.published_after": "2026-01-08T00:00:00Z"
+      },
+      "month": {
+        "body.published_after": "2025-12-16T00:00:00Z"
+      },
+      "year": {
+        "body.published_after": "2025-01-15T00:00:00Z"
+      }
+    }
+  },
+  "not_mapped": [
+    "effort",
+    "index",
+    "safe_search"
+  ],
+  "source": [
+    "https://docs.epochal.com/docs/search",
+    "https://docs.epochal.com/reference/search"
+  ],
+  "verified": {
+    "max_results": "docs: https://docs.epochal.com/docs/search",
+    "search_depth": "docs: https://docs.epochal.com/docs/search",
+    "include_domains": "docs: https://docs.epochal.com/docs/search",
+    "exclude_domains": "docs: https://docs.epochal.com/docs/search",
+    "country": "docs: https://docs.epochal.com/docs/search",
+    "locale": "docs: https://docs.epochal.com/docs/search",
+    "recency": "docs: https://docs.epochal.com/docs/search"
+  },
+  "vendor_options": {
+    "published_before": {
+      "status": "passthrough",
+      "note": "RFC 3339 end of a publication window; must be later than published_after."
+    },
+    "categories": {
+      "status": "passthrough",
+      "note": "news, finance, legal, publications, companies, people or maps; all of them when unset."
+    }
+  }
+}

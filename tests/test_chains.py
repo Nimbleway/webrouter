@@ -36,6 +36,7 @@ README_NAMES = {
     "Jina": "jina",
     "Oxylabs": "oxylabs",
     "Diffbot": "diffbot",
+    "Epochal": "epochal",
     "AgentCore": "agentcore",
     "Exa LiteLLM": "exa-litellm",
     "Tavily LiteLLM": "tavily-litellm",

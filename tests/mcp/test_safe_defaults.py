@@ -40,7 +40,7 @@ SLIM_TOOL_LIST_BUDGET = 11_650
 no-router ``web_run`` description to 10,834; Jina and Oxylabs in ``search``'s ``provider`` list, and the rebase onto
 the Firecrawl domain filters, to 10,851 and 11,209; ``safe_search`` on ``search`` and ``answer`` to about 11.1 KB
 and 11.5 KB (11,479); Diffbot, to 11,507 with the data-driven router; ``optimize_for`` on ``web_run`` adds 130 bytes
-to the limit."""
+to the limit, and Epochal 10 to the list."""
 
 METADATA = "http://169.254.169.254/latest/meta-data/"
 CDP = "ws://127.0.0.1:9222/devtools"

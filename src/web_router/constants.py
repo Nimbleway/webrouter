@@ -50,6 +50,9 @@ from web_router.constants_oxylabs import OXYLABS_EXTRACT_FORMATS as OXYLABS_EXTR
 from web_router.constants_oxylabs import OXYLABS_EXTRACT_PATH as OXYLABS_EXTRACT_PATH
 from web_router.constants_oxylabs import OXYLABS_MARKDOWN_PARAM as OXYLABS_MARKDOWN_PARAM
 from web_router.constants_oxylabs import OXYLABS_UNIVERSAL_SOURCE as OXYLABS_UNIVERSAL_SOURCE
+from web_router.constants_parallel import PARALLEL_MCP_BASE_URL as PARALLEL_MCP_BASE_URL
+from web_router.constants_parallel import PARALLEL_MCP_SEARCH_PATH as PARALLEL_MCP_SEARCH_PATH
+from web_router.constants_parallel import PARALLEL_MCP_SEARCH_TOOL as PARALLEL_MCP_SEARCH_TOOL
 from web_router.constants_search import MCP_DESC_SEARCH, MCP_SEARCH_PROPERTIES
 from web_router.constants_search import described as _described
 from web_router.constants_vendors_mcp import VENDOR_MCP_DESCRIPTIONS, VENDOR_MCP_PROPERTIES, VENDOR_MCP_REQUIRED
@@ -97,6 +100,7 @@ PROVIDER_WEBIQ = Provider.WEBIQ.value
 PROVIDER_OCTEN = Provider.OCTEN.value
 PROVIDER_KEIROLABS = Provider.KEIROLABS.value
 PROVIDER_DIFFBOT = Provider.DIFFBOT.value
+PROVIDER_EPOCHAL = Provider.EPOCHAL.value
 PROVIDER_KEENABLE = Provider.KEENABLE.value
 PROVIDER_DEEPSEEK = Provider.DEEPSEEK.value
 PROVIDER_VALYU = Provider.VALYU.value
@@ -192,6 +196,7 @@ ENV_WEBIQ_API_KEY = "WEBIQ_API_KEY"
 ENV_OCTEN_API_KEY = "OCTEN_API_KEY"
 ENV_KEIROLABS_API_KEY = "KEIROLABS_API_KEY"
 ENV_DIFFBOT_API_TOKEN = "DIFFBOT_API_TOKEN"
+ENV_EPOCHAL_API_KEY = "EPOCHAL_API_KEY"
 ENV_KEENABLE_API_KEY = "KEENABLE_API_KEY"
 ENV_DEEPSEEK_API_KEY = "DEEPSEEK_API_KEY"
 ENV_VALYU_API_KEY = "VALYU_API_KEY"
@@ -237,6 +242,7 @@ ENV_BY_PROVIDER: dict[str, str | None] = {
     PROVIDER_JINA: ENV_JINA_API_KEY,
     PROVIDER_OXYLABS: ENV_OXYLABS_PASSWORD,
     PROVIDER_DIFFBOT: ENV_DIFFBOT_API_TOKEN,
+    PROVIDER_EPOCHAL: ENV_EPOCHAL_API_KEY,
     # Not a credential: the AWS one comes from botocore's chain. The gateway is
     # what has to exist before a call can be worth trying.
     PROVIDER_AGENTCORE: ENV_AGENTCORE_GATEWAY_URL,
@@ -513,18 +519,6 @@ YOU_MCP_SSE_DATA_PREFIX = MCP_SSE_DATA_PREFIX
 MSG_MCP_ERROR = "MCP call failed: {error}"
 MSG_MCP_NO_RESULT = "MCP response carried no result payload"
 
-# --- Parallel MCP, a keyless route ------------------------------------------
-# Parallel's hosted Search MCP, documented as free without a key, with higher
-# limits for one (docs.parallel.ai/integrations/mcp/quickstart). Verified live on
-# 2026-10-01: no handshake needed, plain JSON replies, and the payload is the
-# REST /v1beta/search shape. It ignores max_results -- asked for 3 it returned
-# 10 -- so ParallelMcpProvider keeps the first max_results itself, and raw keeps
-# all of them.
-
-PARALLEL_MCP_BASE_URL = "https://search.parallel.ai"
-PARALLEL_MCP_SEARCH_PATH = "/mcp"
-PARALLEL_MCP_SEARCH_TOOL = "web_search"
-
 # --- auto -------------------------------------------------------------------
 
 AUTO_CLIENT_OPTION = "async_client"
@@ -564,10 +558,10 @@ AUTO_APPENDED: tuple[str, ...] = _chain("search", "appended")
 """Keyed members the frozen results do not rank, tried after the keyless tier, with a credential, in joining order.
 
 From ``data/chains.json``, unmeasured: ``keenable``, ``deepseek``, ``agentcore``, ``valyu``, ``seltz``, ``octen``,
-``keirolabs``, ``specstream``, ``firecrawl``, ``apify``, ``context``, ``jina``, ``oxylabs`` and ``diffbot`` joined after
-the scan that set the order, unranked by it. A backend that joins later goes at the end of the file's ``appended``, so
-joining changes no environment's routing; ``make chains`` moves it ahead of the keyless tier only once frozen results
-rank it.
+``keirolabs``, ``specstream``, ``firecrawl``, ``apify``, ``context``, ``jina``, ``oxylabs``, ``diffbot`` and ``epochal``
+joined after the scan that set the order, unranked by it. A backend that joins later goes at the end of the file's
+``appended``, so joining changes no environment's routing; ``make chains`` moves it ahead of the keyless tier only once
+frozen results rank it.
 """
 
 AUTO_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = (
