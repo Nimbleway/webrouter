@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from web_router.constants_search_passages import MCP_MSG_EXCERPTS
+from web_router.constants_search_passages import MCP_MSG_EXCERPTS, PASSAGE_SIZES
 from web_router.mcp.search_passages import picked_texts, scored_passages
 from web_router.mcp.shaping import max_response_chars, shape_search
 from web_router.mcp.shaping_fit import render
@@ -17,21 +17,31 @@ def shape_matching(response: SearchResponse, handle: str, request: str, *, budge
 
     Every result keeps its address, title and place. Shaped as :func:`shape_search` does when there is nothing to
     pick: it cuts no result, no word of the request is in them, there is a written answer, or some do not fit at all.
+    So too when even the shortest passage of each does not fit, so that no result is left without its text.
     """
     plain = shape_search(response, handle, budget=budget)
-    pages = [(result.title, result.content) for result in response.results]
-    cut = [row.get("content", "") for row in plain.get("results", [])] != [text for _, text in pages]
+    cut = [row.get("content", "") for row in plain.get("results", [])] != [r.content for r in response.results]
     if response.answer or plain["truncated"] or not cut:
         return plain
-    found = scored_passages(request, pages)
+    for chars in PASSAGE_SIZES:
+        if shaped := _matching(response, handle, request, chars, budget):
+            return shaped
+    return plain
+
+
+def _matching(response: SearchResponse, handle: str, request: str, chars: int, budget: int) -> dict[str, Any] | None:
+    """``response`` with its best passages of about ``chars``; ``None`` when that leaves a result without its text."""
+    pages = [(result.title, result.content) for result in response.results]
+    found = scored_passages(request, pages, chars)
     room = budget - len(render(_excerpts(response, handle, [""] * len(pages)))) if found else 0
     while room > 0:
-        shaped = _excerpts(response, handle, picked_texts(found, len(pages), room))
+        texts = picked_texts(found, len(pages), room)
+        shaped = _excerpts(response, handle, texts)
         over = len(render(shaped)) - budget
         if over <= 0:
-            return shaped
+            return shaped if all(texts[passage.page] for passage in found) else None
         room -= over  # keys, quotes and line breaks take room of their own once serialized
-    return plain
+    return None
 
 
 def _excerpts(response: SearchResponse, handle: str, texts: Sequence[str]) -> dict[str, Any]:

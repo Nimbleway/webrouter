@@ -9,7 +9,7 @@ import pytest
 from tests.mcp.conftest import data_driven, ok_on
 from web_router.constants import MCP_TOOL_FETCH_RAW, MCP_TOOL_SEARCH, MCP_TRUNCATION_MARKER
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
-from web_router.constants_search_passages import MCP_MSG_EXCERPTS, PASSAGE_CHARS
+from web_router.constants_search_passages import MCP_MSG_EXCERPTS, PASSAGE_SIZES
 from web_router.mcp.search_passages import picked_texts, scored_passages
 from web_router.mcp.shaping import shape_search
 from web_router.mcp.shaping_fit import render
@@ -22,6 +22,7 @@ FACT = "Rufus Firefly won the 2026 election in Freedonia with 61 percent."
 FILLER = "The committee met again to talk over drainage and the summer timetable of the ferry. "
 LONG = FILLER * 30
 BUDGET = 8000
+PASSAGE_CHARS = PASSAGE_SIZES[0]
 
 
 def _results(*texts: str) -> SearchResponse:
@@ -54,6 +55,12 @@ def test_every_result_keeps_its_address_title_and_place_and_has_text() -> None:
     shaped = _shaped(response)
     assert [(r["url"], r["title"]) for r in shaped["results"]] == [(r.url, r.title) for r in response.results]
     assert shaped["result_count"] == 10 and shaped["handle"] == "h_1" and all(_texts(shaped))
+
+
+def test_no_result_loses_its_text_when_there_is_no_room_for_a_passage_of_each() -> None:
+    response = _results(*([LONG] * 19), LONG + FACT)
+    shaped = _shaped(response)
+    assert len(shaped["results"]) == 20 and all(_texts(shaped)) and FACT in _texts(shaped)[-1]
 
 
 def test_one_line_says_these_are_excerpts_and_no_result_is_marked() -> None:
@@ -110,7 +117,7 @@ def test_a_table_keeps_its_rows_as_lines() -> None:
 
 
 def _picked(pages: list[tuple[str, str]], room: int) -> list[str]:
-    return picked_texts(scored_passages(QUESTION, pages), len(pages), room)
+    return picked_texts(scored_passages(QUESTION, pages, PASSAGE_CHARS), len(pages), room)
 
 
 def test_passages_stand_in_reading_order() -> None:

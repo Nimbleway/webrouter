@@ -7,8 +7,9 @@ from typing import Final
 MCP_MSG_EXCERPTS: Final = "These are excerpts from the pages."
 """Said once when text was left out of a search's results, in place of a mark on each."""
 
-PASSAGE_CHARS: Final = 400
-"""About how long one passage is: whole sentences and lines joined up to this."""
+PASSAGE_SIZES: Final = (400, 200, 100)
+"""About how long one passage is, in characters: whole sentences and lines joined up to this. The next size down is
+tried when a passage of each result does not fit."""
 
 PASSAGE_LEAST_ROOM: Final = 200
 """Below this many characters left, no further passage is tried."""

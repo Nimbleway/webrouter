@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from web_router.constants_search_passages import (
     BM25_B,
     BM25_K1,
-    PASSAGE_CHARS,
     PASSAGE_LEAST_ROOM,
     PASSAGE_NOVELTY,
     PASSAGE_RANK_WEIGHT,
@@ -42,15 +41,16 @@ class Passage:
         return self.match * (1 - PASSAGE_NOVELTY * len(self.words & seen) / max(1, len(self.words)))
 
 
-def scored_passages(request: str, pages: Sequence[tuple[str, str]]) -> list[Passage]:
+def scored_passages(request: str, pages: Sequence[tuple[str, str]], chars: int) -> list[Passage]:
     """Every passage of ``pages``, each a title and its text, best page first, with how well it matches ``request``.
 
-    BM25 over the request's words, and a little for its page's rank. Empty when no page has any of those words.
+    A passage is about ``chars`` long. BM25 over the request's words, and a little for its page's rank. Empty when no
+    page has any of those words.
     """
     rows = [
         (page, place, text, _words(f"{title} {text}"))
         for page, (title, body) in enumerate(pages)
-        for place, text in enumerate(_split(body))
+        for place, text in enumerate(_split(body, chars))
     ]
     holding = Counter(word for *_, words in rows for word in set(words))
     rarity = {
@@ -83,17 +83,13 @@ def _picked(found: Sequence[Passage], room: int) -> list[Passage]:
     seen: set[str] = set()
     picked: list[Passage] = []
     shown: set[int] = set()
-
-    def turn(n: int) -> tuple[bool, float, int]:
-        return found[n].page in shown, -found[n].gain(seen), n
-
-    waiting = [turn(n) for n in range(len(found))]
-    heapq.heapify(waiting)
+    waiting = [(False, -math.inf, n) for n in range(len(found))]  # each gets its place when it is first looked at
     while waiting:
         n = heapq.heappop(waiting)[-1]
-        now, passage = turn(n), found[n]
+        passage = found[n]
+        now = (passage.page in shown, -passage.gain(seen), n)
         cost = len(passage.text) + 1
-        if waiting and now > waiting[0]:  # a pick since it was queued put it back; another may be better now
+        if waiting and now > waiting[0]:  # not looked at yet, or a pick since put it back: another may be better
             heapq.heappush(waiting, now)
         elif cost <= room:
             room -= cost
@@ -111,19 +107,19 @@ def _words(text: str) -> list[str]:
     return [_ENDING.sub("", word) if len(word) > 4 else word for word in words]
 
 
-def _split(text: str) -> list[str]:
-    """``text`` as passages: sentences and lines, joined as they stood up to about :data:`PASSAGE_CHARS`."""
+def _split(text: str, chars: int) -> list[str]:
+    """``text`` as passages: sentences and lines, joined as they stood up to about ``chars``."""
     out: list[str] = []
     passage, gap = "", ""
     parts = _BREAK.split(text)
     for part, after in zip(parts[::2], [*parts[1::2], ""], strict=True):
         sentence = part.strip()
-        while len(sentence) > PASSAGE_CHARS * 2:
+        while len(sentence) > chars * 2:
             out += [passage] if passage else []
             passage = ""
-            out.append(sentence[:PASSAGE_CHARS])
-            sentence = sentence[PASSAGE_CHARS:]
-        if passage and len(passage) + len(sentence) > PASSAGE_CHARS:
+            out.append(sentence[:chars])
+            sentence = sentence[chars:]
+        if passage and len(passage) + len(sentence) > chars:
             out.append(passage)
             passage = sentence
         elif sentence:
