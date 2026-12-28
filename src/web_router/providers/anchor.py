@@ -7,7 +7,7 @@ would not simplify. Install with the ``all`` extra.
 Reads ``ANCHOR_API_KEY`` unless a key is passed explicitly.
 
 ``timeout``, ``idle_timeout``, ``headless`` and ``viewport`` were checked live
-on 2026-12-28: Anchor reported each back as sent, and the page measured the
+on 2026-12-11: Anchor reported each back as sent, and the page measured the
 viewport. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
 https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
