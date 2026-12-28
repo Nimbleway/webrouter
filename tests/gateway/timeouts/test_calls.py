@@ -56,7 +56,7 @@ async def test_when_every_vendor_is_slow_the_call_ends_at_its_own_limit(
     vendor.script(A, method, SLOW).script(B, method, SLOW)
     async with served(limits(call_seconds=1)) as gateway:
         reply = await gateway.send(plane, method)
-        assert reply.code == "provider_error" and 1 <= reply.seconds < 10
+        assert reply.code == "vendor_error" and 1 <= reply.seconds < 10
         assert gateway.attempts() == [CUT_OFF, (B, "failed", "DeadlineExceededError")]
         assert gateway.charged() == 1000 + 2000
 
@@ -95,14 +95,14 @@ async def test_a_vendor_whose_fallback_may_not_run_is_waited_for(
 async def test_a_named_vendor_is_held_to_the_call_limit_only(served: Serve, vendor: FakeVendor) -> None:
     vendor.script(A, "search", LATE, SLOW)
     async with served(limits(call_seconds=1)) as gateway:
-        named = {"query": "q", "provider": A}
-        assert (await gateway.client.post("/v1/search", json=named)).json()["provider"] == A
+        named = {"query": "q", "vendor": A}
+        assert (await gateway.client.post("/v1/search", json=named)).json()["vendor"] == A
         assert (await gateway.client.post("/v1/search", json=named)).status_code == 502
 
 
 async def test_a_live_data_run_outlasts_both_limits(served: Serve, vendor: FakeVendor) -> None:
     vendor.script(B, "live_data", Step.ok(0.002, delay_s=0.5))
-    run: dict[str, Any] = {"source": "books_pdp", "inputs": {"isbn": "1"}, "provider": B}
+    run: dict[str, Any] = {"source": "books_pdp", "inputs": {"isbn": "1"}, "vendor": B}
     async with served(limits(call_seconds=0.2, seconds=0.1)) as gateway:
         assert (await gateway.client.post("/v1/live_data", json=run)).status_code == 200
 
@@ -161,7 +161,7 @@ async def test_a_vendor_cut_off_on_the_index_still_answers_the_general_web(serve
     vendor.script(A, "search", SLOW, Step.ok(0.002)).script(B, "search", SLOW)
     async with served(limits(), vendors=CHAIN) as gateway:
         body = (await gateway.client.post("/v1/search", json={"query": "q", "index": "news"})).json()
-        assert body["provider"] == A
+        assert body["vendor"] == A
 
 
 async def test_the_answer_carries_the_routing_decision_with_the_vendor_cut_off(

@@ -17,7 +17,7 @@ from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.usage import command, roll_up, rollup
 
-HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
+HEADER = "day,owner,vendor,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
 
 
