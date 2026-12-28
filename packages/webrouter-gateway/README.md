@@ -189,7 +189,7 @@ browser:
   Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
   refused when the key can use neither of the others.
 - **Such a session opens pages only on `sites`** and their subdomains; write an international name in its `xn--`
-  form, and have agents open it that way. A page elsewhere is refused, also when a click or a redirect leads there.
+  form. A page elsewhere is refused, also when a click or a redirect leads there.
   Frames, scripts and images may come from any site, since CAPTCHAs do.
 - **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
   the vendor may have begun to solve a CAPTCHA on it. The session's tab leaves the page. A tab that opened there by

@@ -9,8 +9,22 @@ import pytest
 from tests.mcp.test_browser_secret_retention import _Handle
 from tests.mcp.test_navigation import FakePlaywrightPage
 from web_router.constants import MCP_BROWSER_BLANK_URL
+from web_router.exceptions import PageClosedError
 from web_router.mcp.browsers import BrowserSessions, BrowserToolError
 from web_router.mcp.navigation import NavigationPolicy
+
+
+class _Page(FakePlaywrightPage):
+    """Like a real page, a closed one keeps the address it was on and cannot leave it."""
+
+    closed = False
+
+    def is_closed(self) -> bool:
+        return self.closed
+
+    async def goto(self, url: str, **kwargs: Any) -> None:
+        if not self.closed:
+            await super().goto(url, **kwargs)
 
 
 class _Connecting(_Handle):
@@ -28,7 +42,7 @@ class _Connecting(_Handle):
 async def test_only_a_policy_with_sites_looks_where_the_page_is_before_the_action(
     policy: NavigationPolicy, url: str, acted: int
 ) -> None:
-    sessions, handle, page = BrowserSessions(policy=lambda _: policy), _Connecting(0), FakePlaywrightPage()
+    sessions, handle, page = BrowserSessions(policy=lambda _: policy), _Connecting(0), _Page()
     actions: list[str] = []
 
     async def opener() -> Any:
@@ -47,3 +61,22 @@ async def test_only_a_policy_with_sites_looks_where_the_page_is_before_the_actio
     assert (len(actions), page.url) == (acted, MCP_BROWSER_BLANK_URL)
     await sessions.run(session_id, "browser_type", act)
     assert actions[acted:] == [MCP_BROWSER_BLANK_URL]
+
+
+async def test_a_page_lost_after_it_moved_still_ends_its_session() -> None:
+    sessions = BrowserSessions(policy=lambda _: NavigationPolicy(sites=("example.com",)))
+    handle, page = _Connecting(0), _Page()
+
+    async def opener() -> Any:
+        return handle
+
+    async def act(_: object) -> None:
+        raise PageClosedError("fake", "id", "type", "the page is gone")
+
+    session_id = await sessions.open(opener)
+    await handle.install(page)
+    page.url, page.closed = "https://192.0.2.1/", True
+
+    with pytest.raises(BrowserToolError, match="the page is gone"):
+        await sessions.run(session_id, "browser_type", act)
+    assert sessions._sessions == {}

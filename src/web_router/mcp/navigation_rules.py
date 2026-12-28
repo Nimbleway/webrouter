@@ -12,6 +12,7 @@ import logging
 import os
 from typing import TYPE_CHECKING
 
+from web_router._hostnames import browser_host
 from web_router._hosts import host_address, is_loopback, is_private
 from web_router.constants import (
     BROWSER_ACTION_TIMEOUT,
@@ -62,7 +63,8 @@ def private_refusal(host: str) -> str | None:
 
 def site_refusal(host: str, sites: tuple[str, ...]) -> str | None:
     """Why a page on ``host`` is refused when only ``sites`` and their subdomains may be opened, or ``None``."""
-    if any(host == site or host.endswith(f".{site}") for site in sites):
+    name = browser_host(host)  # as the browser writes it, so an international name matches its ``xn--`` form
+    if name and any(name == site or name.endswith(f".{site}") for site in sites):
         return None
     return MCP_MSG_BROWSER_REFUSED_SITE.format(sites=", ".join(sites))
 
