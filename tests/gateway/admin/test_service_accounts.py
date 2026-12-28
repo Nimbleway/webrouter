@@ -117,3 +117,12 @@ def test_an_account_of_a_team_no_longer_live_can_still_be_revoked(engine: Engine
     assert revoked["keys_disabled"] == 1
     with pytest.raises(AuthError):
         Authenticator(Plane.DATA, KeyCache(engine)).authenticate(bearer(bot))
+
+
+def test_a_key_holder_the_database_cannot_store_is_refused(admin: TestClient) -> None:
+    refused = [
+        admin.post(KEYS, json={"name": "deploy", "team": "growth", "service_account": "ci\x00bot"}),
+        admin.post(KEYS, content=b'{"name": "deploy", "team": "growth", "service_account": "\\ud800"}'),
+        admin.post(KEYS, json={"name": "deploy", "team": "growth", "owner": "a\x00na"}),
+    ]
+    assert [answer.json()["error"]["code"] for answer in refused] == ["invalid_request"] * len(refused)

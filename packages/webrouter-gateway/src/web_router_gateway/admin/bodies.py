@@ -74,7 +74,8 @@ def storable(text: str) -> str:
 
 
 def maybe_text(value: object) -> str | None:
-    return None if value is None else as_text(value)
+    """An optional text field: ``None`` when absent, else storable text."""
+    return None if value is None else storable(as_text(value))
 
 
 def as_flag(value: object) -> bool:
