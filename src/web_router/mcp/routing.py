@@ -7,10 +7,11 @@ budget tools are :mod:`web_router.mcp.budget`'s.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import TYPE_CHECKING, Any
 
-from web_router._urls import host_of, urls_in
+from web_router._urls import urls_in
 from web_router.constants import (
     MCP_MSG_BROWSE_PENDING,
     MCP_MSG_RESEARCH_PENDING,
@@ -36,7 +37,6 @@ from web_router.constants_mcp_context import (
     MCP_MSG_READ_OVER_BUDGET,
 )
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
-from web_router.constants_urls import URL_REFUSED_KEY
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
@@ -50,6 +50,7 @@ from web_router.routing.eligible import budget_dropped
 from web_router.routing.goal import goal_option
 from web_router.routing.merge_shape import TOOLS
 from web_router.routing.plan_type import Plan
+from web_router.routing.url_policy import public_only
 from web_router.types import (
     BrowseResponse,
     ExtractResponse,
@@ -123,8 +124,8 @@ def _unread(plan: Plan) -> dict[str, str]:
     left = any(cid.startswith(readers) for cid in plan.decision.offered or ())
     if first != MCP_TOOL_EXTRACT or left:
         return {}
-    named = {URL_REFUSED_KEY.format(host=host_of(url)) for url in urls_in(plan.prompt)}
-    return budget_dropped(plan, MCP_TOOL_EXTRACT) if named - (plan.decision.dropped or {}).keys() else {}
+    readable = any(public_only(url) is None for url in urls_in(plan.prompt))
+    return budget_dropped(plan, MCP_TOOL_EXTRACT) if readable else {}
 
 
 def _blocked(plan: Plan, served: Collection[str]) -> str | None:
@@ -161,7 +162,7 @@ async def _planned(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[
         # when no offered method fits and the merge rule falls back to search. That plan is shown, never run.
         served = frozenset(usable(tools.served))  # a caller allowed fewer tools gets no others run through web_run
         plan = await tools.router.plan(prompt, budget=budget, allowed_tools=served, **goal_option(goal))
-        blocked = _blocked(plan, served)
+        blocked = await asyncio.to_thread(_blocked, plan, served)  # it may look a host's address up
         if kwargs.get("dry_run"):
             return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
         if blocked:

@@ -196,8 +196,9 @@ async def test_an_address_the_rules_refuse_is_never_blamed_on_the_budget(members
     tools = _asking("route_to_extract", 0.001)
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="read http://127.0.0.1/report")
     assert shaped["tool"] == "search" and members == ["first"]
-    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt=f"read http://127.0.0.1/report and {URL}")
-    assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, ["first"])
+    for prompt in (f"http://127.0.0.1/report and {URL}", "https://user@8.8.8.8/private and https://8.8.8.8/public"):
+        failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt=f"read {prompt}")
+        assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, ["first"]), prompt
 
 
 async def test_a_spent_budget_is_the_reason_where_search_is_not_served(
