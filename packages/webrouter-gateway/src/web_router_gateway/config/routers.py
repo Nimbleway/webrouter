@@ -1,7 +1,8 @@
 """Which routers decide on this machine, and the routers a routing profile is made of.
 
 Local routers -- optimize_for, its older names, rules and the data-driven plugin -- decide without the network.
-Every other router, an installed plugin the Gateway does not know included, is taken to ask a decider over the network.
+Every other router, an installed plugin the Gateway does not know included, is taken to ask a decider over the network,
+and so is a router name an application registered itself, even one the library builds a local router under.
 Until the Gateway counts a decider's cost, a network router runs only when its options declare it free.
 """
 
@@ -23,7 +24,7 @@ from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUT
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
-from web_router.routing.registry import is_builtin, is_plugin
+from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router_gateway.constants import (
     HIDDEN,
     MSG_PROFILE_AUTO,
@@ -42,8 +43,13 @@ LOCAL_ROUTERS |= {OPTIMIZE_FOR_ROUTER_NAME, DATA_DRIVEN_ROUTER_NAME}
 
 
 def is_local(name: str) -> bool:
-    """Whether ``name`` decides on this machine: a local router's name no registered factory has taken over."""
-    return name == PROFILE_AUTO or (name in LOCAL_ROUTERS and (is_builtin(name) or is_plugin(name)))
+    """Whether ``name`` decides on this machine: a local router's name no application registered itself."""
+    return name in LOCAL_ROUTERS and not registered(name)
+
+
+def registered(name: str) -> bool:
+    """Whether an application registered a router under ``name`` itself, over any built-in or plugin of that name."""
+    return name in available_routers() and not is_builtin(name) and not is_plugin(name)
 
 
 KEYED_ROUTERS = frozenset({REMOTE_ROUTER_NAME, LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME, GEMINI_ROUTER_NAME})
@@ -110,7 +116,7 @@ def _shape_problem(names: list[str], *, secret: bool) -> str | None:
     keyed = [name for name in names if name in KEYED_ROUTERS]
     if any(name != name.strip() for name in names):
         return MSG_PROFILE_NAME_SPACES
-    if FALLBACK_ROUTER_NAME in names:
+    if FALLBACK_ROUTER_NAME in names and not registered(FALLBACK_ROUTER_NAME):
         return MSG_PROFILE_NESTED
     if len(keyed) > 1:
         return MSG_PROFILE_TWO_KEYED
@@ -134,7 +140,7 @@ def router_arguments(router: str, options: dict[str, JsonValue], secret: str | N
 
 def members(router: str, options: dict[str, JsonValue]) -> list[tuple[str, JsonValue]]:
     """Each router the profile runs, with the price its options declare: itself, or a fallback's members."""
-    if router != FALLBACK_ROUTER_NAME:
+    if router != FALLBACK_ROUTER_NAME or registered(router):
         return [(router, options.get(PRICE))]
     listed = options.get(MEMBERS)
     if not isinstance(listed, list):

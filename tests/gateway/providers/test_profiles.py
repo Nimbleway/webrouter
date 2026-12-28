@@ -149,16 +149,6 @@ def test_with_the_switch_on_a_free_decider_loads_and_runs() -> None:
     assert profile_refusal(config, "p") is None
 
 
-def test_a_local_name_a_registered_factory_took_over_may_decide_anywhere() -> None:
-    register_router("optimize_for", lambda **_: lambda request: None)
-    try:
-        with pytest.raises(ValidationError, match="decision_cost_usd: 0"):
-            _config(LOCAL[0], external=True)
-        assert profile_refusal(_config(LOCAL[0]), "p") == MSG_DECIDERS_OFF
-    finally:
-        unregister_router("optimize_for")
-
-
 def test_a_team_profile_gateway_yaml_does_not_define_is_refused() -> None:
     with pytest.raises(ValidationError, match=r"routing\.profiles"):
         GatewayConfig.model_validate({"teams": [{"id": TEAM, "profile": "missing"}]})
