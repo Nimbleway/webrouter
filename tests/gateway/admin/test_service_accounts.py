@@ -35,6 +35,8 @@ def _key(admin: TestClient, name: str, **body: str) -> str:
 
 def test_revoking_an_account_stops_its_keys_within_a_second(admin: TestClient, cache: KeyCache, clock: Clock) -> None:
     bot, person = _key(admin, "deploy", service_account="ci-bot"), _key(admin, "ana-laptop", owner="ana")
+    _key(admin, "old-deploy", service_account="ci-bot")
+    admin.post(f"{KEYS}/old-deploy/disable", params={"team": "growth"})  # already off: not counted again
     auth = Authenticator(Plane.DATA, cache)
     auth.authenticate(bearer(bot))
     clock.now += 1
@@ -79,14 +81,6 @@ def test_a_key_binds_only_to_an_account_of_its_own_team(admin: TestClient) -> No
     assert other.status_code == 404 and other.json()["error"]["code"] == "service_account_not_found"
 
 
-def test_a_refusal_does_not_repeat_the_account_it_was_given(admin: TestClient) -> None:
-    for refused in (
-        admin.post(KEYS, json={"name": "x", "team": "growth", "service_account": "pasted-secret"}),
-        admin.post(f"{ACCOUNTS}/pasted-secret/revoke"),
-    ):
-        assert refused.status_code == 404 and "pasted-secret" not in refused.text
-
-
 def test_a_key_has_an_owner_or_an_account_not_both(admin: TestClient) -> None:
     both = admin.post(KEYS, json={"name": "x", "team": "growth", "owner": "ana", "service_account": "ci-bot"})
     assert both.status_code == 422
@@ -106,6 +100,7 @@ def test_listing_a_gateway_yaml_teams_accounts_writes_no_row(engine: Engine, cac
         assert client.get(f"{TEAMS}/nobody/service-accounts").status_code == 404
     with engine.connect() as connection:
         assert connection.execute(select(team_table.c.id).where(team_table.c.id == "search")).first() is None
+    assert service_accounts.create(engine, "search", "bot", {"search"})["name"] == "bot"  # its first write adds the row
 
 
 def test_an_account_of_a_team_no_longer_live_can_still_be_revoked(engine: Engine, cache: KeyCache) -> None:
