@@ -147,12 +147,10 @@ ANCHOR_EXTRACT_TIMEOUT = 150.0
 """Seconds one fetch may take. Anchor caps a fetch at about two minutes, the time it may spend solving a
 challenge, and asks for a client timeout of at least 120 seconds."""
 
-ANCHOR_HTML_CONTENT_TYPES: tuple[str, ...] = ("text/html", "application/xhtml")
-"""The ``Content-Type`` of a fetched page. Anchor passes anything else through under its own type: its reference
-lists a PDF, a download, JSON, XML and plain text, and a PDF, JSON and plain text did on 2026-12-28. None of them is
-the HTML a caller asked for."""
-
 MSG_ANCHOR_NOT_HTML = "Anchor fetched {content_type}, which it passes through as served, not an HTML page"
+"""A body whose ``Content-Type`` is not a page's. Anchor passes it through under its own type: its reference lists a
+PDF, a download, JSON, XML and plain text, and a PDF, JSON and plain text did on 2026-12-28. None of them is the HTML
+a caller asked for."""
 
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
 

@@ -19,6 +19,7 @@ from web_router.constants import (
     MSG_BROWSER_OPTION_CONFLICT_ASIDES,
     MSG_OPTION_VALUE,
 )
+from web_router.constants_extract import EXTRACT_HTML_CONTENT_TYPES
 from web_router.exceptions import ConfigurationError
 from web_router.providers._modes import ModeOwner, with_mode
 from web_router.types import (
@@ -267,6 +268,11 @@ def best_text(body: str | None, description: str | None) -> str:
     whichever backend served the query.
     """
     return body or description or ""
+
+
+def is_html(content_type: str) -> bool:
+    """Whether a ``Content-Type`` names an HTML page, whatever its case or the parameters after it."""
+    return content_type.strip().lower().startswith(EXTRACT_HTML_CONTENT_TYPES)
 
 
 def nonempty_text(value: Any) -> str | None:

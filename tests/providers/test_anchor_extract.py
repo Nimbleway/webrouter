@@ -113,8 +113,11 @@ def test_a_body_that_is_not_a_page_is_a_failure_naming_its_type(
     assert "not an HTML page" in failure.error
 
 
-def test_an_xhtml_page_is_a_page(monkeypatch: pytest.MonkeyPatch) -> None:
-    api = _Unlocker("application/xhtml+xml")
+@pytest.mark.parametrize("content_type", ["application/xhtml+xml", "Text/HTML; Charset=UTF-8"], ids=["xhtml", "case"])
+def test_an_xhtml_page_and_a_media_type_in_another_case_are_pages(
+    monkeypatch: pytest.MonkeyPatch, content_type: str
+) -> None:
+    api = _Unlocker(content_type)
 
     response = _provider(api, monkeypatch).extract(ExtractRequest(urls=[URL], format="html"))
 

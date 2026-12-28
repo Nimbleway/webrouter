@@ -29,6 +29,16 @@ MSG_EXTRACT_NEAR_EMPTY: Final = (
 )
 """The warning on a document with under :data:`EXTRACT_NEAR_EMPTY_CHARS` characters of text."""
 
+EXTRACT_CONTENT_TYPE_HEADER: Final = "content-type"
+"""The response header that names a body's media type, on a backend that answers with the page itself."""
+
+EXTRACT_HTML_CONTENT_TYPES: Final = ("text/html", "application/xhtml")
+"""Media types that are a page's HTML, so a body served as one may be labelled ``html``.
+
+Prefixes, in lower case: ``application/xhtml+xml`` and a trailing ``; charset=utf-8`` match, and
+:func:`~web_router.providers._utils.is_html` lowers what it compares, since a media type's case carries no meaning.
+"""
+
 EXTRACT_NEAR_EMPTY_CHARS: Final = 64
 """Below this many characters of text a page is near-empty: it carries a warning.
 

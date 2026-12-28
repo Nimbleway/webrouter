@@ -25,11 +25,11 @@ from web_router.constants_anchor import (
     ANCHOR_BASE_URL,
     ANCHOR_EXTRACT_PATH,
     ANCHOR_EXTRACT_TIMEOUT,
-    ANCHOR_HTML_CONTENT_TYPES,
     MSG_ANCHOR_NOT_HTML,
 )
+from web_router.constants_extract import EXTRACT_CONTENT_TYPE_HEADER
 from web_router.providers._http import HttpExtractProvider
-from web_router.providers._utils import build_payload
+from web_router.providers._utils import build_payload, is_html
 from web_router.types import (
     EXTRACT_FORMAT_ONLY,
     ExtractedDocument,
@@ -76,9 +76,8 @@ class AnchorExtractProvider(HttpExtractProvider):
         # and its type are kept as the two things there are to know. A body
         # that is not a page is not decoded: a PDF is bytes, not text.
         self._raise_for_status(response)
-        content_type = response.headers.get("content-type", "")
-        is_page = content_type.startswith(ANCHOR_HTML_CONTENT_TYPES)
-        return {"content": response.text if is_page else None, "content_type": content_type}
+        content_type = response.headers.get(EXTRACT_CONTENT_TYPE_HEADER, "")
+        return {"content": response.text if is_html(content_type) else None, "content_type": content_type}
 
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
         if payload["content"] is None:
