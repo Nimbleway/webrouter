@@ -21,7 +21,7 @@ class ExecutionCode(StrEnum):
     BUDGET_STORE_UNAVAILABLE = "budget_store_unavailable"
     CREDENTIALS_UNAVAILABLE = "credentials_unavailable"
     GATEWAY_BUSY = "gateway_busy"
-    PROVIDER_ERROR = "provider_error"
+    VENDOR_ERROR = "vendor_error"
     SETTLEMENT_UNAVAILABLE = "settlement_unavailable"
 
 
@@ -37,22 +37,22 @@ STATUS = {
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: 503,
     ExecutionCode.CREDENTIALS_UNAVAILABLE: 503,
     ExecutionCode.GATEWAY_BUSY: 503,
-    ExecutionCode.PROVIDER_ERROR: 502,
+    ExecutionCode.VENDOR_ERROR: 502,
     ExecutionCode.SETTLEMENT_UNAVAILABLE: 503,
 }
 MESSAGES = {
     ExecutionCode.KEY_NOT_ALLOWED: "this key cannot make data-plane calls",
     ExecutionCode.METHOD_NOT_ALLOWED: "this key may not call this method",
-    ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named provider; name another, or see GET /v1/me",
-    ExecutionCode.UNPRICED_DENIED: "a provider this call could reach has no known price, and policy denies it",
+    ExecutionCode.VENDOR_NOT_ALLOWED: "this key may not call the named vendor; name another, or see GET /v1/me",
+    ExecutionCode.UNPRICED_DENIED: "a vendor this call could reach has no known price, and policy denies it",
     ExecutionCode.BUDGET_EXCEEDED: "the budget this call draws on is spent; nothing was sent",
     ExecutionCode.COST_CAP_EXCEEDED: "the call costs more than this key's per-call cap; nothing was sent",
     ExecutionCode.BUDGET_TEMPORARILY_RESERVED: "other calls hold this budget's room; nothing was sent, retry shortly",
     ExecutionCode.DUPLICATE_REQUEST_ID: "a call with this request ID already holds budget; nothing new was sent",
     ExecutionCode.BUDGET_STORE_UNAVAILABLE: "the budget store cannot be reached; nothing was sent, retry shortly",
-    ExecutionCode.CREDENTIALS_UNAVAILABLE: "provider credentials cannot be read; nothing was sent",
+    ExecutionCode.CREDENTIALS_UNAVAILABLE: "vendor credentials cannot be read; nothing was sent",
     ExecutionCode.GATEWAY_BUSY: "the Gateway cannot take this call now; nothing was sent, retry shortly",
-    ExecutionCode.PROVIDER_ERROR: "every provider this key may use failed",
+    ExecutionCode.VENDOR_ERROR: "every vendor this key may use failed",
     ExecutionCode.SETTLEMENT_UNAVAILABLE: "the call ran but its spend could not be recorded; it is not run again",
 }
 MSG_CHANGE_FIELDS = "; leave out or change one or more of: {fields}"

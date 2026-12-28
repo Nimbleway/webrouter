@@ -127,7 +127,7 @@
               "integrations/haystack",
               "integrations/opik",
               "integrations/graphgen",
-              "integrations/links/llamaindex",
+              "integrations/llamaindex",
               "integrations/links/vercel-ai-sdk",
               "integrations/links/ag2"
             ]
@@ -145,7 +145,7 @@
               "integrations/hermes-agent",
               "integrations/opencode",
               "integrations/gsd-core",
-              "integrations/links/gpt-researcher",
+              "integrations/gpt-researcher",
               "integrations/links/hob",
               "integrations/hercules",
               "integrations/links/shibaclaw",
@@ -242,8 +242,16 @@
   },
   "redirects": [
     {
+      "source": "/integrations/links/gpt-researcher",
+      "destination": "/integrations/gpt-researcher"
+    },
+    {
       "source": "/install",
       "destination": "/quickstart"
+    },
+    {
+      "source": "/integrations/links/llamaindex",
+      "destination": "/integrations/llamaindex"
     }
   ]
 }

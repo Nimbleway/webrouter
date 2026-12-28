@@ -50,7 +50,7 @@ async def test_a_data_api_vendors_key_in_a_live_data_answer_is_masked(rig: Rig, 
     body: dict[str, Any] = {"source": SOURCE, "inputs": {"isbn": "9780140449136"}, "include_raw": True}
     try:
         async with rig.client(rig.app(config(**GATEWAY), pool=pool)) as client:
-            response = await client.post("/v1/live_data", json={**body, "provider": CHAIN[0]})
+            response = await client.post("/v1/live_data", json={**body, "vendor": CHAIN[0]})
     finally:
         pool.close()
     assert response.status_code == 200 and len(vendor.ledger.calls) == 1, response.text
