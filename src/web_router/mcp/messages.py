@@ -22,11 +22,17 @@ from web_router.constants_mcp_instructions import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.mcp.key_text import key_hint
-from web_router.mcp.masking import mask_configured_text
-from web_router.mcp.shaping import redact, redaction_note, render
+from web_router.mcp.masking import mask_configured, mask_configured_text, render_masked
+from web_router.mcp.shaping import ToolOutput, redact, redaction_note, render
 from web_router.types_errors import is_retryable
 
 _LOG = logging.getLogger(__name__)
+
+
+def output_result(output: ToolOutput) -> CallToolResult:
+    """A tool's output as content blocks, every configured credential masked."""
+    page = None if output.text is None else mask_configured(output.text)
+    return tool_result(render_masked(output.payload), page, output.png)
 
 
 def tool_result(text: str, page: str | None, png: bytes | None) -> CallToolResult:
