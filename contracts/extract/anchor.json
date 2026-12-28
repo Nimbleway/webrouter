@@ -1,0 +1,49 @@
+{
+  "provider": "anchor",
+  "method": "extract",
+  "class": "web_router.providers.anchor_extract.AnchorExtractProvider",
+  "transport": {
+    "kind": "http",
+    "base_url": "https://api.anchorbrowser.io",
+    "paths": {
+      "extract_path": "/v1/tools/fetch/webpage"
+    },
+    "method": "POST",
+    "auth_header": "anchor-api-key"
+  },
+  "credentials": [
+    "ANCHOR_API_KEY"
+  ],
+  "keyless": null,
+  "always_sent": {
+    "body.url": "https://example.com"
+  },
+  "options": {
+    "format": {
+      "markdown": {
+        "refused": "UnsupportedFormatError"
+      },
+      "html": {
+        "unchanged": "no wire change"
+      },
+      "text": {
+        "refused": "UnsupportedFormatError"
+      }
+    }
+  },
+  "not_mapped": [
+    "profile"
+  ],
+  "default_format": "html",
+  "batches_urls": false,
+  "source": "https://docs.anchorbrowser.io/api-reference/tools/web-unlocker",
+  "verified": {
+    "format": "live: tests/providers/test_anchor_extract.py::test_live_a_plain_a_rendered_and_a_challenged_page_come_back_as_html"
+  },
+  "vendor_options": {
+    "options": {
+      "status": "passthrough",
+      "note": "Object; its one field, return_partial_on_timeout (default true), returns a page still loading at Anchor's deadline as rendered so far. false answers 504 instead."
+    }
+  }
+}

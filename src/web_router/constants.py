@@ -279,6 +279,7 @@ EXTRACT_ENV_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     PROVIDER_OBSCURA: (),
     Provider.YOUTUBE_CAPTIONS.value: (),
     PROVIDER_BROWSERBASE: (ENV_BROWSERBASE_API_KEY,),
+    PROVIDER_ANCHOR: (ENV_ANCHOR_API_KEY,),
     PROVIDER_AUTO: (),
     PROVIDER_MAX: (),
 }
@@ -645,6 +646,7 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
     PROVIDER_SPECSTREAM,
     PROVIDER_APIFY,
     PROVIDER_DIFFBOT,
+    PROVIDER_ANCHOR,
 )
 """Members added after the chain existed, tried after the keyless tier, as :data:`AUTO_APPENDED` is for search.
 
@@ -652,17 +654,16 @@ AUTO_EXTRACT_APPENDED: tuple[str, ...] = (
 one it lacks fails, and the chain moves on. ``keenable`` and ``deepseek`` return markdown alone. ``browserbase``
 (2026-10-29): its Fetch API never renders a page, so it is the member of last resort for an ordinary fetch, and the only
 one that maps ``profile`` -- a request setting it passes over every other member. ``apify`` and then ``diffbot`` joined
-last; ``diffbot`` returns ``text`` only for the page types Diffbot has plain text for.
+last; ``diffbot`` returns ``text`` only for the page types Diffbot has plain text for. ``anchor`` (2026-12-28) joined
+after them: its Web Unlocker returns rendered HTML alone, so it serves only ``format="html"``.
 """
 
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})
 """What some member of the chain can return: the union, not the intersection.
 
-Each request goes only to the members that return the format it asks for, so a
-format here is never relabelled: a member that cannot return it, Tavily for
-``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
-importing ``auto`` does not drag in each member's SDK.
-``tests/test_auto.py`` asserts it really is the union.
+Each request goes only to the members that return the format it asks for, so a format here is never relabelled: a member
+that cannot return it, Tavily for ``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
+importing ``auto`` does not drag in each member's SDK. ``tests/test_auto.py`` asserts it really is the union.
 """
 
 EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
@@ -677,11 +678,10 @@ format instead, and :attr:`~web_router.ExtractedDocument.format` says which.
 AUTO_EXTRACT_DEFAULT_FORMAT: ExtractFormat = EXTRACT_DEFAULT_FORMAT
 """Pinned rather than left to each member's own default.
 
-The members disagree -- Nimble defaults to HTML, Tavily to markdown -- so
-letting the default fall through would make ``auto``'s output depend on which
-backend answered, which is the one thing this package exists to prevent.
-``AutoExtractProvider`` sends this format explicitly when the caller names none,
-and routes it like any other: a call naming no format never reaches ``exa``.
+The members disagree -- Nimble defaults to HTML, Tavily to markdown -- so letting the default fall through would make
+``auto``'s output depend on which backend answered, which is the one thing this package exists to prevent.
+``AutoExtractProvider`` sends this format explicitly when the caller names none, and routes it like any other: a call
+naming no format never reaches ``exa`` or ``anchor``.
 """
 
 AUTO_AGGREGATE_FAILURE = "no backend in the chain could serve the request: {failures}"

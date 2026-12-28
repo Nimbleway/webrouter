@@ -1,4 +1,4 @@
-"""Anchor: its host, auth header, browser sessions and Perform Web Task browse.
+"""Anchor: its host, auth header, browser sessions, Perform Web Task browse and Web Unlocker extract.
 
 Kept apart from :mod:`web_router.constants`, which every other provider's
 settings share, so that file stops growing. Anchor's variable and its rows in
@@ -136,6 +136,23 @@ done.
 
 ANCHOR_TASK_SUCCESS = "success"
 """``result.status`` on a task whose agent finished; anything else is a failure, its reason in ``result.error``."""
+
+# --- Anchor extract -----------------------------------------------------------
+# Anchor's Web Unlocker, from its guide (docs.anchorbrowser.io/advanced/web-unlocker) and checked against
+# live fetches on 2026-12-28. See tests/providers/test_anchor_extract.py.
+
+ANCHOR_EXTRACT_PATH = "/v1/tools/fetch/webpage"
+
+ANCHOR_EXTRACT_TIMEOUT = 150.0
+"""Seconds one fetch may take. Anchor caps a fetch at about two minutes, the time it may spend solving a
+challenge, and asks for a client timeout of at least 120 seconds."""
+
+ANCHOR_HTML_CONTENT_TYPES: tuple[str, ...] = ("text/html", "application/xhtml")
+"""The ``Content-Type`` of a fetched page. Anchor passes anything else through under its own type: its reference
+lists a PDF, a download, JSON, XML and plain text, and a PDF, JSON and plain text did on 2026-12-28. None of them is
+the HTML a caller asked for."""
+
+MSG_ANCHOR_NOT_HTML = "Anchor fetched {content_type}, which it passes through as served, not an HTML page"
 
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
 

@@ -62,9 +62,8 @@ def _build(name: str) -> ExtractProvider:
 def _request_shape(provider: ExtractProvider, request: ExtractRequest, urls: list[str]) -> str:
     """Everything that distinguishes one call from another, however the provider sends it.
 
-    The whole call where there is one to inspect, so a format carried in a
-    header counts; the body alone for an SDK-backed provider, where the body
-    *is* the call.
+    The whole call where there is one to inspect, so a format carried in a header counts; the body alone for an
+    SDK-backed provider, where the body *is* the call.
     """
     build = getattr(provider, "_call_kwargs", None) or provider._build_payload
     return repr(build(request, urls))
@@ -457,6 +456,7 @@ _STUB_PAYLOADS: dict[str, Any] = {
     "specstream": lambda urls: {"data": {"results": [{"url": u, "status": "ok", "text": _body(u)} for u in urls]}},
     "apify": lambda urls: {"url": urls[0], "fetch": {"httpStatusCode": 200}, "markdown": _body(urls[0])},
     "diffbot": lambda urls: {"objects": [{"pageUrl": urls[0], "type": "other", "content": _body(urls[0])}]},
+    "anchor": lambda urls: {"content": _body(urls[0]), "content_type": "text/html"},
 }
 """The shape each backend really answers with, trimmed to what is mapped.
 
