@@ -22,8 +22,9 @@ from mcp.types import CallToolResult, Tool
 
 from web_router.constants import MCP_ARG_SESSION_ID, MCP_BROWSER_TOOLS, MCP_TOOL_BROWSER_CLOSE
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT
-from web_router.mcp.shaping import result_budget, shape_extract, shape_search
+from web_router.mcp.shaping import result_budget, shape_search
 from web_router.mcp.shaping_answer import shape_answer
+from web_router.mcp.shaping_extract import shape_extract
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import parse
 from web_router_gateway.api.calls import has_failures, run_call

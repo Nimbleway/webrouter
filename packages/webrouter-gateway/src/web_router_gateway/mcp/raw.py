@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from web_router.mcp.masking import render_masked
-from web_router.mcp.raw_tool import MIN_PAGE_CHARS, page_end
+from web_router.mcp.paging import MIN_PAGE_CHARS, page_end
 from web_router.mcp.shaping import max_response_chars
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal

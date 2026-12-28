@@ -28,18 +28,13 @@ from web_router.constants import (
     MCP_TOOL_BROWSER_SCREENSHOT,
     MCP_TOOL_BROWSER_SNAPSHOT,
     MCP_TOOL_BROWSER_TYPE,
-    MCP_TOOL_EXTRACT,
 )
-from web_router.constants_mcp_browser import (
-    MCP_MSG_BROWSER_READ_ALL,
-    MCP_MSG_BROWSER_READ_CUT,
-    MCP_MSG_BROWSER_READ_MORE,
-    MCP_MSG_BROWSER_TEXT_CUT,
-)
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT, MCP_MSG_BROWSER_TEXT_CUT
 from web_router.mcp.browser_open import lower, noted
 from web_router.mcp.browsers import BrowserSessions, check_target
 from web_router.mcp.handles import Record
-from web_router.mcp.shaping import ToolOutput, redaction_note, result_budget, shape_extract
+from web_router.mcp.page_read import shape_read
+from web_router.mcp.shaping import ToolOutput, redaction_note
 from web_router.types import ExtractResponse
 from web_router.types_page import PageState
 
@@ -56,8 +51,8 @@ class BrowserActions:
         """
         Args:
             browsers: The sessions the actions run on.
-            keep: Stores the whole page ``browser_read`` read, scrubbed: given the tool's name and ``raw=``, it returns
-                the record ``fetch_raw`` finds it under.
+            keep: Stores the whole page ``browser_read`` read, scrubbed: given the tool's name, ``raw=`` and ``text=``,
+                it returns the record ``fetch_raw`` finds it under.
             arguments: Checks one tool's arguments and returns those that were set, given the tool's name.
         """
         self._browsers = browsers
@@ -135,12 +130,9 @@ class BrowserActions:
         response = ExtractResponse(
             provider=self._browsers.provider_of(session_id), documents=[type(document).model_validate(raw)], raw=[raw]
         )
-        record = self._keep(MCP_TOOL_BROWSER_READ, raw=raw)
-        shaped = shape_extract(response, record.handle, budget=result_budget(MCP_TOOL_EXTRACT))
+        shaped = shape_read(self._keep, MCP_TOOL_BROWSER_READ, response, raw=raw)
         if raw["content"] != document.content and raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
             lowered.append(MCP_MSG_BROWSER_READ_CUT)
-            if "note" in shaped:
-                shaped["note"] = shaped["note"].replace(MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE)
         return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
 
     async def _close(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
