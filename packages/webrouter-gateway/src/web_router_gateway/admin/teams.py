@@ -47,27 +47,19 @@ def live_team(connection: Connection, team_id: str, locked: Locked) -> str:
     and is live even when the admin API deleted it before the file named it: its row is restored then, so
     the team stays visible and deletable once the file drops it.
     """
-    row = _locked_row(connection, team_id)
+    row = lock_team(connection, team_id)
     if row is None and team_id in locked:
         try:
             with connection.begin_nested():  # a concurrent first write may insert the same row
                 connection.execute(insert(team).values(id=team_id, created_at=datetime.now(UTC)))
         except IntegrityError:
             pass
-        row = _locked_row(connection, team_id)
+        row = lock_team(connection, team_id)
     if row is None or (row.deleted_at is not None and team_id not in locked):
         raise AdminError(AdminCode.TEAM_NOT_FOUND, MSG_NO_TEAM)
     if row.deleted_at is not None:
         connection.execute(update(team).where(team.c.id == team_id).values(deleted_at=None))
     return team_id
-
-
-def lock_team(connection: Connection, team_id: str) -> None:
-    """Lock ``team_id``'s row, live or not, until the caller's transaction ends; a key made there waits.
-
-    A team with no row locks nothing: the caller's next check is what refuses.
-    """
-    _locked_row(connection, team_id)
 
 
 def create_team(engine: Engine, team_id: str, locked: Locked) -> dict[str, Any]:
@@ -160,6 +152,10 @@ def _view(connection: Connection, team_id: str, locked: Locked) -> dict[str, Any
     return {"id": team_id, "locked": team_id in locked, "members": list(connection.execute(members).scalars())}
 
 
-def _locked_row(connection: Connection, team_id: str) -> Any:
+def lock_team(connection: Connection, team_id: str) -> Any:
+    """Lock ``team_id``'s row, live or not, until the caller's transaction ends, and return it; a key made there waits.
+
+    A team with no row locks nothing and returns ``None``: the caller's next check is what refuses.
+    """
     query = select(team.c.deleted_at).where(team.c.id == team_id).with_for_update()
     return connection.execute(query).one_or_none()
