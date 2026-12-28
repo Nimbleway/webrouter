@@ -23,7 +23,7 @@ from web_router_gateway.storage import SCHEMA_VERSION, migrate
 from web_router_gateway.storage.compat import check, read_state
 from web_router_gateway.storage.engine import create_store_engine
 from web_router_gateway.storage.errors import GatewayStoreError
-from web_router_gateway.storage.models import budget_windows, key_budgets, metadata, team
+from web_router_gateway.storage.models import budget_windows, key_budgets, metadata, team, virtual_key
 from web_router_gateway.storage.url import database_url, is_sqlite, sqlite_path
 
 
@@ -60,8 +60,8 @@ def test_an_earlier_schema_upgrades_with_its_keys_and_a_row_for_each_team(bare: 
 
 
 def test_the_previous_schema_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0011")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 11"):
+    _migrate_to(bare, "0012")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 12"):
         check(read_state(connection))
 
 
@@ -111,7 +111,7 @@ def test_repeated_names_stop_the_upgrade_and_name_each_one(bare: Engine) -> None
     with bare.connect() as connection:
         state = read_state(connection)
         assert state is not None and state.schema_version == 6
-        assert all(records.load(connection, Plane.DATA, kid) is not None for kid in kids)
+        assert sorted(connection.execute(select(virtual_key.c.kid)).scalars()) == sorted(kids)
 
 
 def test_a_key_budget_survives_the_lifetime_upgrade_with_its_checks(bare: Engine) -> None:
