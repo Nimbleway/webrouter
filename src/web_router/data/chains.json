@@ -41,7 +41,8 @@
       "apify",
       "context",
       "jina",
-      "oxylabs"
+      "oxylabs",
+      "diffbot"
     ],
     "unmeasured": [
       "keenable",
@@ -59,7 +60,8 @@
       "apify",
       "context",
       "jina",
-      "oxylabs"
+      "oxylabs",
+      "diffbot"
     ],
     "too_few_questions": [],
     "no_row_served": [],

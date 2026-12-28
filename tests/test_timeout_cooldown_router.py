@@ -78,10 +78,12 @@ def test_a_backend_passed_over_after_timeouts_is_a_timeout_failure() -> None:
     assert caught.value.failures["timesout"].kind == ERROR_KIND_TIMEOUT
 
 
-@pytest.mark.parametrize(("cooling", "answers"), [(True, "slow"), (False, "healthy")])
+@pytest.mark.parametrize(
+    ("cause", "answers"), [(ERROR_KIND_RATE_LIMIT, "slow"), (ERROR_KIND_TIMEOUT, "slow"), (None, "healthy")]
+)
 @pytest.mark.usefixtures(hop_clock.__name__)
-def test_a_hop_whose_only_fallbacks_cool_down_gets_all_the_time_left(cooling: bool, answers: str) -> None:
+def test_a_hop_whose_only_fallbacks_cool_down_gets_all_the_time_left(cause: str | None, answers: str) -> None:
     router = hop_router(chain=("slow", "healthy"))
-    if cooling:
-        router._runtime.cooldowns.note("healthy", ProviderError("healthy", "HTTP 429", kind=ERROR_KIND_RATE_LIMIT))
+    for _ in range(TIMEOUT_COOLDOWN_AFTER if cause else 0):
+        router._runtime.cooldowns.note("healthy", ProviderError("healthy", "failed", kind=cause))
     assert router.search("q", timeout=0.5).provider == answers

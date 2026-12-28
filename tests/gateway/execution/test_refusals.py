@@ -63,7 +63,7 @@ async def test_an_unpriced_backend_is_passed_over_by_default(rig: Rig, vendor: F
     vendor.script("vendor-a", "search", Step.fail(503))
     executor = rig.executor(prices=lambda: PriceSnapshot(version="only-a", overrides=ONLY_A))
     error = await refused(executor, WIDE, search("call"))
-    assert error.code is ExecutionCode.PROVIDER_ERROR
+    assert error.code is ExecutionCode.VENDOR_ERROR
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"] and "held" not in held(rig)
 
 
@@ -118,7 +118,7 @@ async def test_the_per_call_cap_stops_a_fallback_before_it_is_sent(rig: Rig, ven
     vendor.script("vendor-a", "search", Step.fail(503))
     executor = rig.executor(grants=lambda _: Grant(SET, max_cost_micros=1500))
     error = await refused(executor, WIDE, search("call"))
-    assert error.code is ExecutionCode.PROVIDER_ERROR
+    assert error.code is ExecutionCode.VENDOR_ERROR
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
 
 
@@ -165,7 +165,7 @@ async def test_a_library_timeout_is_a_502_and_completes_the_retry_key(
     error = await refused(executor, WIDE, search("call"), retry_key="retry-t")
     with pytest.raises(ClaimError) as again:
         await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="retry-t")
-    assert (error.status, error.code) == (502, ExecutionCode.PROVIDER_ERROR)
+    assert (error.status, error.code) == (502, ExecutionCode.VENDOR_ERROR)
     assert "vendor-a" not in error.message and again.value.code is ClaimCode.ALREADY_COMPLETED
 
 

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
+from web_router._hostnames import in_subtree
 from web_router.constants_merchant import (
     EVIDENCE_PASS,
     GATES,
@@ -80,7 +81,7 @@ def host_allowed(host: str, domain: str) -> bool:
     if host == "localhost" or "." not in host:
         return False
     bare = domain.removeprefix("www.")
-    return host in (domain, bare) or host.endswith(f".{bare}") or host.endswith(PLATFORM_HOST_SUFFIXES)
+    return in_subtree(host, bare) or host.endswith(PLATFORM_HOST_SUFFIXES)
 
 
 def _runnable(route: Any) -> bool:

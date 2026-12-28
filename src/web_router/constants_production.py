@@ -42,9 +42,13 @@ MSG_INVALID_TIMEOUT: Final = "timeout takes a finite number of seconds, 0 or mor
 HOP_SHARE: Final = 0.5
 """With no ``hop_timeout`` set, the share of a call's time left that each ``auto`` hop but the last may take."""
 
+HOP_METHODS: Final = ("search", "extract", "answer")
+"""The methods whose ``auto`` hops a ``hop_timeout`` caps, and the keys a per-method one may name."""
+
 MSG_INVALID_HOP_TIMEOUT: Final = (
     "hop_timeout takes seconds above 0, None for a share of the time left, or False for no cap; got {value!r}"
 )
+MSG_INVALID_HOP_METHOD: Final = "a hop_timeout per method may name only {methods}; got {value!r}"
 MSG_HOP_TIMED_OUT: Final = "no answer within its hop timeout of {seconds:.1f}s; auto moved on to the next backend"
 MSG_INVALID_MAX_CONCURRENCY: Final = "max_concurrency must be a whole number of 1 or more, or None; got {value!r}"
 

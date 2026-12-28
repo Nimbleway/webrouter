@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-695 vendors, 9762 endpoints.
+696 vendors, 9780 endpoints.
 
 ### advertising
 
@@ -265,7 +265,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Crustdata](https://docs.crustdata.com) `crustdata` | Company and people search, enrichment, job listings and web search from Crustdata's datasets. | 11 read | key in header | `CRUSTDATA_API_KEY` | docs 2026-11-08 |
 | [Dealroom](https://docs.dealroom.co/docs/premium-api) `dealroom` | Startups, scale-ups, investors, founders, funding rounds and universities: search, profiles, fundings, investors, team, news, patents and bulk exports. | 61 read | HTTP Basic | `DEALROOM_API_KEY` | docs 2026-12-09 |
 | [Demandbase](https://developer.demandbase.com/docs/demandbase-api-overview) `demandbase` | Search and enrich B2B companies and contacts, read company intent and news, and export your Demandbase account, people and activity data. | 41 read | key in header | `DEMANDBASE_ACCESS_TOKEN` | docs 2026-12-09 |
-| [Diffbot](https://www.diffbot.com/docs/) `diffbot` | Diffbot Knowledge Graph: search organizations, people and articles with DQL, and enhance records from partial data. | 4 read | key in query | `DIFFBOT_TOKEN` | docs 2026-11-08 |
+| [Diffbot](https://www.diffbot.com/docs/) `diffbot` | Diffbot Knowledge Graph: search organizations, people and articles with DQL, and enhance records from partial data. | 4 read | key in query | `DIFFBOT_API_TOKEN` | docs 2026-11-08 |
 | [Engagemii](https://engagemii.com/aeo/data/api) `engagemii` | Company records with AI visibility scores, AI engine reads, category, location, tech stack and social profiles from the Engagemii index. | 4 read | key in header | `ENGAGEMII_DATA_KEY` | docs 2026-11-22 |
 | [Explorium AgentSource](https://developers.explorium.ai/v2/overview) `explorium` | B2B business data for 80M+ companies: match companies to ids, filter and count companies by firmographics, and enrich them with firmographics, technographics, funding, financials, workforce trends, hierarchies and recent business events. | 12 read | key in header | `EXPLORIUM_API_KEY` | docs 2026-11-16 |
 | [Extruct AI](https://docs.extruct.ai/api-reference/introduction) `extruct` | Company search by natural-language description, lookalikes of a reference company, company profiles, and async Deep Search and Deep Research tasks. | 9 read | key in header | `EXTRUCT_API_TOKEN` | docs 2026-11-09 |
@@ -314,7 +314,7 @@ Companies, funding, jobs, technographics and business registries.
 | [Sumble](https://docs.sumble.com/api/api) `sumble` | Organization, people, job post and team data: what companies use, who works there and buying signals. | 10 read | key in header | `SUMBLE_API_KEY` | docs 2026-11-08 |
 | [The Companies API](https://www.thecompaniesapi.com/api) `thecompaniesapi` | Company enrichment from a domain, email or social URL, plus segmentation search over millions of companies. | 10 read | key in header | `THECOMPANIESAPI_API_TOKEN` | docs 2026-11-08 |
 | [TheirStack](https://theirstack.com/en/docs/what-is-theirstack) `theirstack` | Job postings and company technographics: search jobs and companies by hiring signals, technologies and firmographics. | 9 read | key in header | `THEIRSTACK_API_KEY` | docs 2026-11-08 |
-| [The Jobs API](https://thejobsapi.com/docs) `thejobsapi` | Search job postings in the US, Canada, the UK, Australia and Germany. Track new openings, edits and closures by country. | 5 read | key in header | `THEJOBSAPI_KEY` | docs 2026-12-22 |
+| [The Jobs API](https://thejobsapi.com/docs) `thejobsapi` | Search job postings in the US, Canada, the UK, Australia and Germany. Track new openings, edits and closures by country. | 5 read | key in header | `THEJOBSAPI_KEY` | docs 2026-12-25 |
 | [The Org](https://developers.theorg.com/api) `theorg` | Org charts and people data: company org charts, executives and reporting lines, people and job search with filters, and work email or LinkedIn lookups. | 17 read | key in header | `THEORG_API_KEY` | docs 2026-12-09 |
 | [Consolidated Screening List (trade.gov)](https://developer.trade.gov/) `trade-gov` | US export screening: one search over the Commerce, State and Treasury restricted-party lists (SDN, Entity List, Denied Persons, ITAR Debarred and more), from the International Trade Administration. | 2 read | key in header | `TRADE_GOV_API_KEY` | docs 2026-11-09 |
 | [Trustpilot](https://developers.trustpilot.com/) `trustpilot` | Trustpilot's public review data: business units by domain or name, TrustScores, service and product reviews, and categories. | 35 read | key in header | `TRUSTPILOT_API_KEY` | docs 2026-12-09 |
@@ -332,6 +332,7 @@ Markets, crypto, filings and economic statistics.
 
 | Vendor | What it holds | Endpoints | Auth | Variables | Checked |
 |---|---|---|---|---|---|
+| [0xArchive](https://docs.0xarchive.io/quickstart) `0xarchive` | Historical trades, candles, funding rates and open interest for Hyperliquid perps, Hyperliquid HIP-3 markets and Lighter, plus past order books and liquidations for Hyperliquid perps. | 18 read | key in header | `OXARCHIVE_API_KEY` | live 2026-12-23 |
 | [Alchemy](https://www.alchemy.com/docs/data) `alchemy` | Blockchain data APIs across EVM networks: ERC-20 balances and metadata, asset transfer history, and NFT ownership and metadata. | 8 read | key in header | `ALCHEMY_API_KEY` | docs 2026-11-16 |
 | [Alpha Vantage](https://www.alphavantage.co/documentation/) `alphavantage` | Stock, forex and crypto prices, company fundamentals, earnings, market news sentiment and technical indicators. | 10 read | key in query | `ALPHAVANTAGE_API_KEY` | docs 2026-11-09 |
 | [Alternative.me Crypto API](https://alternative.me/crypto/fear-and-greed-index/) `alternative-me` | Keyless Crypto Fear and Greed Index history, plus coin listings, tickers and global crypto market totals. | 8 read | none | none | docs 2026-12-09 |

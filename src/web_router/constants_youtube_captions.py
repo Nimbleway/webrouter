@@ -40,7 +40,7 @@ CAPTIONS_ARGS = (
 
 MSG_CAPTIONS_URL = "expected a public YouTube video URL (watch, short link, Shorts, live or embed)"
 MSG_CAPTIONS_LANGUAGE = "language must be a single YouTube language tag such as 'en' or 'pt-BR'"
-MSG_CAPTIONS_OPTIONS = "the only YouTube captions provider option is 'language'"
+MSG_CAPTIONS_OPTIONS = "the only YouTube captions vendor option is 'language'"
 MSG_CAPTIONS_INSTALL = "Install yt-dlp on PATH, for example with uv tool install 'yt-dlp[default]'."
 MSG_CAPTIONS_MISSING = "no captions available in {language!r} for this video"
 MSG_CAPTIONS_EMPTY = "the {language!r} caption track contains no text"

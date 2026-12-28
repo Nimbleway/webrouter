@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_BINARY, MCP_MSG_RAW_HINT_DATA_API
 from web_router.constants_vendors_mcp import (
     MCP_INLINE_IMAGE_PATTERN,
     MCP_MSG_INLINE_IMAGE,
@@ -191,7 +192,8 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
     images = 0
     if response.content is not None:
         kind = response.content_type or "an unknown type"
-        data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, handle=handle)
+        raw = MCP_MSG_RAW_HINT_BINARY.format(handle=handle)
+        data: Any = MCP_MSG_VENDOR_BINARY.format(size=len(response.content), content_type=kind, rest=raw)
         count = 0
     else:
         data, count = redact(response.data if response.data is not None else response.text)
@@ -205,22 +207,25 @@ def shape_vendor_response(response: VendorResponse, handle: str, *, budget: int)
         "truncated": False,
         "data": data,
     }
+    rest = MCP_MSG_RAW_HINT_DATA_API.format(handle=handle)
     note = redacted = redaction_note(count).strip()
     if images:
-        note = f"{note} {MCP_MSG_INLINE_IMAGES.format(count=images, handle=handle)}".strip()
-    if note:
+        note = f"{redacted} {MCP_MSG_INLINE_IMAGES.format(count=images)}".strip()
+        payload["note"] = note + rest
+    elif note:
         payload["note"] = note
     if len(render(payload)) <= budget:
         return payload
     text = data if isinstance(data, str) else render(data)
     payload["truncated"] = True
-    payload["note"] = f"{note} {MCP_MSG_VENDOR_TRUNCATED.format(handle=handle)}".strip()
+    cut = MCP_MSG_VENDOR_TRUNCATED.format(rest=rest)
+    payload["note"] = f"{note} {cut}".strip()
     # Measured on the rendered answer, note included: the cut text is escaped again when rendered, so a
     # first guess at the room can still run over. Shrink by the overrun until it fits.
     room = budget - len(render({**payload, "data": ""}))
     if images and room <= 0:
         # A very small budget: the note on the cut already names the handle that holds the images.
-        payload["note"] = f"{redacted} {MCP_MSG_VENDOR_TRUNCATED.format(handle=handle)}".strip()
+        payload["note"] = f"{redacted} {cut}".strip()
         room = budget - len(render({**payload, "data": ""}))
     while room > 0:
         payload["data"] = truncate(text, room)

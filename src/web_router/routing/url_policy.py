@@ -36,6 +36,7 @@ from collections.abc import Sequence
 from typing import Literal, get_args
 from urllib.parse import urlsplit
 
+from web_router._hostnames import browser_host
 from web_router._hosts import host_address, numeric_host
 from web_router._urls import host_of
 from web_router.constants_urls import (
@@ -108,17 +109,9 @@ def ambiguous_host(url: str) -> bool:
 
 
 def _as_browser_host(host: str) -> str | None:
-    """``host`` as a browser connects to it, or ``None`` when it does not map.
-
-    A non-ASCII name is mapped by IDNA (full-width digits, ideographic dots), then -- for every host -- one
-    trailing dot is dropped and the name lowercased, so ``127.0.0.1。`` is judged as ``127.0.0.1``.
-    """
-    if not host.isascii():
-        try:
-            host = host.encode("idna").decode("ascii")
-        except UnicodeError:
-            return None
-    return host.removesuffix(".").lower()
+    """``host`` as a browser connects to it, or ``None`` when it does not map: the shared reading in
+    :func:`~web_router._hostnames.browser_host`, so ``127.0.0.1。`` is judged as ``127.0.0.1``."""
+    return browser_host(host)
 
 
 def public_only(url: str) -> str | None:

@@ -1,0 +1,12 @@
+# The Gateway's configuration on ECS, copied into the image. service.tf sets the rest as variables: the
+# proxy addresses to trust, the database URL and the master key. Add teams and lanes here.
+server:
+  # The data listener takes plain HTTP from the load balancer alone; its security group admits nothing else.
+  data: { host: 0.0.0.0, port: 4000 }
+  # The admin listener stays on the task's own loopback. ECS Exec reaches it.
+  admin: { host: 127.0.0.1, port: 4001 }
+credentials:
+  # Each variable is a key of vendor_secret_arns in terraform.tfvars.
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
+credential_sets:
+  - { id: default, members: [exa-main] }
