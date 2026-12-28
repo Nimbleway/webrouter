@@ -1,4 +1,4 @@
-"""Text a page's script cut in the middle of a character still comes back as an answer."""
+"""A page's text in an answer: half a character is replaced, and an action's error is marked like its answer."""
 
 from __future__ import annotations
 
@@ -6,8 +6,10 @@ from typing import Any
 
 import pytest
 from tests.gateway.browser.conftest import Client, opened
-from tests.gateway.mcp.conftest import call
+from tests.gateway.mcp.conftest import call, refused
 
+from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.exceptions import BrowserActionError
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState
@@ -42,3 +44,18 @@ async def test_half_a_character_in_a_pages_text_is_replaced_and_the_rest_is_sent
     assert read["structuredContent"]["documents"][0]["content"] == f"party {sent}"
     assert seen["content"][1]["text"] == f"- text: party {sent}"
     assert f"party {sent}" in raw["structuredContent"]["page"]
+
+
+async def test_an_actions_error_carries_the_mark_its_answer_does(
+    gateway: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def click(self: AsyncBrowserHandle, **_: Any) -> Any:
+        raise BrowserActionError("steel", self.session_id, "click", "not clickable")
+
+    monkeypatch.setattr(AsyncBrowserHandle, "click", click)
+    async with gateway() as client:
+        session = {"session_id": await opened(client)}
+        error = refused(await call(client, "browser_click", {**session, "ref": "e1"}), "invalid_request")
+        await call(client, "browser_close", session)
+    assert "not clickable" in error["message"]
+    assert error["details"] == MCP_UNTRUSTED_MARK

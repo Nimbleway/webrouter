@@ -23,6 +23,7 @@ from web_router.constants import (
 )
 from web_router.constants_mcp import MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
 from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
+from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_MORE
 from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserToolError
@@ -94,7 +95,7 @@ async def run_browser_tool(
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
         except (BrowserToolError, ValueError) as error:  # the library's words for the agent
             text = _reworded(mask_configured_text(str(error))) if session.usable else b.MSG_ENDED
-            raise ApiError(ApiCode.INVALID_REQUEST, text) from None
+            raise ApiError(ApiCode.INVALID_REQUEST, text, MCP_UNTRUSTED_MARK) from None
         if not session.usable:  # the library takes a session's own values out of an answer only while it is open
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_ENDED)
         named = {}
