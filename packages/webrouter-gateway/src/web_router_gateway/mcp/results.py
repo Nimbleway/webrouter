@@ -20,7 +20,7 @@ from web_router_gateway.mcp import constants as m
 
 
 def repoint(payload: dict[str, Any], tail: str) -> None:
-    """Have the cut note of ``payload``, if it has one, say ``tail`` in place of pointing at ``fetch_raw``."""
+    """Have the cut note of ``payload``, if it has one, say ``tail`` in place of the usual ``fetch_raw`` hint."""
     if isinstance(payload.get("note"), str):
         payload["note"] = payload["note"].replace(MCP_MSG_RAW_HINT, tail)
 

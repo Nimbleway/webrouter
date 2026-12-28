@@ -15,6 +15,7 @@ from tests.gateway.mcp.conftest import call, refused
 
 from web_router import AsyncWebRouter
 from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT, MCP_MSG_RAW_HINT_MORE
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.providers.nimble import NimbleProvider
 from web_router.types import ExtractedDocument, SearchRequest, SearchResponse
@@ -41,9 +42,14 @@ async def test_a_page_over_the_text_limit_is_cut_and_the_answer_says_so(
     async with gateway() as client:
         session = {"session_id": await opened(client)}
         answer = (await call(client, "browser_read", session))["structuredContent"]
-        raw = await call(client, "fetch_raw", {"handle": answer["handle"]})
+        page: dict[str, Any] = {"next_offset": 0}
+        while "next_offset" in page:  # as the note says: with the handle, page after page
+            following = {"handle": answer["handle"], "offset": page["next_offset"]}
+            page = (await call(client, "fetch_raw", following))["structuredContent"]
         await call(client, "browser_close", session)
-    assert raw["isError"] is False
+    assert page["offset"] and page["page"].endswith("}"), "the last page ends the payload"
+    assert (MCP_MSG_RAW_HINT_MORE if over else MCP_MSG_RAW_HINT) in answer["note"]
+    assert "text=true" not in answer["note"], "the Gateway's fetch_raw takes no text"
     assert (MCP_MSG_BROWSER_READ_CUT in answer["note"]) is bool(over)
 
 

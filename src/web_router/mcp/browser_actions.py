@@ -47,6 +47,8 @@ class BrowserActions:
         browsers: BrowserSessions,
         keep: Callable[..., Record],
         arguments: Callable[[str, Mapping[str, Any]], dict[str, Any]],
+        *,
+        text_pages: bool = True,
     ) -> None:
         """
         Args:
@@ -54,10 +56,12 @@ class BrowserActions:
             keep: Stores the whole page ``browser_read`` read, scrubbed: given the tool's name, ``raw=`` and ``text=``,
                 it returns the record ``fetch_raw`` finds it under.
             arguments: Checks one tool's arguments and returns those that were set, given the tool's name.
+            text_pages: Whether ``fetch_raw`` takes ``text``, so a cut read's note may point at it.
         """
         self._browsers = browsers
         self._keep = keep
         self._arguments = arguments
+        self._text_pages = text_pages
 
     def handlers(self) -> dict[str, Callable[[Mapping[str, Any]], Awaitable[dict[str, Any] | ToolOutput]]]:
         """Each action's handler, by tool name."""
@@ -130,7 +134,7 @@ class BrowserActions:
         response = ExtractResponse(
             provider=self._browsers.provider_of(session_id), documents=[type(document).model_validate(raw)], raw=[raw]
         )
-        shaped = shape_read(self._keep, MCP_TOOL_BROWSER_READ, response, raw=raw)
+        shaped = shape_read(self._keep, MCP_TOOL_BROWSER_READ, response, raw=raw, text_pages=self._text_pages)
         if raw["content"] != document.content and raw["content"].endswith(MCP_MSG_BROWSER_TEXT_CUT):
             lowered.append(MCP_MSG_BROWSER_READ_CUT)
         return {MCP_ARG_SESSION_ID: session_id, **self._scrubbed(shaped, count, lowered)}
