@@ -47,6 +47,10 @@ MSG_LARGE_SCREENSHOT = (
     f"The screenshot is over {MAX_SCREENSHOT_BYTES >> 20} MB, the most this Gateway returns. Take it without "
     "full_page, or use browser_read for the page's text."
 )
+MSG_ENDED = (
+    "This browser session ended before the tool finished, so there is no answer. What the tool did on the page may "
+    "have taken effect. Open another session with browser_open."
+)
 MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be of type {kind}."
 
 REWORDED = {

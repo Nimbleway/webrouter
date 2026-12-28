@@ -123,10 +123,11 @@ browser:
   `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. `browser_open` takes no arguments:
   profiles, proxies, stealth and vendor options are not offered. CAPTCHA solving is turned off.
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
-  is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost.
+  is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost. An action still running
+  at the end gets an error instead of its answer.
 - **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
-  all 10 minutes against the key's and the team's budgets, and is refused when they cannot cover it. The end of the
-  session charges the minutes used and frees the rest.
+  all 10 minutes against the key's and the team's budgets. It is refused when they, or the most one call may cost,
+  do not cover it. The end of the session charges the minutes used and frees the rest.
 - **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
   lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
   vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.

@@ -86,9 +86,12 @@ async def run_browser_tool(
             output = await actions[name](given)
             if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
-            return await asyncio.to_thread(result, name, output, request_id)
         except (BrowserToolError, ValueError) as error:  # the library's words for the agent
-            raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
+            text = _reworded(mask_configured_text(str(error))) if session.usable else b.MSG_ENDED
+            raise ApiError(ApiCode.INVALID_REQUEST, text) from None
+        if not session.usable:  # the library takes a session's own values out of an answer only while it is open
+            raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_ENDED)
+        return await asyncio.to_thread(result, name, output, request_id)
 
 
 def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -106,7 +109,7 @@ def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
     for name, value in given.items():
         kind = takes[name]["type"]
         wrong = not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean")
-        if wrong or (kind == "number" and not abs(value) <= sys.float_info.max):  # JSON may hold NaN and 1e999
+        if wrong or (kind != "string" and not abs(value) <= sys.float_info.max):  # JSON may hold NaN and 1e999
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
     return given
 
