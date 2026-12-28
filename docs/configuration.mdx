@@ -270,7 +270,8 @@ Four things to know about the connection:
 ### Repeat a call without paying twice
 
 Pass `idempotency_key` to `search`, `extract`, `answer` or `live_data`, and pass the same key when you repeat the call.
-The Gateway sends a call to vendors at most once under one key, and remembers the key for at least 24 hours.
+While the Gateway remembers the key, it does not run a call that may have reached a vendor again. It remembers the key
+of a finished call for at least 24 hours. After that, the same key can start a new call, with its own charge.
 
 ```python
 import uuid
@@ -287,7 +288,8 @@ except DeadlineExceededError:
         print(error.code, error.details.get("original_request_id"))
 ```
 
-What the repeat does depends on how far the first call got:
+Repeat a call the same way after a `GatewayError` with the code `connection_lost` or `unreadable_answer`. What the
+repeat does depends on how far the first call got:
 
 | The first call | The repeat |
 |---|---|
@@ -296,12 +298,17 @@ What the repeat does depends on how far the first call got:
 | Finished, with an answer or a failure | Raises `GatewayError` with the code `already_completed` |
 | Was cut off, and may have reached a vendor | Raises `GatewayError` with the code `outcome_uncertain` |
 
+After a Gateway crash, a repeat can raise `request_in_progress` for up to 5 minutes before it gets one of the other
+results. A repeat also needs room in your limits and budget, and can be refused by one before the key is checked. Then
+repeat it later with the same key.
+
 The Gateway keeps no answers, so a repeat never returns the first one. If you still need it, call again with a new key:
 that is a new call, with its own charge. `error.details["original_request_id"]` finds the first call in the Gateway's
 records.
 
 - A key is 1 to 255 visible ASCII characters, with no space.
-- Use a new key for each new call. The same key with other arguments raises `GatewayError` with the code
+- A key belongs to one method and one Gateway API key.
+- Use a new key for each new call. The same key and method with other arguments raises `GatewayError` with the code
   `idempotency_conflict`. `timeout` does not count as one.
 - A router that calls the vendors directly raises `ConfigurationError` for a key, and sends nothing.
 

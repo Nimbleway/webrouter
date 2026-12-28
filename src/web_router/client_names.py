@@ -26,7 +26,7 @@ class WebCallNames(CallNames[_BackendT], Generic[_BackendT], total=False):
     """The :class:`CallNames`, and the retry key of a call a Gateway can serve."""
 
     idempotency_key: str | None
-    """In Gateway mode, sent as ``Idempotency-Key``: the Gateway never runs a call again under a key it holds."""
+    """In Gateway mode, sent as ``Idempotency-Key``: the Gateway never pays twice for a call whose key it remembers."""
 
 
 class LiveDataNames(VendorNames[_BackendT], Generic[_BackendT], total=False):

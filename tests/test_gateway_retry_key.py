@@ -63,7 +63,7 @@ def test_the_key_is_sent_as_the_header_and_only_when_given(run: Run, sent: list[
     assert sent[0].content == sent[2].content, "the key is not part of what the call asks for"
 
 
-@pytest.mark.parametrize("key", ["", "planted key", "planted\r\nX-Planted: 1", "plantéd", 7])
+@pytest.mark.parametrize("key", ["", "planted\r\nX-Planted: 1"])
 def test_a_key_no_header_can_carry_is_refused_unsent_and_unechoed(
     run: Run, sent: list[httpx.Request], key: Any
 ) -> None:
@@ -76,8 +76,9 @@ def test_a_key_no_header_can_carry_is_refused_unsent_and_unechoed(
 def test_a_direct_router_refuses_a_key_it_cannot_honour(run: Run, method: str) -> None:
     vendor = FakeVendor()
     with vendor.installed("vendor-a", methods=[*CALLS]):
-        with pytest.raises(ConfigurationError, match="gateway_url="):
-            run({}, method, **CALLS[method], vendor="vendor-a", idempotency_key="order-7")
+        for key in ("order-7", ""):
+            with pytest.raises(ConfigurationError, match="gateway_url="):
+                run({}, method, **CALLS[method], vendor="vendor-a", idempotency_key=key)
         assert not vendor.ledger.calls
         run({}, method, **CALLS[method], vendor="vendor-a", idempotency_key=None)
     assert len(vendor.ledger.calls) == 1

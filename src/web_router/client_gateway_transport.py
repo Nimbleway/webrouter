@@ -114,7 +114,7 @@ class GatewayTransport(_Transport):
     ) -> ResponseT:
         """``method`` run by the Gateway on ``provider``; ``timeout`` limits each wait for it, not their sum.
 
-        The Gateway runs a call at most once under one ``retry_key``.
+        While the Gateway remembers ``retry_key``, a call it may have sent to a vendor is not sent again.
 
         Raises:
             GatewayError: when the Gateway refused the call, or no readable answer came back.

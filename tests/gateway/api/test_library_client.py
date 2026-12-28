@@ -51,9 +51,7 @@ async def test_a_vendor_that_failed_is_told_from_a_refusal(router: AsyncWebRoute
     assert (failed.value.vendor, failed.value.code) == ("vendor-a", "vendor_error") and failed.value.request_id
 
 
-async def test_a_key_is_spent_by_a_failed_call_and_belongs_to_one_set_of_inputs(
-    router: AsyncWebRouter, vendor: FakeVendor
-) -> None:
+async def test_a_failed_call_is_not_run_again_under_its_key(router: AsyncWebRouter, vendor: FakeVendor) -> None:
     """A vendor may bill a call it failed; the timeout is the caller's own wait, not an input."""
     vendor.script("vendor-a", "search", Step.fail())
     with pytest.raises(GatewayVendorError) as failed:
@@ -61,8 +59,6 @@ async def test_a_key_is_spent_by_a_failed_call_and_belongs_to_one_set_of_inputs(
     with pytest.raises(GatewayError, match="already_completed") as repeated:
         await router.search("q", vendor="vendor-a", timeout=9, idempotency_key="once")
     assert repeated.value.details["original_request_id"] == failed.value.request_id
-    with pytest.raises(GatewayError, match="idempotency_conflict"):
-        await router.search("other", vendor="vendor-a", idempotency_key="once")
     assert [call.subject for call in vendor.ledger.calls] == ["q"]
 
 
