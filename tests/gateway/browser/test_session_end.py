@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any
+from collections.abc import Callable
 
 import pytest
 from sqlalchemy import select
@@ -55,29 +55,30 @@ async def test_an_idle_session_ends_after_five_minutes(stand: Stand) -> None:
 async def test_a_key_is_told_to_retry_at_every_moment_its_session_opens_or_ends(stand: Stand, idle: bool) -> None:
     _, open_session = stand.browsers()
 
-    async def refusals(task: asyncio.Task[Any]) -> set[str]:
-        """What each open is told, asked on every turn of the loop until ``task`` is done."""
+    async def refusals(done: Callable[[], object]) -> set[str]:
+        """What each open is told, asked on every turn of the loop until ``done`` is true."""
         told = set()
         async with asyncio.timeout(5):
-            while not task.done():
+            while not done():
                 with pytest.raises((ApiError, ExecutionError)) as refused:
                     await open_session()
                 told.add(refused.value.message)
+                time.sleep(0.001)  # blocks the loop, so no turn is missed, and lets the store's thread run
                 await asyncio.sleep(0)
         return told
 
     opening = asyncio.create_task(open_session())
     await asyncio.sleep(0)
-    told = await refusals(opening)
+    told = await refusals(opening.done)
     session = await opening
-    assert told <= {MSG_BETWEEN, MSG_ONE_SESSION.format(id=session.id)}
+    in_use = MSG_ONE_SESSION.format(id=session.id)
+    assert told <= {MSG_BETWEEN, in_use}
     if idle:
         stand.clock.now += IDLE_SECONDS
-        while len(session.pages):
-            await asyncio.sleep(0)
+        assert await refusals(lambda: not len(session.pages)) == {in_use}
     else:
         session.end()
-    assert await refusals(session.task) == {MSG_BETWEEN}
+    assert await refusals(session.task.done) == {MSG_BETWEEN}
     assert not stand.steel.running
 
 

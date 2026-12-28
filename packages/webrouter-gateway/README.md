@@ -84,7 +84,8 @@ arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
   answers and raw payloads have configured credentials masked.
   Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
   another replica, does not have them.
-- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST. The browser tools
+  refuse a call that has one, except `browser_close`, which ignores it.
 - A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
   gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message

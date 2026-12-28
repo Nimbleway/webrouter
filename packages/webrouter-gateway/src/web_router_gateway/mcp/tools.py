@@ -109,6 +109,8 @@ class GatewayTools:
             if name in MCP_BROWSER_TOOLS and browsers:
                 keep, grant = functools.partial(self.handles.add, principal.kid), self.grants(principal)
                 closing = name == MCP_TOOL_BROWSER_CLOSE  # never held back: the session costs money until it ends
+                if retry_key is not None and not closing:
+                    raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BROWSER_RETRY_KEY)
                 # Outside the lanes: ``browser.max_sessions`` caps the sessions instead.
                 async with contextlib.nullcontext() if closing else self.limiter.admit(principal, lane=False):
                     return await run_browser_tool(browsers, principal, grant, name, arguments, request_id, keep)
