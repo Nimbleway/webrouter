@@ -98,7 +98,7 @@ class GatewayTools:
                 raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
             if retry_key is not None and not isinstance(retry_key, str):
                 raise ApiError(ApiCode.INVALID_REQUEST, m.MSG_BAD_IDEMPOTENCY_KEY)
-            sent = {key: value for key, value in arguments.items() if key != c.PROVIDER_FIELD}
+            sent = {key: value for key, value in arguments.items() if key not in m.IGNORED_ARGS}
             called = dataclasses.replace(parse(name, sent).call, hints=HINTS)
             executed = await run_call(
                 self.executor, self.grants, self.rule, self.limiter, principal, called, request_id, retry_key
@@ -124,11 +124,11 @@ class GatewayTools:
             payload["note"] = payload["note"].replace(MCP_MSG_RAW_HINT, tail)
         if notes:
             payload["note"] = " ".join([*notes, *filter(None, [payload.get("note")])])
-        vendor = payload.pop(c.PROVIDER_FIELD)
-        payload.pop(m.PAYLOAD_VENDOR, None)  # the same name under the library's newer key
+        vendor = payload.pop(c.VENDOR_FIELD)
+        payload.pop(c.OLD_VENDOR_FIELD, None)  # the same name under the library's older key
         result = _result(method, payload, request_id)
         cost = usd(executed.charged_micros)
-        result.meta = {**(result.meta or {}), m.META_COST_USD: cost, m.META_PROVIDER: vendor}
+        result.meta = {**(result.meta or {}), m.META_COST_USD: cost, m.META_VENDOR: vendor}
         return result
 
     async def _raw(self, principal: Principal, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -182,7 +182,8 @@ def _page(raw: Any, handle: str, offset: int, max_chars: int) -> dict[str, Any]:
 
 def _notes(arguments: Mapping[str, Any], called: Call, executed: Executed) -> list[str]:
     """What the call did otherwise than ``arguments`` asked, for the agent to read."""
-    notes = [m.MSG_PROVIDER_IGNORED] if arguments.get(c.PROVIDER_FIELD) not in (None, PROFILE_AUTO) else []
+    ignored = [name for name in m.IGNORED_ARGS if arguments.get(name) not in (None, PROFILE_AUTO)]
+    notes = [m.MSG_VENDOR_IGNORED.format(names=" and ".join(ignored))] if ignored else []
     if executed.dropped:
         notes.append(m.MSG_HINTS_DROPPED.format(names=" and ".join(executed.dropped)))
     index = called.params.get("index")

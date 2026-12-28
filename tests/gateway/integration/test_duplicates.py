@@ -64,7 +64,7 @@ async def test_a_retry_after_every_backend_lost_the_answer_is_not_sent_again(rig
     first = await _attempt(executor, "lost-1", "key-2")
     retries = await asyncio.gather(*(_attempt(executor, f"lost-{n}", "key-2") for n in range(2, 6)))
 
-    assert first == ExecutionCode.PROVIDER_ERROR
+    assert first == ExecutionCode.VENDOR_ERROR
     assert set(retries) == {ClaimCode.ALREADY_COMPLETED}
     assert [call.fate for call in vendor.ledger.calls] == ["lost", "lost"]
     ids = [f"lost-{n}" for n in range(1, 6)]

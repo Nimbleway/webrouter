@@ -9,11 +9,8 @@ connection per action would end the session after the first.
 
 Playwright is imported on the first action, so a caller who only wants the CDP URL never needs it.
 
-Refs come from ``aria_snapshot(mode="ai")`` and resolve through the
-``aria-ref=`` selector engine, which knows only the most recent snapshot of
-each frame. That is why the handle is the only thing here that takes one:
-``read`` and the rest must never call ``aria_snapshot``, or every ref an agent
-holds stops resolving.
+Refs come from ``aria_snapshot(mode="ai")`` and resolve through the ``aria-ref=`` selector engine, which knows only the
+most recent one of each frame. So only the handle takes one: any other call to it stops every ref an agent holds.
 """
 
 from __future__ import annotations
@@ -68,6 +65,7 @@ from web_router.exceptions import (
 from web_router.providers._own_page import adopted_page
 from web_router.providers._png import as_png, png_size
 from web_router.providers._snapshot import compact_snapshot, refs_in, truncate_tree
+from web_router.providers._snapshot_passwords import ahide_passwords, deadline, hide_passwords
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageFormat, PageLoadState, PageSnapshot, PageState, Screenshot
 
@@ -228,17 +226,16 @@ class _PageCore:
     """What both halves share: whose session it is, the live refs, and turning a Playwright error into ours."""
 
     def __init__(self, provider: str, session_id: str, cdp_url: str, *, closed: bool = False) -> None:
-        self._provider = provider
-        self._session_id = session_id
+        self._provider, self._session_id = provider, session_id
         self._cdp_url = cdp_url
         self._refs: frozenset[str] = frozenset()
+        self._refs_turn = self._refs_from = 0  # the trees read, and the last that set or dropped the refs
         self._closed = closed
 
     def _on_navigated(self, frame: Frame | AsyncFrame) -> None:
-        # A child frame navigating leaves the main frame's refs alone; the
-        # engine itself stops resolving that frame's refs.
+        # A child frame leaves the main frame's refs alone; the engine itself stops resolving that frame's refs.
         if frame.parent_frame is None:
-            self._refs = frozenset()
+            self._refs, self._refs_from = frozenset(), self._refs_turn
 
     def _error(self, kind: type[BrowserActionError], action: str, detail: str) -> BrowserActionError:
         return kind(self._provider, self._session_id, action, detail)
@@ -350,21 +347,22 @@ class SyncPage(_PageCore):
 
     def snapshot(self, *, max_chars: int | None, timeout: float | None) -> PageSnapshot:
         truncate_tree("", max_chars)
-        seconds = seconds_for(timeout)
-        page = self._ready("snapshot")
+        seconds, page = seconds_for(timeout), self._ready("snapshot")
 
         def take() -> PageSnapshot:
-            full = compact_snapshot(page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds)))
-            tree, truncated = truncate_tree(full, max_chars)
-            self._refs = refs_in(tree)
-            return PageSnapshot(url=page.url, title=page.title(), tree=tree, truncated=truncated)
+            until, taken = deadline(seconds), page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
+            self._refs_turn = turn = self._refs_turn + 1
+            url, title, taken = page.url, page.title(), hide_passwords(page, taken, until)
+            tree, truncated = truncate_tree(compact_snapshot(taken), max_chars)
+            if turn > self._refs_from:
+                self._refs, self._refs_from = refs_in(tree), turn
+            return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return self._run("snapshot", seconds, take)
 
     def click(self, *, ref: str | None, selector: str | None, timeout: float | None) -> PageState:
         check_target(ref, selector)
-        seconds = seconds_for(timeout)
-        page = self._ready("click")
+        seconds, page = seconds_for(timeout), self._ready("click")
 
         def act(locator: Locator) -> None:
             locator.click(timeout=_ms(seconds))
@@ -571,14 +569,16 @@ class AsyncPage(_PageCore):
 
     async def snapshot(self, *, max_chars: int | None, timeout: float | None) -> PageSnapshot:
         truncate_tree("", max_chars)
-        seconds = seconds_for(timeout)
-        page = await self._ready("snapshot")
+        seconds, page = seconds_for(timeout), await self._ready("snapshot")
 
         async def take() -> PageSnapshot:
-            full = compact_snapshot(await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds)))
-            tree, truncated = truncate_tree(full, max_chars)
-            self._refs = refs_in(tree)
-            return PageSnapshot(url=page.url, title=await page.title(), tree=tree, truncated=truncated)
+            until, taken = deadline(seconds), await page.aria_snapshot(mode=BROWSER_SNAPSHOT_MODE, timeout=_ms(seconds))
+            self._refs_turn = turn = self._refs_turn + 1
+            url, title, taken = page.url, await page.title(), await ahide_passwords(page, taken, until)
+            tree, truncated = truncate_tree(compact_snapshot(taken), max_chars)
+            if turn > self._refs_from:
+                self._refs, self._refs_from = refs_in(tree), turn
+            return PageSnapshot(url=url, title=title, tree=tree, truncated=truncated)
 
         return await self._run("snapshot", seconds, take)
 

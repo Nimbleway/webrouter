@@ -13,12 +13,12 @@ import re
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, ValidationError, model_validator
-from pydantic_core import PydanticCustomError
 
 from web_router._hostnames import canonical_host
 from web_router._hosts import host_address
 from web_router.constants_governance import (
     HOST_PUNCTUATION,
+    MAX_HOST_LENGTH,
     MSG_DUPLICATE_KEY,
     MSG_DUPLICATE_VENDOR,
     MSG_EMPTY_ALLOW,
@@ -30,6 +30,7 @@ from web_router.constants_governance import (
     MSG_NOT_JSON,
     WILDCARD,
 )
+from web_router.governance._redaction import redacted
 from web_router.routing.url_policy import UrlPolicy
 from web_router.types_options import SafeSearch
 
@@ -52,7 +53,7 @@ def _host(entry: str) -> str:
     if HOST_PUNCTUATION & set(entry) or any(char.isspace() for char in entry):
         raise ValueError(MSG_HOST_PATH)
     host = canonical_host(entry.removeprefix(WILDCARD))
-    if host is None:  # a second ``*``, ``<``, a control character, a joiner: a rule holding it matches no site
+    if host is None or len(host) > MAX_HOST_LENGTH:  # ``<``, a joiner, too long: a name our rules cannot hold
         raise ValueError(MSG_HOST_INVALID)
     if _NUMERIC_LABEL.fullmatch(host.rpartition(".")[2]):
         raise ValueError(MSG_HOST_IP)
@@ -74,12 +75,6 @@ def _allow(values: tuple[str, ...] | None) -> tuple[str, ...] | None:
     return _unique(values)
 
 
-def _redacted(error: ValidationError) -> ValidationError:
-    """``error`` with each rejected input dropped, which may be a URL with a credential: only paths and reasons."""
-    lines = [{"type": PydanticCustomError(e["type"], e["msg"]), "loc": e["loc"], "input": None} for e in error.errors()]
-    return ValidationError.from_exception_data(error.title, lines, hide_input=True)  # type: ignore[arg-type]
-
-
 class _Strict(BaseModel):
     """Frozen and refusing unknown fields; no error shows a rejected input, in its text, ``errors()`` or ``json()``."""
 
@@ -91,7 +86,7 @@ class _Strict(BaseModel):
         try:
             return handler(data)
         except ValidationError as error:
-            raise _redacted(error) from None
+            raise redacted(error, cls) from None
 
     @classmethod
     def model_validate_json(cls, json_data: str | bytes | bytearray, **kwargs: Any) -> Self:
@@ -99,15 +94,15 @@ class _Strict(BaseModel):
         try:
             return super().model_validate_json(json_data, **kwargs)
         except ValidationError as error:
-            redacted = _redacted(error)
-        raise redacted
+            refused = redacted(error, cls)
+        raise refused
 
     def __setattr__(self, name: str, value: Any) -> None:
         try:
             return super().__setattr__(name, value)
         except ValidationError as error:
-            redacted = _redacted(error)
-        raise redacted
+            refused = redacted(error, type(self))
+        raise refused
 
 
 Host = Annotated[str, AfterValidator(_host)]
