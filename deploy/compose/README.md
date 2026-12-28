@@ -40,7 +40,8 @@ Export it in every shell that runs `docker compose`. Compose also reads it from 
 folder, and with neither, it stops and names the variable. With a malformed key, `up` exits with code 2
 before it opens the database, so the Gateway never becomes healthy and Docker keeps restarting it, and
 `docker compose logs gateway` names the problem. The Gateway never creates or replaces the key. Once
-it encrypts credentials, the Gateway refuses any other key.
+it encrypts credentials, the Gateway refuses any other key: to change it, follow the rotation steps under
+[Configure it](#configure-it).
 
 These steps run the project `webrouter-gateway` with the image tag `webrouter-gateway:local`. Compose
 builds that tag when it is missing, and `--build` replaces it. Set `COMPOSE_PROJECT_NAME` and
@@ -92,7 +93,7 @@ to your Exa key:
    comes from Let's Encrypt.
 6. See what the key spent: `docker compose exec -T gateway webrouter-gateway admin keys usage first-key`.
 
-With Exa as the only backend, an extract call needs `"format": "text"` or `"provider": "exa"`. Exa
+With Exa as the only backend, an extract call needs `"format": "text"` or `"vendor": "exa"`. Exa
 returns page text, not markdown, and without either the call gets a 422 `no_backend_configured`.
 
 ## Configure it
@@ -114,11 +115,27 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
   on the host can read a new file, unlike `secrets/`. Compose still reads them as you.
 - After a change to `gateway.env`, run `docker compose up -d --wait`. It recreates the Gateway, which
   reads both files again. `restart` keeps the old container, so it never sees the new key.
+- To [rotate the master key](../../packages/webrouter-gateway/README.md#rotate-the-master-key), use variables,
+  not the `file:` references shown there: no master key is mounted under `/run/secrets`. Add the old key to
+  `gateway.env` as `OLD_MASTER_KEY=<your old master key>`, and this to `gateway.yaml`:
+
+  ```yaml
+  secrets:
+    previous_master_key: env:OLD_MASTER_KEY
+  ```
+
+  Set `WEB_ROUTER_GATEWAY_MASTER_KEY` to the new key wherever you set it now, and run
+  `docker compose up -d --wait`. Then run `docker compose exec -T gateway webrouter-gateway rotate-master-key`.
+  After the wait described there, remove both additions, run
+  `docker compose run --rm -T gateway check-credentials`, then `docker compose up -d --wait` again.
 - Durable state lives in named volumes: `postgres-data` and `caddy-data` (certificates and Caddy's
   CA). `docker compose down` keeps them. `down -v` deletes them.
 - The Gateway trusts forwarded client addresses from Caddy's fixed address (`172.31.240.2` on the `edge`
   network) and nowhere else, and Caddy replaces any `X-Forwarded-For` a client sends. If that subnet clashes
   with one of yours, change it in `compose.yaml` and `gateway.yaml` together.
+- Caddy sets no read, write or response timeout, so it waits for a call as long as the Gateway does. A
+  load balancer or proxy in front of Caddy must wait longer than a call can last; see
+  [Proxies in front](../../packages/webrouter-gateway/README.md#proxies-in-front) in the Gateway's README.
 
 ## Local browsers
 

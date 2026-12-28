@@ -13,12 +13,14 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from tests.providers.local_browser_helpers import eventually, gone
 from web_router import WebRouter
 from web_router._environment import environment
-from web_router.constants_lightpanda import ENV_LIGHTPANDA_PATH
+from web_router.constants_lightpanda import ENV_LIGHTPANDA_DISABLE_TELEMETRY, ENV_LIGHTPANDA_PATH
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
 from web_router.providers import local
 from web_router.providers.lightpanda import LightpandaBrowserProvider, find_lightpanda, lightpanda_installed
@@ -29,7 +31,8 @@ FAKE = """\
 import json, os, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "calls.jsonl"), "a") as log:
-    log.write(json.dumps({"argv": sys.argv[1:], "pid": os.getpid()}) + "\\n")
+    telemetry = os.environ.get("LIGHTPANDA_DISABLE_TELEMETRY")
+    log.write(json.dumps({"argv": sys.argv[1:], "pid": os.getpid(), "telemetry_switch": telemetry}) + "\\n")
 mode = os.environ.get("FAKE_LIGHTPANDA", "serve")
 if mode == "exit":
     print("error: address already in use", flush=True)
@@ -52,24 +55,9 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def _calls(fake: Path) -> list[dict[str, object]]:
+def _calls(fake: Path) -> list[dict[str, Any]]:
     log = fake.parent / "calls.jsonl"
     return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
-
-
-def _alive(pid: object) -> bool:
-    try:
-        os.kill(int(str(pid)), 0)
-    except OSError:
-        return False
-    return True
-
-
-def _wait_gone(pid: object) -> bool:
-    deadline = time.monotonic() + 5
-    while _alive(pid) and time.monotonic() < deadline:
-        time.sleep(0.05)
-    return not _alive(pid)
 
 
 def test_a_session_is_the_served_port_on_loopback_and_release_stops_the_server(fake: Path) -> None:
@@ -81,7 +69,7 @@ def test_a_session_is_the_served_port_on_loopback_and_release_stops_the_server(f
         assert call["argv"] == ["serve", "--host", "127.0.0.1", "--port", "0"]
         root = Path(str(provider._sessions[browser.session_id].root))
     assert browser.status() == "released"
-    assert _wait_gone(call["pid"])
+    assert eventually(lambda: gone(call["pid"]), within=5)
     assert not root.exists()
 
 
@@ -89,7 +77,7 @@ def test_a_session_ends_on_its_own_once_its_lifetime_runs_out(fake: Path) -> Non
     provider = LightpandaBrowserProvider()
     browser = provider.open(BrowserRequest(timeout=0.2))
     [call] = _calls(fake)
-    assert _wait_gone(call["pid"])
+    assert eventually(lambda: gone(call["pid"]), within=5)
     assert provider.status(browser.session_id) == "expired"
 
 
@@ -98,7 +86,7 @@ def test_close_stops_every_server_still_open(fake: Path) -> None:
     provider.open(BrowserRequest())
     provider.open(BrowserRequest())
     provider.close()
-    assert all(_wait_gone(call["pid"]) for call in _calls(fake))
+    assert eventually(lambda: all(gone(call["pid"]) for call in _calls(fake)), within=5)
 
 
 def test_a_server_still_starting_when_close_runs_is_stopped_by_its_own_open(
@@ -115,7 +103,7 @@ def test_a_server_still_starting_when_close_runs_is_stopped_by_its_own_open(
         (fake.parent / "listen").touch()
         with pytest.raises(ProviderError, match="closed while its browser was starting"):
             opening.result(timeout=10)
-    assert _wait_gone(_calls(fake)[0]["pid"]) and provider._sessions == {}
+    assert eventually(lambda: gone(_calls(fake)[0]["pid"]), within=5) and provider._sessions == {}
     monkeypatch.setenv("FAKE_LIGHTPANDA", "serve")
     with provider.open(BrowserRequest()) as reopened:
         assert reopened.status() == "running"
@@ -139,6 +127,17 @@ def test_what_lightpanda_cannot_do_is_refused_before_anything_starts(fake: Path,
     assert _calls(fake) == []
 
 
+def test_telemetry_is_off_in_the_server_unless_the_caller_set_it(fake: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ENV_LIGHTPANDA_DISABLE_TELEMETRY, raising=False)
+    provider = LightpandaBrowserProvider()
+    provider.open(BrowserRequest())
+    assert ENV_LIGHTPANDA_DISABLE_TELEMETRY not in os.environ  # only the server's environment changes
+    monkeypatch.setenv(ENV_LIGHTPANDA_DISABLE_TELEMETRY, "mine")
+    provider.open(BrowserRequest())
+    provider.close()
+    assert [call["telemetry_switch"] for call in _calls(fake)] == ["true", "mine"]
+
+
 def test_a_server_that_exits_before_listening_is_reported_with_its_output(
     fake: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -153,7 +152,7 @@ def test_a_server_that_never_listens_is_stopped(fake: Path, monkeypatch: pytest.
     with pytest.raises(ProviderError, match="still silent"):
         LightpandaBrowserProvider().open(BrowserRequest())
     [call] = _calls(fake)
-    assert _wait_gone(call["pid"])
+    assert eventually(lambda: gone(call["pid"]), within=5)
 
 
 def test_a_named_path_that_is_not_an_executable_raises_rather_than_searching_path(

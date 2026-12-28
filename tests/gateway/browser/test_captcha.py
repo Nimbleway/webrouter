@@ -16,6 +16,8 @@ from tests.providers.test_browserbase_browser import _Browserbase
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types_page import PageState
 from web_router_gateway.config import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
+from web_router_gateway.mcp.browser import properties
 
 CAPTCHA = {"sites": ["example.com"], "session_usd": 0.05}
 OFFERED = {"enabled": True, "captcha": CAPTCHA}
@@ -164,13 +166,24 @@ async def test_a_refused_open_is_free_and_an_unconfirmed_end_costs_the_whole_hol
 
 
 @pytest.mark.parametrize(
+    ("price", "shown"), [(0.05, "$0.05 "), (12.345678, "$12.345678 "), (0.0000001, "$0.0000001 "), (100, "$100 ")]
+)
+def test_an_agent_reads_the_price_in_full(price: float, shown: str) -> None:
+    captcha = Captcha.model_validate({**CAPTCHA, "session_usd": price})
+    assert shown in properties("browser_open", captcha)["solve_captchas"]["description"]
+
+
+@pytest.mark.parametrize(
     "captcha",
     [
         {"session_usd": 0.05},
         {"sites": ["example.com"]},
         {**CAPTCHA, "sites": []},
         *({**CAPTCHA, "session_usd": price} for price in (0, -1, float("nan"), float("inf"), True)),
-        *({**CAPTCHA, "sites": [site]} for site in ("https://example.com", "*.example.com", "Example.com", "com")),
+        *(
+            {**CAPTCHA, "sites": [site]}
+            for site in ("https://example.com", "example.com/path", "*.example.com", "Example.com", "com", "192.0.2.10")
+        ),
     ],
 )
 def test_solving_needs_a_price_and_plain_site_names(captcha: dict[str, Any]) -> None:

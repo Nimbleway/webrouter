@@ -29,7 +29,7 @@ address() {  # the address of service $1 on network $2
 
 ./init-secrets.sh >/dev/null
 ./init-browser-certs.sh >/dev/null
-docker compose build --quiet
+docker compose build --quiet gateway browser-worker-1  # one build for each image
 docker compose up -d --wait --quiet-pull
 # A listener on the host, for datagrams: a worker's must not arrive, and the Gateway's must.
 docker run -d --rm --name "$COMPOSE_PROJECT_NAME-host" --network host --entrypoint python "$WEB_ROUTER_GATEWAY_IMAGE" -uc "
@@ -58,7 +58,7 @@ arrived="$(docker logs "$COMPOSE_PROJECT_NAME-host")"
 echo "ok: a worker's datagram reaches neither the host nor a site"
 
 docker compose exec -T gateway python - < browser-check/session.py
-decisions="$(docker compose logs --no-log-prefix browser-egress | grep '"allow":')"
+decisions="$(docker compose logs --no-log-prefix browser-egress | grep '"allow":' || true)"
 for way in frame fetch redirect socket navigation; do
   asked="$(grep "\"$way.private.example.com" <<<"$decisions" || true)"
   [[ -n $asked && $asked != *'"allow":true'* ]] || { echo "FAIL: the proxy refuses a page's $way" >&2; exit 1; }

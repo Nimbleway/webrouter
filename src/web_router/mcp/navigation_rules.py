@@ -7,11 +7,11 @@ are read from the real environment when a session opens.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import os
 from typing import TYPE_CHECKING
 
+from web_router._hostnames import browser_host
 from web_router._hosts import host_address, is_loopback, is_private
 from web_router.constants import (
     BROWSER_ACTION_TIMEOUT,
@@ -22,6 +22,8 @@ from web_router.constants import (
 )
 from web_router.constants_mcp_env import (
     ENV_MCP_PRIVATE_URLS,
+    MCP_LOG_BROWSER_NOT_RESET,
+    MCP_LOG_BROWSER_TAB_NOT_CLOSED,
     MCP_MSG_BROWSER_REFUSED_PRIVATE,
     MCP_MSG_BROWSER_REFUSED_SITE,
     MCP_PRIVATE_URLS_OFF,
@@ -62,7 +64,8 @@ def private_refusal(host: str) -> str | None:
 
 def site_refusal(host: str, sites: tuple[str, ...]) -> str | None:
     """Why a page on ``host`` is refused when only ``sites`` and their subdomains may be opened, or ``None``."""
-    if any(host == site or host.endswith(f".{site}") for site in sites):
+    name = browser_host(host)  # as the browser writes it, so an international name matches its ``xn--`` form
+    if name and any(name == site or name.endswith(f".{site}") for site in sites):
         return None
     return MCP_MSG_BROWSER_REFUSED_SITE.format(sites=", ".join(sites))
 
@@ -87,8 +90,10 @@ def is_subframe(request: Request) -> bool:
 
 async def leave(page: Page, *, close_others: bool) -> None:
     """Send ``page`` to ``about:blank``. ``close_others`` closes the session's other tabs too: no tool reaches them."""
-    with contextlib.suppress(Exception):
+    try:
         await page.goto(MCP_BROWSER_BLANK_URL, timeout=BROWSER_ACTION_TIMEOUT * MS_PER_SECOND)
+    except Exception as error:
+        _LOG.warning(MCP_LOG_BROWSER_NOT_RESET, type(error).__name__)
     if close_others:
         await asyncio.gather(*(close(tab) for tab in page.context.pages if tab is not page))
 
@@ -98,4 +103,4 @@ async def close(tab: Page) -> None:
     try:
         await asyncio.wait_for(tab.close(), BROWSER_ACTION_TIMEOUT)
     except Exception as error:
-        _LOG.warning("a tab the browser opened by itself did not close: %s", type(error).__name__)
+        _LOG.warning(MCP_LOG_BROWSER_TAB_NOT_CLOSED, type(error).__name__)

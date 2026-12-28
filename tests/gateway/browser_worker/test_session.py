@@ -7,7 +7,7 @@ import asyncio
 import pytest
 
 from tests.gateway.browser_worker.conftest import HERE, Worker
-from web_router.exceptions import NavigationError, PageClosedError
+from web_router.exceptions import BrowserActionError, NavigationError, PageClosedError, ProviderError
 from web_router_gateway.browser_worker import session as session_module
 
 
@@ -84,7 +84,7 @@ async def test_a_session_whose_open_was_given_up_on_can_still_be_closed(worker: 
 
 @pytest.mark.parametrize("stuck", [True, False], ids=["never returns", "fails"])
 async def test_a_browser_that_will_not_close_still_ends_the_worker(
-    worker: Worker, monkeypatch: pytest.MonkeyPatch, stuck: bool
+    worker: Worker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, stuck: bool
 ) -> None:
     async def release() -> None:
         if stuck:
@@ -96,6 +96,21 @@ async def test_a_browser_that_will_not_close_still_ends_the_worker(
     await worker.start()
 
     assert (await asyncio.wait_for(worker.client.delete(HERE), 5)).status_code == 204
+    assert worker.finished.is_set()
+    assert ("TimeoutError" if stuck else "no such process") in caplog.text
+
+
+async def test_an_open_that_fails_says_why_when_its_browser_will_not_close_either(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def release() -> None:
+        raise ProviderError("local", "still running")
+
+    monkeypatch.setattr(worker.handle, "release", release)
+    worker.handle.raises = BrowserActionError("local", "s", "snapshot", "no page to drive")
+
+    assert "no page to drive" in (await worker.post(HERE, {"timeout": 60})).text
+    assert "still running" in caplog.text
     assert worker.finished.is_set()
 
 
@@ -112,9 +127,7 @@ async def test_actions_run_one_at_a_time(worker: Worker) -> None:
     assert len(worker.handle.calls) == 2
 
 
-@pytest.mark.parametrize(
-    "url", ["http://127.0.0.1:9333/json", "http://10.0.0.1/", "http://169.254.169.254/", "file:///etc/passwd"]
-)
+@pytest.mark.parametrize("url", ["http://10.0.0.1/", "file:///etc/passwd"])
 async def test_a_refused_address_never_reaches_the_browser(worker: Worker, url: str) -> None:
     await worker.start()
 

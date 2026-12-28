@@ -56,9 +56,9 @@ def test_each_provider_method_outcome_and_day_is_its_own_row(store: Store) -> No
     one = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
     today = {
         one,
-        replace(one, provider=None, outcome="failed"),
+        replace(one, vendor=None, outcome="failed"),
         replace(one, method="extract"),
-        replace(one, provider="tavily"),
+        replace(one, vendor="tavily"),
     }
     tomorrow = {
         replace(one, day=NEXT_DAY),

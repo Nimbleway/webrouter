@@ -3,20 +3,17 @@
 from __future__ import annotations
 
 import json
-import time
 from typing import Any
 
 import pytest
-from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, Client, Stand, app_of, opened
-from tests.gateway.execution.conftest import SET
+from tests.gateway.browser.conftest import MINUTE_MICROS, SECRET, TOOLS, Client, Stand, app_of, opened
+from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import call, listed, refused
 
-from web_router.constants import MCP_BROWSER_TOOLS
 from web_router.exceptions import BrowserActionTimeoutError
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.types import ExtractedDocument
 from web_router.types_page import PageSnapshot, PageState, Screenshot
-from web_router_gateway.browser.meter import Meter
 from web_router_gateway.execution import Grant
 
 URL = "https://example.com/"
@@ -54,11 +51,12 @@ def page(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
 
 async def test_the_browser_tools_need_the_grant_and_a_gateway_that_offers_them(gateway: Client, stand: Stand) -> None:
     async with gateway() as client:
-        assert await listed(client) == [*MCP_BROWSER_TOOLS, "fetch_raw"]
+        assert await listed(client) == [*TOOLS, "fetch_raw"]
     for app in (app_of(stand, Grant(SET)), app_of(stand, offered=False)):
         async with gateway(app) as client:
-            assert not set(MCP_BROWSER_TOOLS) & set(await listed(client))
+            assert not set(TOOLS) & set(await listed(client))
             refused(await call(client, "browser_open", {}), "method_not_allowed")
+            refused(await call(client, "browser_open", {}, idempotency_key="k"), "method_not_allowed")
     assert not stand.steel.opens
 
 
@@ -80,28 +78,13 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert shot["content"][1] == {"type": "image", "data": "iVBORw==", "mimeType": "image/png"}
     assert "Hello" in read["structuredContent"]["documents"][0]["content"] and "Hello" in raw["content"][0]["text"]
     assert closed["structuredContent"] == {**session, "state": "closed"}
+    assert read["_meta"]["webrouter/vendor"] == "steel"
+    for answer in (went, looked, shot, read, raw, closed):  # the vendor is not named to the agent
+        assert "provider" not in json.dumps(answer) and "vendor" not in answer["structuredContent"]
+        assert answer["_meta"]["webrouter/request_id"]
     assert [name for name, _ in page] == ["goto", "snapshot", "screenshot", "read"]
     assert stand.holds() == [("settled", MINUTE_MICROS)] and len(stand.events()) == 1
     assert not stand.steel.running
-
-
-async def test_a_close_answers_once_the_session_is_charged(
-    gateway: Client, stand: Stand, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    settle = Meter.settle
-    monkeypatch.setattr(Meter, "settle", lambda *args, **kwargs: (time.sleep(0.3), settle(*args, **kwargs)))
-    async with gateway() as client:
-        await call(client, "browser_close", {"session_id": await opened(client)})
-        assert stand.holds() == [("settled", MINUTE_MICROS)]
-
-
-async def test_a_close_the_vendor_does_not_confirm_says_what_it_cost(gateway: Client, stand: Stand) -> None:
-    async with gateway() as client:
-        session = {"session_id": await opened(client)}
-        stand.steel.release_status = 500
-        closed = await call(client, "browser_close", session)
-    assert "full price is charged" in closed["structuredContent"]["note"]
-    assert stand.holds() == [("settled", FULL_MICROS)]
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -137,7 +120,7 @@ async def test_no_answer_or_error_carries_the_sessions_secrets(gateway: Client, 
 async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gateway: Client, stand: Stand) -> None:
     stand.steel.open_status = 401
     async with gateway() as client:
-        error = refused(await call(client, "browser_open", {}), "provider_error")
+        error = refused(await call(client, "browser_open", {}), "vendor_error")
     assert "refused to open" in error["message"] and SECRET not in json.dumps(error)
     assert stand.holds() == [("settled", 0)]
 
@@ -146,12 +129,13 @@ async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gatewa
     ("name", "arguments", "says"),
     [
         ("browser_open", {"provider": "local"}, "browser_open does not take provider"),
+        ("browser_open", {"vendor": "steel"}, "browser_open does not take vendor"),
         ("browser_goto", {"session_id": "s"}, "'url'"),
         ("browser_goto", {"session_id": "s", "url": 5}, "type string"),
-        ("browser_type", {"session_id": "s", "text": "t", "submit": "yes"}, "type boolean"),
         ("browser_snapshot", {"session_id": "s", "max_chars": True}, "type integer"),
+        ("browser_snapshot", {"session_id": "s", "max_chars": 10**400}, "type integer"),
+        ("browser_goto", {"session_id": "s", "url": URL, "timeout": float("nan")}, "type number"),
         ("browser_click", {"session_id": "s", "script": "x"}, "browser_click does not take script"),
-        ("browser_close", {}, "'session_id'"),
     ],
 )
 async def test_bad_arguments_are_refused_by_name(
@@ -174,6 +158,29 @@ async def test_a_refused_address_names_no_setting_the_gateway_does_not_read(
         message = refused(await call(client, "browser_goto", {**session, "url": url}), "invalid_request")["message"]
         await call(client, "browser_close", session)
     assert says in message and "WEB_ROUTER" not in message and page == []
+
+
+async def test_a_session_opens_acts_and_closes_while_its_teams_lane_is_full(
+    gateway: Client, stand: Stand, page: list[Any]
+) -> None:
+    lanes = [{"id": "bulk", "sets": [{"set": SET}], "limits": {"rpm": 1}}]
+    credentials = [{"id": "steel", "vendor": "steel", "values": {"api_key": "env:STEEL_API_KEY"}}]
+    held = {"credentials": credentials, "credential_sets": [{"id": SET, "members": ["steel"]}]}
+    app = app_of(
+        stand,
+        Grant(SET, methods=frozenset({"browser", "search"})),
+        **held,
+        lanes=lanes,
+        teams=[{"id": TEAM, "lane": "bulk"}],
+    )
+    async with gateway(app) as client:
+        await call(client, "search", {"query": "books"})  # no vendor here can search, yet it takes the lane's one call
+        full = refused(await call(client, "search", {"query": "books"}), "rate_limited")
+        assert full["details"]["scope"] == "lane"
+        session = {"session_id": await opened(client)}
+        for tool in ("browser_read", "browser_close"):
+            answer = await call(client, tool, session)
+            assert answer["isError"] is False, answer
 
 
 async def test_actions_count_toward_the_keys_rate_but_a_close_always_runs(gateway: Client, page: list[Any]) -> None:

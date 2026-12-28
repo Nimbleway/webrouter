@@ -32,8 +32,9 @@ PROXY = "http://browser-egress:4750"
 SERVER = ExtendedKeyUsageOID.SERVER_AUTH
 
 
-def test_the_proxy_is_read_from_the_environment() -> None:
-    assert proxy_address({ENV_PROXY: PROXY}) == PROXY
+@pytest.mark.parametrize("value", [PROXY, "http://Browser-Egress:4750", "http://[fd00::1]:4750"])
+def test_the_proxy_is_read_from_the_environment(value: str) -> None:
+    assert proxy_address({ENV_PROXY: value}) == value
 
 
 @pytest.mark.parametrize(
@@ -43,10 +44,14 @@ def test_the_proxy_is_read_from_the_environment() -> None:
         "browser-egress:4750",
         "https://browser-egress:4750",
         "http://browser-egress",
+        "http://:4750",
         "http://browser-egress:0",
         "http://browser-egress:99999",
         "http://user:hunter22@browser-egress:4750",
         "http://browser-egress:4750/path",
+        "http://browser=egress:4750",
+        "http://browser;egress:4750",
+        "http://browser,egress:4750",
     ],
 )
 def test_a_proxy_that_is_missing_or_not_a_plain_address_is_refused(value: str | None) -> None:
@@ -92,6 +97,18 @@ async def test_a_chromium_that_does_not_start_is_refused_and_one_that_does_is_st
     assert handle.released == 1
     with pytest.raises(WorkerRefused, match=r"seccomp.*No usable sandbox!"):
         await require_chromium(fails)
+
+
+async def test_a_chromium_that_does_not_stop_is_refused_without_blaming_its_sandbox() -> None:
+    class Stays(FakeHandle):
+        async def release(self) -> None:
+            raise ProviderError("local", "it is still running")
+
+    async def opens(_request: Any) -> Any:
+        return Stays()
+
+    with pytest.raises(WorkerRefused, match=r"^Chromium started.*did not stop: .*it is still running"):
+        await require_chromium(opens)
 
 
 @pytest.mark.parametrize("missing", ["ca.crt", "tls.crt", "tls.key"])

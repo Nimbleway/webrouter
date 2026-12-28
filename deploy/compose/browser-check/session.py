@@ -45,7 +45,7 @@ def silent(udp: socket.socket) -> bool:
 def main() -> int:
     context = ssl.create_default_context(cafile=f"{TLS}/ca.crt")
     context.load_cert_chain(f"{TLS}/tls.crt", f"{TLS}/tls.key")
-    # The page's WebRTC is pointed here, the one place that shares a network with the worker.
+    # The page's WebRTC is pointed here, a place that shares a network with the worker.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         udp.connect(("browser-worker-1", 9443))
         here = udp.getsockname()[0]

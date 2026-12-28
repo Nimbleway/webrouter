@@ -8,6 +8,7 @@ import ssl
 import httpx
 import pytest
 import uvicorn
+from tests.gateway.browser.conftest import MINUTE_MICROS, Stand
 from tests.gateway.browser.fleet import FIRST, SECOND, Fleet, fleet, until
 
 from web_router.exceptions import BrowserActionError, PageClosedError
@@ -172,3 +173,10 @@ async def test_a_stop_asks_no_further_worker(fleet: Fleet) -> None:
     with pytest.raises(ExecutionError):
         await pool_of(fleet).open(ending)
     assert len(fleet.asked) == 1
+
+
+async def test_a_vendor_listed_before_the_workers_keeps_its_own_price(stand: Stand, fleet: Fleet) -> None:
+    _, open_session = stand.browsers(browser=fleet.section(vendors=["steel", "workers"]))
+    await (await open_session()).close()
+    assert stand.holds() == [("settled", MINUTE_MICROS)]
+    assert not fleet.asked

@@ -6,7 +6,7 @@ import base64
 import json
 import signal
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -115,11 +115,25 @@ async def test_an_mcp_client_drives_a_browser_and_sees_none_of_its_secrets(up: U
         own_socket = up.steel.cdp_urls[0].replace("ws://", "http://").split("/devtools")[0] + "/json/version"
         denied = await run("goto", session_id=session, url=own_socket, fails=True)
         assert "debugging endpoint" in denied.content[0].text
+        await _refuses_values_its_schema_rules_out(run, session)
         await run("close", session_id=session)
     assert up.steel.opens == [{"timeout": 600_000, "solveCaptcha": False}] and not up.steel.running
     seen.append(_stop(up))
     assert _reservation_states(up.env) == ["settled"]
     assert not [one for one in (SECRET, "steel-session", *up.steel.cdp_urls, "ws://") if one in "".join(seen)]
+
+
+async def _refuses_values_its_schema_rules_out(run: Callable[..., Awaitable[Any]], session: str) -> None:
+    before = (await run("read", session_id=session)).structured_content["documents"]
+    elsewhere = {"session_id": session, "url": "about:blank"}
+    for tool, arguments, says in (
+        ("goto", {**elsewhere, "timeout": 0}, "timeout must be a positive number"),
+        ("goto", {**elsewhere, "wait_until": "bogus"}, "wait_until: expected one of"),
+        ("read", {"session_id": session, "format": "xml"}, "'text' or 'html', not 'xml'"),
+    ):
+        error = json.loads((await run(tool, fails=True, **arguments)).content[0].text)["error"]
+        assert error["code"] == "invalid_request" and says in error["message"], error
+    assert (await run("read", session_id=session)).structured_content["documents"] == before
 
 
 async def test_a_stop_releases_the_open_session_and_settles_it(up: Up) -> None:

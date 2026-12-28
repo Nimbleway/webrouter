@@ -14,11 +14,11 @@ a live session:
   -- and every committed frame navigation, recorded as they happen, so a frame
   that reaches a refused address and is removed before the action ends is
   still caught;
-- after every action, on where the page and each attached frame ended up --
-  and, since the route resolves only a chain's first hop, on the DNS answers of
-  every name the action's recorded navigations touched, so a redirect hop or a
-  frame sent to an alias of a refused address is caught before the result is
-  handed back.
+- after every action (and, with ``sites``, before it), on where the page and
+  each attached frame ended up -- and, since the route resolves only a chain's
+  first hop, on the DNS answers of every name the recorded navigations touched,
+  so a redirect hop or a frame sent to an alias of a refused address is caught
+  before the result is handed back.
 
 Any of them sends the page back to ``about:blank`` and refuses the action, so
 what it loaded is never handed to the model. CDP ``Network.setBlockedURLs``
@@ -36,7 +36,7 @@ import asyncio
 import socket
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 from urllib.parse import urlsplit
 
 from web_router._hosts import host_address, is_metadata
@@ -90,10 +90,10 @@ class NavigationPolicy:
     """The only hosts a page may be on, in lowercase ASCII, each with its subdomains; empty for any host."""
 
     @classmethod
-    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None) -> NavigationPolicy:
-        """The policy for a session whose CDP endpoint is ``cdp_url``; ``file:`` per the environment unless given."""
-        host, port = _host_port(cdp_url)
-        return cls(host, port, files_allowed() if allow_files is None else allow_files, private_allowed())
+    def for_session(cls, cdp_url: str, *, allow_files: bool | None = None, allow_private: bool | None = None) -> Self:
+        """The policy for a session whose CDP endpoint is ``cdp_url``; each rule per the environment unless given."""
+        files = files_allowed() if allow_files is None else allow_files
+        return cls(*_host_port(cdp_url), files, private_allowed() if allow_private is None else allow_private)
 
     def refusal(
         self, url: str, *, websocket: bool = False, current: bool = False, frame: bool = False, part: bool = False
@@ -186,12 +186,12 @@ class NavigationGuard:
         await page.context.route(MCP_BROWSER_ROUTE_PATTERN, self._route)
         await page.context.route_web_socket(MCP_BROWSER_ROUTE_PATTERN, self._route_web_socket)
 
-    async def settle(self) -> str | None:
-        """After an action: why the page may not stay where it is, having sent it to ``about:blank``, or ``None``."""
+    async def settle(self, *, before: bool = False) -> str | None:
+        """Why the page may not stay where it is, having left it; ``before`` an action, a closed one is let through."""
         blocked, self._blocked = self._blocked, None
         named, self._named = self._named, {}
         overflowed, self._overflowed = self._overflowed, False
-        if self._page is None:
+        if self._page is None or (before and self._page.is_closed()):
             return None
         current = self._where_refused(self._page)
         if blocked is None and current is None:

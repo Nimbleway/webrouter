@@ -8,13 +8,13 @@ import threading
 from typing import Any
 
 import pytest
-from tests.gateway.browser.conftest import MAY_BROWSE, SECRET, Stand
+from tests.gateway.browser.conftest import MAY_BROWSE, MINUTE_MICROS, SECRET, Stand
 from tests.gateway.execution.conftest import NARROW, SET, TEAM, WIDE
 
 from web_router.mcp.browsers import BrowserToolError
 from web_router_gateway.api import ApiCode, ApiError
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser import meter
+from web_router_gateway.browser import constants, meter
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 
 
@@ -27,10 +27,13 @@ async def refused(stand: Stand, code: ExecutionCode, grant: Grant = MAY_BROWSE, 
     assert stand.holds() == []
 
 
-async def test_the_vendor_is_sent_the_time_limit_and_no_captcha_solving(stand: Stand) -> None:
+async def test_the_vendor_is_sent_the_time_limit_and_no_captcha_solving(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(constants, "SESSION_SECONDS", 540)  # not the library's own default
     _, open_session = stand.browsers()
     session = await open_session()
-    assert stand.steel.opens == [{"timeout": 600_000, "solveCaptcha": False}]
+    assert stand.steel.opens == [{"timeout": 540_000, "solveCaptcha": False}]
     assert SECRET not in str(session.id) and "steel" not in str(session.id)
     await session.close()
 
@@ -57,17 +60,12 @@ async def test_a_vendor_with_no_listed_price_is_refused_whatever_the_unpriced_po
     await refused(stand, ExecutionCode.UNPRICED_DENIED, policy={"default": {"unpriced": "unmetered"}})
 
 
-@pytest.mark.parametrize(
-    ("vendors", "providers"), [(["browserbase"], None), (["steel"], frozenset({"browserbase"}))], ids=["key", "grant"]
-)
-async def test_a_vendor_the_key_cannot_use_is_not_opened(
-    stand: Stand, vendors: list[str], providers: frozenset[str] | None
-) -> None:
-    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=providers)
-    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": vendors})
+async def test_a_vendor_the_key_cannot_use_is_not_opened(stand: Stand) -> None:
+    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=frozenset({"browserbase"}))
+    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": ["steel"]})
     with pytest.raises(ApiError) as caught:
         await open_session()
-    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED
+    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED and "solve_captchas" not in caught.value.message
     assert not stand.steel.opens and stand.holds() == []
 
 
@@ -137,6 +135,15 @@ async def test_another_keys_session_answers_as_an_unknown_one(stand: Stand) -> N
     assert str(session.id) not in unknown[1]
     await session.close()
     assert refusal(WIDE, session.id) == unknown
+
+
+async def test_a_bad_private_network_setting_in_the_environment_does_not_stop_a_session(
+    stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WEB_ROUTER_MCP_PRIVATE_URLS", "true")  # the library takes only "on" and "off"
+    _, open_session = stand.browsers()
+    await (await open_session()).close()
+    assert stand.holds() == [("settled", MINUTE_MICROS)]
 
 
 @pytest.mark.parametrize("allowed", [False, True])

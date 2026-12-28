@@ -18,6 +18,7 @@ from web_router_gateway.browser_worker.constants import (
     CHECK_LIFETIME_SECONDS,
     ENV_PROXY,
     MSG_BAD_PROXY,
+    MSG_CHROMIUM_STAYED,
     MSG_DIRECT,
     MSG_NO_CHROMIUM,
     MSG_NO_PROXY,
@@ -39,10 +40,10 @@ def proxy_address(environ: Mapping[str, str]) -> str:
         raise WorkerRefused(MSG_NO_PROXY)
     try:
         parts = urlsplit(value)
-        plain = value == f"{PROXY_SCHEME}://{parts.hostname}:{parts.port}" and bool(parts.port)
+        plain = value == f"{PROXY_SCHEME}://{parts.netloc}" and bool(parts.hostname and parts.port)
     except ValueError:
         plain = False
-    if not plain:
+    if not plain or set(value) & set("@=;,"):  # a user, or what Chromium reads as a list of proxies
         raise WorkerRefused(MSG_BAD_PROXY)  # without the value: it may hold a password
     return value
 
@@ -76,6 +77,9 @@ async def require_chromium(open_browser: OpenBrowser) -> None:
     """Start and stop a browser: Chromium exits at once where its sandbox cannot work."""
     try:
         handle = await open_browser(OpenSession(timeout=CHECK_LIFETIME_SECONDS))
-        await handle.release()
     except WebRouterError as exc:
         raise WorkerRefused(MSG_NO_CHROMIUM.format(reason=exc)) from exc
+    try:
+        await handle.release()
+    except WebRouterError as exc:
+        raise WorkerRefused(MSG_CHROMIUM_STAYED.format(reason=exc)) from exc

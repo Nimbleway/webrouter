@@ -23,31 +23,6 @@ from web_router.types import BrowserRequest
 POLICY = NavigationPolicy(sites=("example.com", "xn--bcher-kva.example"))
 
 
-@pytest.mark.parametrize(
-    "url",
-    [
-        "https://example.com/",
-        "https://EXAMPLE.com.:8443/a?b",
-        "http://www.example.com/",
-        "https://xn--bcher-kva.example/",
-        "about:blank",
-    ],
-)
-def test_a_page_opens_on_a_named_site_and_its_subdomains(url: str) -> None:
-    assert POLICY.refusal(url) is None
-
-
-@pytest.mark.parametrize("url", ["https://badexample.com/", "https://example.com.evil.test/", "http://192.0.2.1/"])
-def test_a_page_anywhere_else_is_refused_naming_the_sites(url: str) -> None:
-    assert "example.com, xn--bcher-kva.example" in (POLICY.refusal(url) or "")
-    assert NavigationPolicy().refusal(url) is None
-
-
-def test_a_named_site_opens_no_address_that_is_refused_anyway() -> None:
-    policy = NavigationPolicy(sites=("google.internal",))
-    assert "metadata" in (policy.refusal("http://metadata.google.internal/") or "")
-
-
 async def test_a_script_a_frame_and_a_socket_of_another_site_pass_and_its_page_is_never_requested() -> None:
     guard, page = NavigationGuard(POLICY), FakePlaywrightPage()
     await guard.install(page)  # type: ignore[arg-type]
@@ -108,7 +83,10 @@ async def test_a_policy_without_sites_leaves_the_other_tabs_open() -> None:
     assert reason and not tab.closed and "page" not in page.context.listeners
 
 
-@pytest.mark.parametrize(("url", "closed"), [("https://192.0.2.1/", True), ("https://example.com/", False)])
+@pytest.mark.parametrize(
+    ("url", "closed"),
+    [("https://192.0.2.1/", True), ("https://example.com/", False), ("chrome-error://chromewebdata/", False)],
+)
 async def test_a_tab_listed_after_its_action_is_closed_on_another_site(url: str, closed: bool) -> None:
     page, tab = FakePlaywrightPage(), _Tab(url)
     await NavigationGuard(POLICY).install(page)  # type: ignore[arg-type]

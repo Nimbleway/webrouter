@@ -52,7 +52,7 @@ def dns() -> None:
     """Answers from NAMES, a private address for any other name, and for rebind.example.com from the second time."""
     rebind = iter(["1.1.1.1"])
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    server.bind(("0.0.0.0", 53))
+    server.bind((HERE, 53))
     while True:
         query, peer = server.recvfrom(512)
         if query == b"from-worker":  # past the proxy, which browser-check.sh looks for in this log
@@ -73,4 +73,4 @@ def dns() -> None:
 
 
 threading.Thread(target=dns, daemon=True).start()
-http.server.ThreadingHTTPServer(("0.0.0.0", 80), Site).serve_forever()
+http.server.ThreadingHTTPServer((HERE, 80), Site).serve_forever()

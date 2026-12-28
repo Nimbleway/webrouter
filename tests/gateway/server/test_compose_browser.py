@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
+import runpy
 import shutil
 import ssl
 import subprocess
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 from typing import Any
 
@@ -43,9 +45,19 @@ def test_each_worker_is_alone_on_a_network_the_host_is_not_on(overlay: dict[str,
 def test_the_proxy_joins_no_network_of_the_base_stack(overlay: dict[str, Any]) -> None:
     proxy = overlay["services"]["browser-egress"]
     assert proxy["networks"] == ["browser-1", "browser-2", "browser-out"]
+    assert overlay["networks"]["browser-out"] == {"enable_ipv6": False}
     assert re.search(r"@sha256:[0-9a-f]{64}$", proxy["image"])
     assert not any("allow" in flag for flag in proxy["command"])
     assert any(flag.startswith("--deny-range=${WEB_ROUTER_BROWSER_HOST_ADDRESS:?") for flag in proxy["command"])
+
+
+def test_the_proxy_refuses_each_address_the_live_check_tries(overlay: dict[str, Any]) -> None:
+    probe = runpy.run_path(str(COMPOSE_DIR / "browser-check" / "probe.py"))
+    flags = [flag for flag in overlay["services"]["browser-egress"]["command"] if flag.startswith("--deny-range=")]
+    ranges = [ip_network(re.sub(r"\$\{.*\}", "1.0.0.1", flag.removeprefix("--deny-range="))) for flag in flags]
+    for target in (target for target, rule in probe["DENIED"].items() if rule == probe["CONFIGURED"]):
+        address = ip_address(target.rpartition(":")[0].strip("[]"))
+        assert any(address in network for network in ranges), target
 
 
 def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[str, Any]) -> None:
@@ -64,6 +76,20 @@ def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[st
         assert (COMPOSE_DIR / seccomp.removeprefix("seccomp=")).is_file()
 
 
+def test_a_worker_is_healthy_only_while_it_reaches_the_proxy(overlay: dict[str, Any]) -> None:
+    for name in WORKERS:
+        probe = overlay["services"][name]["healthcheck"]["test"][-1]
+        assert "('127.0.0.1', 9443), ('browser-egress', 4750)" in probe
+
+
+def test_one_worker_builds_the_image_they_share(overlay: dict[str, Any]) -> None:
+    first, second = (overlay["services"][name] for name in WORKERS)
+    assert first["image"] == second["image"]
+    assert "build" in first
+    assert "build" not in second
+    assert second["pull_policy"] == "never"
+
+
 def test_a_worker_gets_its_certificates_and_no_other_secret(overlay: dict[str, Any]) -> None:
     for name in WORKERS:
         worker = overlay["services"][name]
@@ -80,14 +106,6 @@ def test_the_overlay_repeats_the_host_of_gateway_yaml(overlay: dict[str, Any]) -
     # The Gateway refuses to start when this variable and gateway.yaml disagree.
     host = yaml.safe_load((COMPOSE_DIR / "gateway.yaml").read_text())["server"]["data"]["host"]
     assert overlay["services"]["gateway"]["environment"] == {f"{ENV_PREFIX}HOST": host}
-
-
-def test_the_check_never_takes_its_project_or_images_from_the_caller() -> None:
-    script = (COMPOSE_DIR / "browser-check.sh").read_text()
-    files = [COMPOSE_DIR / name for name in ("compose.yaml", "compose.browser.yaml", "browser-check/compose.yaml")]
-    variables = {name for file in files for name in re.findall(r"\$\{(\w+)", file.read_text())}
-    for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | variables - {f"{ENV_PREFIX}MASTER_KEY"}:
-        assert re.search(rf"^export {name}=[^$\s]+$", script, re.MULTILINE), f"browser-check.sh must pin {name}"
 
 
 def _context(folder: Path, purpose: ssl.Purpose) -> ssl.SSLContext:

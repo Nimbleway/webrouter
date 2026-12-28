@@ -38,7 +38,7 @@ BROWSER_DESCRIPTIONS = {
 
 ARG_SOLVE_CAPTCHAS = "solve_captchas"
 SOLVE_DESCRIPTION = (
-    "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd:g} to the "
+    "Have the vendor solve the CAPTCHAs the session meets. Set it only when a page needs it: it adds ${usd} to the "
     "session's price, even when no CAPTCHA appears, and the session then opens pages only on: {sites} (and their "
     "subdomains)."
 )
@@ -48,13 +48,18 @@ MSG_OPENED = (
     f"call, or {SESSION_MINUTES} minutes after it opened."
 )
 MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so its full price is charged."
+MSG_UNRECORDED = "The Gateway could not record the charge, so the session's full price may be charged later."
 MAX_SCREENSHOT_BYTES = 8 << 20
 """The largest image an answer carries: a page made for it can draw one of 60 MB, copied several times on its way."""
 MSG_LARGE_SCREENSHOT = (
     f"The screenshot is over {MAX_SCREENSHOT_BYTES >> 20} MB, the most this Gateway returns. Take it without "
     "full_page, or use browser_read for the page's text."
 )
-MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be of type {kind}."
+MSG_ENDED = (
+    "This browser session ended before the tool finished, so there is no answer. What the tool did on the page may "
+    "have taken effect. Open another session with browser_open."
+)
+MSG_BAD_TYPE = "Tool {tool!r} needs {name!r} to be a usable value of type {kind}."
 
 REWORDED = {
     MCP_MSG_BROWSER_REFUSED_FILE.format(env_var=ENV_MCP_BROWSER_ALLOW_FILE_URLS): (

@@ -14,7 +14,6 @@ import random
 import ssl
 import time
 from collections.abc import Callable
-from decimal import Decimal
 from pathlib import Path
 from typing import cast
 
@@ -33,7 +32,6 @@ class WorkerPool:
     """Opens each session on whichever worker takes it."""
 
     def __init__(self, settings: Workers, *, clock: Callable[[], float] = time.monotonic) -> None:
-        self.minute_usd = Decimal(str(settings.minute_usd))
         self._addresses, self._tls, self._clock = settings.addresses, _tls(Path(settings.certificates)), clock
 
     async def open(self, ending: asyncio.Event) -> AsyncBrowserHandle:

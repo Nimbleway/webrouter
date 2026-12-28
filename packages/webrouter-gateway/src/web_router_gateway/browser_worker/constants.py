@@ -73,6 +73,7 @@ MSG_NO_CHROMIUM = (
     "Chromium did not start with its sandbox on, and the worker never turns it off. In Docker, run the container with "
     "the seccomp profile that ships with the worker. Chromium said: {reason}"
 )
+MSG_CHROMIUM_STAYED = "Chromium started with its sandbox on, but did not stop: {reason}"
 MSG_READY = "ready on port {port}"
 MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
@@ -90,6 +91,7 @@ LOG_ENDED = "session ended: %s; %s"
 CGROUP = Path("/sys/fs/cgroup")
 MSG_USED = "this container used at most {mib:.0f} MiB of memory and {seconds:.1f} s of processor time"
 MSG_USED_UNKNOWN = "what it used is not known"
+LOG_TAB_NOT_CLOSED = "a tab at a refused address did not close (%s); it ends with the session"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"
 END_UNCHECKED = "its page could not be checked"

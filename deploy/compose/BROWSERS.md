@@ -10,11 +10,16 @@ Do "Run it" in [the deployment's README](README.md) first. The first start build
 ```bash
 ./init-browser-certs.sh
 export COMPOSE_FILE=compose.yaml:compose.browser.yaml
-export WEB_ROUTER_BROWSER_HOST_ADDRESS=203.0.113.7  # this host's public IPv4 address
+export WEB_ROUTER_BROWSER_HOST_ADDRESS='<your public IPv4 address>'
 docker compose up -d --wait
 ```
 
 Set both variables in every shell that runs `docker compose`, or put them in the `.env` file.
+
+The address is the one the internet reaches this host at; behind NAT, that is the router's public address. It
+must be IPv4: an IPv6 one starts without an error and leaves your IPv4 ports open to pages. After you change
+it, read `docker compose logs browser-egress`. With a malformed address the proxy keeps restarting and no page
+loads, but `up --wait` may still succeed.
 
 Then have the Gateway use them: allow `browser` in `gateway.yaml` and name the workers, at a price per minute
 you choose. Restart it with `docker compose restart gateway`.
@@ -32,8 +37,11 @@ browser:
 sessions only when it has a credential set, even when `workers` is the only vendor. So `gateway.yaml` must hold at
 least one vendor credential too.
 
-It needs Linux containers with the kernel's `macvlan` module, which rootless Docker does not offer. The
-workers' networks exist only inside the host, so nothing changes on your own network.
+To turn the browsers off, set `COMPOSE_FILE` back to `compose.yaml` and run
+`docker compose up -d --wait --remove-orphans`.
+
+It needs Docker Engine 26.0 or newer, and Linux containers with the kernel's `macvlan` module, which rootless
+Docker does not offer. The workers' networks exist only inside the host, so nothing changes on your own network.
 
 ## What keeps a page in
 
@@ -61,8 +69,9 @@ What it does not do:
 
 The proxy logs each connection, with the host name the worker asked for and never the path: `docker compose logs browser-egress`.
 
-`init-browser-certs.sh` writes the certificates into `secrets/`, keeps existing ones, and gives them ten
-years. The key that signs them, `secrets/browser-ca.key`, is mounted in no container.
+`init-browser-certs.sh` writes the certificates into `secrets/` and keeps existing ones. All of them, also
+those added later, expire ten years after the first run. The key that signs them, `secrets/browser-ca.key`,
+is mounted in no container.
 
 ## Check it
 

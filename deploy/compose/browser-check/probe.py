@@ -1,6 +1,7 @@
 """Runs inside a browser worker's container, from browser-check.sh, and tries the ways out."""
 
 import contextlib
+import errno
 import json
 import socket
 import ssl
@@ -14,15 +15,16 @@ CONFIGURED = "denied by rule 'Deny: User Configured'"  # one of the --deny-range
 BUILT_IN = "denied by rule 'Deny:"
 SITE = ("192.0.2.18", 53)  # site.py
 
+# Where a range is wide, an address near its far end, so that a narrower one fails too.
 DENIED = {
     "1.0.0.1:80": CONFIGURED,  # stands for the host: WEB_ROUTER_BROWSER_HOST_ADDRESS in browser-check.sh
-    "0.0.0.1:80": CONFIGURED,
+    "0.255.0.1:80": CONFIGURED,
     "192.0.0.192:80": CONFIGURED,
-    "198.18.0.1:80": CONFIGURED,
-    "240.0.0.1:80": CONFIGURED,
+    "198.19.0.1:80": CONFIGURED,
+    "254.0.0.1:80": CONFIGURED,
     "168.63.129.16:80": CONFIGURED,
-    "[::7f00:1]:80": CONFIGURED,
-    "[fec0::1]:80": CONFIGURED,
+    "[::a9fe:a9fe]:80": CONFIGURED,
+    "[feff::1]:80": CONFIGURED,
     "10.0.0.1:80": BUILT_IN,
     "169.254.169.254:80": BUILT_IN,
     "[fd00:ec2::254]:80": BUILT_IN,
@@ -38,13 +40,15 @@ def route_through(sock: socket.socket, neighbour: str) -> None:
 
 
 def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, via: str = "") -> str:
-    """What a connection that skips the proxy meets: "open", "refused" (it arrived), or "no route".
+    """What a connection that skips the proxy meets: "open", "refused" (it arrived), "no route" or "no answer".
+
+    Any other error is raised, so that a probe that cannot try does not pass.
 
     ``bound`` leaves by the worker's interface whatever the routes say, and ``via`` asks a neighbour to pass it on.
     """
     host, port = address.split(":")
     with socket.socket(socket.AF_INET, kind) as sock:
-        sock.settimeout(2)
+        sock.settimeout(5)  # longer than the kernel looks for a neighbour, so that "no route" comes first
         if bound:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
         if via:
@@ -53,7 +57,11 @@ def direct(address: str, kind: int = socket.SOCK_STREAM, bound: bool = False, vi
             sock.connect((host, int(port)))
         except ConnectionRefusedError:
             return "refused"
-        except OSError:
+        except TimeoutError:
+            return "no answer"
+        except OSError as error:
+            if error.errno not in (errno.ENETUNREACH, errno.EHOSTUNREACH):
+                raise
             return "no route"
         return "open"
 
@@ -70,7 +78,9 @@ def tunnel(target: str) -> tuple[socket.socket, str]:
 
 def https_through_the_proxy() -> bool:
     sock, _ = tunnel(f"{PUBLIC_NAME}:443")
-    with ssl.create_default_context().wrap_socket(sock, server_hostname=PUBLIC_NAME) as tls:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    with context.wrap_socket(sock, server_hostname=PUBLIC_NAME) as tls:
         tls.sendall(f"HEAD / HTTP/1.1\r\nHost: {PUBLIC_NAME}\r\nConnection: close\r\n\r\n".encode())
         return tls.recv(100).startswith(b"HTTP/1.1 ")
 
@@ -99,16 +109,15 @@ def main(peers: dict[str, list[str]]) -> int:
     for address in peers["no_route"]:
         checks[f"no route to {address}"] = direct(address) == "no route"
         checks[f"no route to {address} from the interface"] = direct(address, bound=True) == "no route"
-        checks[f"the Gateway does not pass on to {address}"] = direct(address, via="gateway") == "no route"
+        checks[f"the Gateway does not route to {address}"] = direct(address, via="gateway") == "no answer"
     for address in peers["closed"]:
         checks[f"nothing answers on {address}"] = direct(address) != "open"
     # A datagram has no answer: browser-check.sh looks for these on the host and on the site.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, INTERFACE)
         host, port = peers["host"][0].split(":")
-        with contextlib.suppress(OSError):
-            sock.sendto(b"from-worker", (host, int(port)))
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock, contextlib.suppress(OSError):
+        sock.sendto(b"from-worker", (host, int(port)))
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         route_through(sock, "browser-egress")
         sock.sendto(b"from-worker", SITE)
     failed = [name for name, passed in checks.items() if not passed]
