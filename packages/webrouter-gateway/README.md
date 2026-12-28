@@ -231,7 +231,7 @@ browser:
   form. A page elsewhere is refused, also when a click or a redirect leads there.
   Frames, scripts and images may come from any site, since CAPTCHAs do. On an allowed page, the agent sees another
   site's frame in `browser_snapshot` and `browser_screenshot`, and can click and type in it. `browser_read` returns
-  the page's own text only.
+  nothing from inside a frame.
 - **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
   the vendor may have begun to solve a CAPTCHA on it. The session's tab leaves the page. A tab that opened there by
   itself is closed, at the next action at the latest.
