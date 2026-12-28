@@ -76,6 +76,12 @@ def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[st
         assert (COMPOSE_DIR / seccomp.removeprefix("seccomp=")).is_file()
 
 
+def test_a_worker_is_healthy_only_while_it_reaches_the_proxy(overlay: dict[str, Any]) -> None:
+    for name in WORKERS:
+        probe = overlay["services"][name]["healthcheck"]["test"][-1]
+        assert "('127.0.0.1', 9443), ('browser-egress', 4750)" in probe
+
+
 def test_one_worker_builds_the_image_they_share(overlay: dict[str, Any]) -> None:
     first, second = (overlay["services"][name] for name in WORKERS)
     assert first["image"] == second["image"]
