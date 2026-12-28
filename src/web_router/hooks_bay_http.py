@@ -100,9 +100,11 @@ def _mask_reasons(verdicts: list[Any], key: str) -> None:
 
 
 def denied(bay: BayHook, verdict: dict[str, Any]) -> bool:
-    """Whether Bay denied; what it did not decide is :func:`.no_decision`."""
+    """Whether Bay denied, which holds with or without a ``failOpenReason``; anything else undecided is
+    :func:`.no_decision`."""
     why, decision = verdict.get("failOpenReason"), verdict.get("decision")
-    if why is not None or decision not in (BAY_ALLOW, BAY_DENY):  # an empty reason is still no decision
+    if decision == BAY_DENY:
+        return True
+    if why is not None or decision != BAY_ALLOW:  # an empty reason is still no decision
         no_decision(bay, why or BAY_NO_DECISION)
-        return False
-    return bool(decision == BAY_DENY)
+    return False

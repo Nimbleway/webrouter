@@ -60,10 +60,10 @@ async def checked_data(bay: BayHook, product: str, request_id: str, data: dict[s
 
 
 def _weight(verdict: dict[str, Any]) -> int:
-    """How much a verdict counts against its item: a decided deny most, then no decision, then an allow."""
-    if verdict.get("failOpenReason") is not None or verdict.get("decision") not in (BAY_ALLOW, BAY_DENY):
-        return 1
-    return 2 if verdict.get("decision") == BAY_DENY else 0
+    """How much a verdict counts against its item: a deny most, then no decision, then an allow."""
+    if verdict.get("decision") == BAY_DENY:
+        return 2
+    return 1 if verdict.get("failOpenReason") is not None or verdict.get("decision") != BAY_ALLOW else 0
 
 
 def _without(data: dict[str, Any], lists: dict[str, list[Any]], refused: dict[str, Any]) -> dict[str, Any]:

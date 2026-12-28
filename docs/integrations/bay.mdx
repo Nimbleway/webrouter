@@ -119,6 +119,9 @@ policy service did not answer. This happens on a timeout, a connection error, a
 decision, or a result Bay gave no verdict for. A `failOpenReason`, even an empty
 one, counts too.
 
+An explicit deny always holds. A `deny` blocks the call, or removes the result
+it names, even with a `failOpenReason` beside it and with `fail_open` on.
+
 To let such a call through instead, with one warning on the `web_router` logger:
 
 - in Python, build the hook with `BayHook.from_env(fail_open=True)`;
