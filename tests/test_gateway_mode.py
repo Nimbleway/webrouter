@@ -166,7 +166,7 @@ def test_every_other_constructor_option_is_refused(router: type) -> None:
 @pytest.mark.parametrize("router", ROUTERS)
 def test_the_url_and_the_key_go_together(router: type) -> None:
     for name, value in GATEWAY.items():
-        with pytest.raises(ConfigurationError, match="go together"):
+        with pytest.raises(ConfigurationError, match=r"go together.* a vendor's key goes in provider_config"):
             router(**{name: value})
 
 
