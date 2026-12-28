@@ -10,15 +10,16 @@ Do "Run it" in [the deployment's README](README.md) first. The first start build
 ```bash
 ./init-browser-certs.sh
 export COMPOSE_FILE=compose.yaml:compose.browser.yaml
-export WEB_ROUTER_BROWSER_HOST_ADDRESS=203.0.113.7  # this host's public IPv4 address
+export WEB_ROUTER_BROWSER_HOST_ADDRESS='<your public IPv4 address>'
 docker compose up -d --wait
 ```
 
 Set both variables in every shell that runs `docker compose`, or put them in the `.env` file.
 
-The address must be IPv4: an IPv6 one starts without an error and leaves your IPv4 ports open to pages. After
-you change it, read `docker compose logs browser-egress`. With a malformed address the proxy keeps restarting
-and no page loads, but `up --wait` may still succeed.
+The address is the one the internet reaches this host at; behind NAT, that is the router's public address. It
+must be IPv4: an IPv6 one starts without an error and leaves your IPv4 ports open to pages. After you change
+it, read `docker compose logs browser-egress`. With a malformed address the proxy keeps restarting and no page
+loads, but `up --wait` may still succeed.
 
 To turn the browsers off, set `COMPOSE_FILE` back to `compose.yaml` and run
 `docker compose up -d --wait --remove-orphans`.
