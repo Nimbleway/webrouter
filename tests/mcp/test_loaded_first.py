@@ -22,9 +22,12 @@ def _marked(router: str | None) -> frozenset[str]:
 
 
 @pytest.mark.parametrize("keys", ["no_keys", "every_key"])
-@pytest.mark.parametrize(("router", "expected"), [(None, MCP_LOADED_FIRST), ("data-driven", MCP_LOADED_FIRST_ROUTED)])
+@pytest.mark.parametrize(
+    ("router", "expected"),
+    [(None, {"search", "extract", "fetch_raw"}), ("data-driven", {"web_run", "fetch_raw"})],
+)
 def test_the_tools_that_do_the_web_work_are_loaded_at_the_start(
-    request: pytest.FixtureRequest, keys: str, router: str | None, expected: frozenset[str]
+    request: pytest.FixtureRequest, keys: str, router: str | None, expected: set[str]
 ) -> None:
     request.getfixturevalue(keys)
 
@@ -36,7 +39,7 @@ def test_web_run_is_loaded_at_the_start_where_no_other_tool_searches_or_reads(
 ) -> None:
     monkeypatch.setenv(ENV_MCP_TOOLS, "web_run,fetch_raw")
 
-    assert _marked(None) == MCP_LOADED_FIRST_ROUTED
+    assert _marked(None) == {"web_run", "fetch_raw"}
 
 
 def test_a_tool_that_is_not_served_is_not_asked_for(no_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
