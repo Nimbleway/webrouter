@@ -40,11 +40,13 @@ holding it ends:
     ...     tree = browser.snapshot().tree
 """
 
-from web_router import _exports_registry
+from web_router import _exports_registry, _exports_vendor
 from web_router import _logging as _logging  # installs the package logger's NullHandler; see docs/production.mdx
 from web_router import live_data_compat as _live_data_compat
 from web_router._exports_registry import *  # noqa: F403  (the registry's names, in its __all__)
+from web_router._exports_vendor import *  # noqa: F403
 from web_router._version import __version__
+from web_router.cache.key import cache_key
 from web_router.client import AsyncWebRouter, WebRouter
 from web_router.client_scope import AsyncBudgetScope, BudgetScope, SharedBudget
 from web_router.constants import DEFAULT_PROVIDER
@@ -82,7 +84,7 @@ from web_router.exceptions_typed import (
     InvalidParameterError,
     UnsupportedIndexError,
 )
-from web_router.exceptions_vendors import VendorNotFoundError, VendorWriteRefusedError
+from web_router.exceptions_vendors import DataApiNotFoundError, VendorNotFoundError, VendorWriteRefusedError
 from web_router.github_read import GitHubReadResponse
 from web_router.live_data_search import NativeSourceSearch
 from web_router.providers.answer import AnswerProvider
@@ -111,6 +113,7 @@ from web_router.routing import (
 from web_router.routing.cheapest import cheapest_first
 from web_router.routing.decider import Decider, DeciderQuestion, DeciderReply
 from web_router.routing.decider_router import DeciderRouter
+from web_router.routing.optimize_for import OptimizeForRouter
 from web_router.routing.pool_status import BudgetStatus
 from web_router.routing.preferred import PreferredRouter
 from web_router.routing.registry import available_routers, register_router, unregister_router
@@ -153,6 +156,7 @@ from web_router.types_answer import ANSWER_PARAMETERS, AnswerRequest, AnswerResp
 from web_router.types_benchmark import BenchmarkReport, BenchmarkRun, ExtractBenchmarkReport, ExtractBenchmarkRun
 from web_router.types_browse import BrowseProgress
 from web_router.types_cache import CacheEntry, CacheInfo, CachePointer, ExtractCacheEntry, SearchCacheEntry
+from web_router.types_captcha import CaptchaSolver
 from web_router.types_cost import CostSource
 from web_router.types_data_api import DataApiMatch
 from web_router.types_decision import DecisionAttempt, DecisionHop, DecisionMember, DecisionRecord
@@ -210,11 +214,13 @@ __all__ = [
     "CacheInfo",
     "CachePointer",
     "Candidate",
+    "CaptchaSolver",
     "Citation",
     "CompositeDecision",
     "ConfigurationError",
     "CostSource",
     "DataApiMatch",
+    "DataApiNotFoundError",
     "DeadlineExceededError",
     "Decider",
     "DeciderQuestion",
@@ -255,6 +261,7 @@ __all__ = [
     "NativeSourceSearch",
     "NavigationError",
     "NoAnswerProviderError",
+    "OptimizeForRouter",
     "PageClosedError",
     "PageFormat",
     "PageLoadState",
@@ -313,12 +320,14 @@ __all__ = [
     "WebRouterError",
     "__version__",
     "available_routers",
+    "cache_key",
     "cheapest_first",
     "register_router",
     "spend_report",
     "unregister_router",
 ]
 __all__ += _exports_registry.__all__
+__all__ += _exports_vendor.__all__
 
 
 _live_data_compat.install()

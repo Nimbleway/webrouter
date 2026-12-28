@@ -37,6 +37,7 @@ class Provider(str, Enum):
     DEEPSEEK = "deepseek"
     VALYU = "valyu"
     SPECSTREAM = "specstream"
+    DIFFBOT = "diffbot"
     AGENTCORE = "agentcore"
     YOU_MCP = "you-mcp"
     EXA_MCP = "exa-mcp"
@@ -68,3 +69,8 @@ class Provider(str, Enum):
     # A str-mixin enum otherwise renders as "Provider.NIMBLE" in f-strings and
     # str(), which would reach users through error messages and `raw` payloads.
     __str__ = str.__str__
+
+
+def provider_name(provider: str | Provider) -> str:
+    """Normalize a provider argument to the plain lowercase name used for lookup."""
+    return str(provider).lower()

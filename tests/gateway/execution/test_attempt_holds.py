@@ -16,10 +16,12 @@ from tests.gateway.execution.conftest import TEAM, WIDE, Rig, config, new_id, se
 from web_router.routing import Attempt, AttemptResult
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.execution.attempt_holds import AttemptHolds
+from web_router_gateway.execution.grants import Grant
 from web_router_gateway.execution.hold import Hold
 from web_router_gateway.storage.models import budget_reservations, request_claim
 
 PRICES = {"search:a": 1000, "search:b": 3000}
+GRANTED = Grant("shared").admit
 
 
 def attempt(provider: str) -> Attempt:
@@ -39,12 +41,14 @@ def holds(reserved: list[tuple[str, int]], refuse: ExecutionError | None = None)
         if refuse is not None:
             raise refuse
 
-    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve)
+    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve, GRANTED)
 
 
 def test_fallbacks_together_stay_within_the_per_call_cap() -> None:
     reserved: list[tuple[str, int]] = []
-    capped = AttemptHolds(Hold(1000, None, PRICES, cap_micros=3500), "rid", lambda *one: reserved.append(one[:2]))
+    capped = AttemptHolds(
+        Hold(1000, None, PRICES, cap_micros=3500), "rid", lambda *one: reserved.append(one[:2]), GRANTED
+    )
     assert capped.before(attempt("a")) and not capped.before(attempt("b"))
     assert reserved == []
 

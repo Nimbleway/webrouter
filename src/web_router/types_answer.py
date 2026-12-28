@@ -11,10 +11,12 @@ from typing import Annotated, Any, ClassVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from web_router.types import Citation, NormalizedRequest, ResearchOutcome
+from web_router.types_cache_info import CacheInfoField
 from web_router.types_cost import CostSourceField, CostUsd, ElapsedSeconds
 from web_router.types_decision import DECISION_DESCRIPTION, DecisionRecord
 from web_router.types_options import RECENCY_DESCRIPTION, NonBlankText, SafeSearchOption, SafeSearchServed
 from web_router.types_options import Recency as Recency
+from web_router.types_vendor import NamesVendor
 
 __all__ = ["ANSWER_ALWAYS_SENT", "ANSWER_PARAMETERS", "AnswerRequest", "AnswerResponse", "Recency"]
 
@@ -45,7 +47,7 @@ ANSWER_PARAMETERS: frozenset[str] = AnswerRequest.normalized_parameters()
 """Every optional parameter an answer provider may declare support for."""
 
 
-class AnswerResponse(BaseModel):
+class AnswerResponse(NamesVendor, BaseModel):
     """A written answer and the sources it rests on, tagged with the provider that wrote it.
 
     The backend writes the answer; nothing here composes or edits it. An empty
@@ -77,3 +79,4 @@ class AnswerResponse(BaseModel):
     cost_usd: CostUsd = None
     cost_source: CostSourceField = None
     safe_search: SafeSearchServed = None
+    cache: CacheInfoField = None

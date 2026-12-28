@@ -6,6 +6,7 @@ pooled router with a wider key never reaches a backend it was not granted.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -32,8 +33,27 @@ class Grant:
 
     def allows(self, method: str, provider: str) -> bool:
         """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""
-        method_ok = self.methods is None or method in self.methods
-        return method_ok and (self.providers is None or backend(provider) in self.providers)
+        return self.allows_method(method) and self.reaches(backend(provider))
+
+    def allows_method(self, method: str) -> bool:
+        return self.methods is None or method in self.methods
+
+    def reaches(self, name: str) -> bool:
+        """Whether a call may reach the backend registered as ``name``."""
+        return self.providers is None or name in self.providers
+
+    def callable_methods(self, methods: Iterable[str]) -> list[str]:
+        """Those of ``methods`` this key may call, in their order."""
+        return [method for method in methods if self.allows_method(method)]
+
+    def callable_backends(self) -> frozenset[str] | None:
+        """Each backend a call may name, or ``None`` when the grant does not narrow them. An entry spelled otherwise
+        than its registry name (``search:exa``) matches no call and is left out, as are ``auto`` and the routers."""
+        if self.providers is None:
+            return None
+        named = frozenset(one for one in self.providers if backend(one) == one and self.reaches(one))
+        listed: frozenset[str] = named - DELEGATING_PROVIDERS
+        return listed
 
     def admit(self, attempt: Attempt) -> bool:
         """The ``admit`` hook: refuse every candidate and attempt outside the grant."""
@@ -44,7 +64,7 @@ class Grant:
 
         ``max`` races members the per-attempt holds never see, so it is refused whatever the grant.
         """
-        if method not in OPERATIONS or (self.methods is not None and method not in self.methods):
+        if method not in OPERATIONS or not self.allows_method(method):
             raise ExecutionError(ExecutionCode.METHOD_NOT_ALLOWED)
         name = backend(provider)
         if name in DELEGATING_PROVIDERS - {PROFILE_AUTO} or (name != PROFILE_AUTO and not self.allows(method, name)):

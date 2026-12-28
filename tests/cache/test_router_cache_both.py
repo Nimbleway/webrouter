@@ -1,0 +1,165 @@
+"""What a router's cache does on both routers alike: the vendor each entry names, failures kept, and what is logged."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.cache._routers import A, B, Build, C, Q, of
+from tests.conftest import FakeProvider
+from web_router import (
+    AsyncWebRouter,
+    ExtractedDocument,
+    ExtractFailure,
+    ExtractResponse,
+    WebRouter,
+)
+from web_router.cache import AsyncMemoryCacheStore
+from web_router.cache.served import request_params
+from web_router.exceptions import DeadlineExceededError
+from web_router.exceptions_budget import BudgetExceededError
+from web_router.registry import (
+    register_provider,
+    unregister_provider,
+)
+
+pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
+
+
+async def test_a_pinned_call_is_served_only_its_vendors_response(build: Build) -> None:
+    other = type("Other", (FakeProvider,), {"name": "other"})
+    register_provider("fake", FakeProvider)
+    register_provider("other", other)
+    try:
+        router = build("fake", per_vendor=True)
+        await of(router.search(Q))
+        theirs = await of(router.search(Q, provider="other"))
+        mine = await of(router.search(Q))
+    finally:
+        unregister_provider("fake")
+        unregister_provider("other")
+
+    assert theirs.cache.status == "miss"
+    assert (mine.cache.status, mine.cache.vendor) == ("hit", "fake")
+
+
+async def test_every_hit_is_logged_at_zero_cost(
+    fake_provider: Any, fake_extract_provider: Any, build: Build, tmp_path: Any
+) -> None:
+    router = build("fake")
+    log = router.log_spend(tmp_path / "spend.jsonl")
+    for _ in range(2):
+        await of(router.search(Q))
+        await of(router.extract(A))
+
+    live, hits = log.entries()[:2], log.entries()[2:]
+    assert all(entry.cost_source != "cached" for entry in live) and len(hits) == 2
+    assert [(entry.cost_usd, entry.cost_source, entry.provider) for entry in hits] == [
+        (0.0, "cached", "fake"),
+        (0.0, "cached", "cache"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "error", [DeadlineExceededError("fake", 1.0), BudgetExceededError({"fake": "price"})], ids=["deadline", "budget"]
+)
+async def test_the_hits_are_kept_when_the_misses_run_out_of_time_or_money(
+    fake_extract_provider: Any, build: Build, tmp_path: Path, error: Exception
+) -> None:
+    router = build("fake")
+    await of(router.extract(A))
+    log = router.log_spend(tmp_path / "spend.jsonl")
+
+    def routed(*args: Any) -> Any:
+        raise error
+
+    router._run_live = router._arun_live = routed
+    response = await of(router.extract([A, B]))
+
+    assert response.urls == [A] and [failure.url for failure in response.failures] == [B]
+    assert [entry.cost_source for entry in log.entries()] == ["cached"]
+
+
+async def test_each_missed_url_keeps_its_own_failure(fake_extract_provider: Any, build: Build) -> None:
+    router = build("fake")
+    await of(router.extract(A))
+    vendor = router.get_extract_provider("fake")
+    why = {B: ("target", 404), C: ("rate_limit", 429)}
+    vendor._respond = lambda request, urls: ExtractResponse(
+        provider="fake",
+        failures=[
+            ExtractFailure(url=u, error=f"HTTP {why[u][1]}", kind=why[u][0], status_code=why[u][1]) for u in urls
+        ],
+    )
+    response = await of(router.extract([A, B, C]))
+
+    assert [(f.url, f.kind, f.status_code) for f in response.failures] == [(B, *why[B]), (C, *why[C])]
+
+
+async def test_the_async_router_writes_an_extracts_pages_together(fake_extract_provider: Any) -> None:
+    store, writing, most = AsyncMemoryCacheStore(), 0, 0
+    keep = store.set
+
+    async def slow(key: str, entry: Any, ttl_s: float) -> None:
+        nonlocal writing, most
+        writing += 1
+        most = max(most, writing)
+        await asyncio.sleep(0)
+        writing -= 1
+        await keep(key, entry, ttl_s)
+
+    store.set = slow  # type: ignore[method-assign]
+    async with AsyncWebRouter("fake", cache=store) as router:
+        await router.extract([A, B, C])
+        again = await router.extract([A, B, C])
+
+    assert most == 3 and [page.cache.status for page in again.documents] == ["hit"] * 3  # type: ignore[union-attr]
+
+
+def test_a_pinned_mode_is_part_of_what_a_call_is_keyed_by() -> None:
+    from web_router.types import SearchRequest
+
+    with WebRouter(cache=None, provider_config={"exa": {"api_key": "unused"}}) as router:
+        request = SearchRequest(query=Q)
+        pinned = request_params(router.get_provider("exa:exa-instant"), request)
+        plain = request_params(router.get_provider("exa"), request)
+
+    assert pinned["mode"] is not None and plain["mode"] is None
+
+
+@pytest.mark.parametrize("cache", [None, "memory"])
+async def test_the_event_loop_warning_names_the_callers_line(
+    fake_provider: Any, fake_extract_provider: Any, cache: Any
+) -> None:
+    with (
+        WebRouter("fake", cache=cache) as router,
+        pytest.warns(RuntimeWarning, match="event loop") as warned,
+    ):
+        router.search(Q)
+        router.extract(A)
+        again = router.search(Q)  # a hit, with a cache
+
+    assert (again.cache is not None and again.cache.status == "hit") == (cache is not None)
+    assert [warning.filename for warning in warned] == [__file__] * 3
+
+
+async def test_the_async_router_keeps_the_last_page_of_a_repeated_url(fake_extract_provider: Any) -> None:
+    store = AsyncMemoryCacheStore()
+    keep, delays = store.set, iter([0.02, 0.0])
+
+    async def slower_first(key: str, entry: Any, ttl_s: float) -> None:
+        await asyncio.sleep(next(delays))
+        await keep(key, entry, ttl_s)
+
+    store.set = slower_first  # type: ignore[method-assign]
+    async with AsyncWebRouter("fake", cache=store) as router:
+        vendor: Any = router.get_extract_provider("fake")
+        pages = [ExtractedDocument(url=A, content=text * 20, format="markdown") for text in ("older ", "newer ")]
+        vendor._respond = lambda request, urls: ExtractResponse(provider="fake", documents=pages)
+        await router.extract([A, A])
+        hit = await router.extract(A)
+
+    assert hit.documents[0].content.startswith("newer")

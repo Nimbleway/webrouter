@@ -10,7 +10,7 @@ vendor under ``s1@v1`` and ``s2@v1``. ``NARROW`` runs on ``s1`` and may reach on
 from __future__ import annotations
 
 import socket
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -48,8 +48,8 @@ class Rig:
     def engine(self) -> Engine:
         return self.store.engine
 
-    def executor(self, *, clock: datetime | None = None) -> Executor:
-        """An executor whose claims read ``clock`` (now when ``None``)."""
+    def executor(self, *, clock: datetime | None = None, grants: Mapping[str, Grant] = GRANTS) -> Executor:
+        """An executor whose claims read ``clock`` (now when ``None``), granting each key id what ``grants`` says."""
         now = None if clock is None else (lambda: clock)
         claims = ClaimStore(self.engine, RequestDigester((MASTER,)), now=now)
         return Executor(
@@ -57,7 +57,7 @@ class Rig:
             self.gateway.pool,
             self.engine,
             claims,
-            grants=lambda key: GRANTS[key.kid],
+            grants=lambda key: grants[key.kid],
             prices=prices,
         )
 

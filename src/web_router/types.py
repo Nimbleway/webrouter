@@ -19,6 +19,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from web_router.types_cache_info import CacheInfoField
 from web_router.types_citation import Citation as Citation
 from web_router.types_cost import CostSourceField, CostUsd, ElapsedSeconds
 from web_router.types_data_api import DATA_API_SITE_DESCRIPTION, DATA_APIS_DESCRIPTION, DataApiMatch
@@ -53,12 +54,10 @@ from web_router.types_page import PageLoadState as PageLoadState
 from web_router.types_page import PageSnapshot as PageSnapshot
 from web_router.types_page import PageState as PageState
 from web_router.types_page import Screenshot as Screenshot
+from web_router.types_page import Viewport as Viewport
 from web_router.types_provider import Provider as Provider
-
-
-def provider_name(provider: str | Provider) -> str:
-    """Normalize a provider argument to the plain lowercase name used for lookup."""
-    return str(provider).lower()
+from web_router.types_provider import provider_name as provider_name
+from web_router.types_vendor import NamesVendor
 
 
 class NormalizedRequest(BaseModel):
@@ -183,7 +182,7 @@ class SearchResult(BaseModel):
     )
 
 
-class SearchResponse(BaseModel):
+class SearchResponse(NamesVendor, BaseModel):
     """The result of one search, tagged with the provider that served it."""
 
     # Unknown keys are a provider bug: the untouched payload belongs in `raw`.
@@ -202,6 +201,7 @@ class SearchResponse(BaseModel):
     cost_source: CostSourceField = None
     safe_search: SafeSearchServed = None
     data_apis: list[DataApiMatch] = Field(default_factory=list, description=DATA_APIS_DESCRIPTION)
+    cache: CacheInfoField = None
 
     def __len__(self) -> int:
         return len(self.results)
@@ -242,9 +242,10 @@ class ExtractedDocument(BaseModel):
         default_factory=dict, description="Provider-specific fields with no normalized equivalent."
     )
     data_apis: list[DataApiMatch] = Field(default_factory=list, description=DATA_API_SITE_DESCRIPTION)
+    cache: CacheInfoField = None
 
 
-class ExtractResponse(BaseModel):
+class ExtractResponse(NamesVendor, BaseModel):
     """The result of one extract call, tagged with the provider that served it.
 
     Extracting several URLs can partly succeed: what came back is in :attr:`documents`, and every URL that
@@ -328,7 +329,7 @@ RESEARCH_PARAMETERS: frozenset[str] = ResearchRequest.normalized_parameters()
 """Every optional parameter a research provider may declare support for."""
 
 
-class ResearchResponse(BaseModel):
+class ResearchResponse(NamesVendor, BaseModel):
     """The result of one research run, tagged with the provider that served it.
 
     A run answers in prose, in structure, or in both: :attr:`answer` holds the
@@ -414,15 +415,6 @@ rather than serving another one under its name.
 """
 
 
-class Viewport(BaseModel):
-    """The size of the page a session renders, in CSS pixels."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    width: Annotated[int, Field(ge=1, description="Width in pixels.")]
-    height: Annotated[int, Field(ge=1, description="Height in pixels.")]
-
-
 class BrowserRequest(NormalizedRequest):
     """A normalized request for a browser session.
 
@@ -440,7 +432,7 @@ class BrowserRequest(NormalizedRequest):
         description="ISO 3166-1 alpha-2 code of the country the session's traffic exits from, in either case.",
     )
     stealth: StealthLevel | None = Field(default=None, description="How hard the backend hides the automation.")
-    solve_captchas: bool | None = Field(default=None, description="Ask the backend to solve CAPTCHAs it meets.")
+    solve_captchas: bool | None = Field(default=None, description="Solve CAPTCHAs; `local`: named sites only.")
     profile: str | None = Field(default=None, description="The backend's id for a saved profile to start from.")
     persist_profile: bool | None = Field(
         default=None,
@@ -509,7 +501,7 @@ BrowserFieldRow = FieldPath | Mapping[Any, Mapping[FieldPath, Any]] | BrowserFie
 """One option's row in a browser provider's field table: a path, a lookup, or a :class:`BrowserField`."""
 
 
-class BrowserSession(BaseModel):
+class BrowserSession(NamesVendor, BaseModel):
     """One open browser session, as the backend described it.
 
     :attr:`cdp_url` is a credential -- whoever holds it drives the browser, and
@@ -621,7 +613,7 @@ class BrowseStep(BaseModel):
     )
 
 
-class BrowseResponse(BaseModel):
+class BrowseResponse(NamesVendor, BaseModel):
     """The result of one browse task, tagged with the provider that served it.
 
     Like a research run, a task answers in prose, in structure, or both:

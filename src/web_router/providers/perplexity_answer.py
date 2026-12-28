@@ -9,6 +9,7 @@ passed explicitly.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, ClassVar
 
 from web_router.constants import (
@@ -44,8 +45,9 @@ from web_router.constants_perplexity import (
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpAnswerProvider
+from web_router.providers._search_text import DOMAIN_LISTS, refused_domains
 from web_router.providers._utils import build_payload, compact, error_detail, mapped
-from web_router.providers.answer import cited_marker, refuse_domain_pair
+from web_router.providers.answer import cited_marker
 from web_router.types import (
     Citation,
     SearchRequest,
@@ -91,8 +93,13 @@ class PerplexityAnswerProvider(HttpAnswerProvider):
     api_key_header: ClassVar[str] = PERPLEXITY_API_KEY_HEADER
     api_key_prefix: ClassVar[str] = PERPLEXITY_API_KEY_PREFIX
 
+    refusal_reasons: ClassVar[Mapping[str, str]] = dict.fromkeys(DOMAIN_LISTS, MSG_PERPLEXITY_ANSWER_DOMAINS_EXCLUSIVE)
+
+    @classmethod
+    def refused_options(cls, request: AnswerRequest) -> dict[str, Any]:
+        return dict(refused_domains(request))
+
     def _build_payload(self, request: AnswerRequest) -> dict[str, Any]:
-        refuse_domain_pair(self.name, request, MSG_PERPLEXITY_ANSWER_DOMAINS_EXCLUSIVE)
         tool = self._web_search(request)
         return build_payload(
             request,

@@ -21,18 +21,35 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from web_router._empty import empty_extract
 from web_router.constants_extract import MSG_EXTRACT_RETRY_BLANK
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.exceptions_governance import GovernanceError
 from web_router.providers._attempt_loop import Order, Walk, arun, run
 from web_router.providers._auto_extract_pages import Held, _asked, _restored, _screened
-from web_router.providers._chain import _empty_extract
+from web_router.providers._deadline import Deadline
+from web_router.providers._deadline_slots import aslotted
 from web_router.providers._delegated import delegating
+from web_router.providers._page_vendors import note_answer
 from web_router.providers._url_match import asked_for, owners
+from web_router.providers.base import ExtractProvider
 from web_router.routing.attempts import contributed
 from web_router.routing.metered import combined_cost
 from web_router.types import ExtractFailure, ExtractRequest, ExtractResponse
 from web_router.types_errors import ERROR_KIND_LOCAL, ERROR_KIND_TARGET, ERROR_KIND_TIMEOUT
+
+
+class DelegatingExtract(ExtractProvider):
+    """An extract that only calls other backends, so an async call keeps the pages they read by the deadline."""
+
+    async def _aextract_within(
+        self, deadline: Deadline | None, request: ExtractRequest, urls: list[str]
+    ) -> ExtractResponse:
+        """The whole call, not cancelled at ``deadline``: each backend it calls stops there itself.
+
+        Cancelled from outside, it would lose the pages those backends had read.
+        """
+        return await aslotted(self, deadline, lambda: self._aextract(request, urls), lambda _, call: call)
 
 
 def extract_down_chain(walk: Walk, request: ExtractRequest, urls: list[str]) -> ExtractResponse:
@@ -46,7 +63,7 @@ def extract_down_chain(walk: Walk, request: ExtractRequest, urls: list[str]) -> 
             if isinstance(exc, GovernanceError) or getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
                 raise
             return _restored(_also_failed(response, exc), held, urls)
-        if not _empty_extract(retried):
+        if not empty_extract(retried):
             contributed("extract", retried.provider)
         response = _merged(response, retried, urls, request)
     return _restored(response, held, urls)
@@ -63,7 +80,7 @@ async def aextract_down_chain(walk: Walk, request: ExtractRequest, urls: list[st
             if isinstance(exc, GovernanceError) or getattr(exc, "kind", None) == ERROR_KIND_LOCAL:
                 raise
             return _restored(_also_failed(response, exc), held, urls)
-        if not _empty_extract(retried):
+        if not empty_extract(retried):
             contributed("extract", retried.provider)
         response = _merged(response, retried, urls, request)
     return _restored(response, held, urls)
@@ -73,6 +90,7 @@ def _first_answer(walk: Walk, request: ExtractRequest, urls: list[str], held: He
     """The first member's answer for ``urls``, junk pages failed (:func:`_screened`), and the members after it."""
     with delegating():
         ran = run(walk, _for(request, urls))
+    note_answer(ran.response)
     return _screened(ran.response, urls, bool(ran.rest), held), ran.rest
 
 
@@ -82,6 +100,7 @@ async def _afirst_answer(
     """Async counterpart of :func:`_first_answer`."""
     with delegating():
         ran = await arun(walk, _for(request, urls))
+    note_answer(ran.response)
     return _screened(ran.response, urls, bool(ran.rest), held), ran.rest
 
 

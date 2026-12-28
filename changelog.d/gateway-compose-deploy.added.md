@@ -1,1 +1,0 @@
-The self-hosted Gateway can run on one host with Docker Compose (`deploy/compose/`): Caddy terminates HTTPS and is the only published service, the admin listener stays inside the Gateway's container, PostgreSQL has no route out, and `smoke.sh` checks a fresh start, TLS, admin isolation, a restart and the image's locked dependencies.

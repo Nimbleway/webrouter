@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import Connection, Engine, RowMapping, select
+from sqlalchemy import ColumnElement, Connection, Engine, RowMapping, select
 from sqlalchemy.exc import IntegrityError
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
@@ -81,11 +81,15 @@ def create_key(
 
 
 def find_key(engine: Engine, name: str) -> KeyInfo:
-    row = _row(engine, name)
-    if row is None or row["deleted_at"] is not None:
+    key = _info(_row(engine, virtual_key.c.team == DEFAULT_TEAM, virtual_key.c.alias == name))
+    if key is None:
         raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NOT_FOUND.format(team=DEFAULT_TEAM))
-    ranges = tuple(str(row["allowed_cidrs"] or "").split())
-    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], row["disabled_at"] is None, ranges)
+    return key
+
+
+def key_by_kid(engine: Engine, kid: str) -> KeyInfo | None:
+    """The key with key id ``kid``, in whichever team; ``None`` once it is deleted."""
+    return _info(_row(engine, virtual_key.c.kid == kid))
 
 
 def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:
@@ -96,7 +100,14 @@ def set_enabled(engine: Engine, name: str, enabled: bool) -> KeyInfo:
     return find_key(engine, name)
 
 
-def _row(engine: Engine, name: str) -> RowMapping | None:
-    query = select(virtual_key).where(virtual_key.c.team == DEFAULT_TEAM, virtual_key.c.alias == name)
+def _info(row: RowMapping | None) -> KeyInfo | None:
+    if row is None or row["deleted_at"] is not None:
+        return None
+    ranges = tuple(str(row["allowed_cidrs"] or "").split())
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], row["disabled_at"] is None, ranges)
+
+
+def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:
+    query = select(virtual_key).where(*match)
     with engine.connect() as connection:
         return connection.execute(query).mappings().one_or_none()

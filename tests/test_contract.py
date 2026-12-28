@@ -25,6 +25,7 @@ from web_router.types_options import SearchOptions
 
 ROUTER_ONLY_ARGUMENTS = {
     "self",
+    "names",
     "query",
     "provider",
     "timeout",
@@ -32,6 +33,7 @@ ROUTER_ONLY_ARGUMENTS = {
     "data_apis",
     "data_apis_only",
     "configured_only",
+    "max_age",
 }
 
 DEPTHS: tuple[SearchDepth, ...] = get_args(SearchDepth)

@@ -9,7 +9,7 @@ So a shaped result keeps the fields a reader acts on, marks web text as untruste
 cuts long text at a word boundary with a visible marker, never inlines ``raw``,
 and says in the result itself that it was shortened and which handle gets the
 rest. Nothing is lost -- the whole payload stays in the session's
-:class:`HandleStore` until it is evicted, and ``fetch_raw`` hands it back verbatim.
+:class:`~web_router.mcp.handles.HandleStore` until it is evicted, and ``fetch_raw`` hands it back verbatim.
 
 Browse is the one exception to "verbatim". A task payload can carry the URL of the session the agent
 ran in, and some backends put a key in it, so a browse result -- shaped or raw -- goes through
@@ -19,20 +19,20 @@ ran in, and some backends put a key in it, so a browse result -- shaped or raw -
 from __future__ import annotations
 
 import os
-from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from web_router.constants import (
     ENV_MCP_MAX_CHARS,
     MCP_ANSWER_SHARE,
-    MCP_HANDLE_LIMIT,
-    MCP_HANDLE_TEMPLATE,
     MCP_MAX_RESPONSE_CHARS,
 )
 from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
+from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
+from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
+from web_router.mcp.shaping_cache import cache_fields
 from web_router.mcp.shaping_cost import cost_fields
 from web_router.mcp.shaping_fit import _fit as _fit
 from web_router.mcp.shaping_fit import render as render
@@ -66,6 +66,11 @@ def result_budget(tool: str) -> int:
     return max_response_chars() * MCP_BUDGET_FACTOR_BY_TOOL.get(tool, 1)
 
 
+def vendor_fields(name: str) -> dict[str, str]:
+    """The backend an answer names, under ``provider`` and under ``vendor``, the name to read in new code."""
+    return {"provider": name, "vendor": name}
+
+
 def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
     """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
 
@@ -90,47 +95,6 @@ class ToolOutput:
     payload: dict[str, Any]
     text: str | None = None
     png: bytes | None = None
-
-
-@dataclass
-class Record:
-    """What one call left behind: its handle, and everything the shaped result dropped."""
-
-    handle: str
-    tool: str
-    raw: Any = None
-    job: ResearchJob | BrowseJob | None = None
-    pages: Any = field(default=None, repr=False, compare=False)
-    """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
-
-
-class HandleStore:
-    """The session's handles, oldest evicted first: bounded, since a session outlives any one call.
-
-    Its ``tag``, empty until a stateless replica sets one, sets its handles apart from the next replica's."""
-
-    def __init__(self, limit: int = MCP_HANDLE_LIMIT) -> None:
-        self.limit = limit
-        self.tag = ""
-        self._records: OrderedDict[str, Record] = OrderedDict()
-        self._issued = 0
-
-    def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
-        """Store what a call left behind and return the record, handle included."""
-        self._issued += 1
-        handle = MCP_HANDLE_TEMPLATE.format(tool=tool, tag=self.tag, number=self._issued)
-        record = Record(handle=handle, tool=tool, raw=raw, job=job)
-        self._records[record.handle] = record
-        while len(self._records) > self.limit:
-            self._records.popitem(last=False)
-        return record
-
-    def get(self, handle: str) -> Record | None:
-        """The record under ``handle``, or ``None`` once it has been evicted."""
-        return self._records.get(handle)
-
-    def __len__(self) -> int:
-        return len(self._records)
 
 
 def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[str, Any]:
@@ -160,7 +124,7 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     answer = _cut_answer(response.answer, budget)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "answer": answer,
             "index": response.index,
@@ -185,13 +149,14 @@ def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dic
                 "status_code": document.status_code,
                 "content": document.content,
                 "data_apis": [match.brief() for match in document.data_apis],
+                **cache_fields(document),
             }
         )
         for document in response.documents
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "document_count": len(response.documents),
             "documents": documents,
             "failures": [{"url": failure.url, "error": failure.error} for failure in response.failures],
@@ -227,7 +192,7 @@ def shape_research(response: ResearchResponse, handle: str, *, budget: int) -> d
     citations = _citation_rows(response.citations)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "state": "completed",
             "outcome": response.outcome,
@@ -258,7 +223,7 @@ def shape_browse(response: BrowseResponse, handle: str, *, budget: int) -> dict[
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "task": response.task,
             "state": "completed",
             "outcome": response.outcome,
@@ -302,7 +267,7 @@ def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, not
     return {
         "handle": handle,
         "job_id": job.job_id,
-        "provider": job.provider,
+        **vendor_fields(job.provider),
         "state": job.state,
         "truncated": False,
         "note": note.format(wait=wait, handle=handle),

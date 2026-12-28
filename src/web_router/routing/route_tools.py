@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Mapping
+from dataclasses import replace
 from typing import cast, get_args
 
 from web_router.constants_invoke import (
@@ -21,8 +22,11 @@ from web_router.constants_invoke import (
     ROUTER_ROUTE_MODES_ATTR,
     ROUTER_ROUTE_TOOLS_ATTR,
 )
+from web_router.constants_prefer import MSG_OPTIMIZE_FOR
 from web_router.exceptions import ConfigurationError
-from web_router.routing.contract import Prefer, ToolName
+from web_router.routing.contract import OptimizeFor, Prefer, RouteRequest, ToolName
+from web_router.routing.prefer_compat import warn_prefer
+from web_router.types_decision import GOAL_OF, KNOWN_GOALS, is_goal
 
 ALL_TOOLS: frozenset[ToolName] = frozenset(get_args(ToolName))
 """Every tool a router can be consulted on."""
@@ -121,6 +125,30 @@ def _costed(key: object, usd: object) -> bool:
         return math.isfinite(usd) and usd >= 0
     except OverflowError:  # an integer too large for a float
         return False
+
+
+def asked_for(req: RouteRequest, goal: OptimizeFor | None) -> RouteRequest:
+    """``req`` with the goal this call is ranked by: the call's own ``optimize_for``, else a router's ``goal``,
+    else the ``prefer`` that ``req`` came with."""
+    return req if goal is None or req.optimize_for is not None else replace(req, optimize_for=goal)
+
+
+def router_goal(prefer: object, optimize_for: object) -> OptimizeFor | None:
+    """The goal a router ranks by, from either name: ``optimize_for`` wins; ``None`` for neither.
+
+    Warns of the older name, ``prefer``, with a :class:`DeprecationWarning` at the caller's line.
+
+    Raises:
+        ConfigurationError: for an unknown value of either.
+    """
+    older = checked_prefer(prefer)
+    if older is not None:
+        warn_prefer(older)
+    if optimize_for is None:
+        return None if older is None else GOAL_OF[older]
+    if is_goal(optimize_for):
+        return optimize_for
+    raise ConfigurationError(MSG_OPTIMIZE_FOR.format(known=KNOWN_GOALS, got=optimize_for))
 
 
 def checked_prefer(prefer: object) -> Prefer | None:
