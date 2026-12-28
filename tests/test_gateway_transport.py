@@ -88,6 +88,7 @@ def test_an_answer_that_cannot_be_read_says_it_may_have_been_billed(call: Call, 
     with pytest.raises(GatewayError, match=f"different versions.*may have been billed.*{REQUEST_ID}") as caught:
         call(lambda _: httpx.Response(200, text=body, headers={"X-WebRouter-Request-Id": REQUEST_ID}))
     assert (caught.value.code, caught.value.request_id) == ("unreadable_answer", REQUEST_ID)
+    assert caught.value.__context__ is None  # pydantic's error would quote the answer
 
 
 def test_a_refusal_carries_what_the_gateway_said(call: Call) -> None:

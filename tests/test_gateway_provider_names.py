@@ -76,6 +76,7 @@ def test_vendor_is_read_as_provider(sent: list[str], method: str, argument: str)
     ("method", "options", "error", "message"),
     [
         ("search", {"vendor": "local"}, ConfigurationError, "vendor='local'"),
+        ("search", {"vendor": object()}, ConfigurationError, "a backend object"),
         ("answer", {"vendor_options": {"a": 1}}, ConfigurationError, r"answer\(vendor_options=\)"),
         ("extract", {"optimize_for": "cost"}, ConfigurationError, r"extract\(optimize_for=\)"),
         ("search", {"vendor": "exa", "provider": "exa"}, TypeError, "not both"),
