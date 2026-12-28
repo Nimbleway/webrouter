@@ -55,6 +55,8 @@ class Session:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
+        self.settled = False
+        """Whether the charge is known to be recorded; when it is not, all of the hold may be charged later."""
         self.pages = BrowserSessions(
             idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_TEXT
         )
@@ -131,7 +133,7 @@ class Session:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
             seconds = self._clock() - started
             renewing.cancel()
-            await asyncio.to_thread(
+            self.settled = await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=self._refused, released=self.released
             )
 

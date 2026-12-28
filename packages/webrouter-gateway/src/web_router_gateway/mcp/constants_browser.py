@@ -41,6 +41,7 @@ MSG_OPENED = (
     f"call, or {SESSION_MINUTES} minutes after it opened."
 )
 MSG_UNCONFIRMED = "The vendor did not confirm the end of the session, so its full price is charged."
+MSG_UNRECORDED = "The Gateway could not record the charge, so the session's full price may be charged later."
 MAX_SCREENSHOT_BYTES = 8 << 20
 """The largest image an answer carries: a page made for it can draw one of 60 MB, copied several times on its way."""
 MSG_LARGE_SCREENSHOT = (

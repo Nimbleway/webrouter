@@ -132,7 +132,8 @@ browser:
 - **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
   lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
   vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
-  If the store fails while a session is being settled, the whole hold is charged later.
+  If the store fails while a session is being settled, the whole hold is charged later. When the
+  vendor does not confirm the end or the store fails, the answer of `browser_close` has a `note` that says so.
 - **Actions are free.** `browser_open` and each action count toward the key's and the team's limits, but not the
   lane's. `browser_close` counts toward none, so a key over its limit can still end its session. A screenshot
   over 8 MB is refused, with a hint to take it without `full_page`.

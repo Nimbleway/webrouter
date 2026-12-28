@@ -74,8 +74,10 @@ async def run_browser_tool(
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
+        # Unconfirmed, the charge is the full price, whether it is recorded now or later: that note covers both.
+        note = b.MSG_UNCONFIRMED if not session.released else None if session.settled else b.MSG_UNRECORDED
+        closed = {MCP_ARG_SESSION_ID: session.id, "state": "closed"}
+        return result(name, {**closed, "note": note} if note else closed, request_id)
 
     def keep_masked(tool: str, raw: Any) -> Record:
         return keep(tool, mask_configured(raw))

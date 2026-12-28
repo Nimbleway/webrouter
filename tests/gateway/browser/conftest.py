@@ -55,6 +55,7 @@ class FakeSteel:
     open_status: int = 200
     open_error: type[httpx.TransportError] | None = None
     release_status: int = 200
+    release_error: type[httpx.TransportError] | None = None
     gate: asyncio.Event | None = None
     """When set, an open and a release wait for it before they answer."""
     releases: int = 0
@@ -68,6 +69,8 @@ class FakeSteel:
             self.releases += 1
             if self.gate is not None:
                 await self.gate.wait()
+            if self.release_error is not None:
+                raise self.release_error("lost", request=request)
         if action == "release" and self.release_status == 200:
             self.running.discard(session_id)
             return httpx.Response(200, json={"success": True})

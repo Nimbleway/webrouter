@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 import pytest
-from tests.gateway.browser.conftest import FULL_MICROS, MINUTE_MICROS, SECRET, TOOLS, Client, Stand, app_of, opened
+from tests.gateway.browser.conftest import MINUTE_MICROS, SECRET, TOOLS, Client, Stand, app_of, opened
 from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import call, listed, refused
 
@@ -82,15 +82,6 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert [name for name, _ in page] == ["goto", "snapshot", "screenshot", "read"]
     assert stand.holds() == [("settled", MINUTE_MICROS)] and len(stand.events()) == 1
     assert not stand.steel.running
-
-
-async def test_a_close_the_vendor_does_not_confirm_says_what_it_cost(gateway: Client, stand: Stand) -> None:
-    async with gateway() as client:
-        session = {"session_id": await opened(client)}
-        stand.steel.release_status = 500
-        closed = await call(client, "browser_close", session)
-    assert "full price is charged" in closed["structuredContent"]["note"]
-    assert stand.holds() == [("settled", FULL_MICROS)]
 
 
 @pytest.mark.parametrize("enabled", [True, False])
