@@ -1,0 +1,15 @@
+# For browser-check.sh only: a site on an address that counts as public, the DNS the proxy asks, and the
+# Gateway's certificate, so that the check can open a session as the Gateway would.
+services:
+  browser-egress: { dns: [192.0.2.18] }
+  browser-check-site:
+    image: ${WEB_ROUTER_GATEWAY_IMAGE:-webrouter-gateway:local}
+    entrypoint: [python, /site.py]
+    volumes: [./browser-check/site.py:/site.py:ro]
+    networks: { browser-out: { ipv4_address: 192.0.2.18 } }
+    # Takes packets that name their own route, as some hosts do, so that only the proxy's refusal stops one.
+    sysctls: { net.ipv4.conf.all.accept_source_route: 1, net.ipv4.conf.all.rp_filter: 0, net.ipv4.conf.default.rp_filter: 0 }
+  gateway:
+    volumes: [./secrets/gateway:/run/webrouter-tls:ro]
+networks:
+  browser-out: { ipam: { config: [{ subnet: 192.0.2.16/28, ip_range: 192.0.2.24/29 }] } }

@@ -21,7 +21,7 @@ from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import virtual_key
 
 ME = "/v1/me"
-SEARCH = {"query": "books", "provider": "vendor-a"}
+SEARCH = {"query": "books", "vendor": "vendor-a"}
 OWN_TEAM = config(teams=[{"id": DEFAULT_TEAM}])
 """A Gateway that knows the admin's team, so its keys' calls are metered."""
 
@@ -101,7 +101,7 @@ async def test_null_backends_leaves_backends_unnarrowed_not_all_configured(rig: 
     app = rig.app(config(**HOLDS_A), pool=held_pool)
     assert (await _me(rig, rig.token, app))["capabilities"]["backends"] is None
     async with rig.client(app) as client:
-        refusal(await client.post("/v1/search", json={**SEARCH, "provider": "vendor-b"}), 422, "no_backend_configured")
+        refusal(await client.post("/v1/search", json={**SEARCH, "vendor": "vendor-b"}), 422, "no_backend_configured")
 
 
 async def test_a_team_without_credentials_is_refused_as_a_call_would_be(rig: Rig) -> None:

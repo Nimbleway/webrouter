@@ -82,7 +82,7 @@ def _search(
     env: dict[str, str], token: str, query: str = "q", *, retry_key: str | None = None, **headers: str
 ) -> httpx.Response:
     url = f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/v1/search"
-    body = {"query": query, "provider": "vendor-a"}
+    body = {"query": query, "vendor": "vendor-a"}
     sent = {"Authorization": f"Bearer {token}", **headers}
     if retry_key is not None:
         sent[HEADER_IDEMPOTENCY_KEY] = retry_key

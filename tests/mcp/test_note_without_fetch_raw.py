@@ -120,6 +120,21 @@ async def test_a_caller_not_allowed_fetch_raw_is_not_pointed_to_it(monkeypatch: 
     assert "fetch_raw" not in payload["note"]
 
 
+@pytest.mark.parametrize("pages", [1, 3])
+async def test_a_cut_read_does_not_point_a_caller_without_fetch_raw_to_its_text(
+    monkeypatch: pytest.MonkeyPatch, pages: int
+) -> None:
+    documents = [ExtractedDocument(url=f"https://example.com/{n}", content=LONG) for n in range(pages)]
+    stub = (
+        "extract",
+        {"urls": [each.url for each in documents]},
+        ExtractResponse(provider="fake", documents=documents),
+    )
+    caller = Principal("caller", frozenset({MCP_TOOL_EXTRACT}))
+    payload = await _call(monkeypatch, MCP_TOOL_EXTRACT, stub, allowlist=f"{SERVED},fetch_raw", principal=caller)
+    assert payload["note"] == f"Cut to fit.{MCP_MSG_RAW_NOT_SERVED}"
+
+
 async def test_a_source_listing_without_fetch_raw_still_names_the_other_way_to_its_samples(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -151,4 +166,4 @@ async def test_a_whole_vendor_answer_that_quotes_a_hint_is_left_as_it_came(monke
 
 @pytest.mark.parametrize("hint", MCP_MSG_RAW_HINTS)
 def test_what_replaces_a_hint_is_never_longer_so_a_fitted_result_stays_in_budget(hint: str) -> None:
-    assert len(MCP_MSG_RAW_NOT_SERVED) <= len(hint.format(handle=""))
+    assert len(MCP_MSG_RAW_NOT_SERVED) <= len(hint.format(handle="", offset=0))

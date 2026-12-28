@@ -75,9 +75,10 @@ answer = []
 # -- driven over the session's CDP URL. Only driving a session needs
 # Playwright: opening one on a vendor takes httpx, which the core install carries, and on
 # `local` the standard library. Pinned to a tested minor because the snapshot
-# refs resolve through Playwright's `aria-ref=` selector engine, which the
-# driver registers but does not document; tests/test_browser_actions.py fails
-# if a release drops it. No `playwright install` is needed -- the
+# refs resolve through Playwright's `aria-ref=` selector engine, and its frames
+# through `internal:control=enter-frame`, which the driver registers but does not
+# document; tests/test_browser_actions.py and
+# tests/test_snapshot_passwords_live.py fail if a release drops them. No `playwright install` is needed -- the
 # browser is the session's, reached over CDP. Pillow converts a screenshot a
 # vendor's browser returns as JPEG although PNG was asked for (Anchor does).
 browser = [
