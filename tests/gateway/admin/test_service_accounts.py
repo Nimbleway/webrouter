@@ -91,6 +91,17 @@ def test_a_key_has_an_owner_or_an_account_not_both(admin: TestClient) -> None:
     assert (error["code"], error["message"]) == ("invalid_request", keys.MSG_OWNER_OR_ACCOUNT)
 
 
+def test_a_revoke_covers_one_teams_account(admin: TestClient, cache: KeyCache, clock: Clock) -> None:
+    admin.post(TEAMS, json={"id": "ml"})
+    admin.post(f"{TEAMS}/ml/service-accounts", json={"name": "ci-bot"})
+    theirs = admin.post(KEYS, json={"name": "deploy", "team": "ml", "service_account": "ci-bot"}).json()["key"]
+    _key(admin, "deploy", service_account="ci-bot")
+    assert admin.post(f"{ACCOUNTS}/ci-bot/revoke").json()["keys_disabled"] == 1
+    clock.now += 1
+    assert Authenticator(Plane.DATA, cache).authenticate(bearer(theirs)).team == "ml"
+    assert admin.get(f"{TEAMS}/ml/service-accounts").json()["items"][0]["revoked"] is False
+
+
 def test_a_team_with_a_live_account_cannot_be_deleted(admin: TestClient) -> None:
     assert admin.delete(f"{TEAMS}/growth").json()["error"]["code"] == "team_in_use"
     admin.post(f"{ACCOUNTS}/ci-bot/revoke")
