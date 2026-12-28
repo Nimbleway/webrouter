@@ -27,7 +27,7 @@ async def _run(rig: Rig, principal: Principal, subject: str) -> tuple[int, str |
     try:
         done = await rig.executor().run(principal, Call("search", {"query": subject}, "auto"), request_id=subject)
     except ExecutionError as error:
-        assert error.code is ExecutionCode.PROVIDER_ERROR
+        assert error.code is ExecutionCode.VENDOR_ERROR
         return error.status, None
     return done.charged_micros, done.response.request_id
 

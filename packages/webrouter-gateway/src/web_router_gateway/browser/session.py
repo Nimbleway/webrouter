@@ -159,7 +159,7 @@ class Session:
             # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
             gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
             self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))
-            failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
+            failed = ExecutionError(ExecutionCode.VENDOR_ERROR)
             failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED if unopened else c.MSG_UNUSABLE
             raise failed from None
         self._opened.set_result(None)

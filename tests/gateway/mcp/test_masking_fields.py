@@ -65,9 +65,7 @@ async def test_a_credential_that_spells_a_field_keeps_every_answer(
     pool = gateway_pool(config(**gateway), {"OUR_KEY": word}, engine=rig.engine)
     try:
         async with rig.client(rig.app(config(**gateway), pool=pool)) as client:
-            rest = await client.post(
-                f"/v1/{method}", json={**BODIES[method], "provider": CHAIN[0], "include_raw": True}
-            )
+            rest = await client.post(f"/v1/{method}", json={**BODIES[method], "vendor": CHAIN[0], "include_raw": True})
             mcp = None if method == "live_data" else await call(client, method, BODIES[method])
     finally:
         pool.close()

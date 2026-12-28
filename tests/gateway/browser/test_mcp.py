@@ -117,7 +117,7 @@ async def test_no_answer_or_error_carries_the_sessions_secrets(gateway: Client, 
 async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gateway: Client, stand: Stand) -> None:
     stand.steel.open_status = 401
     async with gateway() as client:
-        error = refused(await call(client, "browser_open", {}), "provider_error")
+        error = refused(await call(client, "browser_open", {}), "vendor_error")
     assert "refused to open" in error["message"] and SECRET not in json.dumps(error)
     assert stand.holds() == [("settled", 0)]
 

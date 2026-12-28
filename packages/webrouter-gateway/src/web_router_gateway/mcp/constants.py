@@ -65,10 +65,11 @@ META_IDEMPOTENCY_KEY = "idempotency_key"
 """The call metadata field that carries what REST's ``Idempotency-Key`` header does."""
 META_COST_USD = "webrouter/cost_usd"
 META_REQUEST_ID = "webrouter/request_id"
-META_PROVIDER = "webrouter/provider"
+META_VENDOR = "webrouter/vendor"
 """The vendor that answered: for whoever runs the agent, and kept out of the text the agent reads."""
-PAYLOAD_VENDOR = "vendor"
-"""A shaped result's second key for the vendor's name, beside ``provider``."""
+IGNORED_ARGS = ("provider", "vendor")
+"""Arguments a tool lists none of but an agent may still send, as the library's own tools take them: the Gateway
+picks the vendor, so each is dropped and the result's note says so."""
 FIELD_RETRY_AFTER = "retry_after"
 
 MAX_RECORDS = 4096
@@ -94,7 +95,7 @@ MSG_UNKEPT = {
     "none": " The full payload is not available for this result: the backend sent none.",
 }
 """What a cut result says in place of pointing at ``fetch_raw`` when its record kept no payload, by why."""
-MSG_PROVIDER_IGNORED = "provider was ignored: the Gateway picks the vendor, and falls back to another if one fails."
+MSG_VENDOR_IGNORED = "Ignored {names}: the Gateway picks the vendor, and falls back to another if one fails."
 MSG_HINTS_DROPPED = (
     "Ran without {names}: no vendor this key may use can serve the call with it, at a price allowed for this key."
 )

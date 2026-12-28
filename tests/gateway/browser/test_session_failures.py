@@ -80,7 +80,7 @@ async def test_a_failed_open_is_charged_unless_no_session_can_have_started(
     stand.steel.open_status, stand.steel.open_error = status, error
     with pytest.raises(ExecutionError) as caught:
         await open_session()
-    assert caught.value.code is ExecutionCode.PROVIDER_ERROR
+    assert caught.value.code is ExecutionCode.VENDOR_ERROR
     assert ("the full price of one is charged" in caught.value.message) is (charged == FULL_MICROS)
     assert SECRET not in str(caught.value) + caught.value.message + caplog.text
     assert "did not confirm" not in caplog.text  # there is no session whose end it could confirm
@@ -152,6 +152,6 @@ async def test_a_store_that_cannot_settle_leaves_the_hold_and_the_vendors_refusa
     stand.steel.open_status = 401
     with pytest.raises(ExecutionError) as caught:
         await open_session()
-    assert caught.value.code is ExecutionCode.PROVIDER_ERROR
+    assert caught.value.code is ExecutionCode.VENDOR_ERROR
     assert "charged" not in caught.value.message  # the full hold is, once orphan recovery runs
     assert stand.holds() == [("held", None)]
