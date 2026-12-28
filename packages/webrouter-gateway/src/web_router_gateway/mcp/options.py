@@ -15,14 +15,14 @@ from web_router import AsyncWebRouter
 from web_router.exceptions import ConfigurationError
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
-from web_router_gateway.api.constants import INCLUDE_RAW_FIELD, PROVIDER_FIELD, UNSUPPORTED_FIELDS
+from web_router_gateway.api.constants import INCLUDE_RAW_FIELD, NOT_YET_FIELDS, UNSUPPORTED_FIELDS, VENDOR_FIELD
 from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call, Grant
 from web_router_gateway.execution.fit import Fit, Refusal
 from web_router_gateway.execution.hold import Hold
 from web_router_gateway.mcp import constants as m
 
-NEVER_OFFERED = UNSUPPORTED_FIELDS | {PROVIDER_FIELD, INCLUDE_RAW_FIELD}
+NEVER_OFFERED = UNSUPPORTED_FIELDS | NOT_YET_FIELDS | {VENDOR_FIELD, INCLUDE_RAW_FIELD}
 SAMPLES: dict[str, Any] = {
     "query": "web",
     "urls": ["https://example.com/"],

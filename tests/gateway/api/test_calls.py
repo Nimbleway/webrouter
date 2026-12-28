@@ -25,8 +25,8 @@ async def test_search_answers_with_results_and_usage_headers(client: httpx.Async
     response = await client.post("/v1/search", json={"query": "webrouter"})
     body = response.json()
     assert response.status_code == 200, body
-    assert body["provider"] == "vendor-a" and body["results"]
-    assert "raw" not in body
+    assert body["vendor"] == "vendor-a" and body["results"]
+    assert "raw" not in body and "provider" not in body
     assert len(response.headers["x-webrouter-request-id"]) == 32
     assert Decimal(response.headers["x-webrouter-cost-usd"]) == Decimal("0.0015")
     assert response.headers["cache-control"] == "no-store"
@@ -53,8 +53,8 @@ async def test_include_raw_keeps_the_backends_payload(client: httpx.AsyncClient)
 
 
 async def test_a_named_backend_is_the_only_one_called(client: httpx.AsyncClient, vendor: FakeVendor) -> None:
-    response = await client.post("/v1/search", json={"query": "webrouter", "provider": "vendor-b"})
-    assert response.status_code == 200 and response.json()["provider"] == "vendor-b"
+    response = await client.post("/v1/search", json={"query": "webrouter", "vendor": "vendor-b"})
+    assert response.status_code == 200 and response.json()["vendor"] == "vendor-b"
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-b"]
 
 
@@ -78,7 +78,7 @@ async def test_a_failed_urls_backend_text_never_reaches_the_caller(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, kind: str, include_raw: bool
 ) -> None:
     """A response with a failed URL leaves out the raw payload."""
-    alone = {"urls": ["https://docs.example/a"], "provider": "vendor-a", "include_raw": True}
+    alone = {"urls": ["https://docs.example/a"], "vendor": "vendor-a", "include_raw": True}
     served = await client.post("/v1/extract", json=alone)
     assert served.json()["raw"], "a response with no failed URL keeps its raw payload"
     page = served.json()["documents"][0]
@@ -92,7 +92,7 @@ async def test_a_failed_urls_backend_text_never_reaches_the_caller(
         return ExtractResponse(provider="vendor-a", documents=documents, failures=failures, raw=raw)
 
     monkeypatch.setattr(FakeExtract, "_aextract", one_failed)
-    body = {"urls": ["https://docs.example/a", "https://docs.example/b"], "provider": "vendor-a"}
+    body = {"urls": ["https://docs.example/a", "https://docs.example/b"], "vendor": "vendor-a"}
     body["include_raw"] = include_raw
     retry = {"Idempotency-Key": f"failed-url-{kind}"}
     response = await client.post("/v1/extract", json=body, headers=retry)
@@ -111,6 +111,6 @@ async def test_a_call_every_backend_fails_is_a_502(client: httpx.AsyncClient, ve
     for name in ("vendor-a", "vendor-b"):
         vendor.script(name, "search", Step.fail(503))
     response = await client.post("/v1/search", json={"query": "q"})
-    refusal(response, 502, "provider_error")
+    refusal(response, 502, "vendor_error")
     assert "vendor-a" not in response.text and "vendor-b" not in response.text
     assert [call.provider for call in vendor.ledger.calls] == ["vendor-a", "vendor-b"]

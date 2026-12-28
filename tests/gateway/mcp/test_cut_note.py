@@ -16,7 +16,7 @@ from web_router.exceptions import ProviderError
 from web_router.mcp.shaping import result_budget
 from web_router.providers.nimble import NimbleProvider
 from web_router.types import ExtractedDocument, ExtractRequest, SearchRequest, SearchResponse, SearchResult
-from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_PROVIDER_IGNORED, MSG_UNKEPT
+from web_router_gateway.mcp.constants import MAX_RAW_BYTES, MSG_UNKEPT, MSG_VENDOR_IGNORED
 
 LONG = "word " * 60_000
 """A document far past one result's size, so the result is cut."""
@@ -48,7 +48,7 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
         read = await call(client, "fetch_raw", {"handle": result["structuredContent"]["handle"]})
     text = result["content"][0]["text"]
     assert len(text) <= result_budget("extract"), "the note counts towards the result size"
-    ignored, note = MSG_PROVIDER_IGNORED + " ", result["structuredContent"]["note"]
+    ignored, note = MSG_VENDOR_IGNORED.format(names="provider") + " ", result["structuredContent"]["note"]
     assert note.startswith(ignored), "what the call did otherwise comes first, and the cut note is kept"
     note = note.removeprefix(ignored)
     assert result["structuredContent"]["truncated"] is True and note.startswith("Cut to fit."), note
@@ -57,7 +57,7 @@ async def test_a_cut_result_names_fetch_raw_only_with_a_kept_payload(
 
 
 NOTED = {
-    "provider was ignored": {"provider": "exa"},
+    "Ignored provider": {"provider": "exa"},
     "Ran without search_depth": {"search_depth": "lite", "recency": "week"},
     "from the general web": {"index": "news", "provider": "exa"},
 }

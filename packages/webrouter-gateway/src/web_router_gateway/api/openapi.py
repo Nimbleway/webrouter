@@ -16,6 +16,7 @@ from pydantic.json_schema import JsonSchemaMode, models_json_schema
 
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.api.names import vendor_schema
 from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
 from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
@@ -107,6 +108,8 @@ def openapi_document() -> dict[str, Any]:
     models = bodies + [(model, "serialization") for model in responses]
     _, schemas = models_json_schema(models, ref_template=REF)
     components: dict[str, Any] = dict(schemas.get("$defs", {}))
+    for schema in components.values():  # each library model that names its backend
+        vendor_schema(schema)
     for method in METHODS:
         _drop_unsupported(components[body_model(method).__name__])
     components["ExtractBody"]["properties"][c.URLS_FIELD]["maxItems"] = c.MAX_URLS
