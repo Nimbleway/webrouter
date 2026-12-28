@@ -11,6 +11,7 @@ from web_router_gateway.config import load_config
 from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.middleware.client_ip import ClientIpResolver
 from web_router_gateway.observability.constants import READY_PATH
+from web_router_gateway.periodic import STOP_SECONDS
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS, KEEP_ALIVE_SECONDS
 from web_router_gateway.storage.url import database_url
@@ -78,7 +79,8 @@ def test_the_task_sets_only_variables_the_gateway_reads() -> None:
 
 
 def test_ecs_waits_for_the_gateway_to_stop() -> None:
-    assert int(_only(r"stopTimeout\s+= (\d+)", SERVICE)) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+    longest_stop = GRACEFUL_SHUTDOWN_SECONDS + max(CUT_OFF_SETTLE_SECONDS, STOP_SECONDS)
+    assert int(_only(r"stopTimeout\s+= (\d+)", SERVICE)) > longest_stop
 
 
 def test_the_image_build_gets_only_what_the_dockerfile_copies() -> None:
