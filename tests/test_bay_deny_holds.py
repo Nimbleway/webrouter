@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
+import time
 from collections.abc import Iterator
 
 import httpx
@@ -68,3 +71,29 @@ def test_a_half_denied_whole_with_a_fail_open_reason_blocks_the_check(
     serve(monkeypatch, handler)
     with pytest.raises(PolicyError, match="blocked"):
         check({"results": [{"content": "a"}, {"content": "b"}]}, fail_open=fail_open)
+
+
+def test_an_item_denied_beside_a_fail_open_reason_keeps_its_reason(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    item = {"id": "results.0", "decision": "deny", "reason": "a named reason"}
+    serve(monkeypatch, bay(results={"failOpenReason": "overloaded", "results": [item]}))
+    with caplog.at_level(logging.WARNING, logger="web_router"):
+        assert len(search(fail_open=True).results) == 1
+    assert "a named reason" in caplog.text
+
+
+def test_a_denied_half_stops_the_other_half(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def handler(req: httpx.Request) -> httpx.Response:
+        ids = [entry["id"] for entry in json.loads(req.content)["results"]]
+        if len(ids) > 1:
+            return respond({}, status=413)
+        if ids == ["results.1"]:
+            await asyncio.sleep(1)  # a deny must not wait for this half's answer
+        return respond(DENY if ids == ["results.0"] else {"decision": "allow"})
+
+    serve(monkeypatch, handler)  # type: ignore[arg-type]
+    started = time.monotonic()
+    with pytest.raises(PolicyError, match="blocked"):
+        check({"results": [{"content": "a"}, {"content": "b"}]})
+    assert time.monotonic() - started < 0.5

@@ -63,11 +63,7 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
         results = sent.get("results", [])
         if not (middle := len(results) // 2):
             raise PolicyError(BAY_TOO_BIG_REASON) from None  # padding a call must not skip its check
-        parts = (results[:middle], results[middle:])
-        halves = [asyncio.create_task(_post(bay, head, {"results": part}, got)) for part in parts]
-        failed = [error for error in await asyncio.gather(*halves, return_exceptions=True) if error]
-        if failed:  # a deny in either half is reported over the other half's failure
-            raise next((error for error in failed if isinstance(error, PolicyError)), failed[0]) from None
+        await _halves(bay, head, (results[:middle], results[middle:]), got)
         return
     if not isinstance(answer, dict):
         answer = {"failOpenReason": REMOTE_WHY_NOT_JSON}
@@ -82,13 +78,34 @@ async def _post(bay: BayHook, head: dict[str, Any], sent: dict[str, Any], got: l
     elif denied(bay, answer):
         raise PolicyError(answer.get("reason"))
     else:  # a whole allow decides each result it was sent, so a 413 half answered whole still counts
-        refused = {item.get("id") for item in denials}
+        refused = {item.get("id"): item.get("reason") for item in denials}
         got.extend(_verdict(entry.get("id"), refused) for entry in sent.get("results", []))
 
 
-def _verdict(item: Any, refused: set[Any]) -> dict[str, Any]:
-    """An item's verdict when Bay decided none as a whole: the items Bay named as denied stay denied."""
-    return {"id": item, "decision": BAY_DENY if item in refused else BAY_ALLOW}
+async def _halves(bay: BayHook, head: dict[str, Any], parts: tuple[list[Any], ...], got: list[Any]) -> None:
+    """Each part posted at once: a deny in one stops the other and is raised over any other part's failure."""
+    halves = [asyncio.create_task(_post(bay, head, {"results": part}, got)) for part in parts]
+    failed: Exception | None = None
+    try:
+        for half in asyncio.as_completed(halves):
+            try:
+                await half
+            except PolicyError:
+                raise  # the finally below stops the other half
+            except Exception as exc:  # the other half may still deny
+                failed = failed or exc
+    finally:
+        for half in halves:
+            half.cancel()
+    if failed is not None:
+        raise failed
+
+
+def _verdict(item: Any, refused: dict[Any, Any]) -> dict[str, Any]:
+    """An item's verdict when Bay decided none as a whole: an item Bay named as denied stays denied, with its reason."""
+    if item in refused:
+        return {"id": item, "decision": BAY_DENY, "reason": refused[item]}
+    return {"id": item, "decision": BAY_ALLOW}
 
 
 def _mask_reasons(verdicts: list[Any], key: str) -> None:
