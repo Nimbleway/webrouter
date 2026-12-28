@@ -2,11 +2,9 @@
 
 `AGENTS.md`, `STYLE_GUIDE.md` and `CONTRIBUTING.md` hold the rules and win over this file.
 
-Label each finding:
-
-- Blocking: broken behavior, a security risk, data loss or a failing required check.
-- Before merge: must be fixed, or have an agreed exception or an owned follow-up.
-- Follow-up: an optional improvement.
+Label each finding Blocking, Before merge or Follow-up. The findings table in the
+[review checklist](CONTRIBUTING.md#review-checklist) defines each label and what the
+reviewer does with it.
 
 ## Check
 
@@ -23,8 +21,8 @@ new regressions first.
 ## Skip
 
 - Formatting, and anything else CI already checks.
-- Problems the diff did not introduce. A problem the diff newly exposes on a
-  path it changes still counts.
+- Problems the diff did not introduce. Two exceptions: a problem the diff newly
+  exposes on a path it changes, and a security risk you come across, however old.
 - Generated files (`uv.lock`, `requirements*.txt`), beyond confirming they
   changed with their source.
 
