@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 import time
 from collections.abc import Iterator
@@ -74,6 +75,7 @@ async def test_a_refused_page_takes_the_other_tabs_with_it_and_one_that_stays_op
 
     assert reason and page.url == "about:blank" and all(tab.closed for tab in pair)
     assert [record.args for record in caplog.records] == [("RuntimeError",), ("TimeoutError",)]
+    assert "https://x/" not in caplog.text
 
 
 async def test_a_policy_without_sites_leaves_the_other_tabs_open() -> None:
@@ -133,7 +135,7 @@ def port() -> Iterator[int]:
 @pytest.mark.browser
 @pytest.mark.skipif(CHROMIUM is None, reason="no Chromium is installed")
 async def test_a_real_browser_loads_another_sites_frame_but_not_its_page(port: int) -> None:
-    from playwright.async_api import async_playwright
+    from playwright.async_api import Error, async_playwright
 
     provider = LocalBrowserProvider(executable_path=CHROMIUM)
     with provider.open(BrowserRequest(provider_options=TEST_SITES_HERE)) as browser:
@@ -159,7 +161,8 @@ async def test_a_real_browser_loads_another_sites_frame_but_not_its_page(port: i
             await page.goto(f"http://named.test:{port}/popup")
             async with page.context.expect_page() as opened:
                 await page.locator("a").click()
-            await (await opened.value).wait_for_url("**/inner")
+            with contextlib.suppress(Error):  # the guard may close the tab first
+                await (await opened.value).wait_for_url("**/inner")
             assert "only on named.test" in (await guard.settle() or "")
             assert page.context.pages == [page]
 

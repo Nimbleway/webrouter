@@ -182,7 +182,15 @@ def test_an_agent_reads_the_price_in_full(price: float, shown: str) -> None:
         *({**CAPTCHA, "session_usd": price} for price in (0, -1, float("nan"), float("inf"), True)),
         *(
             {**CAPTCHA, "sites": [site]}
-            for site in ("https://example.com", "example.com/path", "*.example.com", "Example.com", "com", "192.0.2.10")
+            for site in (
+                "https://example.com",
+                "example.com/path",
+                "*.example.com",
+                "Example.com",
+                "com",
+                "192.0.2.10",
+                "a-.com",
+            )
         ),
     ],
 )
