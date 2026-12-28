@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import operations, team_command, timezone_command
+from web_router_gateway.admin.bodies import storable_values
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
@@ -44,6 +45,7 @@ def run_admin(args: argparse.Namespace) -> int:
     action: Action = args.admin_action
     loaded = load_config(args.config)
     try:
+        storable_values(value for name, value in vars(args).items() if name != "config")  # the file is read
         args.locked_teams = frozenset(team.id for team in loaded.config.teams)  # gateway.yaml's own
         with open_store(loaded.config) as store:
             return action(store.engine, args, loaded.config.budgets.timezone)

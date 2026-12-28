@@ -728,9 +728,10 @@ serves the index, `auto` searches the general web and says so with
 `response.index = None` (`providers/_auto_index.py`, docs/search.mdx).
 The Gateway's MCP tools add two more, and the result's `note` reports each.
 A call no vendor could take with `effort` or `search_depth` runs without it.
-The tools take no `provider`, since the Gateway picks the vendor: one that an
-older client still sends is ignored. `mode`, `provider_options`, `profile` and
-`prefer` are refused by name there, and REST still honors `provider`.
+The tools take no `vendor`, since the Gateway picks the vendor: a `vendor`, or
+the older `provider`, that a client still sends is ignored. `mode`,
+`vendor_options`, `provider_options`, `optimize_for`, `profile` and `prefer` are
+refused by name there. REST honors `vendor` and refuses `provider`.
 
 **`benchmark()` is a consumer of `search()`, not a sixth method, and
 `benchmark_extract()` the same consumer of `extract()`.** Each fans one

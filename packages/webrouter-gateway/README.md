@@ -49,6 +49,7 @@ call's record expires 24 hours after it; a call whose outcome is uncertain keeps
 key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+[An OpenTofu and Terraform example](../../deploy/terraform/examples/aws-ecs/README.md) runs it on AWS ECS.
 
 ## MCP
 
@@ -60,10 +61,10 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
-  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
-  `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
-  others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
-  `_meta["webrouter/provider"]`, not in the text the model reads.
+  the next one when it fails. The tools take no `vendor`, `mode`, `vendor_options`, `provider_options`,
+  `optimize_for`, `profile` or `prefer`. A `vendor`, or the older `provider`, that a client still sends is
+  ignored, and the result's `note` says so; the others are refused by name. Only REST takes `vendor`. The
+  vendor that answered is in the result's `_meta["webrouter/vendor"]`, not in the text the model reads.
 - A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
   key may use that serves it, at a price the policy and the key's cap allow. A new vendor key or price
   changes the list. A method with no vendor stays listed, and its description says that an admin needs to
@@ -189,7 +190,8 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+team's days as CSV, by key owner or service account, vendor, method and outcome. Days are UTC and both dates
+are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
@@ -202,7 +204,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
-Go back to it only if you use neither.
+Go back to it only if you use no lifetime budget, stored zone or service account.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
@@ -270,7 +272,7 @@ that setting, the file's reference is used and the variable is ignored.
 The `limits` section caps how many calls each virtual key and each team may run at once
 (`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
 every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
-calls a provider, and holds them until it ends, fallbacks included.
+calls a vendor, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
@@ -328,7 +330,7 @@ teams:
 - **`weight` sets each set's share**, a whole number from 1 to 1000, by default 1. Here `main` gets about three
   calls in four. Each call draws its set at random, so a few calls can split unevenly.
 - **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
-  names no `provider` can fall back to another vendor in the same set, never to another set.
+  names no `vendor` can fall back to another vendor in the same set, never to another set.
 - **The Gateway's log names the set** when every vendor a call tried failed, or when the set's credentials
   cannot be used, so you can tell which account to fix.
 - **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
@@ -340,7 +342,7 @@ teams:
 
 ### Timeouts
 
-With no `provider` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
+With no `vendor` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
 long it waits for one before it tries the next, and how long a whole call may take. These are the
 defaults, in seconds, each above 0 and up to 600:
 
@@ -354,11 +356,11 @@ timeouts:
 - **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
   vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
   granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
-  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  for one the call names with `vendor`. This is decided when the vendor starts: one that starts cooling
   down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
   longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
 - **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
-  call and held its budget. A call that reaches it ends with `provider_error`. Each
+  call and held its budget. A call that reaches it ends with `vendor_error`. Each
   `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
   or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
   even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above

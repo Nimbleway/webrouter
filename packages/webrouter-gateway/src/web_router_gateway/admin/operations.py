@@ -80,7 +80,7 @@ def set_enabled(
     def can_enable(connection: Connection) -> None:
         teams.live_team(connection, team, locked)
         if account is not None:
-            service_accounts.require_live(connection, team, account)
+            service_accounts.require_live(connection, team, account, service_accounts.MSG_KEY_ACCOUNT_REVOKED)
 
     return views.key_view(keys.set_enabled(engine, name, enabled, team, can_enable if enabled else None))
 

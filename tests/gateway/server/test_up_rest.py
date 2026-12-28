@@ -83,7 +83,7 @@ def test_a_caller_that_hangs_up_leaves_its_call_to_finish_and_settle(serving: Up
     with pytest.raises(httpx.ReadTimeout):
         httpx.post(
             f"http://127.0.0.1:{env['WEB_ROUTER_GATEWAY_PORT']}/v1/search",
-            json={"query": SLOW, "provider": "vendor-a"},
+            json={"query": SLOW, "vendor": "vendor-a"},
             headers={"Authorization": f"Bearer {serving.token}"},
             timeout=SLOW_SECONDS / 4,
         )

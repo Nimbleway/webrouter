@@ -9,5 +9,8 @@ MCP_MSG_BROWSER_READ_CUT_RAW = ", also from fetch_raw"
 MCP_MSG_BROWSER_READ_CUT = (
     f"The page holds more text than this server reads at once, so its end is missing{MCP_MSG_BROWSER_READ_CUT_RAW}."
 )
-MCP_MSG_BROWSER_READ_ALL, MCP_MSG_BROWSER_READ_MORE = "returns it all", "returns more of it"
-"""What the cut note says of ``fetch_raw``, and what it says instead when the page's own end is missing."""
+"""Added to a read whose page passed that limit, since the note about ``fetch_raw`` cannot know it."""
+MCP_MSG_BROWSER_READ_ALL = "returns it all"
+"""Not used here any more; kept for code that imports it."""
+MCP_MSG_BROWSER_READ_MORE = "returns more of it"
+"""Not used here any more; kept for code that imports it."""
