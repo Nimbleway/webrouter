@@ -27,10 +27,12 @@ from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
 from web_router.mcp.shaping import ToolOutput
+from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
 from web_router_gateway.execution import Grant
+from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp import constants_browser as b
 from web_router_gateway.mcp.results import result
 
@@ -93,7 +95,13 @@ async def run_browser_tool(
             raise ApiError(ApiCode.INVALID_REQUEST, text) from None
         if not session.usable:  # the library takes a session's own values out of an answer only while it is open
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_ENDED)
-        return await asyncio.to_thread(result, name, output, request_id)
+        named = {}
+        if isinstance(output, dict) and c.VENDOR_FIELD in output:  # a read: the agent is not told the vendor
+            named = {m.META_VENDOR: output.pop(c.VENDOR_FIELD)}
+            output.pop(c.OLD_VENDOR_FIELD, None)
+        answer = await asyncio.to_thread(result, name, output, request_id)
+        answer.meta = {**(answer.meta or {}), **named}
+        return answer
 
 
 def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:

@@ -146,7 +146,8 @@ browser:
   says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
   while it is read.
 - **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
-  carries the vendor's session id or its connection and live-view URLs.
+  carries the vendor's session id or its connection and live-view URLs. The answer of `browser_read` names the
+  vendor in `_meta["webrouter/vendor"]`, not in the text the model reads.
 - **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
   are always refused. Domain rules are not enforced yet, so `up` refuses to start when sessions are on and
   `policy.default.domains` has a rule.

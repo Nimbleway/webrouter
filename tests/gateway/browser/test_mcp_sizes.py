@@ -109,12 +109,15 @@ async def test_page_reads_have_a_store_of_their_own_and_push_out_no_paid_result(
     grant = Grant(SET, methods=frozenset({"browser", "search"}), providers=frozenset({"steel", "nimble"}))
     with contextlib.closing(GatewayPool({SET: {"steel": SECRET, "nimble": "k"}}, router).pool) as pool:
         stand.rig.pool = pool
-        async with gateway(app_of(stand, grant)) as client:
+        app = app_of(stand, grant)
+        async with gateway(app) as client, gateway(app) as other:
             session = {"session_id": await opened(client)}
             made = [await call(client, "search", {"query": "q"})]
             made += [await call(client, "browser_read", session) for _ in range(2)]
             handles = [{"handle": one["structuredContent"]["handle"]} for one in made]
             paid, first, last = [await call(client, "fetch_raw", handle) for handle in handles]
+            theirs = await call(other, "fetch_raw", handles[-1])
             await call(client, "browser_close", session)
     assert "paid" in paid["structuredContent"]["page"] and "Hello" in last["structuredContent"]["page"]
-    assert "Unknown handle" in refused(first, "invalid_request")["message"]
+    for gone in (first, theirs):  # over the limit, and another key's
+        assert "Unknown handle" in refused(gone, "invalid_request")["message"]

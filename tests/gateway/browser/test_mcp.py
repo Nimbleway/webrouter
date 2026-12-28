@@ -79,6 +79,9 @@ async def test_a_session_is_driven_read_and_charged_once_at_its_close(
     assert shot["content"][1] == {"type": "image", "data": "iVBORw==", "mimeType": "image/png"}
     assert "Hello" in read["structuredContent"]["documents"][0]["content"] and "Hello" in raw["content"][0]["text"]
     assert closed["structuredContent"] == {**session, "state": "closed"}
+    assert read["_meta"]["webrouter/vendor"] == "steel"
+    for answer in (went, looked, shot, read, raw, closed):  # the vendor is not named to the agent
+        assert "provider" not in json.dumps(answer) and "vendor" not in answer["structuredContent"]
     assert [name for name, _ in page] == ["goto", "snapshot", "screenshot", "read"]
     assert stand.holds() == [("settled", MINUTE_MICROS)] and len(stand.events()) == 1
     assert not stand.steel.running
@@ -126,6 +129,7 @@ async def test_a_vendors_refusal_to_open_costs_nothing_and_quotes_nothing(gatewa
     ("name", "arguments", "says"),
     [
         ("browser_open", {"provider": "local"}, "browser_open does not take provider"),
+        ("browser_open", {"vendor": "steel"}, "browser_open does not take vendor"),
         ("browser_goto", {"session_id": "s"}, "'url'"),
         ("browser_goto", {"session_id": "s", "url": 5}, "type string"),
         ("browser_snapshot", {"session_id": "s", "max_chars": True}, "type integer"),
