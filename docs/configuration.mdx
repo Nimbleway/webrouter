@@ -22,7 +22,7 @@ Keys are read from the environment, or passed explicitly through
 | Vendor | Variable | Serves |
 | --- | --- | --- |
 | Nimble | `NIMBLE_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract, research, live data |
-| Tavily | `TAVILY_API_KEY` | search, extract |
+| Tavily | `TAVILY_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract |
 | Exa | `EXA_API_KEY` | search, extract, answer |
 | You.com | `YOU_API_KEY` | search, research, answer |
 | Brave | `BRAVE_SEARCH_API_KEY` | search |
@@ -41,7 +41,7 @@ Keys are read from the environment, or passed explicitly through
 | SpecStream | `SPECSTREAM_API_KEY` | search, extract |
 | Diffbot | `DIFFBOT_API_TOKEN` | search, extract, research |
 | AgentCore Web Search | `AGENTCORE_GATEWAY_URL`, plus an AWS credential from botocore's usual chain *(not a key: see [setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md))* | search |
-| Firecrawl | `FIRECRAWL_API_KEY` | search, extract |
+| Firecrawl | `FIRECRAWL_API_KEY` *(optional for `auto`, which uses its keyless tier for extract without one)* | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` *(Web Scraper API)* | live data |
 | Oxylabs Web API | `OXYLABS_WEB_API_KEY` | extract, live data |

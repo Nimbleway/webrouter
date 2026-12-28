@@ -82,7 +82,7 @@ def _sourced(source: str, tmp_path: Path) -> tuple[dict[str, Any], dict[str, str
 async def _both(rig: Rig, app: Any) -> str:
     """What a caller sees of one extract over REST, raw included, and over MCP, ``fetch_raw`` included."""
     async with rig.client(app) as client:
-        rest = await client.post("/v1/extract", json={"urls": URLS, "provider": CHAIN[0], "include_raw": True})
+        rest = await client.post("/v1/extract", json={"urls": URLS, "vendor": CHAIN[0], "include_raw": True})
         shaped = await call(client, "extract", {"urls": URLS})
         raw = await call(client, "fetch_raw", {"handle": shaped["structuredContent"]["handle"]})
     assert rest.status_code == 200 and not shaped["isError"] and not raw["isError"], rest.text
@@ -115,7 +115,7 @@ async def test_a_key_replaced_mid_call_masks_the_key_that_call_used(
     pool = gateway_pool(config(**gateway), environ, engine=rig.engine)
     try:
         async with rig.client(rig.app(config(**gateway), pool=pool)) as client:
-            body = {"urls": URLS, "provider": CHAIN[0], "include_raw": True}
+            body = {"urls": URLS, "vendor": CHAIN[0], "include_raw": True}
             first, second = [await client.post("/v1/extract", json=body) for _ in range(2)]
     finally:
         pool.close()
@@ -142,7 +142,7 @@ async def test_two_callers_at_once_each_mask_their_own_key(
         app = rig.app(config(**gateway), pool=pool, grants=lambda _: Grant(credential_set))
         async with rig.client(app) as client:
             await together.wait()
-            body = {"urls": URLS, "provider": CHAIN[0], "include_raw": True}
+            body = {"urls": URLS, "vendor": CHAIN[0], "include_raw": True}
             return (await client.post("/v1/extract", json=body)).text
 
     try:
@@ -173,7 +173,7 @@ async def test_a_live_data_source_read_masks_the_key_too(
     pool = gateway_pool(config(**gateway), environ, engine=rig.engine)
     try:
         async with rig.client(rig.app(config(**gateway), pool=pool)) as client:
-            response = await client.get(path, params={"provider": CHAIN[0], "include_raw": "true"})
+            response = await client.get(path, params={"vendor": CHAIN[0], "include_raw": "true"})
     finally:
         pool.close()
     assert response.status_code == 200 and "Bearer ***" in response.text, response.text
