@@ -56,6 +56,10 @@ MSG_LANE_VENDORS = (
     "{field}: every set of a lane must hold the same vendors, since any of them may serve a call; "
     "these differ from {first}: {others}"
 )
+MSG_BROWSER_DOMAINS = (
+    "browser.enabled is true but the Gateway does not enforce policy.default.domains; remove its rules, "
+    "or set browser.enabled to false"
+)
 MSG_TRUST_ALL = "{entry} trusts every address; list the proxies themselves"
 MSG_FORWARDED_NEEDS_PROXIES = "forwarded mode needs at least one trusted proxy"
 MSG_NOT_A_NUMBER = "must be a number, not true or false"
