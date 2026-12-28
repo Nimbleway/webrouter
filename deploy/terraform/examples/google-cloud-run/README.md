@@ -38,9 +38,10 @@ You need:
 
 - OpenTofu or Terraform 1.11 or later, the gcloud CLI, Docker, [uv](https://docs.astral.sh/uv/), and the
   [Cloud SQL Auth Proxy](https://docs.cloud.google.com/sql/docs/postgres/connect-auth-proxy).
-- A Google Cloud project with billing on. Sign in with `gcloud auth login` and
-  `gcloud auth application-default login`. `tofu` and the proxy use the second one. Then run
-  `gcloud config set project <project>`, so the commands below work in that project.
+- A Google Cloud project with billing on. Use a project of its own, because the service's database role covers
+  every Cloud SQL instance in the project. Run `gcloud config set project <project>` first, so the commands
+  below work in that project and the second login can save it as the one to use for quota. Then sign in with
+  `gcloud auth login` and `gcloud auth application-default login`. `tofu` and the proxy use the second one.
 - These APIs, and an Artifact Registry repository for Docker images:
 
   ```bash
@@ -91,7 +92,8 @@ The instance and the database run all the time, so they cost money with no traff
 
 5. Run `tofu init`, then `tofu apply`. With Terraform, type `terraform` in place of `tofu`. Commit the
    `.terraform.lock.hcl` that `init` writes to your copy. `apply` prints the service's `url` and the
-   `database_connection_name`.
+   `database_connection_name`. If it stops on a permission error, wait a few minutes and apply again:
+   [new access can take that long to work](https://docs.cloud.google.com/iam/docs/access-change-propagation).
 
 ## Make a first call
 
@@ -158,6 +160,10 @@ explains the change. On Cloud Run:
    secrets:
      previous_master_key: env:OLD_MASTER_KEY
    ```
+
+   After a permission error, wait a few minutes and apply again, as in [Run it](#run-it). Before step 3, check in
+   the Google Cloud console that the newest revision is serving. If it is not, and `apply` finds nothing to
+   change, run `tofu apply -replace=google_cloud_run_v2_service.this`. Callers get errors until that is done.
 
 3. The old instance has only the old key, and its open calls can run for as long as `timeout` in `service.tf`.
    Wait that long. Then start the Auth Proxy as in [Make a first call](#make-a-first-call), and move the stored
