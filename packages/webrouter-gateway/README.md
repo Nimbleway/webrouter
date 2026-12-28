@@ -49,6 +49,7 @@ call's record expires 24 hours after it; a call whose outcome is uncertain keeps
 key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+[An OpenTofu and Terraform example](../../deploy/terraform/examples/aws-ecs/README.md) runs it on AWS ECS.
 
 ## MCP
 
