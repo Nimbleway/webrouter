@@ -101,12 +101,20 @@ def test_a_written_answer_or_results_that_do_not_all_fit_are_shaped_as_before() 
     ("request_", "fact"),
     [
         ("Freedonia", FACT),
+        ("sylvania border", "The Freedonia-Sylvania-border was closed in May."),
         ("כמה קולות קיבל המועמד", "המועמד קיבל 48213 קולות בבחירות."),
         ("من فاز في الانتخابات", "روفوس فاز في الانتخابات العامة."),
     ],
 )
 def test_one_word_and_other_scripts_find_their_passage(request_: str, fact: str) -> None:
     assert fact in _texts(_shaped(_results(*([LONG] * 4), f"{LONG}\n{fact}\n{LONG}"), request_))[4]
+
+
+def test_a_line_with_no_sentences_is_cut_between_its_words() -> None:
+    line = " ".join(f"word{n}" for n in range(300))
+    passages = scored_passages("word7", [("", line)], PASSAGE_CHARS)
+    assert " ".join(passage.text for passage in passages) == line
+    assert all(len(passage.text) <= PASSAGE_CHARS * 2 for passage in passages)
 
 
 def test_a_table_keeps_its_rows_as_lines() -> None:

@@ -21,7 +21,7 @@ from web_router.constants_search_passages import (
     PASSAGE_STOP_WORDS,
 )
 
-_WORD = re.compile(r"[a-z0-9][a-z0-9.\-]*[a-z0-9]|[a-z0-9]|[^\W\d_a-z]{2,}")  # the last: words of other scripts
+_WORD = re.compile(r"[a-z0-9][a-z0-9.]*[a-z0-9]|[a-z0-9]|[^\W\d_a-z]{2,}")  # the last: words of other scripts
 _ENDING = re.compile(r"(ings?|ed|es|s|ly)$")
 _BREAK = re.compile(r"(\n+|(?<=[.!?])\s+)")
 
@@ -117,8 +117,10 @@ def _split(text: str, chars: int) -> list[str]:
         while len(sentence) > chars * 2:
             out += [passage] if passage else []
             passage = ""
-            out.append(sentence[:chars])
-            sentence = sentence[chars:]
+            end = sentence.rfind(" ", 0, chars + 1)
+            end = end if end > 0 else chars  # some scripts put no space between words
+            out.append(sentence[:end])
+            sentence = sentence[end:].lstrip()
         if passage and len(passage) + len(sentence) > chars:
             out.append(passage)
             passage = sentence
