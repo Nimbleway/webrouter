@@ -3,7 +3,6 @@
 # browser-egress, which refuses private addresses.
 x-browser-worker: &browser-worker
   image: ${WEB_ROUTER_BROWSER_WORKER_IMAGE:-webrouter-browser-worker:local}
-  build: { context: ../.., dockerfile: packages/webrouter-gateway/browser-worker/Dockerfile }
   environment: { WEB_ROUTER_BROWSER_PROXY: "http://browser-egress:4750" }
   read_only: true
   tmpfs: ["/tmp:size=1g"]
@@ -61,13 +60,15 @@ services:
     networks: [browser-1, browser-2, browser-out]
     restart: unless-stopped
 
-  # One session at a time each. For more, copy a worker, its network, and its two mentions below and above.
+  # One session at a time each. For more, copy the second worker, its network, and its two mentions below and above.
   browser-worker-1:
     <<: *browser-worker
+    build: { context: ../.., dockerfile: packages/webrouter-gateway/browser-worker/Dockerfile }
     volumes: [./secrets/browser-worker-1:/run/webrouter-tls:ro]
     networks: [browser-1]
   browser-worker-2:
     <<: *browser-worker
+    pull_policy: never  # it runs the image the first worker builds: two builds of one tag can collide
     volumes: [./secrets/browser-worker-2:/run/webrouter-tls:ro]
     networks: [browser-2]
 

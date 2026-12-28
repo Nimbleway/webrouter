@@ -76,6 +76,14 @@ def test_a_page_can_exhaust_neither_the_host_nor_its_privileges(overlay: dict[st
         assert (COMPOSE_DIR / seccomp.removeprefix("seccomp=")).is_file()
 
 
+def test_one_worker_builds_the_image_they_share(overlay: dict[str, Any]) -> None:
+    first, second = (overlay["services"][name] for name in WORKERS)
+    assert first["image"] == second["image"]
+    assert "build" in first
+    assert "build" not in second
+    assert second["pull_policy"] == "never"
+
+
 def test_a_worker_gets_its_certificates_and_no_other_secret(overlay: dict[str, Any]) -> None:
     for name in WORKERS:
         worker = overlay["services"][name]
