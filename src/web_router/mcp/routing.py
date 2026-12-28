@@ -29,7 +29,7 @@ from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SER
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.identity import usable
-from web_router.mcp.page_read import read_page
+from web_router.mcp.read_limit import read_page
 from web_router.mcp.shaping import (
     redact,
     result_budget,

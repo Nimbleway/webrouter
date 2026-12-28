@@ -12,7 +12,7 @@ from tests.mcp.conftest import MEMBERS, URL, data_driven, ok_on, outcome
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.constants_mcp_router import MCP_READ_LIMIT_S
 from web_router.exceptions import ProviderError
-from web_router.mcp import page_read
+from web_router.mcp import read_limit
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers._deadline import current_deadline
 from web_router.registry import get_extract_provider_class
@@ -42,7 +42,7 @@ async def _refuses(self: Any, request: ExtractRequest, urls: list[str]) -> Extra
 
 def _readers(monkeypatch: pytest.MonkeyPatch, *readers: Reader) -> WebRouterTools:
     """The members read as ``readers`` do, in chain order, under a limit of 0.3 seconds."""
-    monkeypatch.setattr(page_read, "MCP_READ_LIMIT_S", 0.3)
+    monkeypatch.setattr(read_limit, "MCP_READ_LIMIT_S", 0.3)
     for name, reader in zip(MEMBERS, readers, strict=True):
         monkeypatch.setattr(get_extract_provider_class(name), "_aextract", reader)
     return data_driven()
