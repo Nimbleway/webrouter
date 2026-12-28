@@ -44,7 +44,7 @@ async def test_the_grant_is_checked_before_any_url_is_resolved(rig: Rig, dns: li
 
 async def test_an_unknown_backend_is_not_configured_even_with_keyless_on(rig: Rig) -> None:
     async with rig.client(rig.app(config(keyless=True))) as client:
-        body = {"query": "q", "provider": "no-such-backend"}
+        body = {"query": "q", "vendor": "no-such-backend"}
         refusal(await client.post("/v1/search", json=body), 422, "no_backend_configured")
 
 

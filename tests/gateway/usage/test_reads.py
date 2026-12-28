@@ -15,7 +15,7 @@ from web_router_gateway.storage.events import AttemptRecord
 from web_router_gateway.storage.models import virtual_key
 from web_router_gateway.usage import DailyUsage, usage_of
 
-ANSWERED = DailyUsage(DAY, "ada", "exa", "search", "answered", 2, 300, 0, 0)
+ANSWERED = DailyUsage(DAY, "ada", None, "exa", "search", "answered", 2, 300, 0, 0)
 
 
 def _key(store: Store, kid: str, team: str, owner: str) -> None:
@@ -56,13 +56,13 @@ def test_each_provider_method_outcome_and_day_is_its_own_row(store: Store) -> No
     one = replace(ANSWERED, owner=None, charges=1, spent_micros=100)
     today = {
         one,
-        replace(one, provider=None, outcome="failed"),
+        replace(one, vendor=None, outcome="failed"),
         replace(one, method="extract"),
-        replace(one, provider="tavily"),
+        replace(one, vendor="tavily"),
     }
     tomorrow = {
         replace(one, day=NEXT_DAY),
-        DailyUsage(NEXT_DAY, None, "exa", "answer", "answered", 1, 0, 1, HOLD),
+        DailyUsage(NEXT_DAY, None, None, "exa", "answer", "answered", 1, 0, 1, HOLD),
     }
     assert set(usage_of(store.db.connection, "red", DAY, DAY)) == today
     assert set(usage_of(store.db.connection, "red", NEXT_DAY, NEXT_DAY)) == tomorrow
@@ -81,7 +81,7 @@ def test_a_failed_charge_names_the_provider_it_tried_unless_there_were_several(
     attempts = tuple(AttemptRecord(provider=provider, outcome="failed") for provider in tried)
     charge(store, "r", 100, on(DAY, replace(CALL, selected_backend=None, outcome="failed", attempts=attempts)))
     catch_up(store)
-    row = DailyUsage(DAY, None, named, "search", "failed", 1, 100, 0, 0)
+    row = DailyUsage(DAY, None, None, named, "search", "failed", 1, 100, 0, 0)
     assert usage_of(store.db.connection, "red", DAY, DAY) == [row]
 
 
@@ -90,7 +90,7 @@ def test_a_failed_charge_recovered_and_then_settled_late_has_no_provider(store: 
     failed = replace(CALL, selected_backend=None, outcome="failed", attempts=(AttemptRecord("exa", "failed"),))
     assert budgets.settle(store.db.connection, "r", 100, sink=on(DAY, failed))
     catch_up(store)
-    row = DailyUsage(DAY, None, None, "search", "failed", 1, 100, 0, 0)
+    row = DailyUsage(DAY, None, None, None, "search", "failed", 1, 100, 0, 0)
     assert usage_of(store.db.connection, "red", DAY, DAY) == [row]
 
 

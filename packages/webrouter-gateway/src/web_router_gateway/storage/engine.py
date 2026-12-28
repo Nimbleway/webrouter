@@ -4,6 +4,9 @@ SQLite runs in WAL mode with foreign keys on. Python's sqlite3 module would othe
 transactions on its own schedule, so the driver's autocommit is switched off and every SQLAlchemy
 transaction starts with ``BEGIN IMMEDIATE``: it takes the write lock up front, the way the budget
 ledger needs, and DDL runs inside the transaction, so a failed migration leaves nothing behind.
+
+PostgreSQL runs at read committed whatever the server's default: a transaction that waited for a lock
+must see what the transaction it waited for committed.
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ def create_store_engine(url: URL) -> Engine:
         url, connect_args = postgres_connect_args(url)
         if set(url.query) - _PG8000_OPTIONS:  # pg8000 would raise TypeError only at the first connect
             raise GatewayStoreError(MSG_BAD_OPTION)
-        return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
+        return create_engine(url, pool_pre_ping=True, connect_args=connect_args, isolation_level="READ COMMITTED")
     _check_sqlite_options(url)
     engine = create_engine(url, connect_args={"timeout": BUSY_TIMEOUT_MS / 1000})
     event.listen(engine, "connect", sqlite_connect)

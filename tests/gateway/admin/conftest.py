@@ -40,10 +40,11 @@ class Cli:
         config["teams"] = [{"id": team} for team in ids]
         self._config.write_text(yaml.safe_dump(config))
 
-    def use_stored_credential(self, credential_id: str) -> None:
-        """Set one ``stored: true`` credential in the config the next commands read."""
+    def use_stored_credential(self, credential_id: str, **secrets: str) -> None:
+        """Set one ``stored: true`` credential, and the ``secrets`` settings, in the config the next commands read."""
         config = yaml.safe_load(self._config.read_text())
         config["credentials"] = [{"id": credential_id, "vendor": "exa", "stored": True}]
+        config["secrets"] = secrets
         self._config.write_text(yaml.safe_dump(config))
 
     def store(self) -> Store:

@@ -6,6 +6,7 @@ A domain adds its module here and an Alembic revision that creates the same tabl
 
 from __future__ import annotations
 
+from web_router_gateway.storage.models.alerts import budget_alerts
 from web_router_gateway.storage.models.audit import audit_event
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.budgets import budget_reservation_windows, budget_reservations, budget_windows
@@ -25,6 +26,7 @@ __all__ = [
     "admin_key",
     "attempt_events",
     "audit_event",
+    "budget_alerts",
     "budget_reservation_windows",
     "budget_reservations",
     "budget_windows",

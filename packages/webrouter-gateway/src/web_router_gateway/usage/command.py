@@ -20,12 +20,24 @@ from web_router_gateway.usage.reads import usage_of
 from web_router_gateway.usage.rollup import DEFAULT_BATCH, catch_up
 
 HELP = (
-    "Print a team's charges and spend per UTC day, by key owner, provider, method and outcome, as CSV. "
-    "The provider is the backend that answered or, for a failed charge, the one tried; "
+    "Print a team's charges and spend per UTC day as CSV, "
+    "by key owner or service account, vendor, method and outcome. "
+    "The vendor is the backend that answered or, for a failed charge, the one tried; "
     "it is blank when a failed charge covers several, was recovered and then settled late, or recorded none. "
     "On SQLite, stop the Gateway first: one process owns the database."
 )
-COLUMNS = ("day", "owner", "provider", "method", "outcome", "charges", "spent_usd", "assumed_charges", "assumed_usd")
+COLUMNS = (
+    "day",
+    "owner",
+    "service_account",
+    "vendor",
+    "method",
+    "outcome",
+    "charges",
+    "spent_usd",
+    "assumed_charges",
+    "assumed_usd",
+)
 MSG_READ_FAILED = "cannot read usage from the database: {reason}"
 MSG_NO_TEAM_RECORDED = "not in any team's usage: {charges} charge(s), {spent} USD settled and {assumed} USD unconfirmed"
 MSG_NO_ROWS = "no usage recorded for team {team!r} from {first} to {last}"
@@ -61,7 +73,7 @@ def run_team_usage(args: argparse.Namespace) -> int:
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(COLUMNS)
     for row in rows:
-        labels = (row.day, _as_text(row.owner), row.provider, row.method, row.outcome)
+        labels = (row.day, _as_text(row.owner), row.service_account, row.vendor, row.method, row.outcome)
         out.writerow((*labels, row.charges, _usd(row.spent_micros), row.assumed_charges, _usd(row.assumed_micros)))
     if not rows:
         print(f"{PROG}: {MSG_NO_ROWS.format(team=args.team, first=args.first, last=args.last)}", file=sys.stderr)

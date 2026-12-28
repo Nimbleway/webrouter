@@ -1,0 +1,3 @@
+# The build gets only what the Dockerfile copies: this folder also holds Terraform state and variables.
+*
+!gateway.yaml

@@ -10,8 +10,9 @@ import pytest
 from web_router.constants import MCP_TOOL_ANSWER, MCP_TOOL_SEARCH
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.mcp.server import call_tool
-from web_router.mcp.shaping import shape_browse, shape_extract, shape_research, shape_search
+from web_router.mcp.shaping import shape_browse, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
+from web_router.mcp.shaping_extract import shape_extract
 from web_router.mcp.tools import WebRouterTools
 from web_router.types import BrowseResponse, ExtractResponse, ResearchResponse, SearchResponse
 from web_router.types_answer import AnswerResponse

@@ -143,6 +143,9 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
     cli("admin", "keys", "disable", "ci", "--team", "growth")
     cli("admin", "keys", "enable", "ci", "--team", "growth")
     assert cli("admin", "teams", "delete", "growth")[0] == 1  # the key is enabled
+    cli("admin", "timezone", "Asia/Tokyo")
+    cli("admin", "timezone", "Nowhere/Else")
+    cli("admin", "timezone")  # a read
     with cli.store() as store:
         rows = audit_rows(store.engine)
     assert [_short(row) for row in rows] == [
@@ -155,7 +158,10 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
         ("service_account.revoke", "growth", "ci-bot", "done"),
         *((f"key.{verb}", "growth", "ci", "done") for verb in ("create", "budget", "disable", "enable")),
         ("team.delete", "growth", None, "team_in_use"),
+        ("timezone.set", None, None, "done"),
+        ("timezone.set", None, None, "invalid_request"),
     ]
+    assert [row["delta"] for row in rows[-2:]] == [{"zone": "Asia/Tokyo"}, {}]
     assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("cli", None, "operator")}
     assert rows[0]["delta"] == {"actor": "dana", "recover": False}
     assert token.strip() not in str(rows)
