@@ -44,6 +44,8 @@ except WebRouterError as exc:
 | `DeadlineExceededError` | A search, extract or answer had not answered by its `time_limit_s` (experimental) | Allow more time; an extract keeps the pages that came back in time |
 | `PolicyError` | A [policy hook](/policy-hooks) refused the call or its results; `kind` is `policy` and `retryable` is `False`. A `GovernanceViolation`, so `except GovernanceError` catches it | Tell the user. A reworded call is refused the same way; `reason` holds the policy's reason |
 | `PolicyUnavailableError` | A [policy hook](/policy-hooks)'s service gave no decision, so the call was refused. A `GovernanceUnavailable` | Try again later; a hook built with `fail_open=True` lets such calls through instead |
+| `GatewayError` | [In Gateway mode](/configuration#calling-a-gateway), the Gateway refused the call or could not be reached. No vendor is called directly instead. `except GatewayError` does not catch the `GatewayVendorError` below | Branch on `code`, such as `invalid_key` or `unreachable`. `request_id` finds the call in the Gateway's records |
+| `GatewayVendorError` | A `VendorError`: every vendor the Gateway tried failed. `vendor` is the one you asked for, and `code` is `vendor_error` | Look up `request_id` in the Gateway's records. The attempts may have been billed |
 | `RouterError` | With `fail_on_router_error=True`, the attached router raised, ran out of time or answered something other than a `RouteDecision` (experimental) | Fix the router, or raise its `timeout_s`; `code` says which, and what it raised is on `__cause__` |
 
 These are **siblings, not a hierarchy**: `VendorNotInstalledError` is not a

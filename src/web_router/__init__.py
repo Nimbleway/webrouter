@@ -74,6 +74,7 @@ from web_router.exceptions import (
     WebRouterError,
 )
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.exceptions_gateway import GatewayError, GatewayVendorError
 from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
@@ -242,6 +243,8 @@ __all__ = [
     "ExtractRequest",
     "ExtractResponse",
     "ExtractedDocument",
+    "GatewayError",
+    "GatewayVendorError",
     "GitHubReadResponse",
     "GovernanceError",
     "GovernanceUnavailable",
