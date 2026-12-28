@@ -34,18 +34,18 @@ The load balancer, the task, the database and the secrets all cost money while t
 ## Run it
 
 1. Create the two secrets that this example reads but does not make. A file that only you can read passes each
-   value, so none is in a command's arguments. The file goes away at the end, also when you press Ctrl-C.
-   Each `aws` command prints an ARN:
+   value, so none is in a command's arguments. The file goes away at the end, also when you press Ctrl-C or
+   close the terminal. Each `aws` command prints an ARN:
 
    ```bash
    (
-     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' HUP INT TERM &&
        key=$(openssl rand -base64 32) && printf '%s' "$key" > "$file" &&
        aws secretsmanager create-secret --name webrouter-gateway-master-key \
          --secret-string "file://$file" --query ARN --output text
    )
    (
-     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' HUP INT TERM &&
        password=$(openssl rand -hex 24) && printf '%s' "$password" > "$file" &&
        aws secretsmanager create-secret --name webrouter-gateway-database-password \
          --secret-string "file://$file" --query ARN --output text
@@ -59,7 +59,7 @@ The load balancer, the task, the database and the secrets all cost money while t
 
    ```bash
    (
-     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' INT TERM &&
+     file=$(mktemp) && trap 'rm -f "$file"' EXIT && trap 'exit 1' HUP INT TERM &&
        read -rs key && printf '%s' "$key" > "$file" &&
        aws secretsmanager create-secret --name exa-api-key \
          --secret-string "file://$file" --query ARN --output text
@@ -177,7 +177,8 @@ change. On ECS:
    ```
 
 5. Wait as long as the Gateway's README says, at least 24 hours. Then do step 4 again. Go on only if it says
-   that nothing was changed: with the old key gone, a task cannot start on credentials that still need it.
+   that the database already uses the key, or holds no encrypted credential. With the old key gone, a task
+   cannot start on credentials that still need it.
 6. Remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`, build and push another tag, and apply. Get the new
    task as in step 4, and run `check-credentials` in place of `rotate-master-key`. Then set
    `admin_shell = false` and apply.
