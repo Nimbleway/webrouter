@@ -21,8 +21,10 @@ internet ──443──▶ Cloud Run ──▶ instance :4000 (data)           
 
 - **Keys limited to client addresses.** Google does not document which address Cloud Run connects from, so
   this example trusts none. A key made with `--allow-cidr` is refused on every call. Other keys work.
-- **The admin API and `/metrics`.** Both are on the instance's own loopback, which nothing reaches on Cloud
-  Run. You manage keys from your own machine, as shown below.
+- **The admin API and `/metrics`.** Both are on the admin listener only. It stays on the instance's own
+  loopback, which nothing in this example reaches. You manage keys from your own machine, as shown below.
+  `/metrics` is also off until you
+  [set a scrape token](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#health-readiness-and-metrics).
 - **A clean stop during long calls.** The Gateway wants a little over 20 seconds to stop, and
   [Cloud Run gives it 10](https://docs.cloud.google.com/run/docs/container-contract). Google may also restart
   an instance at any time. Calls still open are then lost, and the Gateway charges each at its estimate about
@@ -137,8 +139,8 @@ raise both `_wo_version` numbers in `database.tf` and apply. New database connec
 
 ## Change the master key
 
-The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
-change. On Cloud Run:
+The [Gateway's README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#rotate-the-master-key)
+explains the change. On Cloud Run:
 
 1. Create a secret for the new key, and one that holds a copy of the old key:
 
@@ -174,10 +176,15 @@ change. On Cloud Run:
      uv run --package webrouter-gateway webrouter-gateway --config <your copy>/gateway.yaml rotate-master-key
    ```
 
+   If a call that needs a stored credential gets a 503 just after this, the old instance may still be serving.
+   Try again once it has stopped.
+
 4. Wait at least two days. The Gateway's README counts 24 hours from when the old instance stops, and that can
    be some time after its last call. Then remove `OLD_MASTER_KEY` and the lines in `gateway.yaml`. Run the same
-   command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`. If
-   it succeeds, apply. Once the old key is gone, a retry of a call whose outcome is uncertain gets a 503.
+   command without its `OLD_MASTER_KEY` line, and with `check-credentials` in place of `rotate-master-key`.
+   Apply only if it says that the key opens every stored credential, or that nothing was checked. With the old
+   key gone, an instance cannot start on credentials that still need it. A retry of a call whose outcome is
+   uncertain then gets a 503.
 
 Keep the copy of the old key for as long as you keep a backup from before the change. The new key alone does
 not open such a backup: when you restore one, do steps 2 to 4 again with the same two keys.
@@ -200,8 +207,8 @@ not open such a backup: when you restore one, do steps 2 to 4 again with the sam
   set `image` to it and apply. The new instance updates the schema before it starts, and the old one can
   still serve during that and for a short time after.
 - **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
-  [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
-  lifetime budgets. Push the new tag, then stop the service:
+  [Gateway's README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#usage) says so for
+  the one that added lifetime budgets. Push the new tag, then stop the service:
 
   ```bash
   gcloud run services update webrouter-gateway --region <region> --scaling=0
