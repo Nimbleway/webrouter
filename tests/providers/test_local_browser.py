@@ -48,8 +48,7 @@ def _process() -> FakeProcess:
 
 
 def _profile_root(process: FakeProcess) -> Path:
-    arg = next(arg for arg in process.command if arg.startswith("--user-data-dir="))
-    return Path(arg.split("=", 1)[1]).parent
+    return local_browser_helpers.profile_dir(process).parent
 
 
 # -- Launching -------------------------------------------------------------------
@@ -100,7 +99,7 @@ def _spellings(name: str) -> list[str]:
 
 @pytest.mark.parametrize("key", [key for name in sorted(LOCAL_BROWSER_RESERVED_SWITCHES) for key in _spellings(name)])
 def test_a_reserved_switch_is_refused_however_it_is_spelled(launch: Any, key: str) -> None:
-    with pytest.raises(ConfigurationError, match="provider_options may not set"):
+    with pytest.raises(ConfigurationError, match="vendor_options may not set"):
         LocalBrowserProvider().open(BrowserRequest(provider_options={key: "1"}))
     assert FakeProcess.instances == []
 
@@ -544,11 +543,11 @@ def test_the_environment_variable_is_read_next(nowhere: Path, monkeypatch: pytes
         find_browser()
 
 
-def test_the_newest_playwright_chromium_is_found(nowhere: Path) -> None:
-    cache = nowhere / "ms-playwright"
-    _executable(cache / "chromium-1100" / "chrome-linux" / "chrome")
-    newest = _executable(cache / "chromium-1200" / "chrome-linux64" / "chrome")
-    _executable(cache / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
+@pytest.mark.parametrize("folder", ["chrome-linux64", "chrome-linux-arm64"])
+def test_the_newest_playwright_chromium_is_found(nowhere: Path, folder: str) -> None:
+    _executable(nowhere / "ms-playwright" / "chromium-1100" / "chrome-linux" / "chrome")
+    newest = _executable(nowhere / "ms-playwright" / "chromium-1200" / folder / "chrome")
+    _executable(nowhere / "ms-playwright" / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
     assert find_browser() == str(newest)
 
 

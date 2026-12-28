@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Callable
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
-from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended
+from tests.gateway.browser.conftest import FIVE_MINUTES_MICROS, FULL_MICROS, MINUTE_MICROS, Stand, ended, until
 from tests.gateway.execution.conftest import NARROW, TEAM, WIDE
 
+from web_router_gateway.api.registry import ApiError
 from web_router_gateway.browser import session as session_module
+from web_router_gateway.browser.constants import IDLE_SECONDS, MSG_BETWEEN, MSG_ONE_SESSION
 from web_router_gateway.browser.meter import Meter
 from web_router_gateway.budgets import recover_orphans
 from web_router_gateway.budgets.events import discard
@@ -46,6 +49,37 @@ async def test_an_idle_session_ends_after_five_minutes(stand: Stand) -> None:
     await ended(session)
     assert not stand.steel.running
     assert stand.holds() == [("settled", FIVE_MINUTES_MICROS)]
+
+
+@pytest.mark.parametrize("idle", [False, True])
+async def test_a_key_is_told_to_retry_at_every_moment_its_session_opens_or_ends(stand: Stand, idle: bool) -> None:
+    _, open_session = stand.browsers()
+
+    async def refusals(done: Callable[[], object]) -> set[str]:
+        """What each open is told, asked on every turn of the loop until ``done`` is true."""
+        told = set()
+        async with asyncio.timeout(5):
+            while not done():
+                with pytest.raises((ApiError, ExecutionError)) as refused:
+                    await open_session()
+                told.add(refused.value.message)
+                time.sleep(0.001)  # blocks the loop, so no turn is missed, and lets the store's thread run
+                await asyncio.sleep(0)
+        return told
+
+    opening = asyncio.create_task(open_session())
+    await asyncio.sleep(0)
+    told = await refusals(opening.done)
+    session = await opening
+    in_use = MSG_ONE_SESSION.format(id=session.id)
+    assert told <= {MSG_BETWEEN, in_use}
+    if idle:
+        stand.clock.now += IDLE_SECONDS
+        assert await refusals(lambda: not len(session.pages)) == {in_use}
+    else:
+        session.end()
+    assert await refusals(session.task.done) == {MSG_BETWEEN}
+    assert not stand.steel.running
 
 
 async def test_a_session_found_open_past_its_limit_is_charged_no_more_than_its_hold(stand: Stand) -> None:
@@ -113,8 +147,7 @@ async def test_a_failed_renewal_is_tried_again_and_the_session_goes_on(
     expiry = select(budget_reservations.c.expires_at)
     with stand.rig.engine.begin() as connection:
         connection.execute(budget_reservations.update().values(expires_at=1))
-    while len(tries) < 3:
-        await asyncio.sleep(0.01)
+    await until(lambda: len(tries) >= 3)
     with stand.rig.engine.connect() as connection:
         assert connection.execute(expiry).scalar_one() > 1
     await session.close()

@@ -13,7 +13,6 @@ import contextlib
 import dataclasses
 import logging
 from collections.abc import Callable, Iterator
-from decimal import Decimal
 
 from sqlalchemy import Engine
 
@@ -24,12 +23,12 @@ from web_router.mcp.masking import masking_too
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
+from web_router.types_errors import TARGET_GONE_STATUSES
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
-from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, minute_price
+from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, captcha_fee, minute_price
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
@@ -53,23 +52,30 @@ class Session:
         grant: Grant,
         request_id: str,
         clock: Callable[[], float],
-        captcha: Captcha | None,
+        solve_captchas: bool,
     ) -> None:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
+        self.settled = False
+        """Whether the charge is known to be recorded; when it is not, all of the hold may be charged later."""
         self.pages = BrowserSessions(
             idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_TEXT
         )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
-        self._clock, self._captcha = clock, captcha
+        self._clock, self._captcha = clock, config.browser.captcha if solve_captchas else None
         self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
         self._ending = asyncio.Event()
         self._opened: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(self._run())
+
+    @property
+    def usable(self) -> bool:
+        """Whether the session is open: not still opening, nor ending while its release and settlement run."""
+        return self.id is not None and len(self.pages) > 0 and not self._ending.is_set()
 
     async def opened(self) -> None:
         """Wait for the open, or raise why it was refused.
@@ -103,10 +109,8 @@ class Session:
         try:
             async with self._executor.lease(self._grant) as router:
                 self._router, vendor = router, self._vendor(router)
-                fee = Decimal(str(self._captcha.session_usd)) if self._captcha else Decimal(0)
-                meter = Meter(
-                    self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor), fee
-                )
+                price, fee = minute_price(vendor), captcha_fee(self._captcha)
+                meter = Meter(self._engine, self._config, self._principal, self._request_id, vendor, price, fee)
                 # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
                 deadline = self._clock() + SESSION_SECONDS
                 await asyncio.to_thread(meter.reserve, self._grant)
@@ -130,7 +134,7 @@ class Session:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
             seconds = self._clock() - started
             renewing.cancel()
-            await asyncio.to_thread(
+            self.settled = await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=self._refused, released=self.released
             )
 
@@ -152,10 +156,13 @@ class Session:
         try:
             self.id = await self.pages.open(opener)
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
-            log.warning("%s did not open a browser session: %s", vendor, type(error).__name__)
-            self._refused = isinstance(error, WebRouterError) and never_started(error)
-            failed = ExecutionError(ExecutionCode.PROVIDER_ERROR)
-            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED
+            log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
+            unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
+            # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
+            gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
+            self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))
+            failed = ExecutionError(ExecutionCode.VENDOR_ERROR)
+            failed.message = c.MSG_OPEN_REFUSED if self._refused else c.MSG_OPEN_FAILED if unopened else c.MSG_UNUSABLE
             raise failed from None
         self._opened.set_result(None)
 
@@ -187,6 +194,6 @@ class Session:
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
-        rules = NavigationPolicy.for_session(cdp_url, allow_files=False)
         allowed = self._config.policy.default.allow_private_networks
-        return dataclasses.replace(rules, allow_private=allowed, sites=self._captcha.sites if self._captcha else ())
+        rules = NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)
+        return dataclasses.replace(rules, sites=self._captcha.sites if self._captcha else ())

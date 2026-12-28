@@ -12,16 +12,8 @@ from web_router.constants import (
     MCP_REDACTED,
     MCP_TRUNCATION_MARKER,
 )
-from web_router.mcp.shaping import (
-    HandleStore,
-    max_response_chars,
-    redact,
-    render,
-    shape_browse,
-    shape_extract,
-    shape_search,
-    truncate,
-)
+from web_router.mcp.shaping import HandleStore, max_response_chars, redact, render, shape_browse, shape_search, truncate
+from web_router.mcp.shaping_extract import shape_extract
 from web_router.types import (
     BrowseResponse,
     BrowseStep,

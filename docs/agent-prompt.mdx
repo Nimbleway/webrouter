@@ -46,15 +46,15 @@ Choosing a tool:
   URL you already have, in a few seconds. Compose these two before reaching
   for anything below.
 - answer returns a backend's own short written answer to one question, with
-  its sources, in a few seconds. It bills: with provider unset, auto tries
+  its sources, in a few seconds. It bills: with vendor unset, auto tries
   the answer backends configured here in ranked order, and each one it tries
   bills. Use it for a closed question; check the answer against its sources
   when it matters.
 - live_data_sources lists a vendor's ready-made scrapers for a site (pass
   query to search them); live_data_source gives one's input_schema; live_data
   runs it and returns the site's fields as records, one billed run. With
-  provider unset, live_data_sources searches every vendor configured here and
-  each row names its provider; pass that provider to the other two (optional
+  vendor unset, live_data_sources searches every vendor configured here and
+  each row names its vendor; pass that vendor to the other two (optional
   with one vendor).
 - research and browse run for minutes and BILL FOR THE RUN. Start one only
   when the question truly needs it, say so before you do, and never start a
@@ -79,15 +79,15 @@ Choosing a tool:
 - browser_open starts a session you drive yourself with browser_goto,
   browser_snapshot, browser_click, browser_type, browser_press,
   browser_screenshot and browser_read. local is free; a cloud session bills
-  per minute until browser_close, and with no provider named a configured
-  cloud backend may open. Name provider="local" for a free session. Close
+  per minute until browser_close, and with no vendor named a configured
+  cloud backend may open. Name vendor="local" for a free session. Close
   every session as soon as you are done with it, and before you finish your
   turn.
 - Set solve_captchas only after the user explicitly agrees. On local it runs
   CapSolver's third-party extension, which can read the pages of the sites
   the user listed and cause paid solves there. It solves reCAPTCHA v2 there
   and nowhere else, and bills the user's CapSolver account for each one a
-  page loads, and possibly for other kinds it tries. Name provider="local",
+  page loads, and possibly for other kinds it tries. Name vendor="local",
   use a temporary session with no profile_alias, and do not sign in to
   anything there. A cost cap and Windows refuse it. Left out, it does not
   turn solving off on Browserbase, which solves by default: pass
@@ -102,7 +102,7 @@ Checking results:
   status_code say why; target (a 404 or 410) means the page is gone.
 - An extract that read no URL raises. When its kind is target (a
   404 or 410 page), that is the site's own answer: do not retry it on another
-  provider. Other statuses may read on another backend.
+  vendor. Other statuses may read on another backend.
 - When a result does not answer the question, rephrase or read another
   source rather than guess.
 
@@ -115,8 +115,8 @@ Cost discipline:
   tool results, read it in pages: max_chars, then offset from each next_offset.
 - A truncated result is not a failed result; the note names the handle that
   holds the rest.
-- Leave provider unset unless you have a reason to pin one. extract with
-  provider="max" reads through every backend at once, at one fetch each: use
+- Leave vendor unset unless you have a reason to pin one. extract with
+  vendor="max" reads through every backend at once, at one fetch each: use
   it only when the user asked for speed over cost.
 - When a method has nothing to run on, its tool description and the
   web-router://capabilities resource's unlock name the variable that would add
@@ -132,7 +132,7 @@ When a call is refused:
   this way, ask the operator to allow the hosts named in the error, or use a
   configured backend whose host is allowed.
 - A refused parameter or value is the tool telling you a backend cannot serve
-  it. Drop the option, change its value, or pick another provider. Do not
+  it. Drop the option, change its value, or pick another vendor. Do not
   retry the same call unchanged, and do not work around a refusal by
   smuggling the option into free text.
 

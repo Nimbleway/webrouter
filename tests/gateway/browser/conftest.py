@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -29,6 +28,18 @@ from web_router_gateway.storage.store import open_store
 __all__ = ["postgres_database", "target"]
 
 Client = Callable[..., httpx.AsyncClient]
+TOOLS = [
+    "browser_open",
+    "browser_goto",
+    "browser_snapshot",
+    "browser_click",
+    "browser_type",
+    "browser_press",
+    "browser_screenshot",
+    "browser_read",
+    "browser_close",
+]
+"""Written out, not read from the library: a tool it drops or renames must fail a test here."""
 SECRET = "test-steel-key-0001"
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
@@ -44,6 +55,7 @@ class FakeSteel:
     open_status: int = 200
     open_error: type[httpx.TransportError] | None = None
     release_status: int = 200
+    release_error: type[httpx.TransportError] | None = None
     gate: asyncio.Event | None = None
     """When set, an open and a release wait for it before they answer."""
     releases: int = 0
@@ -57,6 +69,8 @@ class FakeSteel:
             self.releases += 1
             if self.gate is not None:
                 await self.gate.wait()
+            if self.release_error is not None:
+                raise self.release_error("lost", request=request)
         if action == "release" and self.release_status == 200:
             self.running.discard(session_id)
             return httpx.Response(200, json={"success": True})
@@ -165,12 +179,16 @@ def gateway(stand: Stand) -> Client:
     return client
 
 
+async def until(done: Callable[[], object]) -> None:
+    """Wait for ``done`` to be true; fail when it is not within five seconds."""
+    async with asyncio.timeout(5):
+        while not done():
+            await asyncio.sleep(0.01)
+
+
 async def ended(session: Session) -> None:
     """Wait for ``session`` to end on its own; fail when it does not."""
-    limit = time.monotonic() + 5
-    while not session.task.done() and time.monotonic() < limit:
-        await asyncio.sleep(0.01)
-    assert session.task.done()
+    await until(session.task.done)
 
 
 async def opened(client: httpx.AsyncClient) -> str:

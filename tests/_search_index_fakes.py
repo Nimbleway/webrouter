@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
@@ -35,13 +36,14 @@ _TARGET_FAILURE = httpx.Response(400, json={"error": "invalid url"})
 
 
 class Sent:
-    """What each backend was sent, in call order, which of them fail or answer with nothing, and how they fail."""
+    """What each backend was sent, in call order, and which fail (and how), answer with nothing or answer late."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.failing: set[str] = set()
         self.failing_kind: str | None = None
         self.empty: set[str] = set()
+        self.late: dict[str, float] = {}
 
     @property
     def names(self) -> list[str]:
@@ -56,21 +58,23 @@ class Sent:
         results = [] if name in self.empty else [{"url": "https://a.com", "title": "A"}]
         return httpx.Response(200, json={"results": results})
 
+    async def answer_late(self, request: httpx.Request) -> httpx.Response:
+        """Async: :meth:`answer`, held back for the seconds ``late`` gives the backend."""
+        response = self.answer(request)
+        await asyncio.sleep(self.late.get(HOSTS[request.url.host], 0))
+        return response
+
 
 @pytest.fixture(name="sent")
 def sent_fixture(monkeypatch: pytest.MonkeyPatch) -> Sent:
     """The four backends with an index, keyed, every ``httpx`` client they build on a stub transport."""
     sent = Sent()
-    stub = httpx.MockTransport(sent.answer)
-
-    def _transport(self: Any, *args: Any, **kwargs: Any) -> httpx.MockTransport:
-        return stub
-
     for env_var in KEYS:
         monkeypatch.setenv(env_var, "test-key")
-    for client in (httpx.Client, httpx.AsyncClient):
-        monkeypatch.setattr(client, "_init_transport", _transport)
-        monkeypatch.setattr(client, "_init_proxy_transport", _transport)
+    stubs = {httpx.Client: httpx.MockTransport(sent.answer), httpx.AsyncClient: httpx.MockTransport(sent.answer_late)}
+    for client, stub in stubs.items():
+        for method in ("_init_transport", "_init_proxy_transport"):
+            monkeypatch.setattr(client, method, lambda *_, stub=stub, **__: stub)
     return sent
 
 

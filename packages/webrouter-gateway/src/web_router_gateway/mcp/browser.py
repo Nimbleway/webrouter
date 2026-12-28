@@ -6,6 +6,7 @@ The actions are the library's own, run on the one session the key holds. Each is
 from __future__ import annotations
 
 import asyncio
+import sys
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -21,18 +22,23 @@ from web_router.constants import (
     MCP_TOOL_REQUIRED,
 )
 from web_router.constants_mcp import MCP_MSG_UNKNOWN_ARGUMENTS, MCP_NO_ARGUMENTS
+from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT
+from web_router.constants_mcp_instructions import MCP_UNTRUSTED_MARK
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_MORE
 from web_router.mcp.browser_actions import BrowserActions
 from web_router.mcp.browsers import BrowserToolError
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import mask_configured, mask_configured_text
 from web_router.mcp.shaping import ToolOutput
+from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
 from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution import Grant
+from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp import constants_browser as b
-from web_router_gateway.mcp.results import result
+from web_router_gateway.mcp.results import repoint, result
 
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
@@ -82,25 +88,41 @@ async def run_browser_tool(
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
         await session.close()
-        note = {} if session.released else {"note": b.MSG_UNCONFIRMED}
-        return result(name, {MCP_ARG_SESSION_ID: session.id, "state": "closed", **note}, request_id)
+        # Unconfirmed, the charge is the full price, whether it is recorded now or later: that note covers both.
+        note = b.MSG_UNCONFIRMED if not session.released else None if session.settled else b.MSG_UNRECORDED
+        closed = {MCP_ARG_SESSION_ID: session.id, "state": "closed"}
+        return result(name, {**closed, "note": note} if note else closed, request_id)
 
-    def keep_masked(tool: str, raw: Any) -> Record:
+    def keep_masked(tool: str, raw: Any, text: str | None = None) -> Record:  # ``text`` is not kept: ``raw`` holds it
         return keep(tool, mask_configured(raw))
 
     with session.masking():
-        actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked)).handlers()
+        actions = BrowserActions(session.pages, keep_masked, lambda _, checked: dict(checked), text_pages=False)
         try:
-            output = await actions[name](given)
+            output = await actions.handlers()[name](given)
             if isinstance(output, ToolOutput) and len(output.png or b"") > b.MAX_SCREENSHOT_BYTES:
                 raise ValueError(b.MSG_LARGE_SCREENSHOT)
-            return await asyncio.to_thread(result, name, output, request_id)
-        except (BrowserToolError, ValueError) as error:  # the library's words for the agent, already scrubbed
-            raise ApiError(ApiCode.INVALID_REQUEST, _reworded(mask_configured_text(str(error)))) from None
+        except (BrowserToolError, ValueError) as error:  # the library's words for the agent
+            text = _reworded(mask_configured_text(str(error))) if session.usable else b.MSG_ENDED
+            raise ApiError(ApiCode.INVALID_REQUEST, text, MCP_UNTRUSTED_MARK) from None
+        if not session.usable:  # the library takes a session's own values out of an answer only while it is open
+            raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_ENDED)
+        named = {}
+        if isinstance(output, dict) and c.VENDOR_FIELD in output:  # a read: the agent is not told the vendor
+            named = {m.META_VENDOR: output.pop(c.VENDOR_FIELD)}
+            output.pop(c.OLD_VENDOR_FIELD, None)
+            if MCP_MSG_BROWSER_READ_CUT in output.get("note", ""):  # its end is not in ``fetch_raw`` either
+                repoint(output, MCP_MSG_RAW_HINT_MORE)
+        answer = await asyncio.to_thread(result, name, output, request_id)
+        answer.meta = {**(answer.meta or {}), **named}
+        return answer
 
 
 def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:
-    """``arguments`` that were set, once each is one of ``takes``, of its type, and none ``tool`` needs is missing."""
+    """``arguments`` that were set, once each is one of ``takes``, of its type, and none ``tool`` needs is missing.
+
+    The library checks the same inside its own server, against arguments the Gateway does not offer.
+    """
     given = {name: value for name, value in arguments.items() if value is not None}
     if unknown := sorted(set(given) - set(takes)):
         text = MCP_MSG_UNKNOWN_ARGUMENTS.format(
@@ -112,7 +134,10 @@ def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) 
             raise ApiError(ApiCode.INVALID_REQUEST, MCP_MSG_MISSING_ARGUMENT.format(tool=tool, name=name))
     for name, value in given.items():
         kind = takes[name]["type"]
-        if not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean"):
+        wrong = not isinstance(value, _TYPES[kind]) or isinstance(value, bool) != (kind == "boolean")
+        if wrong or (
+            kind != "string" and not abs(value) <= sys.float_info.max
+        ):  # JSON may hold NaN, 1e999 or 400 digits
             raise ApiError(ApiCode.INVALID_REQUEST, b.MSG_BAD_TYPE.format(tool=tool, name=name, kind=kind))
     return given
 

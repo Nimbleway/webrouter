@@ -8,6 +8,7 @@ from enum import StrEnum
 
 class LimitCode(StrEnum):
     CONCURRENCY_LIMITED = "concurrency_limited"
+    LANE_SATURATED = "lane_saturated"
     RATE_LIMITED = "rate_limited"
 
 
@@ -15,6 +16,7 @@ STATUS = 429
 # One message per code, fixed here: no key, team or count the caller could probe for is echoed back.
 MESSAGES = {
     LimitCode.CONCURRENCY_LIMITED: "too many calls are running at once for this {kind}; retry when one finishes",
+    LimitCode.LANE_SATURATED: "too many calls are running at once on this team's {kind}; retry when one finishes",
     LimitCode.RATE_LIMITED: "too many calls were started this minute for this {kind}; retry after the given delay",
 }
 

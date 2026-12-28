@@ -7,10 +7,24 @@ no next period, so its one window takes the new limit at once.
 
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Column, DateTime, ForeignKey, String, Table
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ColumnElement,
+    DateTime,
+    ForeignKey,
+    String,
+    Table,
+    or_,
+    select,
+)
 
 from web_router_gateway.storage.models.base import metadata
 from web_router_gateway.storage.models.keys import KID
+
+_PREFIX = "key:"
 
 key_budgets = Table(
     "key_budgets",
@@ -27,4 +41,13 @@ key_budgets = Table(
 
 def budget_id(kid: str, period: str) -> str:
     """The ``budget_windows.budget_id`` of a key's budget for ``period``."""
-    return f"key:{kid}:{period}"
+    return f"{_PREFIX}{kid}:{period}"
+
+
+def still_set(budget: ColumnElement[str]) -> ColumnElement[bool]:
+    """Whether ``budget``, a window's ``budget_id``, was not removed from its key: a removal leaves the window.
+
+    True for every budget that is not a key's.
+    """
+    ids = select(_PREFIX + key_budgets.c.kid + ":" + key_budgets.c.period)
+    return or_(~budget.startswith(_PREFIX), budget.in_(ids))

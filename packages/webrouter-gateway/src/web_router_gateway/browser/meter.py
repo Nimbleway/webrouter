@@ -16,6 +16,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser.constants import PRICED_METHOD, SESSION_MINUTES
 from web_router_gateway.budgets import estimate_micros, renew, settle
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.constants import ANSWERED, FAILED, HOLD_SECONDS, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -57,20 +58,23 @@ class Meter:
         with self.engine.connect() as connection:
             return renew(connection, self.request_id, expires_at)
 
-    def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> None:
+    def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> bool:
         """Charge the minutes begun in ``seconds`` and the fee; all of the hold unless the vendor confirmed the release.
+
+        Returns whether the charge is known to be recorded.
 
         An open that was ``refused``, by the vendor or before it was asked, costs nothing, as a refused paid call does.
 
-        A store that fails here leaves the hold to orphan recovery, which charges all of it.
+        A store that fails here leaves the hold to orphan recovery, which charges all of it, even of a refused open.
         """
         begun = min(max(math.ceil(seconds / SECONDS_PER_MINUTE), 1), SESSION_MINUTES)
         charged = 0 if refused else self.micros(begun if released else SESSION_MINUTES)
         try:
             with self.engine.connect() as connection:
-                settle(connection, self.request_id, charged, sink=sink_for(self._record(seconds, opened)))
+                return settle(connection, self.request_id, charged, sink=sink_for(self._record(seconds, opened)))
         except SQLAlchemyError:
             log.warning("could not settle a browser session; orphan recovery charges its full hold", exc_info=True)
+            return False
 
     def _record(self, seconds: float, opened: bool) -> CallRecord:
         outcome, held = ANSWERED if opened else FAILED, self.micros(SESSION_MINUTES)
@@ -98,3 +102,8 @@ def minute_price(vendor: str) -> Decimal:
     if listed is None:
         raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
     return Decimal(str(listed))
+
+
+def captcha_fee(captcha: Captcha | None) -> Decimal:
+    """What a session that solves CAPTCHAs costs on top of its minutes, or 0 for one that does not."""
+    return Decimal(str(captcha.session_usd)) if captcha else Decimal(0)
