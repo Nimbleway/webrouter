@@ -43,7 +43,7 @@ WEBIQ_SEARCH_PARAMETERS = frozenset(
 
 MSG_WEBIQ_QUERY_TOO_LONG = (
     "WebIQ takes a query of at most {limit} characters, and this one would be {length}. Shorten the query, "
-    "or use another provider."
+    "or use another vendor."
 )
 MSG_WEBIQ_SITES = (
     f"WebIQ takes each domain filter as a list of at most {WEBIQ_SITES_LIMIT} host names, each optionally with a path."

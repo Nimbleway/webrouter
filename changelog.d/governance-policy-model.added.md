@@ -1,0 +1,1 @@
+A typed governance `Policy` in `web_router.governance`, with `DomainRule`, `ProviderRule` and `DataApiRule`: frozen, unknown fields refused, lists normalised, and a stable `digest()`. Hostname entries are mapped as a browser maps them and must pass IDNA 2008; IP addresses, paths, bare suffixes and empty allow lists are refused when it is built. Nothing enforces a policy yet.

@@ -71,7 +71,7 @@ The question goes to the first backend that fits:
 3. The router's default answer backend.
 
 When you set no `answer_provider` and neither of the others fits, building the
-tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`,
+tools raises `NoAnswerVendorError`. A backend you name in `answer_provider`,
 other than `auto`, is checked only when the agent first calls the answer tool.
 
 ### The routing guide
@@ -152,7 +152,7 @@ Amazon Bedrock, Google Vertex AI or Microsoft Foundry. Anthropic or your cloud
 provider bills the tokens, and `ResultMessage.total_cost_usd` estimates what
 each run cost.
 
-WebRouter search and extraction need no key, and each provider key you add
+WebRouter search and extraction need no key, and each vendor key you add
 unlocks more backends. WebRouter does not depend on `claude-agent-sdk`, so
 install it yourself with the `pip install` line above.
 

@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -48,7 +49,7 @@ class FakeProcess:
         self.undying = undying
         # Each real browser mints its own id; the first launch keeps the recorded one.
         guid = BROWSER_GUID if not FakeProcess.instances else f"{BROWSER_GUID[:-1]}{len(FakeProcess.instances)}"
-        profile = Path(next(arg for arg in command if arg.startswith("--user-data-dir=")).split("=", 1)[1])
+        profile = profile_dir(self)
         port_file = f"{port}\n/devtools/browser/{guid}\n"
         if announce == "port-file":
             profile.mkdir(parents=True, exist_ok=True)
@@ -80,6 +81,11 @@ class FakeProcess:
         if self.returncode is None:
             raise subprocess.TimeoutExpired("browser", timeout or 0)
         return self.returncode
+
+
+def profile_dir(process: FakeProcess) -> Path:
+    """The profile folder the browser was started with."""
+    return Path(next(arg for arg in process.command if arg.startswith("--user-data-dir=")).split("=", 1)[1])
 
 
 @pytest.fixture
@@ -122,6 +128,26 @@ def eventually(condition: Any, within: float = 2.0) -> bool:
             return True
         time.sleep(0.01)
     return bool(condition())
+
+
+class SlowToStart(ThreadPoolExecutor):
+    """Worker threads that pick up the first call, then wait for the test before running its first line."""
+
+    def __init__(self) -> None:
+        super().__init__(max_workers=2)
+        self.picked_up, self.released, self._held = threading.Event(), threading.Event(), False
+
+    def submit(self, fn: Any, /, *args: Any, **kwargs: Any) -> Any:
+        if self._held:
+            return super().submit(fn, *args, **kwargs)
+        self._held = True
+
+        def held() -> Any:
+            self.picked_up.set()
+            assert self.released.wait(5)
+            return fn(*args, **kwargs)
+
+        return super().submit(held)
 
 
 def gone(pid: int) -> bool:

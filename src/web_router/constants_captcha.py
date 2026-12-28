@@ -148,12 +148,12 @@ SITE_NAME = r"(?:[a-z0-9_-]{1,63}\.)*(?!(?:[0-9]+|0x[0-9a-f]*)$)[a-z0-9_-]{1,63}
 """A host name in the ASCII form a browser gives it. One ending in a number is read as an IP address instead."""
 
 MSG_CAPTCHA_NO_KEY = (
-    "solve_captchas=True on provider 'local' needs your {label} key: set {env_var} -- or "
+    "solve_captchas=True on vendor 'local' needs your {label} key: set {env_var} -- or "
     "provider_config={{'local': {{'{option}': {{'api_key': ...}}}}}} -- to it."
 )
 
 MSG_CAPTCHA_NO_SITES = (
-    "solve_captchas=True on provider 'local' needs the sites to solve on, and none is named. Set {env_var} -- or "
+    "solve_captchas=True on vendor 'local' needs the sites to solve on, and none is named. Set {env_var} -- or "
     "provider_config={{'local': {{'{option}': {{'sites': [...]}}}}}} -- to their hosts, such as example.com, or "
     "*.example.com for its subdomains too."
 )
@@ -212,7 +212,7 @@ MSG_CAPTCHA_NOT_RECORDED = (
     "the browser running {label}'s extension could not be recorded for later cleanup, so it was stopped: {error}"
 )
 
-MSG_CAPTCHA_BAD_SETTING = "{option!r} for provider 'local' is not a CAPTCHA solver's settings: {problems}"
+MSG_CAPTCHA_BAD_SETTING = "{option!r} for vendor 'local' is not a CAPTCHA solver's settings: {problems}"
 
 MSG_CAPTCHA_KEY_REJECTED = (
     "{label} did not accept the key for solve_captchas=True ({reason}), so no browser was opened. Check the "
@@ -240,7 +240,7 @@ MSG_CAPTCHA_KEY_SWAP_LOST = (
 )
 
 MSG_CAPTCHA_NO_CHROMIUM = (
-    "solve_captchas=True on provider 'local' found no Chromium on this machine, and Google Chrome ignores the "
+    "solve_captchas=True on vendor 'local' found no Chromium on this machine, and Google Chrome ignores the "
     "extension it needs. Run `uvx playwright install chromium`, or point {env_var} -- or "
     "provider_config={{'local': {{'{option}': ...}}}} -- at one."
 )
@@ -251,12 +251,12 @@ MSG_CAPTCHA_NAMED_ONLY = "serves {names} only when it is named"
 MSG_CAPTCHA_LOADED = "Loaded %s's extension %s in a local browser."
 
 MSG_CAPTCHA_WINDOWS = (
-    "solve_captchas=True on provider 'local' does not work on Windows, where it is not tested. Use macOS or Linux, or "
+    "solve_captchas=True on vendor 'local' does not work on Windows, where it is not tested. Use macOS or Linux, or "
     "name a hosted browser that solves CAPTCHAs."
 )
 
 MSG_CAPTCHA_SAVED_PROFILE = (
-    "solve_captchas=True on provider 'local' does not work with a saved profile: the solver's extension is third-party "
+    "solve_captchas=True on vendor 'local' does not work with a saved profile: the solver's extension is third-party "
     "code that would run on the signed-in pages. Leave 'profile' and 'persist_profile' (over MCP, 'profile_alias') "
     "unset for a temporary session."
 )

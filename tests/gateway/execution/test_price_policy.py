@@ -135,7 +135,7 @@ async def test_a_failed_attempt_on_a_backend_with_no_price_is_charged_the_flat_p
     rig: Rig, serve: Serve, calls: list[str]
 ) -> None:
     code = await refusal(serve, {"provider_options": {"x": 1}}, "nimble", unpriced=FLAT)
-    assert code is ExecutionCode.PROVIDER_ERROR and calls == ["nimble"]
+    assert code is ExecutionCode.VENDOR_ERROR and calls == ["nimble"]
     assert spent(rig) == (20_000, 0)
 
 

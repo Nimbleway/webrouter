@@ -1,0 +1,1 @@
+`optimize_for`: a router's goal, `balanced`, `cost`, `speed` or `quality`, on `OptimizeForRouter` (`router="optimize_for"`), `DeciderRouter`, `RemoteRouter` and in `router_config`, `data-driven` included. Decision records name it. It wins over `prefer` (`cheap`, `fast`, `accurate`), still read. `OptimizeForRouter` takes `accuracy` at any goal, for a call's `quality`.
