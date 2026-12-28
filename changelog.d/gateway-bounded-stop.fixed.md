@@ -1,0 +1,1 @@
+**Gateway:** `webrouter-gateway up` no longer hangs on SIGTERM while a budget-hold recovery pass or a budget alert check waits on a database lock. It waits up to 12 seconds for either, logs a warning and exits; no write is left half-done.

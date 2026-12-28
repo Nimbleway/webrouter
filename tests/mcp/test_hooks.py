@@ -123,6 +123,20 @@ async def test_a_page_of_fetch_raw_is_checked_with_the_whole_payload(hook: Refus
     assert result.is_error and "secret in the response" in result.content[0].text and len(tools.store) == 0
 
 
+@pytest.mark.parametrize("raw", [None, {"note": "clean"}], ids=["text only", "with a payload"])
+@pytest.mark.parametrize(("ends", "refused"), [("the secret", True), ("the end", False)])
+async def test_a_page_of_read_text_is_checked_with_the_whole_text(
+    hook: Refuser, raw: Any, ends: str, refused: bool
+) -> None:
+    async with AsyncWebRouter(FAKE) as router:
+        tools = WebRouterTools(router)
+        handle = tools.store.add("browser_read", raw=raw, text=f"{'word ' * MIN_PAGE_CHARS}{ends}").handle
+        asked = {"handle": handle, "text": True, "offset": 0, "max_chars": MIN_PAGE_CHARS}
+        result = await call_tool(tools, "fetch_raw", asked)
+    assert bool(result.is_error) == refused and (len(tools.store) == 0) == refused
+    assert not refused or "secret in the response" in result.content[0].text
+
+
 async def test_web_run_checks_the_call_its_plan_will_run(hook: Refuser, monkeypatch: pytest.MonkeyPatch) -> None:
     async def planned(prompt: str, **options: Any) -> Plan:
         return Plan(prompt=prompt, tool="search", params={"query": "the secret the plan added"})

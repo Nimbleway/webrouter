@@ -1,0 +1,46 @@
+"""The MCP ``fetch_raw`` tool's schema, description and the wording of reading a cut page's text in pages.
+
+Kept apart from :mod:`web_router.constants`, so that file stops growing; it imports the tool's tables from here.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+MCP_ARG_HANDLE = "handle"
+MCP_ARG_MAX_CHARS = "max_chars"
+MCP_ARG_TEXT = "text"
+
+MCP_FETCH_RAW_PROPERTIES: dict[str, dict[str, Any]] = {
+    MCP_ARG_HANDLE: {"type": "string", "description": "The handle an earlier result carried."},
+    "offset": {"type": "integer", "minimum": 0},
+    MCP_ARG_MAX_CHARS: {"type": "integer", "minimum": 6},
+    MCP_ARG_TEXT: {"type": "boolean"},
+}
+
+MCP_DESC_FETCH_RAW = (
+    "The backend's payload for a handle, for the rest of a cut result; may be very large. "
+    "offset/max_chars page it; text=true pages a read's text. Browser session URLs and keys are redacted."
+)
+
+MCP_TEXT_PAGE_MAX_CHARS = 20_000
+"""The most text one ``fetch_raw(text=true)`` page returns, whatever ``max_chars`` asks: a page is read in turns."""
+
+MCP_TEXT_PAGE_HEADER = "# {url}\n\n{content}"
+"""One page of a read of several, in the joined text ``text=true`` pages: its URL, then its content."""
+
+MCP_MSG_TEXT_PAGE = "Characters {start}-{end} of {total} of the page text."
+"""Where a page of a read page's text sits."""
+
+MCP_MSG_TEXT_NEXT_PAGE = " Call fetch_raw with handle {handle!r}, text=true and offset {next_offset} for the next page."
+
+MCP_MSG_NO_TEXT = "Handle {handle!r} is not a page read with extract, so it has no page text; call without text."
+
+MCP_MSG_TEXT_NOT_BOOLEAN = "fetch_raw's {name!r} must be true or false, not {value!r}."
+
+MCP_MSG_TEXT_MOVED = (
+    "A credential was added or changed since this page text was read, and masking it moved the text, so offset "
+    "{offset} no longer points where it did. Call fetch_raw with handle {handle!r}, text=true and offset {restart}: "
+    "the text before it is unchanged."
+)
+"""The refusal of an offset counted before a credential loaded since was masked out of the text ahead of it."""

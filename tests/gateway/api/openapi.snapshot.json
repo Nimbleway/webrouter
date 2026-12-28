@@ -68,13 +68,6 @@
             "description": "Language code, e.g. 'en'.",
             "title": "Locale"
           },
-          "provider": {
-            "default": "auto",
-            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
-            "minLength": 1,
-            "title": "Provider",
-            "type": "string"
-          },
           "query": {
             "description": "The question to answer.",
             "minLength": 1,
@@ -117,6 +110,13 @@
             "default": null,
             "description": "Filter adult content: 'off', 'moderate' or 'strict'. 'off' runs on any backend and is sent where it has a setting; 'moderate' and 'strict' run only on a backend that filters, and one with two settings serves 'moderate' with its strict one. The response's `safe_search` says what was sent.",
             "title": "Safe Search"
+          },
+          "vendor": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
@@ -228,10 +228,6 @@
             "title": "Outcome",
             "type": "string"
           },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
           "query": {
             "title": "Query",
             "type": "string"
@@ -277,10 +273,14 @@
             ],
             "default": null,
             "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
-          "provider",
+          "vendor",
           "query"
         ],
         "title": "AnswerResponse",
@@ -790,6 +790,25 @@
             "description": "Every candidate the router saw, in that order.",
             "title": "Offered"
           },
+          "optimize_for": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanced",
+                  "cost",
+                  "speed",
+                  "quality"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The goal the call was ordered by: balanced, cost, speed or quality.",
+            "title": "Optimize For"
+          },
           "params": {
             "anyOf": [
               {
@@ -850,7 +869,7 @@
               }
             ],
             "default": null,
-            "description": "The preference the router ranked by: cheap, fast or accurate.",
+            "description": "The older name of `optimize_for`: cheap, fast or accurate; None for balanced.",
             "title": "Prefer"
           },
           "prompt_sha256": {
@@ -993,12 +1012,12 @@
                   "key_disabled",
                   "key_expired",
                   "key_not_allowed",
+                  "lane_saturated",
                   "method_not_allowed",
                   "no_backend_configured",
                   "not_ready",
                   "outcome_uncertain",
                   "private_address_denied",
-                  "provider_error",
                   "rate_limited",
                   "request_in_progress",
                   "request_not_found",
@@ -1006,6 +1025,7 @@
                   "settlement_unavailable",
                   "unpriced_denied",
                   "unsupported_parameter",
+                  "vendor_error",
                   "vendor_not_allowed"
                 ],
                 "type": "string"
@@ -1062,13 +1082,6 @@
             "title": "Include Raw",
             "type": "boolean"
           },
-          "provider": {
-            "default": "auto",
-            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
-            "minLength": 1,
-            "title": "Provider",
-            "type": "string"
-          },
           "urls": {
             "description": "The URLs to fetch, in the order the documents come back.",
             "items": {
@@ -1079,6 +1092,13 @@
             "minItems": 1,
             "title": "Urls",
             "type": "array"
+          },
+          "vendor": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
@@ -1219,10 +1239,6 @@
             "title": "Failures",
             "type": "array"
           },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
           "raw": {
             "anyOf": [
               {
@@ -1252,10 +1268,14 @@
             "default": null,
             "description": "The provider's id for the request. Backends that take one URL per call issue one id per document; the first is reported here and all of them are in :attr:`raw`.",
             "title": "Request Id"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
-          "provider"
+          "vendor"
         ],
         "title": "ExtractResponse",
         "type": "object"
@@ -1397,22 +1417,22 @@
             "title": "Inputs",
             "type": "object"
           },
-          "provider": {
-            "description": "The live data backend that runs the source, in any case; one this key may call.",
-            "minLength": 1,
-            "title": "Provider",
-            "type": "string"
-          },
           "source": {
             "description": "The source's name, as the backend knows it.",
             "minLength": 1,
             "title": "Source",
             "type": "string"
+          },
+          "vendor": {
+            "description": "The live data backend that runs the source, in any case; one this key may call.",
+            "minLength": 1,
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
           "source",
-          "provider"
+          "vendor"
         ],
         "title": "LiveDataBody",
         "type": "object"
@@ -1464,10 +1484,6 @@
             "description": "The inputs the run was given, as sent.",
             "title": "Inputs",
             "type": "object"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
           },
           "raw": {
             "default": null,
@@ -1525,10 +1541,14 @@
             "default": null,
             "description": "The page the backend resolved the inputs to, when it says.",
             "title": "Url"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
-          "provider",
+          "vendor",
           "source"
         ],
         "title": "LiveDataResponse",
@@ -1641,10 +1661,6 @@
             "description": "JSON Schema of each record a run returns. None when the backend publishes none.",
             "title": "Output Schema"
           },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
           "published": {
             "default": false,
             "description": "Whether a version is published, so the source can be run.",
@@ -1686,6 +1702,10 @@
             "default": null,
             "title": "Updated At"
           },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
+          },
           "version": {
             "anyOf": [
               {
@@ -1704,7 +1724,7 @@
           }
         },
         "required": [
-          "provider",
+          "vendor",
           "name"
         ],
         "title": "LiveDataSource",
@@ -1747,10 +1767,6 @@
             "default": null,
             "description": "How many sources precede this page, when it says.",
             "title": "Offset"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
           },
           "query": {
             "anyOf": [
@@ -1806,10 +1822,14 @@
             "default": null,
             "description": "How many sources the backend holds, when it says.",
             "title": "Total"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
-          "provider"
+          "vendor"
         ],
         "title": "LiveDataSourcePage",
         "type": "object"
@@ -2168,7 +2188,7 @@
               }
             ],
             "default": null,
-            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named provider without that index is refused, naming the providers that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
+            "description": "Search a vertical index instead of the general web: 'company', 'people', 'news', 'academic', 'finance', 'code', 'places', 'shopping' or 'social'. A named vendor without that index is refused, naming the vendors that have it. 'auto' uses a backend of yours that has it, and searches the general web when none does or all of them fail: the response's `index` says which happened. Unset searches the general web.",
             "title": "Index"
           },
           "locale": {
@@ -2197,13 +2217,6 @@
             "default": null,
             "description": "How many results to return; unset, the backend's own default. For an agent: 5 to 10 for most questions, more for news or a question with several parts, and 1 only when the user asked for a single link.",
             "title": "Max Results"
-          },
-          "provider": {
-            "default": "auto",
-            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
-            "minLength": 1,
-            "title": "Provider",
-            "type": "string"
           },
           "query": {
             "description": "The search query.",
@@ -2265,6 +2278,13 @@
             "default": null,
             "description": "Text per result: 'lite' a snippet (~500 characters), 'fast' a few thousand, 'deep' the whole page, slowest. Unset, the backend's own default; a backend that cannot return a level's size refuses it.",
             "title": "Search Depth"
+          },
+          "vendor": {
+            "default": "auto",
+            "description": "A backend this key may call, in any case and optionally pinned to one of its modes as backend:mode, or 'auto' (the default) to let the Gateway's router choose.",
+            "minLength": 1,
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
@@ -2391,10 +2411,6 @@
             "description": "The vertical index that served the search; None when the general web did, also when an index was asked of 'auto' and no backend of yours could serve it.",
             "title": "Index"
           },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
           "query": {
             "title": "Query",
             "type": "string"
@@ -2443,10 +2459,14 @@
             ],
             "default": null,
             "description": "What the backend was sent for `safe_search` and what it confirmed; None when it was unset."
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
           }
         },
         "required": [
-          "provider",
+          "vendor",
           "query"
         ],
         "title": "SearchResponse",
@@ -2682,7 +2702,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2710,7 +2730,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {
@@ -2887,7 +2907,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -2915,7 +2935,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {
@@ -3092,7 +3112,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3120,7 +3140,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {
@@ -3151,7 +3171,7 @@
           {
             "description": "The live data backend that runs the source, in any case; one this key may call.",
             "in": "query",
-            "name": "provider",
+            "name": "vendor",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -3331,7 +3351,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3359,7 +3379,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {
@@ -3400,7 +3420,7 @@
           {
             "description": "The live data backend that runs the source, in any case; one this key may call.",
             "in": "query",
-            "name": "provider",
+            "name": "vendor",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -3525,7 +3545,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3553,7 +3573,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {
@@ -3891,7 +3911,7 @@
                 }
               }
             },
-            "description": "Codes: budget_temporarily_reserved, concurrency_limited, rate_limited.",
+            "description": "Codes: budget_temporarily_reserved, concurrency_limited, lane_saturated, rate_limited.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3919,7 +3939,7 @@
                 }
               }
             },
-            "description": "Codes: provider_error."
+            "description": "Codes: vendor_error."
           },
           "503": {
             "content": {

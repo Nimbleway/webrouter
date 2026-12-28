@@ -125,6 +125,7 @@ def _route(endpoint: str) -> dict:  # type: ignore[type-arg]
         _route("https://[::1]/mcp"),
         _route("https://attacker.example.net/mcp"),
         _route("https://shop.example.com.attacker.net/mcp"),
+        _route("https://badshop.example.com/mcp"),
     ],
 )
 def test_a_store_without_a_passing_search_or_a_safe_https_route_is_refused_not_run(bad: dict) -> None:  # type: ignore[type-arg]

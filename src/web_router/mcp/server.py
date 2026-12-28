@@ -1,7 +1,7 @@
 """The MCP server itself: the tools, one resource, over stdio.
 
 Built on the SDK's low-level :class:`~mcp.server.Server` rather than FastMCP, because the input schemas are not
-knowable until the server starts: the ``provider`` enum is generated from the backends this machine is configured
+knowable until the server starts: the ``vendor`` enum is generated from the backends this machine is configured
 for, which is the difference between offering a model a choice it can make and offering it fourteen names that will
 throw.
 
@@ -43,7 +43,7 @@ from mcp_types import (
 )
 
 from web_router._version import __version__
-from web_router.constants import MCP_SERVER_NAME
+from web_router.constants import MCP_SERVER_NAME, MCP_TOOL_FETCH_RAW
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.caller_view import as_read, instructions, listed_tools
 from web_router.mcp.env import EnvSources
@@ -51,6 +51,7 @@ from web_router.mcp.hooks import ToolChecks
 from web_router.mcp.identity import LOCAL, Principal, serving
 from web_router.mcp.masking import mask_configured, masking_too, render_masked
 from web_router.mcp.messages import failure_result, tool_result
+from web_router.mcp.raw_tool import without_raw_hints
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.shutdown import exit_on_signal, shutdown
@@ -87,6 +88,8 @@ async def call_tool(
             # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
             return with_renamed_note(await checks.failed(exc), renamed_note)
         output = tool_output(name, payload)
+        if not (MCP_TOOL_FETCH_RAW in tools.served and principal.allows(MCP_TOOL_FETCH_RAW)):
+            without_raw_hints(output.payload)
         page = None if output.text is None else mask_configured(output.text)
         try:
             text, page = await checks.after(render_masked(output.payload), page, str(output.payload.get("handle", "")))

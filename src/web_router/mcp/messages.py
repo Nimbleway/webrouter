@@ -1,4 +1,4 @@
-"""A failed tool call's message, as the model reads it."""
+"""A tool call's result, as the model reads it: an output's content blocks, or a failure's message."""
 
 from __future__ import annotations
 
@@ -34,12 +34,18 @@ def tool_result(text: str, page: str | None, png: bytes | None) -> CallToolResul
 
     The structured result is the same object as the first text block: what the model read.
     """
+    text = _encodable(text)
     content: list[ContentBlock] = [TextContent(text=text)]
     if page is not None:
-        content.append(TextContent(text=page))
+        content.append(TextContent(text=_encodable(page)))
     if png is not None:
         content.append(ImageContent(data=base64.b64encode(png).decode("ascii"), mime_type=MCP_MIME_PNG))
     return CallToolResult(content=content, structured_content=json.loads(text))
+
+
+def _encodable(text: str) -> str:
+    """``text`` with ``?`` for half a character: a page's script can leave one, and it has no UTF-8 form to send."""
+    return text.encode("utf-8", "replace").decode()
 
 
 def failure_result(exc: Exception, text: str | None = None) -> CallToolResult:

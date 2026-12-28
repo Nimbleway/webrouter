@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from mcp_types import CallToolResult
 
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
+from web_router.constants_fetch_raw import MCP_ARG_TEXT
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
 from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
@@ -98,7 +99,7 @@ class ToolChecks:
             return text, page
         data = json.loads(text)
         if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
-            data = await fetch_raw_tool(self._tools, {MCP_ARG_HANDLE: self._arguments.get(MCP_ARG_HANDLE)})
+            data = await self._whole(data)
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         try:
             with self._checking(handle):
@@ -114,6 +115,13 @@ class ToolChecks:
             kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
             page = mask_configured(kept) if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
         return render_masked(checked), page  # a hook's edit is masked like any result
+
+    async def _whole(self, page: dict[str, Any]) -> dict[str, Any]:
+        """What a ``fetch_raw`` page was cut from: the whole of a read page's text, or the whole payload."""
+        handle = {MCP_ARG_HANDLE: self._arguments.get(MCP_ARG_HANDLE)}
+        if self._arguments.get(MCP_ARG_TEXT) is True:
+            return {**page, "page": self._tools.record(MCP_TOOL_FETCH_RAW, handle).text}
+        return await fetch_raw_tool(self._tools, handle)
 
     @contextmanager
     def _checking(self, handle: str = "") -> Iterator[None]:

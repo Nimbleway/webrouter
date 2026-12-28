@@ -2,7 +2,7 @@
 
 The route reads only the key the caller authenticated with, found by its key id, so no request can name another key
 or team. It shows no credential set and no vendor credential, and no team's spend. Budgets are the admin's own
-usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in ``budgets.timezone``.
+usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in the budget time zone.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from web_router_gateway.api.backends import ServedGrant
 from web_router_gateway.api.routes import METHODS, NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.windows import team_budget_used_up
 from web_router_gateway.limits import Limiter
 
@@ -44,9 +45,9 @@ def me_route(
         try:
             principal = _principal(request)
             grant = grants(principal)
-            async with limiter.admit(principal):
+            async with limiter.admit(principal, lane=False):
                 own = await run_in_threadpool(_own, engine, config, principal)
-            body = {**own, "capabilities": capabilities(grant, config.policy.default.unpriced)}
+            body = {**own, "capabilities": capabilities(grant, config)}
             return JSONResponse(body, headers={**NO_STORE_HEADERS, REQUEST_ID: request_id})
         except Exception as error:  # every refusal is rendered by the registry, never as a stack trace
             return error_response(error, request_id)
@@ -56,17 +57,18 @@ def me_route(
     return Route(ME_PATH, me, methods=["GET"])
 
 
-def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
+def capabilities(grant: ServedGrant, config: GatewayConfig) -> dict[str, Any]:
     """What ``grant`` lets its key call, by the grant's own rules: ``backends`` is ``None`` when it does not narrow
     them."""
+    methods = (*METHODS, BROWSER_METHOD) if config.browser.enabled else METHODS
     named = grant.callable_backends()
     cap = grant.max_cost_micros
     return {
-        "methods": grant.callable_methods(METHODS),
+        "methods": grant.callable_methods(methods),
         "backends": None if named is None else sorted(named),
         "max_cost_per_call_micros": cap,
         "max_cost_per_call_usd": None if cap is None else usd(cap),
-        "unpriced": unpriced,
+        "unpriced": config.policy.default.unpriced,
     }
 
 

@@ -11,7 +11,7 @@ from typing import Any, Final
 from web_router.constants_errors import MSG_INVALID_PARAMETER
 from web_router.constants_index import INDEX_FIELD, MSG_NO_SUCH_INDEX
 from web_router.exceptions import ProviderError, UnsupportedParameterError, WebRouterError
-from web_router.types_errors import ERROR_KIND_UPSTREAM, ExtractFailure
+from web_router.types_errors import ERROR_KIND_UPSTREAM, ExtractFailure, is_retryable
 from web_router.types_errors_network import ERROR_KIND_NETWORK_BLOCKED, NETWORK_KINDS, request_host
 
 MSG_NO_HOST_REACHABLE: Final = (
@@ -70,7 +70,11 @@ class AllProvidersFailedError(ProviderError):
         )
         delays = [d for d in (getattr(exc, "retry_after", None) for exc in self.failures.values()) if d is not None]
         self.retry_after = max(delays) if delays else None
-        self.retryable = any(getattr(exc, "retryable", False) for exc in self.failures.values())
+        self.retryable = any(
+            # A deadline's error carries a kind and no `retryable` of its own.
+            getattr(exc, "retryable", is_retryable(getattr(exc, "kind", None)))
+            for exc in self.failures.values()
+        )
 
 
 class ExtractFailedError(ProviderError):
