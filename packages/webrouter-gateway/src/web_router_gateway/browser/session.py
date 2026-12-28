@@ -11,13 +11,14 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
 from web_router.exceptions import ConfigurationError, WebRouterError
 from web_router.mcp.browsers import BrowserSessions
+from web_router.mcp.masking import masking_too
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
@@ -54,15 +55,25 @@ class Session:
         self.id: str | None = None
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
-        self.pages = BrowserSessions(idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy)
+        self.settled = False
+        """Whether the charge is known to be recorded; when it is not, all of the hold may be charged later."""
+        self.pages = BrowserSessions(
+            idle_timeout=c.IDLE_SECONDS, max_sessions=1, clock=clock, policy=self._policy, max_text=c.MAX_PAGE_TEXT
+        )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
         self._clock = clock
+        self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
         self._ending = asyncio.Event()
         self._opened: asyncio.Future[None] = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(self._run())
+
+    @property
+    def usable(self) -> bool:
+        """Whether the session is open: not still opening, nor ending while its release and settlement run."""
+        return self.id is not None and len(self.pages) > 0 and not self._ending.is_set()
 
     async def opened(self) -> None:
         """Wait for the open, or raise why it was refused.
@@ -85,14 +96,21 @@ class Session:
         self.end()
         await asyncio.shield(self.task)
 
+    @contextlib.contextmanager
+    def masking(self) -> Iterator[None]:
+        """Within it, the keys of the router that serves the session are masked, as in any other call's answer."""
+        assert self._router is not None  # the task leases it before it opens the session a caller can find
+        with masking_too(self._router._config, self._router._vendor_credentials):
+            yield
+
     async def _run(self) -> None:
         try:
             reached: list[str] = [vendor for vendor in self._config.browser.vendors if self._grant.reaches(vendor)]
             if not reached:
-                raise _no_vendor()
+                raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
             # Named, so the session runs on the credential set alone, whatever the team's routing profile.
             async with self._executor.lease(self._grant, reached[0]) as router:
-                vendor = self._vendor(router, reached)
+                self._router, vendor = router, self._vendor(router, reached)
                 meter = Meter(
                     self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
                 )
@@ -119,7 +137,7 @@ class Session:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
             seconds = self._clock() - started
             renewing.cancel()
-            await asyncio.to_thread(
+            self.settled = await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=self._refused, released=self.released
             )
 
@@ -173,14 +191,9 @@ class Session:
             with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
                 router.get_browser_provider(vendor)
                 return vendor
-        raise _no_vendor()
+        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
         allowed = self._config.policy.default.allow_private_networks
         return NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)
-
-
-def _no_vendor() -> ApiError:
-    """No configured vendor both reached by the grant and held by its credential set."""
-    return ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)

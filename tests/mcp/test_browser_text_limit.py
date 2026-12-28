@@ -77,8 +77,8 @@ async def test_a_long_page_is_not_said_to_be_whole_in_fetch_raw() -> None:
     handlers, _, session_id = await _on(page, None)
     whole = await handlers[MCP_TOOL_BROWSER_READ]({"session_id": session_id})
 
-    assert "returns more of it" in answer["note"] and "it all" not in answer["note"]
-    assert "it all" in whole["note"]
+    assert MCP_MSG_BROWSER_READ_CUT in answer["note"] and "it all" not in answer["note"]
+    assert MCP_MSG_BROWSER_READ_CUT not in whole["note"] and "continues the page text" in whole["note"]
     assert store.get(answer["handle"]).raw["content"] == MCP_MSG_BROWSER_TEXT_CUT  # the title used the limit up
 
 
