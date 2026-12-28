@@ -196,6 +196,12 @@ src/web_router/
 ├── client_requests.py  the routers' request builders: a method's arguments in, its
 │                       normalized request out; JsonSchema; the sync router's
 │                       async_client check
+├── client_gateway.py   what a router built with gateway_url= and api_key= becomes: it calls a
+│                       Gateway and no vendor, and refuses all it does not list.
+│                       client_gateway_provider.py reads and checks the vendor names,
+│                       client_gateway_extract.py the addresses extract() sends,
+│                       client_gateway_transport.py sends the request, client_gateway_answer.py
+│                       reads the reply, exceptions_gateway.py holds its errors
 ├── evals/              accuracy: a question set, judged — installed by [evals]
 │   ├── types.py        EvaluationReport / EvaluationRow / ProviderScore, Grade
 │   ├── datasets.py     Dataset / Question — SimpleQA, SimpleQA Verified, FRAMES,

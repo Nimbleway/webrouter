@@ -52,7 +52,8 @@ call's record expires 24 hours after it; a call whose outcome is uncertain keeps
 key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
-[An OpenTofu and Terraform example](../../deploy/terraform/examples/aws-ecs/README.md) runs it on AWS ECS.
+OpenTofu and Terraform examples run it on [AWS ECS](../../deploy/terraform/examples/aws-ecs/README.md) and on
+[Google Cloud Run](../../deploy/terraform/examples/google-cloud-run/README.md).
 
 ## MCP
 
@@ -259,6 +260,12 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 - A team made here has no team budget and no lane, so a budget on another team, `default` included, does
   not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
   each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
+- A service account holds keys for a team rather than a named person, such as a bot's or CI's.
+  `admin service-accounts create TEAM NAME` (or `POST /admin/v1/teams/TEAM/service-accounts`) makes one,
+  and `admin keys create NAME --team TEAM --service-account NAME` gives it a key; a key has an owner or a
+  service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
+  holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
+  and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
@@ -311,7 +318,8 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, vendor, method and outcome. Days are UTC and both dates are included.
+team's days as CSV, by key owner or service account, vendor, method and outcome. Days are UTC and both dates
+are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
@@ -324,7 +332,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
-Go back to it only if you use neither.
+Go back to it only if you use no lifetime budget, stored zone or service account.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next

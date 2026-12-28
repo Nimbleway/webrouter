@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from web_router_gateway.admin import operations, team_command
+from web_router_gateway.admin.bodies import storable_values
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
@@ -26,7 +27,10 @@ from web_router_gateway.constants import PROG
 from web_router_gateway.storage import GatewayStoreError, open_store
 
 EXIT_REFUSED = 1
-HELP = "Create the first admin key, manage virtual keys, their budgets and teams, and set the budget time zone."
+HELP = (
+    "Create the first admin key, manage virtual keys, their budgets, teams and service accounts, "
+    "and set the budget time zone."
+)
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
@@ -43,6 +47,7 @@ def run_admin(args: argparse.Namespace) -> int:
     action: Action = args.admin_action
     loaded = load_config(args.config)
     try:
+        storable_values(value for name, value in vars(args).items() if name != "config")  # the file is read
         args.locked_teams = frozenset(team.id for team in loaded.config.teams)  # gateway.yaml's own
         with open_store(loaded.config) as store:
             return action(store.engine, args, loaded.config.budgets.timezone)
@@ -63,6 +68,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     verbs = keys.add_subparsers(dest="keys_command", metavar="ACTION", required=True)
     create = _named(verbs, "create", "Create a key and print its secret once.", _create)
     create.add_argument("--owner", help="who the key belongs to, for your records")
+    create.add_argument("--service-account", help="the team's service account that holds the key, not a person")
     create.add_argument(
         "--allow-cidr", action="append", default=[], metavar="RANGE", help="only accept calls from this range (repeat)"
     )
@@ -139,6 +145,7 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str | None) -> i
         team=args.team,
         locked=args.locked_teams,
         owner=args.owner,
+        service_account=args.service_account,
     )
     if args.json:
         print(json.dumps({"key": token, **view}, indent=2))

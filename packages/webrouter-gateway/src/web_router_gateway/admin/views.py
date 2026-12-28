@@ -25,7 +25,7 @@ def usd(micros: int) -> str:
 
 def key_view(key: KeyInfo) -> dict[str, Any]:
     shown = {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner, "enabled": key.enabled}
-    return {**shown, "allowed_cidrs": list(key.allowed_cidrs)}
+    return {**shown, "service_account": key.service_account, "allowed_cidrs": list(key.allowed_cidrs)}
 
 
 def budget_view(budget: BudgetUsage) -> dict[str, Any]:

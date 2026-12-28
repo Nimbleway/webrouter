@@ -1,7 +1,8 @@
 """Named virtual keys, each bound to one team: create one, find it by name, switch it off and on.
 
 A key made without a team belongs to :data:`DEFAULT_TEAM`. A name is unique in its team; the
-database enforces it as well.
+database enforces it as well. A key belongs to a person (its owner) or to one of its team's
+service accounts, never both.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from web_router_gateway.storage.models import virtual_key
 
 DEFAULT_TEAM = "default"
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
-MSG_BAD_NAME = "a key name is 1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
+NAME_RULE = "1 to 63 lowercase letters, digits, '-' or '_', starting with a letter or digit"
+MSG_BAD_NAME = f"a key name is {NAME_RULE}"
 MSG_NAME_TAKEN = "a key with that name already exists in that team"
 MAX_OWNER = 128  # the owner column
 MSG_BAD_OWNER = f"an owner is at most {MAX_OWNER} characters"
@@ -29,6 +31,7 @@ MSG_NOT_FOUND = "no key has that name in that team"
 # The range parser names the bad entry; these do not, since a mistyped range could be a pasted secret.
 MSG_BAD_RANGE = "each allowed client range is an IP address or CIDR range"
 MSG_EVERY_ADDRESS = "an allowed client range may not cover every address; leave the key without ranges instead"
+MSG_OWNER_OR_ACCOUNT = "a key belongs to an owner or to a service account, not both"
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class KeyInfo:
     owner: str | None
     enabled: bool
     allowed_cidrs: tuple[str, ...] = ()  # empty: any client address
+    service_account: str | None = None
 
 
 def check_name(name: str) -> str:
@@ -67,21 +71,24 @@ def create_key(
     *,
     team: str = DEFAULT_TEAM,
     owner: str | None = None,
+    service_account: str | None = None,
     allowed_cidrs: Sequence[str] = (),
 ) -> NewKey:
     """Mint a named ``wrk_`` key; the returned token is the only copy of its secret.
 
     A key's ranges cannot be changed later: disable it and create a new key under a new name.
 
-    The caller checks that ``team`` exists. Given a ``Connection``, the key is
-    written in the caller's open transaction.
+    The caller checks that ``team`` and ``service_account`` exist, and that a key is not given both an
+    owner and a service account. Given a ``Connection``, the key is written in the caller's open transaction.
     """
     check_name(name)
     if owner is not None and len(owner) > MAX_OWNER:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_OWNER)
     ranges = check_ranges(allowed_cidrs)
     try:
-        return create_virtual_key(engine, team=team, owner=owner, alias=name, allowed_cidrs=ranges)
+        return create_virtual_key(
+            engine, team=team, owner=owner, service_account=service_account, alias=name, allowed_cidrs=ranges
+        )
     except IntegrityError:  # the unique (team, alias) index: the name is taken
         raise AdminError(AdminCode.NAME_TAKEN, MSG_NAME_TAKEN) from None
 
@@ -120,7 +127,7 @@ def _info(row: RowMapping | None) -> KeyInfo | None:
         return None
     ranges = tuple(str(row["allowed_cidrs"] or "").split())
     enabled = row["disabled_at"] is None
-    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges)
+    return KeyInfo(row["kid"], row["alias"], row["team"], row["owner"], enabled, ranges, row["service_account"])
 
 
 def _row(engine: Engine, *match: ColumnElement[bool]) -> RowMapping | None:
