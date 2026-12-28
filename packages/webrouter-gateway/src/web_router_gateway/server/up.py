@@ -8,7 +8,8 @@ is cancelled, and ``up`` waits up to :data:`CUT_OFF_SETTLE_SECONDS` for it to se
 exits. The admin listener serves the admin API and the private metrics; the data listener serves the REST API and the
 request status reads. Both answer the probes. As they start, a background task begins charging the budget holds a
 crashed call left behind, and does so again at a fixed interval until the stop, and another sends budget alerts;
-neither listener waits for them. After both stop, the pool's routers are closed on this loop.
+neither listener waits for them. After both stop, the pool's routers are closed on this loop, and a background step
+still running gets a limited time to end (see :mod:`web_router_gateway.periodic`).
 """
 
 from __future__ import annotations
@@ -124,7 +125,8 @@ async def _serve(
 ) -> int:
     obs = observability(config, store.engine, store.url)
     cache = KeyCache(store.engine)
-    admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone)
+    locked = frozenset(team.id for team in config.teams)
+    admin_api = build_admin_app(store.engine, cache, timezone=config.budgets.timezone, locked_teams=locked)
     admin_app = with_metrics(with_probes(admin_api, obs.readiness), obs.endpoint)
     listeners = (_listener(with_probes(plane.app(cache), obs.readiness), config), _listener(admin_app, config))
 
@@ -152,6 +154,7 @@ async def _serve(
             task.cancel()
         await _finish_cut_off_calls(listeners)
         await plane.aclose()
+        await asyncio.wait(background)
     return 0
 
 

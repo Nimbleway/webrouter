@@ -24,6 +24,7 @@ from starlette.routing import Route
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import Parsed, parse
 from web_router_gateway.api.calls import cut_off_at_stop, has_failures, run_call
+from web_router_gateway.api.names import vendor_named
 from web_router_gateway.api.registry import ApiCode, ApiError, failure_of
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.body import BodyRefused, json_object
@@ -49,7 +50,7 @@ def operation_routes(executor: Executor, grants: Grants, rule: PolicyRule, limit
 
     ``grants`` must be the executor's own: each route checks the key's grant before it resolves any URL, so a key
     that may not make the call learns nothing about the URLs it sent. ``limiter`` then admits the call, or refuses
-    it with 429 before any URL is resolved or any provider is called.
+    it with 429 before any URL is resolved or any vendor is called.
     """
     return [
         Route(
@@ -93,7 +94,7 @@ def error_response(error: BaseException, request_id: str) -> JSONResponse:
 def _success(executed: Executed, parsed: Parsed, request_id: str) -> JSONResponse:
     response = executed.response
     exclude = None if parsed.include_raw and not has_failures(response) else {c.RAW_FIELD}
-    body: dict[str, Any] = response.model_dump(mode="json", exclude=exclude)
+    body: dict[str, Any] = vendor_named(response.model_dump(mode="json", exclude=exclude))
     if parsed.call.method == LIVE_DATA and any(
         [_withheld(body.get(c.EXTRA_FIELD)), _withheld(body.get(c.DOCUMENT_FIELD))]
     ):

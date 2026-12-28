@@ -25,7 +25,7 @@ def usage(rig: Rig, team: str, batch: int = 100) -> list[Row]:
         while roll_up(connection, batch):
             pass
         rows = usage_of(connection, team, date.min, date.max)
-    return [(row.provider, row.outcome, row.charges, row.spent_micros, row.assumed_charges) for row in rows]
+    return [(row.vendor, row.outcome, row.charges, row.spent_micros, row.assumed_charges) for row in rows]
 
 
 @pytest.mark.parametrize("batch", [1, 100])

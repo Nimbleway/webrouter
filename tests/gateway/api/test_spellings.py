@@ -49,8 +49,8 @@ async def priced(rig: Rig) -> Any:
 async def test_a_held_backend_answers_in_any_spelling_and_its_vendor_gets_the_mode(
     priced: httpx.AsyncClient, modes: list[str | None], provider: str, mode: str | None
 ) -> None:
-    response = await priced.post("/v1/search", json={"query": "q", "provider": provider})
-    assert response.status_code == 200 and response.json()["provider"] == "vendor-a", response.text
+    response = await priced.post("/v1/search", json={"query": "q", "vendor": provider})
+    assert response.status_code == 200 and response.json()["vendor"] == "vendor-a", response.text
     assert modes == [mode]
 
 
@@ -58,7 +58,7 @@ async def test_a_held_backend_answers_in_any_spelling_and_its_vendor_gets_the_mo
 async def test_a_mode_or_method_the_backend_lacks_is_a_400(
     priced: httpx.AsyncClient, modes: list[str | None], vendor: FakeVendor, provider: str
 ) -> None:
-    refusal(await priced.post("/v1/search", json={"query": "q", "provider": provider}), 400, "invalid_request")
+    refusal(await priced.post("/v1/search", json={"query": "q", "vendor": provider}), 400, "invalid_request")
     assert not vendor.ledger.calls
 
 
@@ -66,7 +66,7 @@ async def test_a_pinned_id_of_a_backend_the_set_lacks_is_a_422(
     rig: Rig, vendor: FakeVendor, held_pool: RouterPool[Any, Any]
 ) -> None:
     async with rig.client(rig.app(config(**HOLDS_A), pool=held_pool)) as client:
-        response = await client.post("/v1/search", json={"query": "q", "provider": "search:vendor-b:vendor-b-x"})
+        response = await client.post("/v1/search", json={"query": "q", "vendor": "search:vendor-b:vendor-b-x"})
     refusal(response, 422, "no_backend_configured")
     assert not vendor.ledger.calls
 
@@ -77,6 +77,6 @@ async def test_a_key_allowed_one_backend_is_refused_any_spelling_of_another(
 ) -> None:
     app = rig.app(grants=lambda _: Grant(SET, providers=frozenset({"vendor-a"})))
     async with rig.client(app) as client:
-        response = await client.post("/v1/search", json={"query": "q", "provider": provider})
+        response = await client.post("/v1/search", json={"query": "q", "vendor": provider})
     refusal(response, 403, "vendor_not_allowed")
     assert not vendor.ledger.calls

@@ -93,7 +93,7 @@ to your Exa key:
    comes from Let's Encrypt.
 6. See what the key spent: `docker compose exec -T gateway webrouter-gateway admin keys usage first-key`.
 
-With Exa as the only backend, an extract call needs `"format": "text"` or `"provider": "exa"`. Exa
+With Exa as the only backend, an extract call needs `"format": "text"` or `"vendor": "exa"`. Exa
 returns page text, not markdown, and without either the call gets a 422 `no_backend_configured`.
 
 ## Configure it

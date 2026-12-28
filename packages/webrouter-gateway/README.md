@@ -23,8 +23,8 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key and team API
+under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
 listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
@@ -32,11 +32,13 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass (see below) or
-a [budget alert](#budget-alerts) check that is already running. On PostgreSQL either can wait on a locked row,
-and an alert being sent can take up to 10 seconds.
-Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
-`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
+waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
+leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
+was being sent goes out again after 5 minutes.
+Give the process 30 seconds to stop: `docker stop` kills it after 10 by default, so set
+`--stop-timeout` (or `stop_grace_period` in Compose) to 30.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
@@ -58,10 +60,10 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
-  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
-  `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
-  others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
-  `_meta["webrouter/provider"]`, not in the text the model reads.
+  the next one when it fails. The tools take no `vendor`, `mode`, `vendor_options`, `provider_options`,
+  `optimize_for`, `profile` or `prefer`. A `vendor`, or the older `provider`, that a client still sends is
+  ignored, and the result's `note` says so; the others are refused by name. Only REST takes `vendor`. The
+  vendor that answered is in the result's `_meta["webrouter/vendor"]`, not in the text the model reads.
 - A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
   key may use that serves it, at a price the policy and the key's cap allow. A new vendor key or price
   changes the list. A method with no vendor stays listed, and its description says that an admin needs to
@@ -97,6 +99,23 @@ The admin listener serves no MCP.
 NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
+
+Every key belongs to one team. Without `--team TEAM`, a key goes to the `default` team, and the key
+commands and the `/admin/v1/keys` routes (with `?team=TEAM`) find a key by its name in that team. A team
+must exist before it takes keys: a team `gateway.yaml` sets always does, and other teams are made with
+`webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
+
+- `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
+  team and its member list. Membership is a record: it grants and limits nothing, and a key's
+  `--owner` need not be a member.
+- `admin teams delete TEAM` refuses while the team holds an enabled key, and names up to 20 such keys
+  by name. A deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
+- `POST /admin/v1/keys` takes the new key's team as `team` in the body or as `?team=`.
+- A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- A team made here has no team budget and no lane, so a budget on another team, `default` included, does
+  not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
+  each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
+- Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
@@ -148,7 +167,7 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+team's days as CSV, by key owner, vendor, method and outcome. Days are UTC and both dates are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
@@ -229,7 +248,7 @@ that setting, the file's reference is used and the variable is ignored.
 The `limits` section caps how many calls each virtual key and each team may run at once
 (`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
 every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
-calls a provider, and holds them until it ends, fallbacks included.
+calls a vendor, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
@@ -287,7 +306,7 @@ teams:
 - **`weight` sets each set's share**, a whole number from 1 to 1000, by default 1. Here `main` gets about three
   calls in four. Each call draws its set at random, so a few calls can split unevenly.
 - **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
-  names no `provider` can fall back to another vendor in the same set, never to another set.
+  names no `vendor` can fall back to another vendor in the same set, never to another set.
 - **The Gateway's log names the set** when every vendor a call tried failed, or when the set's credentials
   cannot be used, so you can tell which account to fix.
 - **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
@@ -299,7 +318,7 @@ teams:
 
 ### Timeouts
 
-With no `provider` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
+With no `vendor` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
 long it waits for one before it tries the next, and how long a whole call may take. These are the
 defaults, in seconds, each above 0 and up to 600:
 
@@ -313,11 +332,11 @@ timeouts:
 - **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
   vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
   granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
-  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  for one the call names with `vendor`. This is decided when the vendor starts: one that starts cooling
   down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
   longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
 - **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
-  call and held its budget. A call that reaches it ends with `provider_error`. Each
+  call and held its budget. A call that reaches it ends with `vendor_error`. Each
   `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
   or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
   even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above
@@ -371,7 +390,7 @@ and send its answer. With the defaults, that is a little over 300 seconds.
 
 ### Routing profiles
 
-A routing profile picks the router that orders a team's vendors when a call names no `provider`. With
+A routing profile picks the router that orders a team's vendors when a call names no `vendor`. With
 no profile, a team's calls use the library's own `auto` order. Define profiles under `routing` and give a
 team one with `profile`:
 
@@ -389,7 +408,7 @@ teams:
 ```
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
-  A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
+  A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
 - **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
   `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
   before anything is held, whatever `unpriced` says, because one hold could not cover where the call goes.
@@ -405,8 +424,8 @@ teams:
 - **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
   `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
-  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names a
-  vendor as its `provider` is not routed, so it still runs.
+  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names its
+  `vendor` is not routed, so it still runs.
 - **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
   with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
 - **A network router must be declared free.** The Gateway does not count a decider's cost toward any budget.
@@ -600,7 +619,8 @@ notifications:
 - `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
-  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  retry, so a receiver can drop a repeat. A lifetime budget has no period, so its `period_start` is
+  `1970-01-01T00:00:00+00:00`. Ids are unique only within one Gateway's database: give
   each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert
