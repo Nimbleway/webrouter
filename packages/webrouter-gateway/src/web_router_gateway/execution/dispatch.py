@@ -102,14 +102,14 @@ async def dispatch(
             capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
-            if unsent(results):
+            # every backend refused the request unsent, or a hold was refused before any attempt or decider ran
+            cause = error if unsent(results) else holds.refused if not holds.sent() else None
+            if cause is not None:
                 done = _settled(call, None, results, holds, started)
                 await outliving_cancels(asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds))
                 if decided(holds):
                     raise  # a decision was billed: the claim is kept, so a retry with its key is not billed again
-                raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
-            if holds.refused is not None and not holds.sent():
-                raise NotSent from holds.refused  # a hold refused before any attempt was held: nothing was sent
+                raise NotSent from cause  # nothing reached a backend or a decider: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)

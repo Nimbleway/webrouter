@@ -7,6 +7,7 @@ call's first hold (``vendor-a``'s) leaves ``vendor-b`` to hold its own.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 import time
 from collections.abc import Iterator, Mapping
@@ -165,15 +166,19 @@ async def test_a_cancel_while_an_unsent_call_settles_still_gives_back_its_vendor
     assert _vendor_holds(rig) == {"released"} and _decided(rig) == [(f"{request_id}:decision:0", 500)]
 
 
+@pytest.mark.parametrize("grows", [True, False], ids=["then sent", "then refused as its first hold grows"])
 async def test_a_decision_held_but_never_asked_is_given_back(
-    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch
+    rig: Rig, decider: Shown, monkeypatch: pytest.MonkeyPatch, grows: bool
 ) -> None:
-    held = AttemptHolds.decide
+    held, refused = AttemptHolds.decide, ExecutionError(ExecutionCode.BUDGET_TEMPORARILY_RESERVED)
     monkeypatch.setattr(AttemptHolds, "decide", lambda self, price: held(self, price) and None)  # held, then stopped
+    if not grows:
+        monkeypatch.setattr(AttemptHolds, "_first", lambda self, *_: self._stop(refused))
     request_id = new_id()
-    done = await rig.executor().run(WIDE, search("call"), request_id=request_id)
+    with pytest.raises(ExecutionError) if not grows else contextlib.nullcontext():
+        assert (await rig.executor().run(WIDE, search("call"), request_id=request_id)).charged_micros == 0
 
-    assert not decider.reqs and done.charged_micros == 0 and _holds(rig)[f"{request_id}:decision:0"][0] == "released"
+    assert not decider.reqs and _holds(rig)[f"{request_id}:decision:0"][0] == "released"
     assert all(amount == 0 for _, amount in _decided(rig))
 
 
