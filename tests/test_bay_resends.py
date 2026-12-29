@@ -10,7 +10,7 @@ import pytest
 
 from tests.bay_helpers import bay_on, check
 from tests.decider_helpers import respond, serve
-from web_router import PolicyError, PolicyUnavailableError
+from web_router import ConfigurationError, PolicyError, PolicyUnavailableError
 from web_router.hooks_bay import BayHook
 from web_router.hooks_bay_results import checked_data
 
@@ -77,3 +77,18 @@ def test_a_half_allowed_whole_counts_beside_a_half_with_verdicts(monkeypatch: py
 
     serve(monkeypatch, handler)  # type: ignore[arg-type]
     assert check({"results": [{"content": c} for c in "abc"]}) == {"results": [{"content": "b"}, {"content": "c"}]}
+
+
+def test_a_setup_error_in_one_half_wins_over_no_answer_in_the_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def handler(req: httpx.Request) -> httpx.Response:
+        ids = [entry["id"] for entry in json.loads(req.content)["results"]]
+        if len(ids) > 2:
+            return respond({}, status=413)
+        if "results.0" in ids:
+            return respond({}, status=500)  # no answer, first
+        await asyncio.sleep(0.1)
+        return respond({}, status=401)  # a wrong key, later
+
+    serve(monkeypatch, handler)  # type: ignore[arg-type]
+    with pytest.raises(ConfigurationError):
+        check({"results": [{"content": c} for c in "abcd"]})

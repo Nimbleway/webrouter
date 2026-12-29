@@ -92,8 +92,8 @@ async def _halves(bay: BayHook, head: dict[str, Any], parts: tuple[list[Any], ..
                 await half
             except PolicyError:
                 raise  # the finally below stops the other half
-            except Exception as exc:  # the other half may still deny
-                failed = failed or exc
+            except Exception as exc:  # the other half may still deny; a setup error is never hidden by no answer
+                failed = exc if failed is None or isinstance(exc, PolicyConfigurationError) else failed
     finally:
         for half in halves:
             half.cancel()
