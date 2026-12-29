@@ -1139,12 +1139,12 @@ remaining time would turn the last moment of a timeout into no timeout at all.
 """
 
 # --- Research ---------------------------------------------------------------
-# A research run is a job, so it waits on the schedule above; the names below
-# are that schedule under the names research was written against.
+# A run waits as any job does, but each gap is two seconds and a tenth of the time already waited, so a finished run
+# is noticed soon. No tighter than that, as a backend may count status calls against its rate limit.
 
 RESEARCH_POLL_INTERVAL = JOB_POLL_INTERVAL
 RESEARCH_POLL_MAX_INTERVAL = JOB_POLL_MAX_INTERVAL
-RESEARCH_POLL_BACKOFF = JOB_POLL_BACKOFF
+RESEARCH_POLL_BACKOFF = 1.1
 MIN_RESEARCH_BUDGET = MIN_JOB_BUDGET
 
 RESEARCH_TIMEOUT = 600.0
