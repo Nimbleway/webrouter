@@ -52,6 +52,18 @@ with WebRouter() as router:  # no API key needed to start
 print(results.vendor, [doc.url for doc in pages.documents])
 ```
 
+## Two ways to run it
+
+- **In your code or agent:** a Python library, CLI or local MCP server, running
+  on your machine with your own vendor keys.
+- **For your team:** the [self-hosted Gateway](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md)
+  (in development), one REST and MCP endpoint with virtual keys, budgets, rate
+  limits and usage reports. Run it from this repository with
+  [Docker Compose](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md).
+
+Next for governance: policies for which vendors and domains your agents may use,
+and an audit log.
+
 ## Why WebRouter
 
 - **One interface, 35+ vendors.** Tavily, Exa, Brave, Perplexity,
@@ -110,6 +122,7 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 | **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
 | **With your keys** | `auto` adds every vendor you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each vendor's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
 | **Opt-in, experimental** | A router picks the method, vendor and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
+| **Self-hosted Gateway**, in development | One REST and MCP endpoint for your team, with virtual keys, budgets and usage reports | Run it from this repository with [Docker Compose](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) |
 | **Managed** | [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
 ## Methods
@@ -289,7 +302,8 @@ All integrations: [Agent integrations](https://docs.webrouter.net/integrations).
 ## Data flow
 
 WebRouter runs inside your process, or as an MCP server you start yourself.
-There is no WebRouter service in between, and nothing to sign up for.
+There is no WebRouter service in between, unless you run the self-hosted
+Gateway, and nothing to sign up for.
 
 - **Each call goes straight from your machine to the backend that serves it**,
   carrying your query or URL and that backend's own key. A key is sent only to
