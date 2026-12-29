@@ -1,8 +1,9 @@
 """Anchor's CAPTCHA solver, and the proxy or profile it needs beside it.
 
 Anchor's guide says the solver needs an active proxy or a browser profile. Checked live on 2026-12-29, by
-``test_live_anchor_refuses_its_solver_alone_and_opens_it_beside_a_profile`` in ``test_anchor_browser_live.py``:
-with neither, the session call answers 400, and with a profile's name alone the session opens.
+``test_live_anchor_refuses_its_solver_alone_and_opens_it_beside_a_profile_or_a_proxy`` in
+``test_anchor_browser_live.py``: with neither, the session call answers 400. With a profile's name alone the
+session opens, and so does one whose proxy is switched on through ``provider_options``.
 """
 
 from __future__ import annotations
@@ -51,6 +52,40 @@ def test_the_solver_with_neither_a_proxy_nor_a_profile_is_refused_before_a_sessi
 
     assert caught.value.parameters == ["proxy_country"]
     assert "Set proxy_country or profile" in str(caught.value), "a profile serves the solver as well as a proxy"
+    assert sent == []
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"session": {"proxy": {"active": True, "type": "custom", "server": "proxy.example:8080"}}},
+        {"browser": {"profile": {"name": "work"}}},
+    ],
+    ids=["their-own-proxy", "a-profile"],
+)
+def test_the_solver_opens_beside_a_proxy_or_a_profile_set_through_provider_options(
+    sent: list[dict[str, Any]], options: dict[str, Any]
+) -> None:
+    """Anchor's solver takes any active proxy, so one the caller configures there is its partner too."""
+    _provider(sent).open(BrowserRequest(solve_captchas=True, provider_options=options))
+
+    assert sent[0]["browser"]["captcha_solver"] == {"active": True}
+    for section, fields in options.items():
+        for field, value in fields.items():
+            assert sent[0][section][field] == value, "the caller's own setting reaches Anchor as given"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{"session": {"proxy": {"active": False}}}, {"session": None}, {"browser": {"profile": {"persist": True}}}],
+    ids=["a-proxy-switched-off", "no-session", "a-profile-with-no-name"],
+)
+def test_the_solver_is_still_refused_when_provider_options_name_no_proxy_or_profile(
+    sent: list[dict[str, Any]], options: dict[str, Any]
+) -> None:
+    with pytest.raises(MissingParameterError, match="solve_captchas=True"):
+        _provider(sent).open(BrowserRequest(solve_captchas=True, provider_options=options))
+
     assert sent == []
 
 

@@ -50,6 +50,7 @@ from web_router.constants_anchor import (
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_STATES,
     ANCHOR_SOLVER_PARTNER,
+    ANCHOR_SOLVER_SERVED_BY,
     ANCHOR_STEALTH,
     MSG_ANCHOR_SOLVER_ALONE,
 )
@@ -63,6 +64,22 @@ from web_router.types import (
     BrowserState,
     StealthLevel,
 )
+
+
+def _serves_solver(request: BrowserRequest) -> bool:
+    """Whether ``request`` gives Anchor's solver a proxy or a profile: as an option, or in ``provider_options``."""
+    if request.proxy_country is not None or request.profile is not None:
+        return True
+    return any(_holds(request.provider_options, path) for path in ANCHOR_SOLVER_SERVED_BY)
+
+
+def _holds(options: Any, path: tuple[str, ...]) -> bool:
+    """Whether ``options`` has a true value at ``path``; anything on the way that is not a mapping has none."""
+    for key in path:
+        if not isinstance(options, Mapping):
+            return False
+        options = options.get(key)
+    return bool(options)
 
 
 def _minutes(seconds: float) -> int:
@@ -125,7 +142,7 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     def unmet_requirements(cls, request: BrowserRequest) -> dict[str, frozenset[str]]:
         unmet = super().unmet_requirements(request)
         # Anchor answers 400 for its solver with neither a proxy nor a profile, so the call is stopped before it.
-        if request.solve_captchas and request.proxy_country is None and request.profile is None:
+        if request.solve_captchas and not _serves_solver(request):
             unmet["solve_captchas"] = ANCHOR_SOLVER_PARTNER
         return unmet
 

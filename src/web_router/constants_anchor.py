@@ -92,6 +92,10 @@ needed. So the provider checks it, and names the proxy: ``auto`` passes no profi
 partner that fixes a call through it.
 """
 
+ANCHOR_SOLVER_SERVED_BY: tuple[FieldPath, ...] = (("session", "proxy", "active"), ("browser", "profile", "name"))
+"""Where ``provider_options`` can give the solver what it needs: a proxy the caller configures, their own
+included, or a profile's name. A true value at either counts as the partner, as the two mapped options do."""
+
 MSG_ANCHOR_SOLVER_ALONE = (
     "It is needed beside solve_captchas=True unless profile is set: Anchor's solver runs with a proxy or a browser "
     "profile. Set proxy_country or profile, leave solve_captchas unset, or name a vendor that needs neither."

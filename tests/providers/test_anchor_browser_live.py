@@ -143,24 +143,28 @@ def test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy
 
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
-def test_live_anchor_refuses_its_solver_alone_and_opens_it_beside_a_profile() -> None:
+def test_live_anchor_refuses_its_solver_alone_and_opens_it_beside_a_profile_or_a_proxy() -> None:
     """Why ``solve_captchas=True`` needs a proxy or a profile here: Anchor answers 400 with neither.
 
     The solver alone goes through ``provider_options``, which the provider's own check does not read, so the
-    refusal is Anchor's. The profile is only a name: nothing is saved to it, and it is deleted afterwards.
+    refusal is Anchor's. The profile is only a name: nothing is saved to it, and it is deleted afterwards. The
+    proxy switched on in ``provider_options`` is Anchor's own; a caller's own proxy was not tried.
     """
     provider = AnchorBrowserProvider()
     name = f"web-router-test-{uuid.uuid4().hex[:8]}"
     headers = {ANCHOR_API_KEY_HEADER: os.environ["ANCHOR_API_KEY"]}
+    proxy = {"session": {"proxy": {"active": True}}}
     try:
         with WebRouter() as router:
             with pytest.raises(ProviderError, match="HTTP 400") as refused:
                 router.open_browser(provider, provider_options={"browser": {"captcha_solver": {"active": True}}})
             with router.open_browser(provider, solve_captchas=True, profile=name, timeout=60) as browser:
                 state = browser.status()
+            with router.open_browser(provider, solve_captchas=True, provider_options=proxy, timeout=60) as browser:
+                proxied = browser.status()
     finally:
         with httpx.Client(base_url=ANCHOR_BASE_URL, headers=headers) as api:
             api.delete(f"/v1/profiles/{name}")
 
     assert "proxy" in str(refused.value)
-    assert state == "running"
+    assert (state, proxied) == ("running", "running")
