@@ -60,8 +60,8 @@ def test_an_earlier_schema_upgrades_with_its_keys_and_a_row_for_each_team(bare: 
 
 
 def test_the_previous_schema_is_refused(bare: Engine) -> None:
-    _migrate_to(bare, "0012")
-    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 12"):
+    _migrate_to(bare, "0013")
+    with bare.connect() as connection, pytest.raises(GatewayStoreError, match="schema is version 13"):
         check(read_state(connection))
 
 
