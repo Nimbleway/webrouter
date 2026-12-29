@@ -152,7 +152,7 @@ def nimble_sent() -> Iterator[list[Any]]:
 def test_with_no_router_a_budget_still_maps_research_effort(nimble_sent: list[Any]) -> None:
     wr = WebRouter(provider_config={"auto": {"chain": ["nimble"]}})
     response = wr.research("q", budget=Budget(max_cost_usd=0.10))
-    assert [request.effort for request in nimble_sent] == ["low"], "nimble's default is over the cap: unmapped, refused"
+    assert [request.effort for request in nimble_sent] == ["low"], "the budget maps low, the cheapest effort that fits"
     assert (response.decision.params, response.decision.params_source) == ({"effort": "low"}, "budget")
     assert response.decision.params_reason and response.decision.decision_id, "with its reason, and stamped"
 

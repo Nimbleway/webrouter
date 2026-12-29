@@ -38,4 +38,4 @@ def test_deny_alone_admits_a_nimble_run_at_its_default_which_has_a_price() -> No
     assert shared_effort(["nimble"], DENY, REQUEST) is None
     ledger = Ledger(DENY)
     assert ledger.admit(DEFAULT)
-    assert ledger.spent == pytest.approx(0.5)
+    assert ledger.spent == pytest.approx(0.1)

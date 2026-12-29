@@ -100,7 +100,7 @@ def test_a_bare_question_is_a_research_run_that_names_its_level_and_trust(provid
     assert provider._build_payload(ResearchRequest(query="who founded it")) == {
         "input": "who founded it",
         "use_case": NIMBLE_RESEARCH_USE_CASE_RESEARCH,
-        "effort": "high",
+        "effort": "medium",
         "trust_mode": "full_trust",
     }
 
@@ -134,7 +134,7 @@ def test_records_turn_the_run_into_an_enrichment(provider: NimbleResearchProvide
 
     assert payload["input_data"] == records
     assert payload["use_case"] == NIMBLE_RESEARCH_USE_CASE_ENRICHMENT
-    assert payload["effort"] == "high", "Nimble refuses an enrichment at low"
+    assert payload["effort"] == "medium", "Nimble refuses an enrichment at low"
 
 
 def test_an_enrichment_sends_the_row_schema_as_the_table_nimble_takes(provider: NimbleResearchProvider) -> None:
@@ -171,6 +171,10 @@ def test_a_table_schema_is_sent_as_it_is(provider: NimbleResearchProvider) -> No
 
 def test_a_question_keeps_its_schema_as_it_is(provider: NimbleResearchProvider) -> None:
     assert provider._build_payload(ResearchRequest(query="q", output_schema=SCHEMA))["output_schema"] == SCHEMA
+
+
+def test_a_question_with_a_schema_names_the_same_level_as_a_bare_one(provider: NimbleResearchProvider) -> None:
+    assert provider._build_payload(ResearchRequest(query="q", output_schema=SCHEMA))["effort"] == "medium"
 
 
 def test_records_without_a_schema_are_refused_before_a_run_is_billed(provider: NimbleResearchProvider) -> None:

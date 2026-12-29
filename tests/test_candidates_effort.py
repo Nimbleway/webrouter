@@ -35,7 +35,7 @@ def test_a_nimble_research_candidate_is_priced_at_its_default_and_at_the_effort_
     keys: pytest.MonkeyPatch,
 ) -> None:
     set_keys(keys, "nimble")
-    assert one(build_candidates(WebRouter(), REQUEST), "research:nimble").est_cost_usd == 0.5  # its default, high
+    assert one(build_candidates(WebRouter(), REQUEST), "research:nimble").est_cost_usd == 0.1  # its default, medium
     cap = Budget(max_cost_usd=10.0)
     mapped = map_effort("nimble", cap).effort
     found = build_candidates(WebRouter(), REQUEST, budget=cap)

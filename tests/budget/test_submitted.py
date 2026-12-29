@@ -87,7 +87,7 @@ async def test_a_budgeted_start_records_its_cost_beside_the_effort_the_budget_ma
     nimble: None, asynchronous: bool
 ) -> None:
     job, _, spent = await _started("research", Budget(max_cost_usd=0.10), "nimble", asynchronous)
-    assert job.decision.params == {"effort": "low"}, "nimble's default costs more than the cap: the budget maps low"
+    assert job.decision.params == {"effort": "low"}, "the budget maps low, the cheapest effort that fits"
     assert spent and job.decision.estimated_cost_usd == pytest.approx(spent)
     assert [attempt.id for attempt in job.decision.attempts] == ["research:nimble"]
 

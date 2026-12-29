@@ -143,7 +143,7 @@ async def test_the_research_tool_under_a_ceiling_runs_at_the_effort_the_budget_m
     routing = McpRouting(ceiling=Budget(max_cost_usd=0.10))
     tools = WebRouterTools(routing.build(provider_config={"auto": {"chain": ["nimble"]}}), routing=routing)
     await ok_on(tools, "research", query="q")
-    assert [request.effort for request in nimble_sent] == ["low"], "nimble's default is over the cap: it would refuse"
+    assert [request.effort for request in nimble_sent] == ["low"], "the budget maps low, the cheapest effort that fits"
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
