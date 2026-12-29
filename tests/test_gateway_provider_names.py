@@ -15,7 +15,7 @@ from web_router.exceptions import ConfigurationError
 NEVER_SERVED = ["", "MAX", "exa:", ":fast", "exa:a:b", "max:deep", "{method}:", "{method}:max", "research:exa"]
 NEVER_SERVED += ["local"]  # this machine's browser, which no Gateway can reach
 AUTO_AT_A_LEVEL = ["auto:deep", "{method}:auto:deep"]
-"""Served by search only: the other methods have no depth or effort for the level to set."""
+"""Never served: a Gateway runs ``auto`` on the team's routing profile, with no level."""
 PINNED = ["auto", "{method}:auto", "exa:new-mode", "{method}:exa", "{method}:exa:new-mode"]
 
 
@@ -36,7 +36,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 @pytest.mark.parametrize(
     ("method", "argument", "refused", "served"),
     [
-        ("search", "q", NEVER_SERVED, PINNED + AUTO_AT_A_LEVEL),
+        ("search", "q", NEVER_SERVED + AUTO_AT_A_LEVEL, PINNED),
         ("extract", ["https://a.com"], NEVER_SERVED + AUTO_AT_A_LEVEL, PINNED),
         ("answer", "q", NEVER_SERVED + AUTO_AT_A_LEVEL, PINNED),
         ("live_data", "pdp", NEVER_SERVED + PINNED, []),
@@ -119,7 +119,7 @@ def test_the_routers_default_and_a_sources_vendor_are_checked_too(sent: list[str
 
 @pytest.mark.parametrize(
     ("default", "backend"),
-    [("auto:fast", "auto"), ("exa:exa-instant", "exa"), ("search:exa:exa-instant", "exa")],
+    [("exa:exa-instant", "exa"), ("search:exa:exa-instant", "exa")],
 )
 def test_a_defaults_mode_is_for_search_only(sent: list[str], default: str, backend: str) -> None:
     """As on a direct router, whose extract takes the default's backend and drops its mode."""
