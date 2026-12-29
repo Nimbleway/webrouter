@@ -88,6 +88,14 @@ from web_router.routing.url_inputs import input_urls
         ({"u": " http: 404 ", "v": "\x01data:,x"}, ["http: 404", "data:,x"]),
         ({"q": "10.0.0.1:\thttps://example.com/"}, ["https://example.com/", "10.0.0.1:https://example.com/"]),
         ({"q": "fi\tle: /etc/passwd"}, ["file: /etc/passwd"]),
+        ({"q": "localhost\\https://example.com/"}, ["localhost\\https://example.com/"]),
+        (
+            {
+                "q": "see https://example.com and ping @bob or bob@example.org later",
+                "r": "http://e.com x@10.0.0.1 more",
+            },
+            ["https://example.com", "https://example.org", "http://e.com", "http://10.0.0.1"],
+        ),
         ({"q": "see \\\\server\\share or \\\\d+"}, ["\\\\server\\share", "\\\\d+"]),
         (
             {"q": "a@b=https://e.com/ a/b=https://e.com/ a.b=https://e.com/ a#b=https://e.com/ a%b=https://e.com/"},

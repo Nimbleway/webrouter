@@ -34,6 +34,7 @@ _WORD = re.compile(r"(?<!\S)[^\s:/\\]*[:/\\]\S*")
 so each word is tried once."""
 _HOST_ENDS = re.compile(r"[/?#]")
 _AT = re.compile("@")
+_SPACE = re.compile(r"\s")
 _SCHEME = re.compile(r"([a-z][a-z0-9+.-]*):")
 """A URL's scheme, at the start of a word."""
 _SCHEME_CHARS = string.ascii_letters + string.digits + "+.-"
@@ -85,11 +86,10 @@ def _text_urls(text: str) -> list[str]:
 
 
 def _scan(text: str, *, glued: bool) -> list[str]:
-    """The URL words of ``text``; and, for each word that starts with a followed scheme or two slashes, even with
-    nothing after them, the URL a fetcher reads when its host part runs on past the word to an ``@``:
-    ``see http://example.com @10.0.0.1/`` names host 10.0.0.1. A host part ends at the next ``/``, ``?`` or ``#``,
-    and its host follows the last ``@`` in it. Positions are looked up, never rescanned, so a text of many words
-    costs about one pass, and each host is read once."""
+    """The URL words of ``text``; and, for a word that starts with a followed scheme or two slashes, even with
+    nothing after them, the URL a fetcher reads when its host part runs on past the word to an ``@``
+    (``see http://example.com @10.0.0.1/``): the host part ends at the next ``/``, ``?`` or ``#``, and its host
+    follows its last ``@``, up to a space. Positions are looked up, never rescanned, so many words cost one pass."""
     ends = [mark.start() for mark in _HOST_ENDS.finditer(text)]
     ats = [mark.start() for mark in _AT.finditer(text)]
     urls: list[str] = []
@@ -115,15 +115,15 @@ def _scan(text: str, *, glued: bool) -> list[str]:
         at = ats[before] if before >= 0 else -1
         if at >= start + len(word) and (at, end) not in named:
             named.add((at, end))
-            urls.append(_bare(prefix[0] + text[at + 1 : end]))
+            space = _SPACE.search(text, at + 1, end)
+            urls.append(_bare(prefix[0] + text[at + 1 : space.start() if space else end]))
     return urls
 
 
 def _url_start(word: str) -> int:
     """Where the URL in ``word`` starts: at the scheme before its first ``://`` when other text is glued in front
-    (``url=https://...``), as a parser that finds the URL there reads it; 0 when no scheme comes before the ``://``,
-    or when the text in front could name a host or a scheme itself (``x:https://``, ``//``,
-    ``10.0.0.1/x?u=https://``), so that text is checked with it."""
+    (``url=https://...``), as a parser that finds it reads it; 0 when no scheme comes before the ``://``, or when
+    the text in front could name a host or a scheme (``ftp:https://``, ``10.0.0.1/x?u=https://``), checked with it."""
     mark = word.find("://")
     if mark <= 0:
         return 0
