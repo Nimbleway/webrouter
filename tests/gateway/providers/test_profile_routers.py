@@ -108,10 +108,13 @@ async def test_a_granted_decider_is_asked_with_the_profiles_key(
     server, recorder = decider
     config = _config(tmp_path, _remote(server), external=True)
 
-    assert await _search(config, {**environ, "GW_ROUTER_KEY": KEY}) in {"tavily", "exa"}
+    routed = await _search(config, {**environ, "GW_ROUTER_KEY": KEY})
+    assert routed in {"tavily", "exa"}
     assert len(recorder.bodies) == 1
     assert await _search(config, {**environ, "GW_ROUTER_KEY": KEY}, provider="tavily") == "tavily"
     assert len(recorder.bodies) == 1  # a call that names its provider is not routed
+    booked = [(call.provider, call.alias) for call in fake.ledger.calls]
+    assert booked == [(routed, f"{routed}@main"), ("tavily", "tavily@main")]  # each vendor got its own key alone
 
 
 async def test_a_rotated_key_reaches_the_decider_on_a_new_router(
