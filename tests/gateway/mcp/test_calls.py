@@ -53,7 +53,7 @@ async def test_the_same_call_over_rest_and_mcp_sends_once_and_charges_alike_each
     charged = [row for row in spends(rig) if row[1] != "reserve"]
     assert len(charged) == 2 and charged[0] == charged[1] and charged[0][0] == method, spends(rig)
     assert attempts(rig) == 2
-    assert mcp["_meta"]["webrouter/provider"] == "vendor-a" and "provider" not in mcp["structuredContent"]
+    assert mcp["_meta"]["webrouter/vendor"] == "vendor-a" and "provider" not in mcp["structuredContent"]
     assert mcp["structuredContent"]["origin"] == "web page"
 
 

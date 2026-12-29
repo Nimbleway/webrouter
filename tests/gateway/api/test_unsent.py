@@ -29,7 +29,7 @@ async def test_a_parameter_the_backend_does_not_map_is_a_400_and_its_retry_key_s
     client: httpx.AsyncClient, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(FakeSearch, "supported_parameters", NORMALIZED_PARAMETERS - {"country"})
-    body, key = {"query": "q", "country": "US", "provider": "vendor-a"}, {"Idempotency-Key": "unsent-1"}
+    body, key = {"query": "q", "country": "US", "vendor": "vendor-a"}, {"Idempotency-Key": "unsent-1"}
     refusal(await client.post("/v1/search", json=body, headers=key), 400, "unsupported_parameter")
     refusal(await client.post("/v1/search", json=body, headers=key), 400, "unsupported_parameter")
     assert not vendor.ledger.calls

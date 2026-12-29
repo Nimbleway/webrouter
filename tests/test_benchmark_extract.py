@@ -248,7 +248,7 @@ async def test_rows_run_at_once_rather_than_one_after_another(registered: _Regis
 def test_naming_no_provider_is_a_caller_error(registered: _Registered) -> None:
     _member(registered, "first")
 
-    with WebRouter("first") as router, pytest.raises(ValueError, match=r"benchmark_extract.*at least one provider"):
+    with WebRouter("first") as router, pytest.raises(ValueError, match=r"benchmark_extract.*at least one vendor"):
         router.benchmark_extract(URLS, providers=[])
 
 

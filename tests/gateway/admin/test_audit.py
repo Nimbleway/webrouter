@@ -113,7 +113,7 @@ def test_service_account_changes_are_recorded(admin: TestClient, engine: Engine)
 def test_issuing_and_revoking_a_member_credential_records_its_terms_and_never_its_secret(
     admin: TestClient, engine: Engine
 ) -> None:
-    credential = f"{TEAMS}/default/members/ana/credential"
+    credential = f"{TEAMS}/default/member-credentials/ana"
     terms = {"budget": {"period": "month", "limit_usd": "50"}, "max_keys": 3, "expires_in_days": 7}
     admin.post(credential, json=terms)
     admin.post(f"{TEAMS}/default/members", json={"member": "ana"})
@@ -122,7 +122,7 @@ def test_issuing_and_revoking_a_member_credential_records_its_terms_and_never_it
     admin.delete(credential)
     refused, _, *rows = audit_rows(engine)
     assert [_short(row) for row in (refused, *rows)] == [
-        ("member_credential.issue", "default", None, "invalid_request"),
+        ("member_credential.issue", "default", None, "member_not_found"),
         ("member_credential.issue", "default", "ana", "done"),
         ("member_credential.revoke", "default", "ana", "done"),
         ("member_credential.revoke", "default", None, "key_not_found"),
@@ -164,6 +164,9 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
     cli("admin", "keys", "disable", "ci", "--team", "growth")
     cli("admin", "keys", "enable", "ci", "--team", "growth")
     assert cli("admin", "teams", "delete", "growth")[0] == 1  # the key is enabled
+    cli("admin", "timezone", "Asia/Tokyo")
+    cli("admin", "timezone", "Nowhere/Else")
+    cli("admin", "timezone")  # a read
     with cli.store() as store:
         rows = audit_rows(store.engine)
     assert [_short(row) for row in rows] == [
@@ -176,7 +179,18 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
         ("service_account.revoke", "growth", "ci-bot", "done"),
         *((f"key.{verb}", "growth", "ci", "done") for verb in ("create", "budget", "disable", "enable")),
         ("team.delete", "growth", None, "team_in_use"),
+        ("timezone.set", None, None, "done"),
+        ("timezone.set", None, None, "invalid_request"),
     ]
+    assert [row["delta"] for row in rows[-2:]] == [{"zone": "Asia/Tokyo"}, {}]
     assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("cli", None, "operator")}
     assert rows[0]["delta"] == {"actor": "dana", "recover": False}
     assert token.strip() not in str(rows)
+
+
+def test_a_masked_value_after_a_character_json_escapes_still_decodes(
+    engine: Engine, admin: TestClient, key: NewKey
+) -> None:
+    assert admin.post(KEYS, json={"name": "ci", "owner": "\n" + key.token[17:]}).status_code == 201
+    (row,) = audit_rows(engine)
+    assert row["delta"]["owner"] == "\n***"

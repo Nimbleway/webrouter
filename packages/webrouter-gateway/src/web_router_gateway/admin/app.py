@@ -28,8 +28,9 @@ from web_router_gateway.admin.bodies import (
     only,
     read_body,
     refusal,
+    storable,
 )
-from web_router_gateway.admin.errors import AdminError
+from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
 from web_router_gateway.audit.recorder import KEY_SWITCH
@@ -40,42 +41,22 @@ KEYS = f"{ADMIN_V1}/keys"
 CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
+MSG_TWO_TEAMS = "the body's team and ?team= differ: name the team once"
 __all__ = ["KEYS", "MAX_BODY_BYTES", "build_admin_app"]
 Handler = Callable[[Request], Awaitable[JSONResponse]]
 
 
 def build_admin_app(
-    engine: Engine, cache: KeyCache, *, timezone: str = "UTC", locked_teams: Collection[str] = ()
+    engine: Engine, cache: KeyCache, *, timezone: str | None = None, locked_teams: Collection[str] = ()
 ) -> KeyAuthMiddleware:
     """The admin routes over ``engine``, behind the admin plane's key check at their own boundary.
 
     Data keys, revoked or expired admin keys, and missing or malformed credentials are refused
     before any route runs, even when the app is mounted inside another application. ``locked_teams``
     are the teams gateway.yaml sets, which these routes may not create or delete. A key route works on
-    the key of that name in the ``team`` query parameter's team, by default the default team.
+    the key of that name in the ``team`` query parameter's team, by default the default team; a new key
+    takes its team from the body's ``team`` or from ``?team=``.
     """
-
-    async def create(request: Request) -> JSONResponse:
-        body = only(await read_body(request), CREATE_FIELDS)
-        limits = [_spec(item) for item in as_list(body.get("budgets", []))]
-        cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
-        team = as_text(body.get("team", DEFAULT_TEAM))
-        token, view = await perform_for(
-            request,
-            engine,
-            "key.create",
-            operations.create,
-            as_text(body.get("name")),
-            limits=limits,
-            allowed_cidrs=cidrs,
-            timezone=timezone,
-            team=team,
-            locked=locked_teams,
-            owner=maybe_text(body.get("owner")),
-            service_account=maybe_text(body.get("service_account")),
-        )
-        # The only response that ever carries the secret; it is not stored and cannot be read again.
-        return JSONResponse({"key": token, **view}, status_code=201)
 
     async def usage(request: Request) -> JSONResponse:
         name, team = request.path_params["name"], _team(request)
@@ -103,7 +84,7 @@ def build_admin_app(
         return JSONResponse(view)
 
     routes = [
-        Route(KEYS, create, methods=["POST"]),
+        Route(KEYS, _create(engine, timezone, locked_teams), methods=["POST"]),
         Route(KEYS + "/{name}/usage", usage, methods=["GET"]),
         Route(KEYS + "/{name}/disable", switch(False), methods=["POST"]),
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
@@ -114,8 +95,42 @@ def build_admin_app(
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
 
 
+def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str]) -> Handler:
+    async def create(request: Request) -> JSONResponse:
+        body = only(await read_body(request), CREATE_FIELDS)
+        limits = [_spec(item) for item in as_list(body.get("budgets", []))]
+        cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
+        token, view = await perform_for(
+            request,
+            engine,
+            "key.create",
+            operations.create,
+            as_text(body.get("name")),
+            limits=limits,
+            allowed_cidrs=cidrs,
+            timezone=timezone,
+            team=_new_key_team(request, body),
+            locked=locked_teams,
+            owner=maybe_text(body.get("owner")),
+            service_account=maybe_text(body.get("service_account")),
+        )
+        # The only response that ever carries the secret; it is not stored and cannot be read again.
+        return JSONResponse({"key": token, **view}, status_code=201)
+
+    return create
+
+
+def _new_key_team(request: Request, body: dict[str, object]) -> str:
+    """The body's ``team``, else ``?team=`` (an empty one is a team id too), else the default team."""
+    query = request.query_params.get("team")
+    team = storable(as_text(body.get("team", DEFAULT_TEAM if query is None else query)))
+    if query is not None and team != query:
+        raise AdminError(AdminCode.INVALID_REQUEST, MSG_TWO_TEAMS)
+    return team
+
+
 def _team(request: Request) -> str:
-    return str(request.query_params.get("team", DEFAULT_TEAM))
+    return storable(str(request.query_params.get("team", DEFAULT_TEAM)))
 
 
 def _spec(item: object) -> operations.BudgetSpec:

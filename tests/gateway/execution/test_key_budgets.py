@@ -7,12 +7,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from sqlalchemy import select
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import SET, TEAM, Rig, config, new_id, search
 
 from web_router_gateway.admin.budgets import read_usage, set_budget
 from web_router_gateway.admin.keys import DEFAULT_TEAM, create_key
+from web_router_gateway.admin.operations import set_timezone
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
@@ -80,10 +82,15 @@ async def test_a_key_on_a_team_the_config_does_not_name_is_held_to_its_own_budge
     assert await calls(rig, vendor, key, 2, config(teams=[])) == [200, 402]
 
 
-def test_a_hold_lands_in_the_window_keys_usage_reads_in_the_budget_time_zone(rig: Rig) -> None:
+@pytest.mark.parametrize("stored", [False, True])
+def test_a_key_budget_holds_in_the_time_zone_in_force(rig: Rig, stored: bool) -> None:
     zone, now = "Pacific/Kiritimati", datetime(2026, 3, 9, 10, 1, tzinfo=UTC)  # 00:01 on 10 March there; not today
+    gateway = config() if stored else config(budgets={"timezone": zone})
+    if stored:
+        set_timezone(rig.engine, zone, None)
     key = keyed(rig, 1500, hard=True)
-    reserve_hold(rig.engine, config(budgets={"timezone": zone}), key, new_id(), 1000, now)
-    held = [usage.reserved_micros for usage in read_usage(rig.engine, key.kid, timezone=zone, now=now)]
-    in_utc = [usage.reserved_micros for usage in read_usage(rig.engine, key.kid, timezone="UTC", now=now)]
-    assert (held, in_utc) == ([1000], [0])
+    reserve_hold(rig.engine, gateway, key, new_id(), 1000, now)
+    with pytest.raises(ExecutionError):
+        reserve_hold(rig.engine, gateway, key, new_id(), 1000, now)
+    [usage] = read_usage(rig.engine, key.kid, timezone=gateway.budgets.timezone, now=now)
+    assert (usage.period_start, usage.reserved_micros) == ("2026-03-10T00:00:00+14:00", 1000)

@@ -41,7 +41,7 @@ MESSAGES = {
     ClaimCode.IN_PROGRESS: "a request with this Idempotency-Key is still running; retry after it finishes",
     ClaimCode.ALREADY_COMPLETED: "a request with this Idempotency-Key already completed; read its status",
     ClaimCode.OUTCOME_UNCERTAIN: (
-        "a request with this Idempotency-Key may have reached the provider and its outcome is unknown; "
+        "a request with this Idempotency-Key may have reached the vendor and its outcome is unknown; "
         "it is not run again"
     ),
     ClaimCode.CONFLICT: "this Idempotency-Key was used with different inputs; use a new key for a new request",

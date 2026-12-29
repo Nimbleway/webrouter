@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -11,10 +10,10 @@ import pytest
 
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.admin.audit_rows import audit_rows
-from tests.gateway.api.conftest import TEAM, Rig
+from tests.gateway.api.conftest import HOLDS_A, TEAM, Rig
 from tests.gateway.api.test_me import ME, SEARCH
 from tests.gateway.api.test_refusals import refusal
-from tests.gateway.execution.conftest import config
+from tests.gateway.execution.conftest import SET, config
 from web_router_gateway.admin import members, teams
 from web_router_gateway.admin.keys import create_key
 from web_router_gateway.api import constants as c
@@ -47,7 +46,13 @@ async def test_a_member_makes_uses_lists_and_deletes_a_key(rig: Rig, vendor: Fak
         assert made.status_code == 201 and made.headers["cache-control"] == "no-store"
         assert set(made.json()) == {"key", "kid", "name"} and len(made.headers["x-webrouter-request-id"]) == 32
         async with rig.client(app, made.json()["key"]) as own:
-            identity = {"kid": made.json()["kid"], "name": "laptop", "team": TEAM, "owner": "ana"}
+            identity = {
+                "kid": made.json()["kid"],
+                "name": "laptop",
+                "team": TEAM,
+                "owner": "ana",
+                "service_account": None,
+            }
             assert (await own.get(ME)).json()["key"] == identity
             assert (await own.post("/v1/search", json=SEARCH)).status_code == 200
             refusal(await own.post("/v1/search", json=SEARCH), 402, "budget_exceeded")
@@ -86,8 +91,8 @@ async def test_what_a_member_does_is_recorded_under_their_credential(rig: Rig) -
         ("key.disable", "done"),
         ("key.disable", "key_not_found"),
     ]
-    who = ("member", token.split("_")[1], "ana", TEAM)
-    assert {tuple(row[f"actor_{part}"] for part in ("kind", "key_id", "name", "team")) for row in rows} == {who}
+    who = ("member", token.split("_")[1], "ana")
+    assert {tuple(row[f"actor_{part}"] for part in ("kind", "key_id", "name")) for row in rows} == {who}
     assert {(row["team"], row["target"], row["target_key_id"]) for row in rows} == {(TEAM, "ci", made["kid"])}
     assert not any(secret.split("_")[2] in str(rows) for secret in (token, made["key"]))
 
@@ -142,32 +147,34 @@ async def test_other_paths_and_methods_under_it_are_refused(rig: Rig) -> None:
 
 
 async def test_the_budget_follows_the_budget_time_zone(rig: Rig, vendor: FakeVendor) -> None:
-    zone = "Pacific/Kiritimati" if datetime.now(UTC).hour >= 10 else "Etc/GMT+12"  # where it is another day now
-    app = rig.app(config(budgets={"timezone": zone}))
+    app = rig.app(config(budgets={"timezone": "Pacific/Kiritimati"}))
     vendor.script("vendor-a", "search", Step.ok(0.001))
     async with rig.client(app, credential(rig)) as member:
+        unused = (await member.get(KEYS)).json()["budget"]
         made = await member.post(KEYS, json={"name": "laptop"})
         async with rig.client(app, made.json()["key"]) as own:
             assert (await own.post("/v1/search", json=SEARCH)).status_code == 200
-        assert (await member.get(KEYS)).json()["budget"]["spent_micros"] == 1000
-        async with rig.client(rig.app(), credential(rig)) as in_utc:
-            assert (await in_utc.get(KEYS)).json()["budget"]["spent_micros"] == 0
-
-
-async def test_a_deleted_team_takes_keys_only_while_gateway_yaml_names_it(rig: Rig) -> None:
-    teams.create_team(rig.engine, OTHER_TEAM, ())
-    teams.delete_team(rig.engine, OTHER_TEAM, ())
-    token = credential(rig, team=OTHER_TEAM)
-    async with rig.client(rig.app(config(teams=[{"id": OTHER_TEAM}])), token) as member:
-        assert (await member.post(KEYS, json={"name": "ci"})).status_code == 201
-    async with rig.client(rig.app(), token) as member:
-        refusal(await member.post(KEYS, json={"name": "second"}), 404, "team_not_found")
+        used = (await member.get(KEYS)).json()["budget"]
+    assert (unused["spent_micros"], used["spent_micros"]) == (0, 1000)
+    assert unused["period_start"].endswith("+14:00") and used["period_start"].endswith("+14:00")
 
 
 async def test_it_takes_a_slot_of_the_credentials_rate_limit(rig: Rig) -> None:
     async with rig.client(rig.app(config(limits={"key": {"rpm": 1}})), credential(rig)) as member:
         assert (await member.get(KEYS)).status_code == 200
         refusal(await member.post(KEYS, json={"name": "ci"}), 429, "rate_limited")
+
+
+async def test_a_full_lane_does_not_stop_a_member_from_disabling_a_key(rig: Rig, vendor: FakeVendor) -> None:
+    lane = {"id": "bulk", "sets": [{"set": SET}], "limits": {"rpm": 1}}
+    app = rig.app(config(**HOLDS_A, lanes=[lane], teams=[{"id": TEAM, "lane": "bulk"}]))
+    vendor.script("vendor-a", "search", Step.ok(0.001))
+    async with rig.client(app, credential(rig)) as member:
+        made = await member.post(KEYS, json={"name": "laptop"})
+        async with rig.client(app, made.json()["key"]) as own:
+            assert (await own.post("/v1/search", json=SEARCH)).status_code == 200
+            refusal(await own.post("/v1/search", json=SEARCH), 429, "rate_limited")
+        assert (await member.delete(f"{KEYS}/laptop")).status_code == 204
 
 
 async def test_a_stop_says_a_change_may_have_been_made(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:

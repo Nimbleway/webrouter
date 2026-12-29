@@ -15,6 +15,10 @@ PROVIDER_LIGHTPANDA: Final = Provider.LIGHTPANDA.value
 ENV_LIGHTPANDA_PATH: Final = "LIGHTPANDA_PATH"
 """Where the ``lightpanda`` binary is, when it is not on ``PATH``. A path, not a secret."""
 
+ENV_LIGHTPANDA_DISABLE_TELEMETRY: Final = "LIGHTPANDA_DISABLE_TELEMETRY"
+"""Lightpanda's own switch: the binary sends usage telemetry unless this is set, to any value (``false`` included)."""
+LIGHTPANDA_TELEMETRY_DISABLED: Final = "true"
+
 LIGHTPANDA_COMMAND: Final = "lightpanda"
 """The executable looked up on ``PATH`` when neither ``executable_path`` nor ``LIGHTPANDA_PATH`` names one."""
 
@@ -33,6 +37,6 @@ MSG_LIGHTPANDA_NOT_FOUND: Final = (
 MSG_LIGHTPANDA_BAD_PATH: Final = "lightpanda: {path!r} from {source} is not an executable file."
 MSG_LIGHTPANDA_HEADED: Final = "Lightpanda draws no window, so it runs headless only: leave headless unset or True."
 MSG_LIGHTPANDA_NO_PROVIDER_OPTIONS: Final = (
-    "lightpanda passes no provider_options on: its own `serve` flags are not mapped, and some of them "
-    "(the host, the port) would move the endpoint this provider reads."
+    "lightpanda passes no vendor_options on: its own `serve` flags are not mapped, and some of them "
+    "(the host, the port) would move the endpoint this backend reads."
 )

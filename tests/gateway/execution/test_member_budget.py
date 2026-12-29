@@ -22,14 +22,14 @@ LOCKED = (TEAM,)
 SPENT = [200, 402]
 
 
-def _credential(engine: Engine, member: str = "ana") -> Principal:
-    token, _ = members.issue(engine, TEAM, member, period="day", limit_usd="0.0015", locked=LOCKED)
+def _credential(engine: Engine, member: str = "ana", period: str = "day", limit_usd: str = "0.0015") -> Principal:
+    token, _ = members.issue(engine, TEAM, member, period=period, limit_usd=limit_usd, locked=LOCKED)
     return Authenticator(Plane.MEMBER, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
 def _key(engine: Engine, holder: Principal, name: str) -> Principal:
     """The virtual key ``holder`` makes, as the data listener reads it."""
-    token, _ = members.create_own(engine, TEAM, holder.kid, name, LOCKED)
+    token, _ = members.create_own(engine, TEAM, holder.kid, name)
     return Authenticator(Plane.DATA, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
@@ -71,11 +71,21 @@ async def test_leaving_and_joining_again_never_resets_the_spend(rig: Rig, vendor
     assert await calls(rig, vendor, _key(rig.engine, _credential(rig.engine), "new"), 1) == [402]
 
 
+async def test_a_new_limit_applies_at_once_to_a_lifetime_budget_alone(
+    rig: Rig, vendor: FakeVendor, ana: Principal
+) -> None:
+    for period, after in (("day", 402), ("lifetime", 200)):
+        key = _key(rig.engine, _credential(rig.engine, period=period), period)
+        assert await calls(rig, vendor, key, 2) == SPENT
+        _credential(rig.engine, period=period, limit_usd="0.0025")
+        assert await calls(rig, vendor, key, 1) == [after]
+
+
 def test_a_new_period_type_starts_a_budget_of_its_own(rig: Rig, ana: Principal) -> None:
     now = datetime(2026, 6, 1, 12, tzinfo=UTC)  # a Monday: a day, a week and a month all start here
     opened = set()
-    for period in ("day", "week", "month"):
+    for period in ("day", "week", "month", "lifetime"):
         members.issue(rig.engine, TEAM, "ana", period=period, limit_usd="1", locked=LOCKED)
         with rig.engine.connect() as connection:
             opened.add(open_member_window(connection, TEAM, "ana", timezone="UTC", now=now))
-    assert len(opened) == 3
+    assert len(opened) == 4

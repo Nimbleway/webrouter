@@ -36,7 +36,7 @@ def test_two_creates_at_once_never_pass_the_key_limit(engine: Engine, kid: str) 
 
     def create(name: str) -> None:
         try:
-            members.create_own(engine, "growth", kid, name, ())
+            members.create_own(engine, "growth", kid, name)
         except AdminError as refusal:
             refused.append(refusal.code)
 
@@ -82,7 +82,7 @@ def test_a_removal_or_revocation_waits_for_a_key_being_made(
     engine: Engine, kid: str, end: Callable[..., object], stays_on: bool
 ) -> None:
     """On SQLite both already wait at BEGIN, so only PostgreSQL proves they take the team's row."""
-    make = partial(members.create_own, team="growth", kid=kid, name="ci", locked=())
+    make = partial(members.create_own, team="growth", kid=kid, name="ci")
     _waits(engine, lambda: end(engine, "growth", "ana", ()), make)
     assert keys.find_key(engine, "ci", "growth").enabled is stays_on
     with pytest.raises(AuthError):
@@ -92,7 +92,7 @@ def test_a_removal_or_revocation_waits_for_a_key_being_made(
 def test_a_create_waits_for_a_revocation_and_then_refuses(engine: Engine, kid: str) -> None:
     refusal = _meanwhile(
         engine,
-        lambda: members.create_own(engine, "growth", kid, "ci", ()),
+        lambda: members.create_own(engine, "growth", kid, "ci"),
         lambda connection: teams.revoke_credentials(connection, member_key.c.team == "growth"),
     )
     assert isinstance(refusal, AuthError) and refusal.code is AuthCode.KEY_DISABLED
@@ -101,7 +101,7 @@ def test_a_create_waits_for_a_revocation_and_then_refuses(engine: Engine, kid: s
 def test_a_create_whose_credential_was_just_revoked_leaves_no_audit_row(engine: Engine, kid: str) -> None:
     members.revoke(engine, "growth", "ana", ())
     with pytest.raises(AuthError):
-        perform(engine, Actor("member", kid), "key.create", members.create_own, "growth", kid, "ci", ())
+        perform(engine, Actor("member", kid), "key.create", members.create_own, "growth", kid, "ci")
     assert audit_rows(engine) == []
 
 
@@ -129,14 +129,14 @@ def test_the_key_cache_drops_an_ended_credential_within_seconds(
 
 
 def test_an_enable_waits_for_its_makers_removal_and_then_refuses(engine: Engine, kid: str) -> None:
-    members.create_own(engine, "growth", kid, "ci", ())
+    members.create_own(engine, "growth", kid, "ci")
     keys.set_enabled(engine, "ci", False, "growth")
     refusal = _meanwhile(
         engine,
         lambda: operations.set_enabled(engine, "ci", True, "growth"),
         lambda connection: connection.execute(delete(team_member)),
     )
-    assert isinstance(refusal, AdminError) and refusal.code is AdminCode.INVALID_REQUEST
+    assert isinstance(refusal, AdminError) and refusal.code is AdminCode.MEMBER_NOT_FOUND
     assert not keys.find_key(engine, "ci", "growth").enabled
 
 
@@ -146,12 +146,12 @@ def test_an_issue_waits_for_the_members_removal_and_then_refuses(engine: Engine,
         lambda: members.issue(engine, "growth", "ana", period="day", limit_usd="1"),
         lambda connection: connection.execute(delete(team_member)),
     )
-    assert isinstance(refusal, AdminError) and refusal.code is AdminCode.INVALID_REQUEST
+    assert isinstance(refusal, AdminError) and refusal.code is AdminCode.MEMBER_NOT_FOUND
 
 
 def test_a_removal_waits_for_a_key_being_disabled_and_then_succeeds(engine: Engine, kid: str) -> None:
     """Both write the key and then raise the version; in any other order PostgreSQL finds a deadlock."""
-    members.create_own(engine, "growth", kid, "ci", ())
+    members.create_own(engine, "growth", kid, "ci")
     left: list[object] = []
     removing = threading.Thread(target=lambda: left.append(teams.remove_member(engine, "growth", "ana", ())))
     with engine.begin() as connection:

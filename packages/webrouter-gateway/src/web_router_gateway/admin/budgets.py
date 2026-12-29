@@ -4,6 +4,8 @@ A budget is one limit per period on one key. Its windows (``budget_windows``) op
 reservation in each period, under :func:`budget_id`; until then the period shows nothing spent. Changing
 a limit leaves a window already open alone, so the new limit applies from the next period; a switch
 between hard and soft applies to the open window at once, and a change that does not state it keeps it.
+A new lifetime limit also applies at once, as there is no next period. ``timezone`` is the zone
+gateway.yaml sets, or ``None`` for the stored one.
 """
 
 from __future__ import annotations
@@ -18,8 +20,9 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.money import settled_micros
-from web_router_gateway.budgets.periods import PERIODS, Period, period_start
-from web_router_gateway.budgets.windows import read_window
+from web_router_gateway.budgets.periods import PERIODS, Period
+from web_router_gateway.budgets.windows import Window, current_window
+from web_router_gateway.budgets.zones import budget_timezone
 from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
@@ -74,7 +77,7 @@ def set_budget(
     micros: int | None,
     *,
     hard: bool | None = None,
-    timezone: str = "UTC",
+    timezone: str | None = None,
     now: datetime | None = None,
 ) -> None:
     """Set the key's budget for ``period``, or remove it when ``micros`` is ``None``.
@@ -93,7 +96,7 @@ def write_budget(
     micros: int | None,
     *,
     hard: bool | None = None,
-    timezone: str = "UTC",
+    timezone: str | None = None,
     now: datetime | None = None,
 ) -> None:
     """:func:`set_budget` inside the caller's open transaction."""
@@ -107,15 +110,19 @@ def write_budget(
     dialect = postgresql if connection.dialect.name == "postgresql" else sqlite
     upsert = dialect.insert(key_budgets).values(kid=kid, period=period, **{"hard": True, **values})
     connection.execute(upsert.on_conflict_do_update(index_elements=["kid", "period"], set_=values))
-    if hard is None:
+    zone = budget_timezone(connection, timezone)
+    _, window = current_window(connection, budget_id(kid, period), period, now or datetime.now(UTC), zone)
+    if window is None:
         return
-    start = period_start(period, now or datetime.now(UTC), timezone)
-    current = (budget_windows.c.budget_id == budget_id(kid, period), budget_windows.c.period_start == start)
-    connection.execute(update(budget_windows).where(*current).values(hard=hard))
+    # The stored setting, not ``hard``: a lifetime window has no next period to pick it up in.
+    changed: dict[str, object] = {"hard": select(key_budgets.c.hard).where(*where).scalar_subquery()}
+    if period == "lifetime":
+        changed["limit_micros"] = micros
+    connection.execute(update(budget_windows).where(budget_windows.c.id == window.id).values(**changed))
 
 
 def read_usage(
-    engine: Engine | Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None
+    engine: Engine | Connection, kid: str, *, timezone: str | None = None, now: datetime | None = None
 ) -> list[BudgetUsage]:
     """Every budget on the key, in period order, with what its current window holds."""
     with transaction(engine) as connection:
@@ -123,23 +130,20 @@ def read_usage(
 
 
 def usage_in(
-    connection: Connection, kid: str, *, timezone: str = "UTC", now: datetime | None = None
+    connection: Connection, kid: str, *, timezone: str | None = None, now: datetime | None = None
 ) -> list[BudgetUsage]:
     """:func:`read_usage` on the caller's connection, inside its transaction if one is open."""
     moment = now or datetime.now(UTC)
     rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
-    found = []
-    for row in sorted(rows, key=lambda r: PERIODS.index(r["period"])):
-        found.append(budget_usage(connection, budget_id(kid, row["period"]), row, moment, timezone))
-    return found
+    zone = budget_timezone(connection, timezone)
+    return [
+        usage_of(row, *current_window(connection, budget_id(kid, row["period"]), row["period"], moment, zone))
+        for row in sorted(rows, key=lambda r: PERIODS.index(r["period"]))
+    ]
 
 
-def budget_usage(
-    connection: Connection, budget: str, row: RowMapping | dict[str, Any], now: datetime, timezone: str
-) -> BudgetUsage:
-    """What ``budget``, set as ``row`` says, holds in the window of the period ``now`` is in."""
-    start = period_start(row["period"], now, timezone)
-    window = read_window(connection, budget, start)
+def usage_of(row: RowMapping | dict[str, Any], start: str, window: Window | None) -> BudgetUsage:
+    """The budget ``row`` sets, with what its current period's ``window``, if open, holds."""
     configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
     if window is None:
         return BudgetUsage(*configured, None, None, 0, 0, 0)

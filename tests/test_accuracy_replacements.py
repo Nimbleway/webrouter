@@ -8,10 +8,10 @@ import pytest
 
 from tests.conftest import FakeAnswerProvider, FakeProvider
 from tests.decider_helpers import AFixed, Fixed, reply
-from web_router import DeciderRouter, PreferredRouter
+from web_router import DeciderRouter, OptimizeForRouter
 from web_router.registry import is_custom, register_provider, unregister_provider
 from web_router.registry_answer import register_answer_provider, unregister_answer_provider
-from web_router.routing import decider_router, preferred
+from web_router.routing import decider_router, optimize_for
 from web_router.routing.accuracy import score_of
 from web_router.routing.contract import Candidate, RouteRequest
 
@@ -34,13 +34,13 @@ def backend(request: pytest.FixtureRequest) -> Any:
 @pytest.fixture
 def seen_preferred(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     seen: list[Any] = []
-    original = preferred.preferred_candidates
+    original = optimize_for.preferred_candidates
 
     def capture(candidates: Any, prefer: Any, scores: Any) -> Any:
         seen.append(candidates)
         return original(candidates, prefer, scores)
 
-    monkeypatch.setattr(preferred, "preferred_candidates", capture)
+    monkeypatch.setattr(optimize_for, "preferred_candidates", capture)
     return seen
 
 
@@ -57,9 +57,9 @@ def seen_questions(monkeypatch: pytest.MonkeyPatch) -> list[RouteRequest]:
     return seen
 
 
-def test_preferred_tracks_registration_changes_after_construction(backend: Any, seen_preferred: list[Any]) -> None:
+def test_the_built_in_router_tracks_registration_changes(backend: Any, seen_preferred: list[Any]) -> None:
     method, name, other, register, unregister = backend
-    router = PreferredRouter("accurate")
+    router = OptimizeForRouter("quality")
     candidate = Candidate(tool=method, provider=name)
     req = RouteRequest(
         prompt="q", candidates=(candidate, Candidate(tool=method, provider=other)), pinned_tool=method, deadline_s=1
@@ -104,7 +104,7 @@ async def test_model_router_reads_live_shipped_scores_for_each_service_request(
 def test_explicit_scores_for_custom_backends_are_preserved(backend: Any, seen_questions: list[RouteRequest]) -> None:
     method, name, _, register, _ = backend
     custom = {method: {name: 0.42}}
-    preferred = PreferredRouter("accurate", accuracy=custom)
+    preferred = OptimizeForRouter("quality", accuracy=custom)
     fixed = Fixed(reply())
     model = DeciderRouter(fixed, prefer="accurate", accuracy=custom)
     register()

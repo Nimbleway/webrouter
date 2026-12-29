@@ -2,7 +2,7 @@
 
 The route reads only the key the caller authenticated with, found by its key id, so no request can name another key
 or team. It shows no credential set and no vendor credential, and no team's spend. Budgets are the admin's own
-usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in ``budgets.timezone``.
+usage view of the key (:func:`~web_router_gateway.admin.views.budget_view`), read in the budget time zone.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.api.routes import METHODS, REQUEST_ID, Handler, _body, _principal, error_response, stopped
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.errors import NO_STORE_HEADERS
 from web_router_gateway.execution.windows import team_budget_used_up
 from web_router_gateway.limits import Limiter
@@ -46,7 +47,7 @@ def me_route(
     def me(principal: Principal) -> Response:
         grant = grants(principal)
         own = _own(engine, config, principal)
-        return JSONResponse({**own, "capabilities": capabilities(grant, config.policy.default.unpriced)})
+        return JSONResponse({**own, "capabilities": capabilities(grant, config)})
 
     return Route(ME_PATH, endpoint(limiter, me, c.MSG_STOPPING_READ), methods=["GET"])
 
@@ -64,7 +65,7 @@ def endpoint(limiter: Limiter, work: Callable[..., Response], stopping: str, fie
             if field is not None:
                 values.append(as_text(only(await _body(request), frozenset({field})).get(field)))
             holder = _principal(request)
-            async with limiter.admit(holder):
+            async with limiter.admit(holder, lane=False):  # no provider is called
                 answer = await run_in_threadpool(work, holder, *values)
             answer.headers.update({**NO_STORE_HEADERS, REQUEST_ID: request_id})
             return answer
@@ -78,17 +79,18 @@ def endpoint(limiter: Limiter, work: Callable[..., Response], stopping: str, fie
     return handle
 
 
-def capabilities(grant: ServedGrant, unpriced: str) -> dict[str, Any]:
+def capabilities(grant: ServedGrant, config: GatewayConfig) -> dict[str, Any]:
     """What ``grant`` lets its key call, by the grant's own rules: ``backends`` is ``None`` when it does not narrow
     them."""
+    methods = (*METHODS, BROWSER_METHOD) if config.browser.enabled else METHODS
     named = grant.callable_backends()
     cap = grant.max_cost_micros
     return {
-        "methods": grant.callable_methods(METHODS),
+        "methods": grant.callable_methods(methods),
         "backends": None if named is None else sorted(named),
         "max_cost_per_call_micros": cap,
         "max_cost_per_call_usd": None if cap is None else usd(cap),
-        "unpriced": unpriced,
+        "unpriced": config.policy.default.unpriced,
     }
 
 
@@ -100,5 +102,6 @@ def _own(engine: Engine, config: GatewayConfig, principal: Principal) -> dict[st
     with engine.connect() as connection:
         team_used_up = team_budget_used_up(connection, config, principal.team, now)
     shown = {"kid": key.kid, "name": key.name, "team": key.team, "owner": key.owner}
+    shown["service_account"] = key.service_account
     budgets = [budget_view(one) for one in read_usage(engine, principal.kid, timezone=zone, now=now)]
     return {"key": shown, "budgets": budgets, "team_budget_used_up": team_used_up}

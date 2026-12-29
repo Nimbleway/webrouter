@@ -147,7 +147,9 @@ async def test_with_no_router_to_ask_every_option_is_listed_and_logged(
 def test_no_tool_offers_a_vendor_choice_or_names_a_vendor(method: str) -> None:
     tool = tool_of(method)
     assert "provider" not in json.dumps(tool.input_schema), "no description speaks of naming one either"
-    assert not {"provider", "mode", "provider_options", "profile", "include_raw"} & set(tool.input_schema["properties"])
+    offered = set(tool.input_schema["properties"])
+    assert not {"provider", "vendor", "mode", "provider_options", "vendor_options", "optimize_for"} & offered
+    assert not {"profile", "include_raw"} & offered
     words = set(re.findall(r"[a-z0-9]+", json.dumps(tool.model_dump(mode="json")).lower()))
     assert not words & (set(every_provider_name()) - GENERIC)
 

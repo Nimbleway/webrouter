@@ -34,7 +34,10 @@ BUDGET_FIELDS = {
     "remaining_micros": {"type": "integer"},
     "remaining_usd": _STRING,
 }
-_KEY_FIELDS = {"kid": _STRING, "name": _MAYBE_STRING, "team": _STRING, "owner": _MAYBE_STRING}
+_KEY_FIELDS = {
+    **{"kid": _STRING, "name": _MAYBE_STRING, "team": _STRING, "owner": _MAYBE_STRING},
+    "service_account": _MAYBE_STRING,
+}
 _CAPABILITY_FIELDS = {
     "methods": {"type": "array", "items": _STRING, "description": "The calls this key may make."},
     "backends": {

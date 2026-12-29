@@ -19,7 +19,7 @@ from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache
 __all__ = ["admin"]
 
 GROWTH = f"{TEAMS}/growth"
-ANA = f"{GROWTH}/members/ana/credential"
+ANA = f"{GROWTH}/member-credentials/ana"
 BUDGET = {"period": "month", "limit_usd": 50}
 
 
@@ -48,7 +48,7 @@ def _refused(auth: Authenticator, token: str) -> AuthCode:
 
 
 def _made_key(engine: Engine, holder: Principal, name: str = "ci") -> None:
-    members.create_own(engine, str(holder.team), holder.kid, name, ())
+    members.create_own(engine, str(holder.team), holder.kid, name)
 
 
 def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Authenticator, engine: Engine) -> None:
@@ -90,17 +90,14 @@ def test_terms_outside_the_contract_issue_nothing(admin: TestClient, body: dict[
 
 
 def test_only_a_member_of_a_live_team_is_issued_one(admin: TestClient) -> None:
-    paths = {f"{GROWTH}/members/{name}/credential": 422 for name in ("bob", "%00")}
-    for path, status in {**paths, f"{TEAMS}/none/members/ana/credential": 404}.items():
-        assert admin.post(path, json={"budget": BUDGET}).status_code == status
-        assert admin.delete(path).status_code == 404
-
-
-def test_a_team_deleted_before_gateway_yaml_named_it_has_member_credentials(admin: TestClient, engine: Engine) -> None:
-    teams.create_team(engine, "search", ())
-    teams.delete_team(engine, "search", ())
-    admin.post(f"{TEAMS}/search/members", json={"member": "ana"})
-    assert admin.post(f"{TEAMS}/search/members/ana/credential", json={"budget": BUDGET}).status_code == 201
+    for path, issued, revoked in (
+        ("growth/member-credentials/bob", "member_not_found", "key_not_found"),
+        ("search/member-credentials/ana", "member_not_found", "key_not_found"),  # a gateway.yaml team with no row yet
+        ("none/member-credentials/ana", "team_not_found", "team_not_found"),
+        ("growth/member-credentials/a%00na", "invalid_request", "invalid_request"),
+    ):
+        answers = (admin.post(f"{TEAMS}/{path}", json={"budget": BUDGET}), admin.delete(f"{TEAMS}/{path}"))
+        assert [answer.json()["error"]["code"] for answer in answers] == [issued, revoked]
 
 
 def test_issuing_again_replaces_the_secret_at_once(admin: TestClient, member: Authenticator, engine: Engine) -> None:
@@ -159,7 +156,7 @@ def test_a_key_stops_within_seconds_of_its_maker_leaving_or_deleting_it(
     admin: TestClient, member: Authenticator, engine: Engine, cache: KeyCache, clock: Any
 ) -> None:
     holder, data = member.authenticate(bearer(_issue(admin))), Authenticator(Plane.DATA, cache)
-    tokens = {name: members.create_own(engine, "growth", holder.kid, name, ())[0] for name in ("deleted", "left")}
+    tokens = {name: members.create_own(engine, "growth", holder.kid, name)[0] for name in ("deleted", "left")}
     admin_made = keys.create_key(engine, "admin-made", team="growth", owner="ana").token
     acts = {
         "deleted": lambda: members.disable_own(engine, "growth", holder.kid, "deleted"),
@@ -181,7 +178,7 @@ def test_a_member_made_key_is_enabled_again_only_while_its_maker_is_in_the_team(
     admin.delete(f"{GROWTH}/members/ana")
     enable = f"{KEYS}/ci/enable?team=growth"
     refused = admin.post(enable)
-    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "invalid_request")
+    assert (refused.status_code, refused.json()["error"]["code"]) == (404, "member_not_found")
     assert not keys.find_key(engine, "ci", "growth").enabled
     admin.post(f"{GROWTH}/members", json={"member": "ana"})
     assert admin.post(enable).json()["issued_by"] == "ana"

@@ -34,15 +34,15 @@ explicitly in [`provider_config`](/configuration#keys-from-code-only).
 
 ## Choose a backend
 
-- `provider="tavily"` sends every call to one backend, which then needs its key.
+- `vendor="tavily"` sends every call to one backend, which then needs its key.
 - A name that only searches leaves extract on the default routing.
-- `extract_provider=` picks the extract backend.
+- `extract_vendor=` picks the extract backend.
 
 ## Build one tool at a time
 
 You can also build the tools one at a time:
 
-- `WebRouterSearch(router=..., provider=..., max_results=..., search_depth=...)`
+- `WebRouterSearch(router=..., vendor=..., max_results=..., search_depth=...)`
 - `WebRouterExtract(...)`
 
 Pass `async_router=AsyncWebRouter(use_environment=False)` to serve `agent.ainvoke` without a
@@ -50,7 +50,7 @@ worker thread.
 
 ## Add the answer tool
 
-`WebRouterAnswer(router=..., provider="linkup")` adds `web_answer`: a backend's written answer to
+`WebRouterAnswer(router=..., vendor="linkup")` adds `web_answer`: a backend's written answer to
 one question, with its sources. It is not among `web_router_tools()`, because every answer backend
 needs a key and bills each call.
 
@@ -58,11 +58,11 @@ needs a key and bills each call.
 
 The model supplies the query or the URLs. You supply everything else.
 
-The provider, `max_results`, `search_depth` and the domain filters are fixed when the tool is
+The vendor, `max_results`, `search_depth` and the domain filters are fixed when the tool is
 built. They are sent unchanged on every call. So an agent behaves the same whichever backend
 serves it, and switching backends is one argument.
 
-An option the provider does not map raises on the first call. The error goes to you, not to the
+An option the vendor does not map raises on the first call. The error goes to you, not to the
 model, which could not fix it.
 
 ## What the model reads and what you keep

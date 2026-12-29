@@ -16,8 +16,10 @@ from web_router_gateway.admin import budgets, keys, operations, teams, views
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.auth import AuthCode, AuthError, Plane, generate
 from web_router_gateway.auth.records import bump, utc
+from web_router_gateway.budgets.windows import current_window
+from web_router_gateway.budgets.zones import budget_timezone
 from web_router_gateway.storage.engine import transaction
-from web_router_gateway.storage.models import member_key, virtual_key
+from web_router_gateway.storage.models import budget_windows, member_key, virtual_key
 from web_router_gateway.storage.models.members import member_budget_id
 
 DEFAULT_KEYS, MAX_KEYS = 5, 100
@@ -42,7 +44,8 @@ def issue(
 ) -> tuple[str, dict[str, Any]]:
     """Give ``member`` a new credential in place of any they had: the token, shown once, and its terms.
 
-    What their keys already spent this period still counts, and an open window keeps its limit until it ends.
+    What their keys already spent this period still counts, and an open window keeps its limit until it ends. A
+    lifetime window never ends, so a new lifetime limit applies to it at once.
     """
     if not 1 <= max_keys <= MAX_KEYS:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_KEYS)
@@ -56,10 +59,13 @@ def issue(
     with transaction(engine) as connection:
         teams.live_team(connection, team, locked)
         if not teams.is_member(connection, team, member):
-            raise AdminError(AdminCode.INVALID_REQUEST, teams.MSG_NO_MEMBER)
+            raise AdminError(AdminCode.MEMBER_NOT_FOUND, teams.MSG_NO_MEMBER)
         held = (member_key.c.team == team, member_key.c.member == member)
         if not connection.execute(update(member_key).where(*held).values(**row)).rowcount:
             connection.execute(insert(member_key).values(team=team, member=member, **row))
+        if terms.period == "lifetime":
+            window = budget_windows.c.budget_id == member_budget_id(team, member, terms.period)
+            connection.execute(update(budget_windows).where(window).values(limit_micros=terms.limit_micros))
         bump(connection)  # the replaced credential leaves the key caches
     budget = {"period": terms.period, "limit_micros": terms.limit_micros, "limit_usd": views.usd(terms.limit_micros)}
     shown = {"kid": new.kid, "team": team, "member": member, "max_keys": max_keys, "budget": budget}
@@ -67,22 +73,18 @@ def issue(
 
 
 def revoke(engine: Engine | Connection, team: str, member: str, locked: teams.Locked) -> None:
-    """Revoke the member's credential for good, in a live team or not; the keys they made keep working."""
+    """Revoke the member's credential for good; the keys they made keep working."""
     with transaction(engine) as connection:
-        teams.lock_team(connection, team)
-        held = (member_key.c.team == team, member_key.c.member == member)
-        if not teams.is_member(connection, team, member) or not teams.revoke_credentials(connection, *held):
-            teams.check_live(connection, team, locked)
+        teams.live_team(connection, team, locked)
+        if not teams.revoke_credentials(connection, member_key.c.team == team, member_key.c.member == member):
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_CREDENTIAL)
         bump(connection)
 
 
-def create_own(
-    engine: Engine | Connection, team: str, kid: str, name: str, locked: teams.Locked
-) -> tuple[str, dict[str, Any]]:
+def create_own(engine: Engine | Connection, team: str, kid: str, name: str) -> tuple[str, dict[str, Any]]:
     """Make a virtual key for the holder of the team's credential ``kid``: the token, shown once, and the key."""
     with transaction(engine) as connection:
-        teams.live_team(connection, team, locked)
+        teams.live_team(connection, team, ())  # gateway.yaml's too: its row is live since the member was added
         held = _credential(connection, team, kid)
         member = held["member"]
         enabled = select(func.count()).select_from(virtual_key).where(*teams.member_keys(team, member))
@@ -92,14 +94,16 @@ def create_own(
     return new.token, {"kid": new.kid, "name": name}
 
 
-def list_own(engine: Engine, team: str, kid: str, timezone: str) -> dict[str, Any]:
+def list_own(engine: Engine, team: str, kid: str, timezone: str | None) -> dict[str, Any]:
     """The holder's enabled keys, the credential's terms and what their keys spent of the shared budget."""
     with engine.connect() as connection:
         held = _credential(connection, team, kid)
         found = select(virtual_key.c.kid, virtual_key.c.alias).where(*teams.member_keys(team, held["member"]))
         own = [{"kid": row.kid, "name": row.alias} for row in connection.execute(found.order_by(virtual_key.c.alias))]
         budget = member_budget_id(held["team"], held["member"], held["period"])
-        spent = budgets.budget_usage(connection, budget, {**held, "hard": True}, datetime.now(UTC), timezone)
+        zone = budget_timezone(connection, timezone)
+        current = current_window(connection, budget, held["period"], datetime.now(UTC), zone)
+        spent = budgets.usage_of({**held, "hard": True}, *current)
     expires = utc(held["expires_at"])
     terms = {"max_keys": held["max_keys"], "expires_at": expires and expires.astimezone(UTC).isoformat()}
     return {"keys": own, **terms, "budget": views.budget_view(spent)}

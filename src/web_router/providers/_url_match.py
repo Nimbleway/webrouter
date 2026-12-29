@@ -12,6 +12,8 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from urllib.parse import quote, urldefrag, urlsplit, urlunsplit
 
+from web_router._hostnames import browser_name
+
 _ASCII_SAFE = "".join(chr(code) for code in range(0x21, 0x7F))
 """Every printable ASCII character: :func:`_encoded` percent-encodes only what lies outside it, and keeps ``%``."""
 
@@ -33,32 +35,8 @@ def _idna(netloc: str) -> str:
         return netloc
     userinfo, at, hostport = netloc.rpartition("@")
     host, colon, port = hostport.partition(":")
-    ascii_host = _browser_idna(host)
+    ascii_host = browser_name(host)
     return netloc if ascii_host is None else f"{userinfo}{at}{ascii_host}{colon}{port}"
-
-
-def _browser_idna(host: str) -> str | None:
-    """``host`` as the URL Standard maps it (UTS #46, non-transitional), or ``None`` where it cannot be.
-
-    Python's own ``idna`` codec is IDNA 2003, which maps ``faß.de`` to ``fass.de`` where a browser, and a
-    backend fetching as one, sends ``xn--fa-hia.de``. The ``idna`` package, which ``httpx`` brings with every
-    extract extra, maps as the browser does; the codec is the fallback without it, or for a host it refuses.
-    """
-    try:
-        import idna  # optional: arrives with httpx, which every extract backend needs
-    except ImportError:
-        return _idna2003(host)
-    try:
-        return idna.encode(host, uts46=True, transitional=False).decode("ascii")
-    except idna.IDNAError:
-        return _idna2003(host)
-
-
-def _idna2003(host: str) -> str | None:
-    try:
-        return host.encode("idna").decode("ascii")
-    except UnicodeError:
-        return None
 
 
 def _encoded(text: str) -> str:
