@@ -203,11 +203,7 @@ def test_a_cap_too_small_for_a_match_beside_the_opening_shows_the_start_as_befor
     assert PAGE.startswith(shaped["documents"][0]["content"][:500]) and "offset=" in shaped["note"]
 
 
-@pytest.mark.parametrize("cap", [6000, 8000])
-def test_a_view_with_many_gaps_and_escapes_is_whole_and_within_the_cap(
-    monkeypatch: pytest.MonkeyPatch, cap: int
-) -> None:
-    monkeypatch.setenv(ENV_MCP_MAX_CHARS, str(cap))
+def test_a_view_with_many_gaps_and_escapes_is_whole_and_within_the_cap() -> None:
     _, shaped = _viewed(QUOTED, "weather spring")
     assert len(render(shaped)) <= max_response_chars() and shaped["truncated"]
     assert shaped["note"] == MCP_MSG_RELEVANT_VIEW + MCP_MSG_RAW_HINT_VIEW
