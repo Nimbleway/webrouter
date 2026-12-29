@@ -26,6 +26,12 @@ MCP_MSG_RAW_HINT_CONTINUE_TEXT = " fetch_raw with this handle, text=true and off
 MCP_MSG_RAW_HINT_TEXT_PAGES = " fetch_raw with this handle and text=true pages the documents' full text."
 """Where the rest of a cut read of several pages is: their text, joined under their URLs."""
 
+MCP_MSG_RAW_HINT_VIEW = " Each skipped part gives the offset fetch_raw with this handle and text=true reads it from."
+"""Where a long page shown in parts says the skipped ones are."""
+
+MCP_MSG_RAW_HINT_GAP = "; fetch_raw with this handle, text=true and offset={offset} reads from here"
+"""Where each skipped part of such a page is: in its text, so a result carries one per gap."""
+
 MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT,
     MCP_MSG_RAW_HINT_OVERSIZED,
@@ -33,6 +39,7 @@ MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT_BINARY,
     MCP_MSG_RAW_HINT_CONTINUE_TEXT,
     MCP_MSG_RAW_HINT_TEXT_PAGES,
+    MCP_MSG_RAW_HINT_VIEW,
 )
 """Every pointer to fetch_raw that is the only way to the rest of a result."""
 
