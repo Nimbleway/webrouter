@@ -139,18 +139,13 @@ if the time runs out after some halves were answered, their verdicts still apply
 A 401, 403 or 404 means the key, the URL or the setup in Bay's console is wrong.
 The call stops with `ConfigurationError`, with or without `fail_open`.
 
-While a query check runs, the caller waits, an `AsyncWebRouter`'s event loop
-and the MCP server's too.
+While a backend's query check runs, the caller waits, an `AsyncWebRouter`'s
+event loop and the MCP server's too. An async `plan()` prompt check waits on a
+thread of its own and leaves the event loop free.
 
 ## What is not covered
 
 The MCP server checks every tool call it serves. From Python, the hook runs on
 `search`, `extract`, `answer`, `research`, `browse`, `run()` and `plan()`,
-under the policy of each method it offers. It does not run on:
-
-- submitted jobs: `submit_research` and `submit_browse`;
-- `live_data` and the live data source lookups;
-- data APIs: `call_data_api`, and `search(data_apis_only=True)`, which reads the local catalog;
-- browser sessions opened with `open_browser`;
-- `benchmark`, `benchmark_extract`, `evaluate` and `github_read`;
-- the `webrouter` CLI, which builds its router with no hooks.
+under the policy of each method it offers. The methods it does not run on are
+listed under [What is not checked](/policy-hooks#what-is-not-checked).

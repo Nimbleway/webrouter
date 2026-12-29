@@ -101,6 +101,9 @@ then refuses the call, with a message that says the policy service did not
 answer. When the hook's `fail_open` is `True`, the call goes through instead and
 a warning is logged.
 
+A check that cannot start because too many are already running refuses the call
+either way.
+
 ## What the model reads
 
 A refusal raises `PolicyError`, with `kind="policy"` and `retryable=False`:
