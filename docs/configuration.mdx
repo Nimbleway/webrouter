@@ -293,14 +293,17 @@ repeat does depends on how far the first call got:
 
 | The first call | The repeat |
 |---|---|
-| Was refused before any vendor was called | Runs |
+| Was refused before any vendor was called | Is checked again like a new call, and runs only if nothing refuses it |
 | Is still running | Raises `GatewayError` with the code `request_in_progress`. Try again after `retry_after` seconds |
 | Finished, with an answer or a failure | Raises `GatewayError` with the code `already_completed` |
 | Was cut off, and may have reached a vendor | Raises `GatewayError` with the code `outcome_uncertain` |
 
 After a Gateway crash, a repeat can raise `request_in_progress` for up to 5 minutes before it gets one of the other
-results. A repeat also needs room in your limits and budget, and can be refused by one before the key is checked. Then
-repeat it later with the same key.
+results.
+
+The Gateway checks every repeat like a new call before it looks up the key. Your key's permissions, a URL rule, a limit
+or your budget can therefore refuse any repeat, whatever happened to the first call. After a refusal by a limit or your
+budget, repeat the call later with the same key.
 
 The Gateway keeps no answers, so a repeat never returns the first one. If you still need it, call again with a new key:
 that is a new call, with its own charge. `error.details["original_request_id"]` finds the first call in the Gateway's
