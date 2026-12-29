@@ -83,3 +83,12 @@ def test_a_sync_check_does_not_need_the_routers_shared_loop(monkeypatch: pytest.
         return len(search().results)
 
     assert _on_private_loop(inside()).result(timeout=5) == 2
+
+
+@pytest.mark.parametrize("name", ["provider_options", "vendor_options"])
+def test_a_backends_own_options_reach_the_query_check_as_written(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    server = serve(monkeypatch, bay())
+    with WebRouter("fake", hooks=[BayHook.from_env()]) as web:
+        web.search("q", **{name: {"category": "news"}})
+    queries = [server.body(i)["input"] for i in range(len(server.requests)) if server.body(i)["check"] == "query"]
+    assert [query["provider_options"] for query in queries] == [{"category": "news"}]

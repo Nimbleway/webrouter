@@ -69,6 +69,9 @@ Each call makes a `query` check for each backend it may send to and one
 | `query` | Before each backend is sent anything, a fallback included, and before a router ranks it | The request as that backend is sent it, with `provider` added. Over MCP, the tool name and its arguments first, then each backend's request |
 | `results` | Before the answer goes back | One result for each item of `results` or `documents`, with its `url`, `title`, `description` and `content`. Every other field, such as an answer or a report, goes as one result with the id `rest`. Over MCP, a browser tool's page text, such as the page tree of `browser_snapshot`, is a result too |
 
+A call's `provider_options`, also passed as `vendor_options`, are part of the request a backend is sent, so the
+`query` check carries them as written, under `provider_options`.
+
 Every check also carries a `requestId` shared by all of a call's checks, a `product` and a
 `caller` naming the client (`webrouter` or `webrouter-mcp`). `search`, `answer`
 and `research` are product `search`; `extract`, `browse` and `fetch_raw` are
