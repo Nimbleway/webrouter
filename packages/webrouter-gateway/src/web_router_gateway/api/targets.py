@@ -39,6 +39,12 @@ def input_urls(inputs: object) -> list[str]:
     return urls
 
 
+def check_named(params: Mapping[str, Any], rule: PolicyRule) -> None:
+    """:func:`check_urls` on every URL ``params`` name (:func:`named_urls`). Finding them reads every input, and
+    checking them resolves names, so both block: call it on a worker thread."""
+    check_urls(named_urls(params), rule)
+
+
 def check_urls(urls: Sequence[str], rule: PolicyRule) -> None:
     """Refuse the call when any of ``urls`` may not be fetched under ``rule``. Resolves names, so it blocks.
 

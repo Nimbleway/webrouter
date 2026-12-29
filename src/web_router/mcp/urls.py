@@ -48,6 +48,12 @@ async def ascreen(tool: str, urls: object) -> object:
     return await asyncio.to_thread(screen, tool, urls)
 
 
+async def ascreen_inputs(tool: str, inputs: object) -> None:
+    """:func:`screen` of every URL among ``inputs`` (:func:`input_urls`), found and screened on a worker thread:
+    reading a large input takes a while, and screening resolves names."""
+    await asyncio.to_thread(lambda: screen(tool, input_urls(inputs)))
+
+
 def url_values(inputs: object) -> list[str]:
     """Deprecated: :func:`web_router.routing.url_inputs.input_urls`, which this calls."""
     warnings.warn(MCP_MSG_URL_VALUES_MOVED, DeprecationWarning, stacklevel=2)

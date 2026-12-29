@@ -391,6 +391,7 @@ src/web_router/
 │   ├── url_targets.py  a URL this machine fetches: one lookup, pinned to its answer
 │   │                   (LiteParse's fetch is its only caller and checks each redirect itself)
 │   ├── url_lookup.py   the DNS lookup url_policy and url_targets share, judged per address
+│   ├── url_inputs.py   the URLs among a call's free-form inputs (a live data run's), for the MCP tool and the Gateway
 │   ├── rules.py        deprecated rules router, retained for one release with its original behavior
 │   ├── goal.py         a call's own optimize_for: checked, and the router that orders by it when none is asked
 │   ├── goal_names.py   a goal under both its names, optimize_for and the older prefer
@@ -1279,7 +1280,9 @@ does not install it.
 is sent as the caller gave it, keyed by whatever the source's `input_schema`
 names; nothing here reads a URL out of it, derives one, or checks it against
 the schema -- the backend refuses inputs that do not match, in its own words.
-The MCP layer alone screens an input that is a URL (`mcp/urls.py`).
+The MCP `live_data` tool and the Gateway find the URLs among inputs by one rule
+(`routing/url_inputs.py`) and check each before the run is sent; the library's
+`live_data` itself does not.
 A run is one set of inputs: a page the backend could not fetch, or a source
 that failed to parse it, raises `ProviderError` with the backend's reason.
 `records` holds what came back -- one for a product page, many for a search --

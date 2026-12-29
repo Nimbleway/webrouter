@@ -84,7 +84,10 @@ IPV4_COMPATIBLE_PREFIX = ipaddress.IPv6Network("::/96")
 INPUT_URL_SCHEMES: frozenset[str] = frozenset({"http", "https", "ftp", "file", "ws", "wss", "gopher"})
 """Schemes a fetcher can follow: a word that starts with one of them and goes on is a URL, wherever it is."""
 
-INPUT_URL_TRIMMED = "".join(map(chr, range(0x21))) + "\"'<>([{" + URL_TRAILING_PUNCTUATION + URL_PROSE_STOPS
+URL_PARSER_TRIMMED = "".join(map(chr, range(0x21)))
+"""What a URL parser trims from a URL's ends: control characters and space."""
+
+INPUT_URL_TRIMMED = URL_PARSER_TRIMMED + "\"'<>([{" + URL_TRAILING_PUNCTUATION + URL_PROSE_STOPS
 """What is stripped from a word's ends before it is read: what a URL parser trims (control characters and space),
 and the quotes (typographic ones too), openers and punctuation around a URL in prose. A closing bracket goes only
 when the word holds more of it than of its opener (``URL_BRACKETS``), so ``javascript:alert(1)`` keeps its last one."""

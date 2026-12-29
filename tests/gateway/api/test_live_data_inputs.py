@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import httpx
@@ -11,6 +12,7 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.api.conftest import PRIVATE_NAME
 from tests.gateway.api.test_live_data import RUN
 from tests.gateway.api.test_refusals import refusal
+from web_router_gateway.api import targets
 from web_router_gateway.api.constants import MAX_INPUT_DEPTH, MAX_INPUT_VALUES
 
 
@@ -46,12 +48,12 @@ async def test_a_private_url_input_is_refused_before_any_backend(
         "/\\127.0.0.1/admin",
         " \\/127.0.0.1/admin",
         "http://example.com @10.0.0.1/",
-        "see //example.com x@10.0.0.1/",
-        "http:// @10.0.0.1/",
-        "http: @10.0.0.1/",
-        "// @10.0.0.1/",
-        "http:\\\\ @10.0.0.1/",
-        "http://' @10.0.0.1/",
+        "file:/.",
+        "see dict:/127.0.0.1/x",
+        "url=http://10.0.0.1/",
+        "data:true",
+        "see s3://bucket/x",
+        "x = 1 //TODO",
         "https://example.com/\nhttp://10.0.0.1/",
     ],
 )
@@ -65,7 +67,9 @@ async def test_a_url_input_that_is_not_plain_http_is_refused(
 
 async def test_inputs_that_name_no_url_are_run(client: httpx.AsyncClient) -> None:
     inputs = {"isbn": "isbn:9780140449136", "lang": "en-US", "note": "see http", "path": "/books/1", "root": "/"}
-    inputs["q"] = "how to type http:// in python, page:/2, see\nhttps://example.com"
+    inputs["q"] = "reviews of http: 404, see\nhttps://example.com, url=https://example.com/a"
+    inputs["lead"] = "https://example.com is up"
+    inputs["md"] = '[docs](https://example.com/b) <a href="https://example.com/c">'
     assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
 
 
@@ -85,3 +89,19 @@ async def test_inputs_too_deep_or_too_large_to_check_are_refused(
 async def test_inputs_at_the_limits_are_run(client: httpx.AsyncClient) -> None:
     for inputs in (nested(MAX_INPUT_DEPTH - 1), {"pages": list(range(MAX_INPUT_VALUES - 3))}):
         assert (await client.post("/v1/live_data", json={**RUN, "inputs": inputs})).status_code == 200
+
+
+async def test_the_urls_in_inputs_are_found_off_the_event_loop_and_only_when_named(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    threads: list[threading.Thread] = []
+    found = targets.named_urls
+    monkeypatch.setattr(
+        targets, "named_urls", lambda params: threads.append(threading.current_thread()) or found(params)
+    )
+    assert (await client.post("/v1/search", json={"query": "q"})).status_code == 200
+    assert not threads
+    assert (
+        await client.post("/v1/live_data", json={**RUN, "inputs": {"q": "see https://example.com"}})
+    ).status_code == 200
+    assert threads and threading.main_thread() not in threads

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import threading
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 from tests.mcp.conftest import FAKE
 from web_router.constants import MCP_TOOL_BROWSE, MCP_TOOL_EXTRACT
 from web_router.constants_live_data import MCP_TOOL_LIVE_DATA
+from web_router.mcp import urls
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
 from web_router.mcp.urls import screen, url_values
@@ -47,6 +49,9 @@ async def test_a_refusal_names_the_host_and_never_the_path(tools: WebRouterTools
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"url": "gopher:/127.0.0.1"}}),
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"url": "http:\n//127.0.0.1/"}}),
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "see http://10.0.0.1/x now"}}),
+        (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "see dict:/127.0.0.1/x"}}),
+        (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"url": "file:/."}}),
+        (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "x = 1 //TODO", "a": "data:true"}}),
         (MCP_TOOL_EXTRACT, {"urls": {"http://127.0.0.1/": 1}}),
     ],
 )
@@ -58,18 +63,29 @@ async def test_browse_and_a_template_run_screen_their_urls_too(
     assert result.is_error and "nothing was sent" in result.content[0].text
 
 
-async def test_a_template_input_that_is_not_a_url_is_left_alone(tools: WebRouterTools) -> None:
+async def test_a_template_input_that_is_not_a_url_is_left_alone_and_read_off_the_event_loop(
+    tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    threads: list[threading.Thread] = []
+    monkeypatch.setattr(
+        urls, "input_urls", lambda inputs: threads.append(threading.current_thread()) or input_urls(inputs)
+    )
     result = await call_tool(
         tools,
         MCP_TOOL_LIVE_DATA,
         {
             "source": "t",
             "provider": FAKE,
-            "inputs": {"asin": "B0:12", "q": "http: 404, reviews of https://example.com"},
+            "inputs": {
+                "asin": "B0:12",
+                "q": "reviews of http: 404, [docs](https://example.com)",
+                "r": "https://example.com is up",
+            },
         },
     )
 
     assert "nothing was sent" not in result.content[0].text
+    assert threads and threading.main_thread() not in threads
 
 
 async def test_a_public_url_still_reaches_the_backend(tools: WebRouterTools) -> None:
