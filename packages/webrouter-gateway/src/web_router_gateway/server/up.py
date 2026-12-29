@@ -106,12 +106,13 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
     # the Gateway's print through the same handler at the configured level. Applied again for the second listener,
     # the same setup replaces the handler rather than adding one.
     ours = {PACKAGE_LOGGER: {"handlers": ["default"], "level": config.logging.level}}
+    level = config.logging.level.lower()
     settings = uvicorn.Config(
         app,
         log_config={**LOGGING_CONFIG, "loggers": {**LOGGING_CONFIG["loggers"], **ours}},
         lifespan="off",
         proxy_headers=False,
-        log_level=config.logging.level.lower(),
+        log_level="info" if level == "debug" else level,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         timeout_keep_alive=KEEP_ALIVE_SECONDS,
     )

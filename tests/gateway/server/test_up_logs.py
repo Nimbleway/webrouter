@@ -1,6 +1,6 @@
 """``up``'s listeners print the Gateway's own log lines, at the configured level, once each and with their level.
 
-Their request lines leave out the query string.
+Their request lines leave out the query string, and uvicorn's own debug lines are not printed.
 """
 
 from __future__ import annotations
@@ -18,6 +18,14 @@ from starlette.applications import Starlette
 from tests.gateway.server.test_up import STARTUP_SECONDS, running_up
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.server.up import PACKAGE_LOGGER, _listener
+
+HANDSHAKE = {
+    "Connection": "Upgrade",
+    "Upgrade": "websocket",
+    "Sec-WebSocket-Version": "13",
+    "Sec-WebSocket-Key": base64.b64encode(bytes(16)).decode(),
+    "Authorization": "Bearer made-up",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -52,19 +60,30 @@ def test_the_gateways_own_lines_follow_the_configured_level_once_each_with_their
     assert not [line for line in lines if "library line" in line and line.startswith("WARNING:")]
 
 
+def test_debug_prints_the_gateways_own_debug_lines(capfd: pytest.CaptureFixture[str]) -> None:
+    served("DEBUG")
+    logging.getLogger("web_router_gateway.execution.dispatch").debug("a detail")
+    assert "DEBUG:    a detail" in capfd.readouterr().err.splitlines()
+
+
+def test_debug_prints_no_uvicorn_debug_lines_on_either_listener(tmp_path: Path) -> None:
+    with running_up(tmp_path / "data", WEB_ROUTER_GATEWAY_LOG_LEVEL="DEBUG") as (env, process):
+        for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
+            httpx.get(f"http://127.0.0.1:{env[variable]}/socket", headers=HANDSHAKE)
+        process.send_signal(signal.SIGTERM)
+        out, err = process.communicate(timeout=STARTUP_SECONDS)
+    assert (out + err).count('"WebSocket /socket" 403') == 2
+    assert "DEBUG:" not in out + err
+    assert "made-up" not in out + err
+
+
 def test_request_lines_leave_out_the_query_string_on_both_listeners(tmp_path: Path) -> None:
-    handshake = {
-        "Connection": "Upgrade",
-        "Upgrade": "websocket",
-        "Sec-WebSocket-Version": "13",
-        "Sec-WebSocket-Key": base64.b64encode(bytes(16)).decode(),
-    }
     with running_up(tmp_path / "data") as (env, process):
         for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
             url = f"http://127.0.0.1:{env[variable]}"
             httpx.get(f"{url}/healthz?team=growth")
             httpx.get(f"{url}/no-such-route?team=growth")
-            httpx.get(f"{url}/socket?team=growth", headers=handshake)
+            httpx.get(f"{url}/socket?team=growth", headers=HANDSHAKE)
             with httpx.Client(proxy=url) as proxied:  # its request line holds a whole URL
                 proxied.get("http://gateway.test/by-proxy?team=growth")
         process.send_signal(signal.SIGTERM)
