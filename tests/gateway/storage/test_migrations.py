@@ -8,14 +8,16 @@ from pathlib import Path
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from sqlalchemy import select
 
 from tests.gateway.storage.conftest import Target
 from web_router_gateway.admin import keys
+from web_router_gateway.admin.budgets import set_budget
 from web_router_gateway.auth import records
 from web_router_gateway.storage import SCHEMA_VERSION, open_store
 from web_router_gateway.storage.compat import read_state
 from web_router_gateway.storage.migrate import alembic_config, script_directory
-from web_router_gateway.storage.models import metadata
+from web_router_gateway.storage.models import key_budgets, metadata
 
 
 def _revisions() -> list[tuple[str, str | None, Path]]:
@@ -89,3 +91,14 @@ def test_a_key_made_before_service_accounts_has_none_after_the_upgrade(target: T
             command.upgrade(alembic_config(connection), "head")
         found = keys.find_key(store.engine, "ci", "default")
         assert (found.kid, found.service_account, found.enabled) == (kid, None, True)
+
+
+def test_a_downgrade_that_drops_a_key_column_keeps_the_keys_budgets(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store:
+        kid = records.create_virtual_key(store.engine, team="default", alias="ci").kid
+        set_budget(store.engine, kid, "day", 1000)
+        with store.engine.begin() as connection:
+            command.downgrade(alembic_config(connection), "0012")
+        with store.engine.begin() as connection:
+            assert connection.execute(select(key_budgets.c.kid)).scalars().all() == [kid]
