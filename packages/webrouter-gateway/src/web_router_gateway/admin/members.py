@@ -69,6 +69,7 @@ def issue(
         bump(connection)  # the replaced credential leaves the key caches
     budget = {"period": terms.period, "limit_micros": terms.limit_micros, "limit_usd": views.usd(terms.limit_micros)}
     shown = {"kid": new.kid, "team": team, "member": member, "max_keys": max_keys, "budget": budget}
+    shown["budget_id"] = member_budget_id(team, member, terms.period)  # what a budget alert calls this budget
     return new.token, {**shown, "expires_at": expires.isoformat()}
 
 

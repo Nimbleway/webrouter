@@ -19,7 +19,8 @@ from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.audit.recorder import Actor, perform
 from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, Plane
 from web_router_gateway.auth.records import bump
-from web_router_gateway.storage.models import member_key, team_member, virtual_key
+from web_router_gateway.budgets.key_windows import open_member_window
+from web_router_gateway.storage.models import budget_windows, member_key, team_member, virtual_key
 
 
 @pytest.fixture
@@ -105,14 +106,21 @@ def test_a_create_whose_credential_was_just_revoked_leaves_no_audit_row(engine: 
     assert audit_rows(engine) == []
 
 
+def _expire(engine: Engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(update(member_key).values(expires_at=datetime.now(UTC)))
+        bump(connection)
+
+
 @pytest.mark.parametrize(
     ("end", "code"),
     [
         (lambda db: members.issue(db, "growth", "ana", period="day", limit_usd="1"), AuthCode.INVALID_KEY),
         (lambda db: members.revoke(db, "growth", "ana", ()), AuthCode.KEY_DISABLED),
         (lambda db: teams.delete_team(db, "growth", ()), AuthCode.KEY_DISABLED),
+        (_expire, AuthCode.KEY_EXPIRED),
     ],
-    ids=["replaced", "revoked", "team deleted"],
+    ids=["replaced", "revoked", "team deleted", "expired"],
 )
 @pytest.mark.usefixtures("kid")
 def test_the_key_cache_drops_an_ended_credential_within_seconds(
@@ -161,3 +169,19 @@ def test_a_removal_waits_for_a_key_being_disabled_and_then_succeeds(engine: Engi
         bump(connection)
     removing.join(10)
     assert left == [{"id": "growth", "locked": False, "members": []}]
+
+
+@pytest.mark.usefixtures("kid")
+def test_a_first_call_waits_for_a_new_limit_and_then_uses_it(engine: Engine) -> None:
+    def call() -> None:
+        with engine.connect() as connection:
+            open_member_window(connection, "growth", "ana", timezone="UTC", now=datetime.now(UTC))
+
+    calling = threading.Thread(target=call)
+    with engine.begin() as connection:
+        members.issue(connection, "growth", "ana", period="lifetime", limit_usd="5")
+        calling.start()
+        time.sleep(HELD)
+    calling.join(10)
+    with engine.connect() as connection:
+        assert connection.execute(select(budget_windows.c.limit_micros)).scalars().all() == [5_000_000]

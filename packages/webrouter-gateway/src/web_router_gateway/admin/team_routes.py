@@ -51,6 +51,34 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
 
         return endpoint
 
+    return [
+        Route(TEAMS, run(teams.create_team, "id", status=201, action="team.create"), methods=["POST"]),
+        Route(TEAMS, run(teams.list_teams), methods=["GET"]),
+        Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
+        Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
+        Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
+        Route(CREDENTIAL, _issue_route(engine, locked), methods=["POST"]),
+        Route(CREDENTIAL, run(members.revoke, action="member_credential.revoke"), methods=["DELETE"]),
+        Route(
+            TEAMS + "/{team}/members/{member:path}",
+            run(teams.remove_member, action="member.remove"),
+            methods=["DELETE"],
+        ),
+        Route(
+            ACCOUNTS,
+            run(service_accounts.create, "name", status=201, action="service_account.create"),
+            methods=["POST"],
+        ),
+        Route(ACCOUNTS, run(service_accounts.list_in), methods=["GET"]),
+        Route(
+            ACCOUNTS + "/{name}/revoke", run(service_accounts.revoke, action="service_account.revoke"), methods=["POST"]
+        ),
+    ]
+
+
+def _issue_route(engine: Engine, locked: teams.Locked) -> Endpoint:
+    """The endpoint that issues a member credential."""
+
     async def issue(request: Request) -> Response:
         body = only(await read_body(request), CREDENTIAL_FIELDS)
         budget = body.get("budget")
@@ -72,26 +100,4 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         # The only answer that ever carries the secret.
         return JSONResponse({"key": token, **view}, status_code=201, headers=NO_STORE_HEADERS)
 
-    return [
-        Route(TEAMS, run(teams.create_team, "id", status=201, action="team.create"), methods=["POST"]),
-        Route(TEAMS, run(teams.list_teams), methods=["GET"]),
-        Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
-        Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
-        Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
-        Route(CREDENTIAL, issue, methods=["POST"]),
-        Route(CREDENTIAL, run(members.revoke, action="member_credential.revoke"), methods=["DELETE"]),
-        Route(
-            TEAMS + "/{team}/members/{member:path}",
-            run(teams.remove_member, action="member.remove"),
-            methods=["DELETE"],
-        ),
-        Route(
-            ACCOUNTS,
-            run(service_accounts.create, "name", status=201, action="service_account.create"),
-            methods=["POST"],
-        ),
-        Route(ACCOUNTS, run(service_accounts.list_in), methods=["GET"]),
-        Route(
-            ACCOUNTS + "/{name}/revoke", run(service_accounts.revoke, action="service_account.revoke"), methods=["POST"]
-        ),
-    ]
+    return issue

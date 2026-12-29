@@ -15,6 +15,7 @@ from web_router_gateway.admin import keys, members, teams
 from web_router_gateway.admin.app import KEYS
 from web_router_gateway.admin.team_routes import TEAMS
 from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, Plane, Principal
+from web_router_gateway.storage.models.members import member_budget_id
 
 __all__ = ["admin"]
 
@@ -60,6 +61,7 @@ def test_a_credential_is_shown_once_with_its_terms(admin: TestClient, member: Au
     holder = member.authenticate(bearer(shown.pop("key")))
     assert members.list_own(engine, str(holder.team), holder.kid, "UTC")["expires_at"] == expires_at
     budget = {"period": "month", "limit_micros": 50_000_000, "limit_usd": "$50.00"}
+    assert shown.pop("budget_id") == member_budget_id("growth", "ana", "month")
     assert shown == {"kid": holder.kid, "team": "growth", "member": "ana", "max_keys": 3, "budget": budget}
     assert (holder.actor, holder.team) == ("ana", "growth")
 

@@ -240,6 +240,7 @@ listener with `POST /admin/v1/teams/TEAM/member-credentials/MEMBER`:
 
 `budget` is required; `max_keys` defaults to 5 and `expires_in_days` to 90. The answer holds the `wrm_`
 credential, shown once. Issuing again replaces it at once, and `DELETE` on the same path revokes it.
+The answer's `budget_id` is the name [budget alerts](#budget-alerts) use for this member's budget.
 
 With that credential, the member calls three routes on the data listener:
 

@@ -70,9 +70,10 @@ def test_malformed_keys_do_not_parse(mangle: Callable[[str], str]) -> None:
     [str, str.upper, lambda t: t[:-1], lambda t: t[:33]],
     ids=["complete", "uppercase", "short-checksum", "short-secret"],
 )
-def test_a_masked_key_keeps_only_its_public_part(shorten: Callable[[str], str]) -> None:
-    new = generate(Plane.DATA)
-    assert mask(f"ci {shorten(new.token)}, ana").lower() == f"ci wrk_{new.kid}_***, ana"
+@pytest.mark.parametrize("plane", Plane)
+def test_a_masked_key_keeps_only_its_public_part(plane: Plane, shorten: Callable[[str], str]) -> None:
+    new = generate(plane)
+    assert mask(f"ci {shorten(new.token)}, ana").lower() == f"ci {plane}_{new.kid}_***, ana"
 
 
 def test_an_incomplete_key_is_masked() -> None:
