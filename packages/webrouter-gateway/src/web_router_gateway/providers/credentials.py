@@ -9,6 +9,7 @@ by the next call, and :attr:`ResolvedSet.fingerprint` says whether anything chan
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import os
@@ -50,6 +51,8 @@ class ResolvedSet:
     """Search, extract, answer, research, browse and browser backends' kwargs, by backend."""
     data_apis: Values = field(repr=False)
     """Data API vendors' credentials, by vendor, for ``call_data_api``."""
+    routing: dict[str, str] = field(repr=False, default_factory=dict)
+    """Each routing profile's decider key that could be read, by profile; one that could not is left out."""
 
     @property
     def held(self) -> frozenset[str]:
@@ -77,6 +80,7 @@ class CredentialResolver:
         if stored and self._vault is None:
             raise SecretsError(MSG_NO_ENGINE if engine is None else MSG_NO_VAULT)
         self._salt = os.urandom(32)
+        self._routing = {profile.id: profile.secret for profile in config.routing.profiles if profile.secret}
         self._backends = frozenset(every_provider_name()) - {PROFILE_AUTO}  # a router, not a vendor
         self._catalog = get_catalog()  # the catalog the routers call data APIs from
 
@@ -102,7 +106,20 @@ class CredentialResolver:
             for name in sorted(values):
                 digest.update(f"\0{credential.vendor}\0{name}\0{values[name]}".encode())
             self._place(credential, values, backends, data_apis)
-        return ResolvedSet(set_id, digest.hexdigest(), backends, data_apis)
+        routing = self._routing_keys(digest)
+        return ResolvedSet(set_id, digest.hexdigest(), backends, data_apis, routing)
+
+    def _routing_keys(self, digest: hmac.HMAC) -> dict[str, str]:
+        """Every profile's decider key, read now and folded into ``digest``, so rotating one retires its routers.
+
+        A key that cannot be read is left out: only a router on that profile then fails, when it is built.
+        """
+        keys: dict[str, str] = {}
+        for profile_id, reference in sorted(self._routing.items()):
+            with contextlib.suppress(GatewayConfigError):
+                keys[profile_id] = resolve(reference, self._environ).get_secret_value()
+            digest.update(f"\0routing\0{profile_id}\0{keys.get(profile_id, '')}".encode())
+        return keys
 
     def _read(self, credential: Credential) -> dict[str, str]:
         try:
