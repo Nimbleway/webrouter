@@ -53,9 +53,10 @@ class Grant:
         return Route(self.credential_set, profile=self.profile)
 
     def unrouted(self) -> Grant:
-        """This grant with its profile's router left out, for the MCP tool listing, which prices calls but asks none.
+        """This grant with its profile's router left out, for what asks no router: the MCP tool listing, and a browser
+        session, which names its vendor.
 
-        Its credential set, methods and vendors still apply. Never for a call that runs or is charged.
+        Its credential set, methods and vendors still apply. Never for a call a profile may route.
         """
         return replace(self, profile=PROFILE_AUTO, routing_refused=False)
 
