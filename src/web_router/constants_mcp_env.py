@@ -86,6 +86,14 @@ ENV_MCP_PROFILE = "WEB_ROUTER_MCP_PROFILE"
 
 MCP_PROFILE_SLIM = "slim"
 MCP_PROFILE_FULL = "full"
+
+ENV_MCP_PAGE_VIEW = "WEB_ROUTER_MCP_PAGE_VIEW"
+"""What a ``web_run`` read of one long page shows first: ``start`` (the default: its first characters, as ``extract``
+shows it) or ``relevant`` (its opening and the parts that match the prompt)."""
+
+MCP_PAGE_VIEW_RELEVANT = "relevant"
+MCP_PAGE_VIEW_START = "start"
+
 ENV_MCP_DECISION = "WEB_ROUTER_MCP_DECISION"
 """How much of its routing decision a ``web_run`` result carries: ``brief`` (the default) or ``full``.
 
@@ -125,6 +133,7 @@ MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_CWD_ENV: ((MCP_CWD_ENV_ON, MCP_CWD_ENV_OFF), MCP_CWD_ENV_DEFAULT),
     ENV_MCP_PRIVATE_URLS: ((MCP_PRIVATE_URLS_ON, MCP_PRIVATE_URLS_OFF), MCP_PRIVATE_URLS_DEFAULT),
     ENV_MCP_PROFILE: ((MCP_PROFILE_SLIM, MCP_PROFILE_FULL), MCP_PROFILE_SLIM),
+    ENV_MCP_PAGE_VIEW: ((MCP_PAGE_VIEW_RELEVANT, MCP_PAGE_VIEW_START), MCP_PAGE_VIEW_START),
     ENV_MCP_POLICY_FAIL_OPEN: ((MCP_POLICY_FAIL_OPEN_ON, MCP_POLICY_FAIL_OPEN_OFF), MCP_POLICY_FAIL_OPEN_OFF),
     ENV_MCP_DECISION: ((MCP_DECISION_BRIEF, MCP_DECISION_FULL), MCP_DECISION_BRIEF),
 }
