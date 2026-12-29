@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from web_router import InvalidParameterError
@@ -51,6 +51,14 @@ class Grant:
         if self.routing_refused:
             raise ExecutionError(ExecutionCode.ROUTING_UNAVAILABLE)
         return Route(self.credential_set, profile=self.profile)
+
+    def unrouted(self) -> Grant:
+        """This grant with its profile's router left out, for what asks no router: the MCP tool listing, and a browser
+        session, which names its vendor.
+
+        Its credential set, methods and vendors still apply. Never for a call a profile may route.
+        """
+        return replace(self, profile=PROFILE_AUTO, routing_refused=False)
 
     def allows(self, method: str, provider: str) -> bool:
         """Whether this key may send ``method`` to ``provider``, by the backend it names however it is spelled."""

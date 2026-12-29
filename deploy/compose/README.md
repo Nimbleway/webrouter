@@ -13,7 +13,7 @@ internet ──443──▶ caddy ──edge──▶ gateway :4000 (data)      
 | --- | --- |
 | `caddy` | Terminates HTTPS and proxies the data routes (`/v1`, `/mcp`, `/healthz`, `/readyz`) to the Gateway. The only service with published ports. Every other path gets a 404. |
 | `migrate` | Runs `webrouter-gateway migrate` and exits. The Gateway starts only after it succeeds. |
-| `gateway` | Runs `webrouter-gateway up`. The data listener takes plain HTTP from Caddy alone. The admin listener binds the container's own loopback, so no network reaches it. |
+| `gateway` | Runs `webrouter-gateway up`. The data listener takes plain HTTP from Caddy alone, and listens on the `edge` network only. The admin listener binds the container's own loopback, so no network reaches it. |
 | `postgres` | PostgreSQL 17 on an internal network with no route out. Compose uses PostgreSQL even on one host, so capacity can be added later without moving data. |
 
 ## Run it
@@ -93,7 +93,7 @@ to your Exa key:
    comes from Let's Encrypt.
 6. See what the key spent: `docker compose exec -T gateway webrouter-gateway admin keys usage first-key`.
 
-With Exa as the only backend, an extract call needs `"format": "text"` or `"provider": "exa"`. Exa
+With Exa as the only backend, an extract call needs `"format": "text"` or `"vendor": "exa"`. Exa
 returns page text, not markdown, and without either the call gets a 422 `no_backend_configured`.
 
 ## Configure it
@@ -136,6 +136,10 @@ returns page text, not markdown, and without either the call gets a 422 `no_back
 - Caddy sets no read, write or response timeout, so it waits for a call as long as the Gateway does. A
   load balancer or proxy in front of Caddy must wait longer than a call can last; see
   [Proxies in front](../../packages/webrouter-gateway/README.md#proxies-in-front) in the Gateway's README.
+
+## Local browsers
+
+Browser workers are an optional second file: see [BROWSERS.md](BROWSERS.md).
 
 ## Back up and restore
 
@@ -219,4 +223,5 @@ docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local
 
 `docker compose build` does the same, but Compose reads the whole file first, so
 `WEB_ROUTER_GATEWAY_MASTER_KEY` must be set, as above. The image runs as uid 10001, holds no browser, and installs both
-wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag.
+wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag. To build this image alone, name
+`migrate`, the service that builds it: `docker compose build gateway` builds nothing.

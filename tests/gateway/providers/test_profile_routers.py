@@ -62,7 +62,7 @@ def decider() -> Iterator[tuple[Any, Recorder]]:
 
 def _config(tmp_path: Path, router: dict[str, Any], *, external: bool) -> GatewayConfig:
     profile = {"id": "ranked", **router}
-    return gateway_config(tmp_path, routing={"profiles": [profile], "external_deciders": external})
+    return gateway_config(tmp_path, routing={"profiles": [profile], "external_routers": external})
 
 
 def _remote(server: Any) -> dict[str, Any]:
@@ -94,7 +94,7 @@ async def test_with_the_switch_off_no_decider_is_sent_anything(
     offline: list[object],
 ) -> None:
     server, recorder = decider
-    with pytest.raises(CredentialError, match="external_deciders off"):
+    with pytest.raises(CredentialError, match="external_routers off"):
         await _search(_config(tmp_path, router(server), external=False), {**environ, "GW_ROUTER_KEY": KEY})
 
     assert recorder.bodies == []
@@ -108,10 +108,13 @@ async def test_a_granted_decider_is_asked_with_the_profiles_key(
     server, recorder = decider
     config = _config(tmp_path, _remote(server), external=True)
 
-    assert await _search(config, {**environ, "GW_ROUTER_KEY": KEY}) in {"tavily", "exa"}
+    routed = await _search(config, {**environ, "GW_ROUTER_KEY": KEY})
+    assert routed in {"tavily", "exa"}
     assert len(recorder.bodies) == 1
     assert await _search(config, {**environ, "GW_ROUTER_KEY": KEY}, provider="tavily") == "tavily"
     assert len(recorder.bodies) == 1  # a call that names its provider is not routed
+    booked = [(call.provider, call.alias) for call in fake.ledger.calls]
+    assert booked == [(routed, f"{routed}@main"), ("tavily", "tavily@main")]  # each vendor got its own key alone
 
 
 async def test_a_rotated_key_reaches_the_decider_on_a_new_router(

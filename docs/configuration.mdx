@@ -22,7 +22,7 @@ Keys are read from the environment, or passed explicitly through
 | Vendor | Variable | Serves |
 | --- | --- | --- |
 | Nimble | `NIMBLE_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract, research, live data |
-| Tavily | `TAVILY_API_KEY` | search, extract |
+| Tavily | `TAVILY_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract |
 | Exa | `EXA_API_KEY` | search, extract, answer |
 | You.com | `YOU_API_KEY` | search, research, answer |
 | Brave | `BRAVE_SEARCH_API_KEY` | search |
@@ -41,7 +41,7 @@ Keys are read from the environment, or passed explicitly through
 | SpecStream | `SPECSTREAM_API_KEY` | search, extract |
 | Diffbot | `DIFFBOT_API_TOKEN` | search, extract, research |
 | AgentCore Web Search | `AGENTCORE_GATEWAY_URL`, plus an AWS credential from botocore's usual chain *(not a key: see [setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md))* | search |
-| Firecrawl | `FIRECRAWL_API_KEY` | search, extract |
+| Firecrawl | `FIRECRAWL_API_KEY` *(optional for `auto`, which uses its keyless tier for extract without one)* | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` *(Web Scraper API)* | live data |
 | Oxylabs Web API | `OXYLABS_WEB_API_KEY` | extract, live data |
@@ -213,6 +213,109 @@ The switch belongs to the router: another router in the same process, and
 A custom backend honours the switch when it uses the base class's `env_api_key`
 or the shared `resolve_api_key` / `resolve_setting` helpers; reading `os.environ`
 directly bypasses it.
+
+## Calling a Gateway
+
+A [WebRouter Gateway](https://github.com/Nimbleway/webrouter/tree/main/packages/webrouter-gateway) is a
+server your team runs. It holds the vendor keys and gives each caller one key of its own. Pass its URL and
+your key, and the same methods send their calls to it instead of to the vendors. The Gateway is still in development
+and not on PyPI: your team runs it from a checkout of the repository.
+
+```python
+import os
+
+from web_router import WebRouter
+
+router = WebRouter(
+    gateway_url="https://gateway.example.com",
+    api_key=os.environ["GATEWAY_KEY"],
+)
+print(router.search("what is retrieval augmented generation").results)
+```
+
+`AsyncWebRouter` takes the same two options. WebRouter reads neither from the environment, and one without the
+other raises `ConfigurationError`. With both `None`, the router calls the vendors directly, as it does without them.
+
+The router in Gateway mode:
+
+- Serves `search`, `extract`, `answer` and `live_data`. The Gateway picks the vendor, or uses the one you name with
+  `vendor`. A live data source needs its vendor named. `extract` sends an address with no scheme as `https`.
+- Opens `open_browser("local")` on your machine, as a direct router does, `solve_captchas` included. It opens no other
+  browser.
+- Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise
+  [`GatewayError`](/errors).
+- Sends no vendor key from your environment.
+- Raises `ConfigurationError` for every other method and constructor option, [policy `hooks`](/policy-hooks)
+  included, and when a call to the Gateway has an argument it does not take, such as `vendor_options`,
+  `optimize_for`, `budget`, `vendor="max"`, or `auto` with a mode (`vendor="auto:fast"`): the Gateway runs `auto`
+  on your team's routing profile. Nothing is sent.
+  `search` therefore lists no data APIs.
+- Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
+  Gateway holds the limits of its callers.
+- Leaves `raw` unset on every response.
+
+Four things to know about the connection:
+
+- The URL must be `https`, or `http` to the same machine.
+- For a Gateway whose certificate comes from a private authority, set `SSL_CERT_FILE` to that authority's
+  certificate, or `SSL_CERT_DIR` to a folder prepared with `openssl rehash`. Set it before you create the router.
+- Proxy variables such as `HTTPS_PROXY` are ignored. A Gateway that is only reachable through a proxy cannot be
+  called this way.
+- A call waits up to 600 seconds for the Gateway's answer, or up to `timeout`, which `live_data` does not take. The
+  limit is on each wait, so queueing for a free connection adds to it. A wait that runs out raises
+  `DeadlineExceededError`, but the Gateway may still finish the call and bill it. An `extract` then returns no pages,
+  while a direct one keeps those read in time. Connecting is the exception: it waits up to 10 seconds, or `timeout`
+  if that is shorter, then raises `GatewayError` with the code `unreachable`, and nothing was sent. WebRouter never
+  sends a call again by itself. Repeating a call yourself after a timeout can be charged twice, unless both have
+  the same [retry key](#repeat-a-call-without-paying-twice).
+
+### Repeat a call without paying twice
+
+Pass `idempotency_key` to `search`, `extract`, `answer` or `live_data`, and pass the same key when you repeat the call.
+While the Gateway remembers the key, it does not run a call that may have reached a vendor again. It remembers the key
+of a finished call for at least 24 hours. After that, the same key can start a new call, with its own charge.
+
+```python
+import uuid
+
+from web_router import DeadlineExceededError, GatewayError
+
+question, key = "what is retrieval augmented generation", str(uuid.uuid4())
+try:
+    response = router.search(question, timeout=20, idempotency_key=key)
+except DeadlineExceededError:
+    try:
+        response = router.search(question, idempotency_key=key)
+    except GatewayError as error:
+        print(error.code, error.details.get("original_request_id"))
+```
+
+Repeat a call the same way after a `GatewayError` with the code `connection_lost` or `unreadable_answer`. What the
+repeat does depends on how far the first call got:
+
+| The first call | The repeat |
+|---|---|
+| Was refused before any vendor was called | Is checked again like a new call, and runs only if nothing refuses it |
+| Is still running | Raises `GatewayError` with the code `request_in_progress`. Try again after `retry_after` seconds |
+| Finished, with an answer or a failure | Raises `GatewayError` with the code `already_completed` |
+| Was cut off, and may have reached a vendor | Raises `GatewayError` with the code `outcome_uncertain` |
+
+After a Gateway crash, a repeat can raise `request_in_progress` for up to 5 minutes before it gets one of the other
+results.
+
+The Gateway checks every repeat like a new call before it looks up the key. Your key's permissions, a URL rule, a limit
+or your budget can therefore refuse any repeat, whatever happened to the first call. After a refusal by a limit or your
+budget, repeat the call later with the same key.
+
+The Gateway keeps no answers, so a repeat never returns the first one. If you still need it, call again with a new key:
+that is a new call, with its own charge. `error.details["original_request_id"]` finds the first call in the Gateway's
+records.
+
+- A key is 1 to 255 visible ASCII characters, with no space.
+- A key belongs to one method and one Gateway API key.
+- Use a new key for each new call. The same key and method with other arguments raises `GatewayError` with the code
+  `idempotency_conflict`. `timeout` does not count as one.
+- A router that calls the vendors directly raises `ConfigurationError` for a key, and sends nothing.
 
 ## Which vendors can I actually use?
 

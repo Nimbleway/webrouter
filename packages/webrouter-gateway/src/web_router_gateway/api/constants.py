@@ -22,7 +22,9 @@ MAX_BODY_BYTES = 1 << 20
 MAX_URLS = 50
 """The most URLs one extract may name: each is resolved before the call is priced."""
 
-PROVIDER_FIELD = "provider"
+VENDOR_FIELD = "vendor"
+OLD_VENDOR_FIELD = "provider"
+"""What a call named the backend by until ``vendor``: refused, so a caller learns the new name."""
 INCLUDE_RAW_FIELD = "include_raw"
 RAW_FIELD = "raw"
 URLS_FIELD = "urls"
@@ -44,10 +46,12 @@ KIND_FIELD = "kind"
 EXTRA_FIELD = "extra"
 INPUT_FIELD = "input"
 DOCUMENT_FIELD = "document"
-UNSUPPORTED_FIELDS = frozenset({"provider_options", "profile", "prefer", "mode"})
-"""Library arguments the Gateway does not take: an untranslated vendor passthrough, a saved browser identity on the
-server's disk, a routing preference, which this release does not support yet, and a vendor mode, which only a pinned
-provider ID sets."""
+UNSUPPORTED_FIELDS = frozenset({"vendor_options", "provider_options", "profile", "prefer", "mode"})
+"""Library arguments the Gateway does not take: an untranslated vendor passthrough under either name, a saved browser
+identity on the server's disk, a routing preference, which this release does not support yet, and a vendor mode,
+which only a pinned vendor ID sets."""
+NOT_YET_FIELDS = frozenset({"optimize_for"})
+"""Library arguments the Gateway does not take yet: a call's own routing goal."""
 
 LOCAL_FETCH_BACKENDS = frozenset({Provider.LITEPARSE.value, Provider.OBSCURA.value, Provider.YOUTUBE_CAPTIONS.value})
 """Backends that fetch a URL from the Gateway's own host rather than a vendor's network: never run here."""
@@ -57,9 +61,8 @@ USD_PER_MICRO_EXPONENT = -6
 MSG_BAD_JSON = "send a JSON object with the fields this route documents"
 MSG_BODY_TOO_LARGE = "the request body is larger than this route accepts"
 MSG_BAD_VALUE = (
-    "a value is one the backend does not take: a provider spelled auto, method:auto (auto takes no mode), "
-    "or [method:]backend[:mode] with a mode it has, "
-    "or a field such as query within the backend's limits"
+    "a value is one the backend does not take, such as auto with a mode or another method's prefix "
+    "(auto takes no mode), a mode it lacks, or a field such as query past the backend's limits"
 )
 MSG_BAD_QUERY = "the query string does not match this route's parameters; see details.errors"
 MSG_QUERY_TWICE = "a query parameter is given more than once"
@@ -73,6 +76,8 @@ MAX_SOURCES_PAGE = 100
 """The most sources one catalogue page may ask for."""
 MSG_BAD_FIELDS = "the request body does not match this route's schema; see details.errors"
 MSG_UNSUPPORTED = "the Gateway does not take {fields}; leave it out"
+MSG_NOT_YET = "the Gateway does not take {fields} yet; leave it out"
+MSG_RENAMED = "the Gateway takes {new}, not {old}; rename the field"
 MSG_BACKEND_UNSUPPORTED = (
     "the backend chosen for this call does not take a field the request sets, or needs one the request leaves out"
 )
@@ -96,13 +101,13 @@ REASON_NOT_INSTALLED = "not_installed"
 REASON_NO_KEY = "no_key"
 REASON_NEVER_RUN_HERE = "never_run_here"
 """``details.reason`` of a named vendor that cannot run: codes callers match on."""
-MSG_UNKNOWN_VENDOR = "provider names no vendor WebRouter knows; check its spelling"
+MSG_UNKNOWN_VENDOR = "vendor names no backend WebRouter knows; check its spelling"
 MSG_METHOD_NOT_SERVED = "{vendor} does not serve {method}"
 MSG_NOT_INSTALLED = "this Gateway is missing the package {vendor} needs; ask its admin to install it"
 MSG_NO_KEY = "this Gateway holds no key for {vendor}; ask its admin to add one"
 MSG_LOCAL_FETCH = "this Gateway never runs {vendor}, which would fetch pages from the Gateway's own host"
 MSG_NAME_ANOTHER = ". Name another vendor"
-MSG_OR_NAME_NONE = ", or leave provider out so the Gateway picks one"
+MSG_OR_NAME_NONE = ", or leave vendor out so the Gateway picks one"
 MSG_NO_VENDOR = (
     "no vendor this key may use serves {method}; ask the Gateway's admin to add a key for a vendor that does, or to "
     "allow this key to use one"

@@ -12,6 +12,7 @@ from sqlalchemy import Engine, create_engine
 from tests.gateway.execution.conftest import WIDE
 
 from web_router.routing import Attempt
+from web_router.types import SearchRequest
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, attempt_holds
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.hold import Hold
@@ -54,7 +55,7 @@ def test_a_decision_the_ledger_refuses_is_not_kept() -> None:
 
 def test_a_decision_must_leave_the_cheapest_backend_room_under_the_per_call_cap() -> None:
     holds = _attempt_holds([], cap=1600)
-    vendor_a = Attempt(tool="search", provider="a", request=None)  # type: ignore[arg-type]
+    vendor_a = Attempt(tool="search", provider="a", request=SearchRequest(query="q"))
     assert holds.decide(PRICE) is not None, "500, then vendor-a's 1000, fits 1600"
     assert holds.decide(PRICE) is not None, "the first is held but not asked yet: it does not count"
     holds.decisions[0].attempt = "decided"

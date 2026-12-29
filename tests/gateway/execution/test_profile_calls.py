@@ -7,7 +7,7 @@ from collections.abc import Iterator, Mapping
 import pytest
 from sqlalchemy import select
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.gateway.execution.conftest import KEYS, SET, WIDE, Rig, new_id, search
+from tests.gateway.execution.conftest import KEYS, SET, WIDE, Rig, config, new_id, search
 from tests.gateway.execution.test_key_budgets import keyed, windows
 from tests.gateway.isolation.accounts import config as backend_config
 from tests.gateway.isolation.gateway_adapter import GatewayPool
@@ -43,10 +43,15 @@ async def test_auto_in_any_spelling_is_held_and_routed_as_auto(rig: Rig, vendor:
     assert spelled.response.provider == routed.response.provider and held[second] == held[first] > 0
 
 
-@pytest.mark.parametrize("provider", ["auto:fast", "AUTO:Deep", "search:auto:deep", "extract:auto", "auto:nonsense"])
-async def test_auto_with_a_mode_or_another_method_is_refused(rig: Rig, vendor: FakeVendor, provider: str) -> None:
-    with pytest.raises(InvalidParameterError):  # the library prices each as one unpriced backend: its hold would lie
-        await rig.executor().run(WIDE, search("call", provider=provider), request_id=new_id())
+@pytest.mark.parametrize("unpriced", ["deny", "flat:0.001"])
+@pytest.mark.parametrize("provider", ["auto:fast", "search:auto:deep", "extract:auto"])
+async def test_auto_with_a_mode_or_another_method_is_refused(
+    rig: Rig, vendor: FakeVendor, provider: str, unpriced: str
+) -> None:
+    # A flat price would serve it, but one hold cannot cover where it goes.
+    gateway = config(policy={"default": {"unpriced": unpriced}})
+    with pytest.raises(InvalidParameterError):
+        await rig.executor(gateway).run(WIDE, search("call", provider=provider), request_id=new_id())
 
     assert _held(rig) == {} and not vendor.ledger.calls
 

@@ -70,8 +70,8 @@ async def test_a_call_no_backend_answered_warns_with_each_attempt_and_leaks_noth
     request_id = new_id()
     with pytest.raises(ExecutionError) as caught:
         await rig.executor(prices=prices).run(WIDE, CALLS[method], request_id=request_id)
-    assert (caught.value.status, caught.value.code) == (502, ExecutionCode.PROVIDER_ERROR)
-    assert caught.value.message == "every provider this key may use failed"
+    assert (caught.value.status, caught.value.code) == (502, ExecutionCode.VENDOR_ERROR)
+    assert caught.value.message == "every vendor this key may use failed"
     [warning] = [r for r in caplog.records if r.levelno == logging.WARNING and request_id in r.getMessage()]
     assert warning.getMessage() == (
         f"request {request_id}, credential set {SET}: "

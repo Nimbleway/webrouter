@@ -35,12 +35,12 @@ class RoutingProfile(Section):
 
 class Routing(Section):
     profiles: tuple[RoutingProfile, ...] = ()
-    external_deciders: bool = False  # off: no profile may ask a decider over the network
+    external_routers: bool = False  # off: no profile may use a router that asks an outside service
 
     @model_validator(mode="after")
     def _profiles_build(self) -> Routing:
         for profile in self.profiles:
-            secret, external = profile.secret is not None, self.external_deciders
+            secret, external = profile.secret is not None, self.external_routers
             problem = profile_problem(profile.id, profile.router, profile.options, secret=secret, external=external)
             if problem is not None:
                 raise ValueError(problem.format(id=profile.id))

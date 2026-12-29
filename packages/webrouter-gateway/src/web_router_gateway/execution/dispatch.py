@@ -108,6 +108,8 @@ async def dispatch(
                 if decided(holds):
                     raise  # a decision was billed: the claim is kept, so a retry with its key is not billed again
                 raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
+            if holds.refused is not None and not holds.sent():
+                raise NotSent from holds.refused  # a hold refused before any attempt was held: nothing was sent
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)

@@ -23,8 +23,8 @@ uv build --package webrouter-gateway   # builds its wheel and sdist into dist/
 
 `webrouter-gateway up` opens the database (SQLite is created and migrated under its process lock;
 PostgreSQL must first be brought up to date with `webrouter-gateway migrate`), then serves two listeners:
-data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key API at
-`/admin/v1/keys`. Both listeners answer the health and readiness probes, and the admin listener also
+data on `127.0.0.1:4000` and admin on `127.0.0.1:4001`. The admin listener serves the key and team API
+under `/admin/v1`. Both listeners answer the health and readiness probes, and the admin listener also
 serves `/metrics` (see [Health, readiness and metrics](#health-readiness-and-metrics)). The data
 listener serves the REST API under `/v1` and MCP at `/mcp` (see [MCP](#mcp)), to callers with a virtual key.
 The admin listener binds loopback only. The data listener binds anything else only when
@@ -32,11 +32,16 @@ The admin listener binds loopback only. The data listener binds anything else on
 terminate TLS itself. Both ports are bound before either serves, so a taken port stops the command with
 exit code 1. SIGTERM stops new calls and waits up to 10 seconds for open calls to finish. It cuts off the
 rest with a 503 `gateway_stopping`, waits up to 10 more seconds for their holds to settle, and exits 0.
-A second signal does not shorten these waits. A stop also waits for a budget-hold recovery pass (see below) or
-a [budget alert](#budget-alerts) check that is already running. On PostgreSQL either can wait on a locked row,
-and an alert being sent can take up to 10 seconds.
-Give the process more than 20 seconds to stop: `docker stop` kills it after 10 by default, so set
-`--stop-timeout` (or `stop_grace_period` in Compose) above 20.
+Before it exits, open [browser sessions](#browser-sessions) get up to 10 seconds to close.
+A second signal does not shorten these waits. Once open calls have finished or been cut off, a stop also
+waits up to 12 seconds for a budget-hold recovery pass (see below) or a [budget alert](#budget-alerts) check
+that is already running. Either can wait longer than that on a database lock. The stop then logs a warning and
+leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
+was being sent goes out again after 5 minutes.
+The 12 seconds run alongside the other waits, so a stop takes up to 22 seconds, or 30 with browser sessions on.
+It can take longer when charging a browser session waits on a database lock.
+Give the process 30 seconds to stop, or 40 with browser sessions on: `docker stop` kills it after 10 by
+default, so set `--stop-timeout` (or `stop_grace_period` in Compose) to that.
 
 `up` needs a master key: 32 random bytes in base64, which `openssl rand -base64 32` prints. Set it in
 `WEB_ROUTER_GATEWAY_MASTER_KEY` or `secrets.master_key`. Without one, or with a malformed one, `up`
@@ -47,21 +52,25 @@ call's record expires 24 hours after it; a call whose outcome is uncertain keeps
 key, see [Rotate the master key](#rotate-the-master-key).
 
 Its image is built from `packages/webrouter-gateway/Dockerfile`; [deploy/compose](../../deploy/compose/README.md) runs it on one host.
+OpenTofu and Terraform examples run it on [AWS ECS](../../deploy/terraform/examples/aws-ecs/README.md) and on
+[Google Cloud Run](../../deploy/terraform/examples/google-cloud-run/README.md).
 
 ## MCP
 
 The data listener serves MCP over streamable HTTP at `/mcp`, with the same virtual key in
-`Authorization: Bearer <key>`. A tool call takes the same path as the matching REST call: the key's
-grant, limits, budget hold and charge, so one call is billed once whichever way it arrives.
+`Authorization: Bearer <key>`. A `search`, `extract` or `answer` call takes the same path as the matching
+REST call: the key's grant, limits, budget hold and charge, so one call is billed once whichever way it
+arrives. [Browser sessions](#browser-sessions) are offered over MCP only.
 
-- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows, and
-  `fetch_raw` when it allows any. A key that may call none sees no tool. `live_data` is REST only for
+- `tools/list` shows `search`, `extract` and `answer` for the methods the key's grant allows. It shows the
+  `browser_*` tools when the grant allows [browser sessions](#browser-sessions), and `fetch_raw` beside any
+  of these. A key that may call none sees no tool. `live_data` is REST only for
   now: it is not listed over MCP, and a call to it there is refused.
 - Every `search`, `extract` and `answer` call runs as `auto`: the Gateway picks the vendor and falls back to
-  the next one when it fails. The tools take no `provider`, `mode`, `provider_options`, `profile` or
-  `prefer`. A `provider` that an older client still sends is ignored, and the result's `note` says so; the
-  others are refused by name. REST still takes `provider`. The vendor that answered is in the result's
-  `_meta["webrouter/provider"]`, not in the text the model reads.
+  the next one when it fails. The tools take no `vendor`, `mode`, `vendor_options`, `provider_options`,
+  `optimize_for`, `profile` or `prefer`. A `vendor`, or the older `provider`, that a client still sends is
+  ignored, and the result's `note` says so; the others are refused by name. Only REST takes `vendor`. The
+  vendor that answered is in the result's `_meta["webrouter/vendor"]`, not in the text the model reads.
 - A tool lists an option, or a value of one, only when a call with it could run now. That takes a vendor the
   key may use that serves it, at a price the policy and the key's cap allow. A new vendor key or price
   changes the list. A method with no vendor stays listed, and its description says that an admin needs to
@@ -72,15 +81,18 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
   option. REST leaves nothing out.
 - One exception: when the vendors with the `index` asked for fail, the general web is searched instead, and
   `note` says so. With no vendor for that `index`, the call is refused.
-- Each result carries a handle. `fetch_raw` returns the backend's payload for it, free, to the key that
-  made the call only, one page at a time: `offset` picks where a page starts and `max_chars` its size,
-  8,000 characters by default and 262,144 at most, and `next_offset` starts the next page. Each read
+- Each `search`, `extract`, `answer` and `browser_read` result carries a handle. `fetch_raw` returns the
+  backend's payload for it, free, one page at a time, and only to the key that made the call. `offset` picks
+  where a page starts and `max_chars` its size, 8,000 characters by default and 262,144 at most.
+  `next_offset` starts the next page. Each read
   counts toward the key's rate limits like a call, and any other argument is refused. As over REST, a
   result with a failed URL keeps no payload, and failure text names only the kind of failure. Over both,
   answers and raw payloads have configured credentials masked.
   Handles live in the process, which keeps the most recent ones within a fixed size: a restart, or
-  another replica, does not have them.
-- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST.
+  another replica, does not have them. Pages from `browser_read` are kept apart, so these free reads never
+  push out a result that a key paid for.
+- A retry key goes in the call's `_meta.idempotency_key`, as `Idempotency-Key` does over REST. The browser tools
+  refuse a call that has one, since a repeat would run again, except `browser_close`, which ignores it.
 - A refusal (budget, rate limit, grant, bad arguments) comes back as a tool error whose text is the
   REST error body, with `details.retry_after` in seconds when waiting helps. A missing or wrong key
   gets the REST 401 before any MCP message is read. Each HTTP request is a POST of one JSON-RPC message
@@ -91,12 +103,133 @@ grant, limits, budget hold and charge, so one call is billed once whichever way 
 
 The admin listener serves no MCP.
 
+## Browser sessions
+
+An agent can open a cloud browser over MCP, act on a page and close it. Sessions are off by default. To
+offer them, turn them on and name `browser` among the allowed methods:
+
+```yaml
+credentials:
+  - { id: steel-main, vendor: steel, values: { api_key: env:STEEL_API_KEY } }
+credential_sets:
+  - { id: default, members: [steel-main] }
+policy:
+  default: { methods: [search, extract, answer, browser] }
+browser:
+  enabled: true
+  vendors: [steel, browserbase, hyperbrowser]
+  max_sessions: 10
+```
+
+- **Permission is explicit.** With no `policy.default.methods`, a key may call every method except
+  `browser`. Naming `browser` lets **every** data key of the Gateway open sessions: one key alone cannot be
+  given or refused them. Each key's and team's budgets still limit what its sessions may cost.
+- **The first usable vendor opens the session.** Only the three vendors above are accepted. The Gateway takes
+  the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
+  With none of them, the tools are still listed and `browser_open` is refused.
+- **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
+  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. Profiles, proxies, stealth and vendor
+  options are not offered. `browser_open` takes no arguments, and CAPTCHA solving is turned off at the vendor,
+  unless you [offer it](#captcha-solving).
+- **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
+  is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost. An action still running
+  at the end gets an error instead of its answer.
+- **A session is billed by the minute**, rounded up, at the vendor's list price. `browser_open` holds the price of
+  all 10 minutes against the key's and the team's budgets. It is refused when they, or the most one call may cost,
+  do not cover it. The end of the session charges the minutes used and frees the rest.
+- **A failed open or close can cost all 10 minutes.** That is the charge when an open times out or its answer is
+  lost. So is it when the vendor does not confirm the end, since it may bill for them. The log then names the
+  vendor. An open that the vendor clearly refuses, such as for a bad key or a rate limit, is charged nothing.
+  If the store fails while a session is being settled, the whole hold is charged later. When the
+  vendor does not confirm the end or the store fails, the answer of `browser_close` has a `note` that says so.
+- **Actions are free.** `browser_open` and each action count toward the key's and the team's limits, but not the
+  lane's. A `browser_close` of the key's own session counts toward none, so a key over its limit can still end
+  it. A screenshot over 8 MB is refused, with a hint to take it without `full_page`.
+- **A page's text is cut at 160,000 characters**, so one large page cannot hold up other callers. The answer then
+  says so, and `fetch_raw` returns the same cut text. A page of tens of megabytes still uses that much memory
+  while it is read.
+- **A session belongs to the key that opened it.** Any other key gets the answer an unknown id gets. No answer
+  carries the vendor's session id or its connection and live-view URLs. The answer of `browser_read` names the
+  vendor in `_meta["webrouter/vendor"]`, not in the text the model reads.
+- **Private addresses are refused** unless `policy.default.allow_private_networks` is `true`. `file:` URLs
+  are always refused. Domain rules are not enforced yet, so `up` refuses to start when sessions are on and
+  `policy.default.domains` has a rule.
+- **A session lives in the process that opened it.** With several replicas, route each key to one replica
+  (sticky routing). Another replica answers as for an unknown id. After a crash, the vendor's limit ends the
+  session and the Gateway charges the whole hold. A normal stop closes every session and charges the minutes
+  used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
+- **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
+  together, in each process. A key whose calls reach several replicas can have one session on each.
+- **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
+  `browser_open` is refused with that session's id, so the client can use it or close it.
+
+The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
+[Outbound proxy and CA](#outbound-proxy-and-ca)).
+
+### CAPTCHA solving
+
+An agent can ask for a session in which the vendor solves the CAPTCHAs it meets. Offer it by naming the sites
+and a price:
+
+```yaml
+browser:
+  enabled: true
+  captcha:
+    sites: [example.com]
+    session_usd: 0.05
+```
+
+- **The agent asks per session**, with `browser_open`'s `solve_captchas: true`. Without a `captcha` section the
+  argument is not listed, and is refused. No other permission is needed: every key that may open a session may ask.
+  The library's own `browser_open` needs the user's consent for this; here, your `captcha` section stands in for it.
+- **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
+  the minutes of each such session: to the hold when it opens and to the charge when it ends, also when that is
+  all 10 minutes. An open that the vendor clearly refuses still costs nothing. The Gateway does not read what a
+  vendor solved, so it cannot charge by the CAPTCHA.
+- **Only Browserbase and Hyperbrowser solve**, on their paid plans; their price pages list no charge per solve.
+  Your plan must include solving: on a free plan, Hyperbrowser refuses the open, which costs nothing.
+  Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
+  refused when the key can use neither of the others.
+- **Such a session opens pages only on `sites`** and their subdomains. A page elsewhere is refused, also when a
+  click or a redirect leads there. Frames, scripts and images may come from any site, since CAPTCHAs do. On an
+  allowed page, the agent sees another site's frame in `browser_snapshot` and `browser_screenshot`, and can click and
+  type in it. `browser_read` returns nothing from inside a frame.
+- **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
+  the vendor may have begun to solve a CAPTCHA on it. An action that was already waiting for an element when the page
+  redirected may also have clicked or typed on that page before it was refused. The session's tab then leaves the
+  page. A tab that opened there by itself is closed, at the next action at the latest.
+- **A page can also move by itself between two actions**, or open a tab that goes elsewhere. The next action is then
+  refused without being run, every other tab is closed and the session's tab starts again from a blank page.
+
 ## Keys
 
 `webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
 NAME` makes a virtual key, with optional `--limit`/`--period` budgets and `--allow-cidr RANGE` (repeat it)
 to accept calls only from those client ranges. A key's ranges cannot be changed: to change them, disable
 the key and create a new key under a new name.
+
+Every key belongs to one team. Without `--team TEAM`, a key goes to the `default` team, and the key
+commands and the `/admin/v1/keys` routes (with `?team=TEAM`) find a key by its name in that team. A team
+must exist before it takes keys: a team `gateway.yaml` sets always does, and other teams are made with
+`webrouter-gateway admin teams create TEAM` or `POST /admin/v1/teams`.
+
+- `admin teams list`, `show TEAM`, `add-member TEAM MEMBER` and `remove-member TEAM MEMBER` manage the
+  team and its member list. Membership is a record: it grants and limits nothing, and a key's
+  `--owner` need not be a member.
+- `admin teams delete TEAM` refuses while the team holds an enabled key, and names up to 20 such keys
+  by name. A deleted team's name stays taken, and its keys cannot be switched back on unless `gateway.yaml` names it.
+- `POST /admin/v1/keys` takes the new key's team as `team` in the body or as `?team=`.
+- A team `gateway.yaml` sets cannot be created or deleted here; change it in the file.
+- A team made here has no team budget and no lane, so a budget on another team, `default` included, does
+  not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
+  each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
+- A service account holds keys for a team rather than a named person, such as a bot's or CI's.
+  `admin service-accounts create TEAM NAME` (or `POST /admin/v1/teams/TEAM/service-accounts`) makes one,
+  and `admin keys create NAME --team TEAM --service-account NAME` gives it a key; a key has an owner or a
+  service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
+  holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
+  and its name stays taken. A team with a live service account cannot be deleted.
+- Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
@@ -148,7 +281,8 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, provider, method and outcome. Days are UTC and both dates are included.
+team's days as CSV, by key owner or service account, vendor, method and outcome. Days are UTC and both dates
+are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
@@ -161,7 +295,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
-Go back to it only if you use neither.
+Go back to it only if you use no lifetime budget, stored zone or service account.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
@@ -229,7 +363,7 @@ that setting, the file's reference is used and the variable is ignored.
 The `limits` section caps how many calls each virtual key and each team may run at once
 (`max_concurrency`) and start per rolling minute (`rpm`). A lane can have `limits` of its own, shared by
 every call of the teams on it. Each call takes its key, team and lane permits before it resolves a URL or
-calls a provider, and holds them until it ends, fallbacks included.
+calls a vendor, and holds them until it ends, fallbacks included.
 
 ```yaml
 limits:
@@ -287,7 +421,7 @@ teams:
 - **`weight` sets each set's share**, a whole number from 1 to 1000, by default 1. Here `main` gets about three
   calls in four. Each call draws its set at random, so a few calls can split unevenly.
 - **A call stays on the set it drew.** A failing or used-up account keeps its share of the calls. A call that
-  names no `provider` can fall back to another vendor in the same set, never to another set.
+  names no `vendor` can fall back to another vendor in the same set, never to another set.
 - **The Gateway's log names the set** when every vendor a call tried failed, or when the set's credentials
   cannot be used, so you can tell which account to fix.
 - **Give each account its own set.** A set can hold only one credential per vendor: a call to a set with two
@@ -299,7 +433,7 @@ teams:
 
 ### Timeouts
 
-With no `provider` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
+With no `vendor` named, the Gateway tries a key's vendors in order. The `timeouts` section says how
 long it waits for one before it tries the next, and how long a whole call may take. These are the
 defaults, in seconds, each above 0 and up to 600:
 
@@ -313,11 +447,11 @@ timeouts:
 - **The last vendor that can run is not cut off.** It may use what is left of `call_seconds`, up to the
   vendor's own request timeout. A vendor counts as the last when the others are cooling down, not
   granted to the key, over its cost cap per call or known to refuse the request's options. The same holds
-  for one the call names with `provider`. This is decided when the vendor starts: one that starts cooling
+  for one the call names with `vendor`. This is decided when the vendor starts: one that starts cooling
   down later does not extend its time. A few vendors check a limit only when their turn comes, such as the
   longest query Firecrawl and AgentCore take: the slow vendor before one is still cut off.
 - **`call_seconds` bounds all of a call's vendors together.** It starts once the Gateway has priced the
-  call and held its budget. A call that reaches it ends with `provider_error`. Each
+  call and held its budget. A call that reaches it ends with `vendor_error`. Each
   `vendor_seconds` must be lower, so that a second vendor has time to answer: to set `call_seconds` to 90
   or less, lower `extract` too. A vendor whose measured p90 latency is above the time left is not tried,
   even when it is the only one or the vendor before it was cut off, so keep `call_seconds` well above
@@ -371,13 +505,13 @@ and send its answer. With the defaults, that is a little over 300 seconds.
 
 ### Routing profiles
 
-A routing profile picks the router that orders a team's vendors when a call names no `provider`. With
+A routing profile picks the router that orders a team's vendors when a call names no `vendor`. With
 no profile, a team's calls use the library's own `auto` order. Define profiles under `routing` and give a
 team one with `profile`:
 
 ```yaml
 routing:
-  external_deciders: false
+  external_routers: false
   profiles:
     - { id: cheap, router: optimize_for, options: { optimize_for: cost } }
     - id: ranked
@@ -389,21 +523,29 @@ teams:
 ```
 
 - **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
-  A call that names its `provider` is never routed, except `provider: auto`, which runs on the team's profile.
-- **A call holds the price of the vendor its profile sends first.** When that vendor costs more than the one the
-  call first held for, the call's one hold grows to its price before it is sent, so a budget with room for that
-  vendor alone serves the call, and one without room refuses it with nothing sent.
+  A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
+- **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
+  `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
+  before anything is held, whatever `unpriced` says, because one hold could not cover where the call goes.
+- **A call holds the price of what its profile sends first**, with the options its router set, such as a deeper
+  search. When that costs more than the call first held for, the call's one hold grows to its price before it is
+  sent, so a budget with room for it alone serves the call, and one without room refuses it with nothing sent.
+  The first hold is taken before the router decides, at the price of the first vendor the estimate lists, so near
+  the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
+  does not spend is given back when it settles.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
   profile's router once, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
 - **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
   `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
-  whatever the switch.
-- **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
-  `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
-  `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
-  `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names a
-  vendor as its `provider` is not routed, so it still runs.
+  whatever the switch. A router name an application registered itself, `fallback` and `auto`
+  included, counts as a network router.
+- **Every other router asks a service over the network and needs `external_routers: true`.** That covers
+  `remote`, `llm`, `gemini` and `systemone`, a self-hosted endpoint on the same host included, any installed
+  plugin router, and a `fallback` with any such member. While the switch is off, a routed call on such a profile
+  is refused with `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that
+  names its `vendor` is not routed, so it still runs, and so do live data catalogue reads, which name theirs, and
+  the MCP tool list, which asks no router.
 - **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
   with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
 - **A network router must declare what one decision costs.** With the switch on, gateway.yaml does not load
@@ -605,7 +747,8 @@ notifications:
 - `up` does not start when an address is missing, is not http or https, or holds a user name or password.
 - `slack` takes an incoming webhook address. `webhook` gets JSON with `id`, `event`, `budget_id`,
   `period_start`, `percent`, `spent_usd` and `limit_usd`; `id` is the same on every
-  retry, so a receiver can drop a repeat. Ids are unique only within one Gateway's database: give
+  retry, so a receiver can drop a repeat. A lifetime budget has no period, so its `period_start` is
+  `1970-01-01T00:00:00+00:00`. Ids are unique only within one Gateway's database: give
   each Gateway its own webhook address, and clear the ids a receiver has stored when you replace the database.
 - Each check covers every open period and any that ended in the last 24 hours, so a Gateway that was down
   catches up. The exception is a period opened before you ran `migrate` for this release. It may get no alert

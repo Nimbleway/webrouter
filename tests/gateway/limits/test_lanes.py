@@ -24,8 +24,8 @@ from web_router_gateway.providers import gateway_pool
 
 __all__ = ["dns", "rig", "vendor"]
 
-SEARCH = {"query": "books", "provider": "vendor-a"}
-EXTRACT = {"urls": ["https://docs.example/a"], "provider": "vendor-a"}
+SEARCH = {"query": "books", "vendor": "vendor-a"}
+EXTRACT = {"urls": ["https://docs.example/a"], "vendor": "vendor-a"}
 
 
 def _config(bulk: dict[str, int], **limits: Any) -> GatewayConfig:
@@ -116,7 +116,7 @@ async def test_reads_no_vendor_serves_run_on_a_full_lane(rig: Rig, vendor: FakeV
         found = await call(client, "extract", EXTRACT)
         assert found["isError"] is False, found
         assert refused(await call(other, "extract", EXTRACT), "rate_limited")["details"]["scope"] == "lane"
-        refusal(await other.get("/v1/live_data/sources", params={"provider": "vendor-a"}), 429, "rate_limited")
+        refusal(await other.get("/v1/live_data/sources", params={"vendor": "vendor-a"}), 429, "rate_limited")
         assert (await other.get("/v1/me")).status_code == 200
         read = await call(client, "fetch_raw", {"handle": found["structuredContent"]["handle"]})
         assert read["isError"] is False, read

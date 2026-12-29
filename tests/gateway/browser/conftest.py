@@ -11,13 +11,15 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import select
-from tests.gateway.execution.conftest import SET, WIDE, Rig, config, new_id
+from tests.gateway.execution.conftest import SET, TEAM, WIDE, Rig, config, new_id
 from tests.gateway.isolation.gateway_adapter import GatewayPool
+from tests.gateway.mcp.conftest import call
 from tests.gateway.storage.conftest import Target, postgres_database, target
 
 from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot
-from web_router_gateway.auth import Principal
+from web_router_gateway.api import build_data_app
+from web_router_gateway.auth import KeyCache, Principal, create_virtual_key
 from web_router_gateway.browser import Browsers, Session, constants
 from web_router_gateway.execution import Grant
 from web_router_gateway.storage.models import budget_reservations, spend_events
@@ -25,6 +27,19 @@ from web_router_gateway.storage.store import open_store
 
 __all__ = ["postgres_database", "target"]
 
+Client = Callable[..., httpx.AsyncClient]
+TOOLS = [
+    "browser_open",
+    "browser_goto",
+    "browser_snapshot",
+    "browser_click",
+    "browser_type",
+    "browser_press",
+    "browser_screenshot",
+    "browser_read",
+    "browser_close",
+]
+"""Written out, not read from the library: a tool it drops or renames must fail a test here."""
 SECRET = "test-steel-key-0001"
 MINUTE_MICROS, FIVE_MINUTES_MICROS, FULL_MICROS = 1667, 8334, 16667
 """One, five and ten minutes on Steel, at its listed $0.00166667 a minute, each total rounded up."""
@@ -40,6 +55,7 @@ class FakeSteel:
     open_status: int = 200
     open_error: type[httpx.TransportError] | None = None
     release_status: int = 200
+    release_error: type[httpx.TransportError] | None = None
     gate: asyncio.Event | None = None
     """When set, an open and a release wait for it before they answer."""
     releases: int = 0
@@ -53,6 +69,8 @@ class FakeSteel:
             self.releases += 1
             if self.gate is not None:
                 await self.gate.wait()
+            if self.release_error is not None:
+                raise self.release_error("lost", request=request)
         if action == "release" and self.release_status == 200:
             self.running.discard(session_id)
             return httpx.Response(200, json={"success": True})
@@ -112,21 +130,53 @@ class Stand:
 
 
 @pytest.fixture
-def stand(target: Target, monkeypatch: pytest.MonkeyPatch) -> Iterator[Stand]:
+def steel() -> FakeSteel:
+    return FakeSteel()
+
+
+@pytest.fixture
+def keys() -> dict[str, str]:
+    """The vendors the credential set holds, each with its key."""
+    return {"steel": SECRET}
+
+
+@pytest.fixture
+def stand(target: Target, monkeypatch: pytest.MonkeyPatch, steel: FakeSteel, keys: dict[str, str]) -> Iterator[Stand]:
     monkeypatch.setattr(constants, "CHECK_SECONDS", 0.01)
-    steel = FakeSteel()
 
     def router(keys: Any) -> AsyncWebRouter:
         backends = {name: {"api_key": key, "transport": httpx.MockTransport(steel)} for name, key in keys.items()}
         return AsyncWebRouter(provider_config=backends, use_environment=False)
 
     store = open_store(target.config, migrate_schema=True, environ=target.environ)
-    pool = GatewayPool({SET: {"steel": SECRET}}, router).pool
+    pool = GatewayPool({SET: keys}, router).pool
     try:
         yield Stand(Rig(target, store, pool), steel, Clock())
     finally:
         pool.close()
         store.close()
+
+
+def app_of(stand: Stand, grant: Grant = MAY_BROWSE, *, offered: bool = True, **sections: Any) -> Any:
+    """An app whose keys all hold ``grant``, with the browser sessions when ``offered``."""
+    table, _ = stand.browsers(grant, **sections)
+    engine, claims, cache = stand.rig.engine, stand.rig.claims(), KeyCache(stand.rig.engine)
+    browsers = table if offered else None
+    return build_data_app(
+        table._config, stand.rig.pool, engine, claims, cache, grants=lambda _: grant, browsers=browsers
+    )
+
+
+@pytest.fixture
+def gateway(stand: Stand) -> Client:
+    """An MCP client with a new key: of the app given, or of one built from ``sections`` of gateway.yaml."""
+
+    def client(app: Any = None, **sections: Any) -> httpx.AsyncClient:
+        headers = {"Authorization": f"Bearer {create_virtual_key(stand.rig.engine, team=TEAM).token}"}
+        transport = httpx.ASGITransport(app=app or app_of(stand, **sections))
+        return httpx.AsyncClient(transport=transport, base_url="http://gateway", headers=headers)
+
+    return client
 
 
 async def until(done: Callable[[], object]) -> None:
@@ -139,3 +189,9 @@ async def until(done: Callable[[], object]) -> None:
 async def ended(session: Session) -> None:
     """Wait for ``session`` to end on its own; fail when it does not."""
     await until(session.task.done)
+
+
+async def opened(client: httpx.AsyncClient) -> str:
+    result = await call(client, "browser_open", {})
+    assert result["isError"] is False, result
+    return str(result["structuredContent"]["session_id"])

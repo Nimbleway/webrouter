@@ -85,12 +85,12 @@ def grow(connection: Connection, reservation_id: str, amount: int, *, expires_at
     Raises:
         LookupError: the hold is no longer held, or already holds ``amount`` or more.
     """
-    with connection.begin():
-        found = lock_windows(connection, hold_of(connection, reservation_id)[1])
-        still = (holds.c.id == reservation_id) & (holds.c.state == HELD) & (holds.c.amount_micros < amount)
-        held = connection.execute(select(holds.c.amount_micros).where(still)).scalar_one_or_none()
+    still = (holds.c.id == reservation_id) & (holds.c.state == HELD) & (holds.c.amount_micros < amount)
+    with connection.begin():  # the hold row, then its windows: the order settle, release and recovery take them in
+        held = connection.execute(select(holds.c.amount_micros).where(still).with_for_update()).scalar_one_or_none()
         if held is None:
             raise LookupError(MSG_NOT_GROWN.format(id=reservation_id, amount=amount))
+        found = lock_windows(connection, hold_of(connection, reservation_id)[1])
         if classify(found, amount) is Outcome.BUDGET_EXCEEDED:  # its own hold is not spent: the whole amount counts
             return Admission(Outcome.BUDGET_EXCEEDED)
         refused = _refused(connection, found, amount - held, None)

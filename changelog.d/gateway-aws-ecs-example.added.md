@@ -1,0 +1,1 @@
+An OpenTofu and Terraform example (`deploy/terraform/examples/aws-ecs/`) runs the self-hosted Gateway on AWS ECS Fargate with RDS PostgreSQL, HTTPS at the load balancer, secrets from Secrets Manager and the admin listener inside the task. It is checked offline with OpenTofu and has not been run on AWS.

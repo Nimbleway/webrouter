@@ -105,7 +105,7 @@ class Executor:
             await self._give_back(request_id)
             raise sent.refused
         if done.response is None:
-            raise holds.refused or ExecutionError(ExecutionCode.PROVIDER_ERROR)
+            raise holds.refused or ExecutionError(ExecutionCode.VENDOR_ERROR)
         answer = await outliving_cancels(asyncio.to_thread(masked, done.response, router))  # off the loop: it is large
         return Executed(answer, charged_micros(done.settled.results, holds.hold.flat_micros) + decided(holds), dropped)
 

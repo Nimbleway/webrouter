@@ -16,6 +16,7 @@ from web_router.registry_answer import every_provider_name
 from web_router.routing import PriceSnapshot
 from web_router.types import SearchRequest
 from web_router_gateway.api.bodies import body_model
+from web_router_gateway.constants_providers import PROFILE_AUTO
 from web_router_gateway.execution import Call, Grant
 from web_router_gateway.execution.constants import HINTS
 from web_router_gateway.execution.fit import Fit
@@ -23,6 +24,7 @@ from web_router_gateway.execution.hold import Hold
 from web_router_gateway.mcp.options import NEVER_OFFERED, SAMPLES, tool_of
 from web_router_gateway.mcp.tools import SHAPERS
 from web_router_gateway.providers import Route
+from web_router_gateway.providers.errors import CredentialError
 
 GENERIC = {"auto", "max", "local", "you"}
 """Backend names that are also plain words the schemas use."""
@@ -143,11 +145,35 @@ async def test_with_no_router_to_ask_every_option_is_listed_and_logged(
     assert "every option is listed" in caplog.text
 
 
+@pytest.mark.parametrize("why", ["switch off", "secret unreadable"])
+async def test_a_profile_that_cannot_run_leaves_the_tools_as_listed_without_one(
+    rig: Rig, holding: Holding, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch, why: str
+) -> None:
+    plain = await tools(rig, holding("nimble"))
+    app = holding("nimble", profile="ranked", routing_refused=why == "switch off")
+    pool, lease = holding.pools[-1], holding.pools[-1].lease_async
+
+    def leased(route: Route) -> Any:
+        if route.profile != PROFILE_AUTO:
+            raise CredentialError("the profile's secret could not be read")
+        return lease(route)
+
+    monkeypatch.setattr(pool, "lease_async", leased)
+    assert await tools(rig, app) == plain and "every option is listed" not in caplog.text
+    async with rig.client(app) as client:  # a routed call still needs the profile
+        refused(
+            await call(client, "search", {"query": "q"}),
+            "routing_unavailable" if why == "switch off" else "credentials_unavailable",
+        )
+
+
 @pytest.mark.parametrize("method", SHAPERS)
 def test_no_tool_offers_a_vendor_choice_or_names_a_vendor(method: str) -> None:
     tool = tool_of(method)
     assert "provider" not in json.dumps(tool.input_schema), "no description speaks of naming one either"
-    assert not {"provider", "mode", "provider_options", "profile", "include_raw"} & set(tool.input_schema["properties"])
+    offered = set(tool.input_schema["properties"])
+    assert not {"provider", "vendor", "mode", "provider_options", "vendor_options", "optimize_for"} & offered
+    assert not {"profile", "include_raw"} & offered
     words = set(re.findall(r"[a-z0-9]+", json.dumps(tool.model_dump(mode="json")).lower()))
     assert not words & (set(every_provider_name()) - GENERIC)
 

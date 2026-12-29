@@ -3,8 +3,9 @@
 The first attempt uses the hold the call reserved before its retry claim, grown to its price if the route sent a
 dearer backend first than the estimate listed; each later one reserves its own, as
 ``<request id>:<n>``. The library asks :meth:`AttemptHolds.before` before every attempt of an ``auto`` chain and
-before a named backend. That hook is synchronous, so a fallback's hold is a short blocking write to the ledger.
-A priced network router's decision is held apart, as ``<request id>:decision:<n>``, just before it is asked.
+before a named backend. That hook is synchronous, so growing the first hold and reserving a fallback's are each a
+short blocking write to the ledger. A priced network router's decision is held apart, as
+``<request id>:decision:<n>``, just before it is asked.
 """
 
 from __future__ import annotations
@@ -92,16 +93,16 @@ class AttemptHolds:
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
 
-        A backend with only refused ones after it is the last, so it keeps the time left. The per-call cap counts what
-        the call's earlier attempts hold, so fallbacks together stay within it. Once one is refused, all are.
+        A backend with only refused ones after it is the last, so it keeps the time left. Once one is refused, all are.
         """
-        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, self.spent())
+        return self._price(attempt) is not None
 
     def before(self, attempt: Attempt) -> bool:
         """The route's ``before_attempt``: hold ``attempt``, unless :meth:`could_run` or the ledger refuses it."""
-        if not self.could_run(attempt):
+        price = self._price(attempt)
+        if price is None:
             return False
-        micros = self.hold.attempt_micros(attempt.id)
+        micros = self.hold.held(price)
         if self.taken[0].attempt is None:
             return self._first(attempt.id, micros)
         taken = Taken(FALLBACK_HOLD.format(request_id=self.taken[0].id, n=len(self.taken)), micros, attempt.id)
@@ -112,6 +113,10 @@ class AttemptHolds:
         self.taken.append(taken)
         return True
 
+    def sent(self) -> bool:
+        """Whether a backend or a decider may have been called: an attempt held, or a decision asked."""
+        return any(one.attempt for one in [*self.taken, *self.decisions])
+
     def _stop(self, error: ExecutionError) -> bool:
         """Refuse this attempt and every later one, saying what the call already sent or had decided."""
         if any(one.attempt for one in self.taken):
@@ -120,6 +125,17 @@ class AttemptHolds:
             error = error.after_sending("its routing decision was billed, no attempt was sent")
         self.refused = error
         return False
+
+    def _price(self, attempt: Attempt) -> int | None:
+        """``attempt``'s price as sent (:meth:`Hold.sent_price`), or ``None`` when it may not run.
+
+        The per-call cap counts what the call's earlier attempts and asked decisions hold, so together they stay
+        within it.
+        """
+        if self.refused is not None or not self._granted(attempt):
+            return None
+        price = self.hold.sent_price(attempt)
+        return None if price is None or self.hold.over_cap(price, self.spent()) else price
 
     def _first(self, attempt_id: str, micros: int) -> bool:
         """Cover the first attempt with the first hold, grown to its price when the route sent a dearer one first.

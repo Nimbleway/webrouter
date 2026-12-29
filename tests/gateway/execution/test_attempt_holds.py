@@ -14,6 +14,7 @@ from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import TEAM, WIDE, Rig, config, new_id, search
 
 from web_router.routing import Attempt, AttemptResult
+from web_router.types import SearchRequest
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.grants import Grant
@@ -25,7 +26,7 @@ GRANTED = Grant("shared").admit
 
 
 def attempt(provider: str) -> Attempt:
-    return Attempt(tool="search", provider=provider, request=None)  # type: ignore[arg-type]
+    return Attempt(tool="search", provider=provider, request=SearchRequest(query="q"))
 
 
 def result(provider: str) -> AttemptResult:

@@ -13,7 +13,7 @@ from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.config.routers import router_arguments
-from web_router_gateway.constants_providers import MSG_DECIDERS_OFF
+from web_router_gateway.constants_providers import MSG_EXTERNAL_ROUTERS_OFF
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Executor, Grant, grant_for
 from web_router_gateway.providers import Route
 from web_router_gateway.providers.profiles import profile_refusal
@@ -38,7 +38,7 @@ PASTED = "pasted-into-an-option"
 
 
 def _config(profile: dict[str, Any], *, external: bool = False) -> GatewayConfig:
-    routing = {"profiles": [{"id": "p", **profile}], "external_deciders": external}
+    routing = {"profiles": [{"id": "p", **profile}], "external_routers": external}
     sets = {"credential_sets": [{"id": "s", "members": ["c"]}]}
     credentials = {"credentials": [{"id": "c", "vendor": "tavily", "values": {"api_key": "env:GW_TAVILY"}}]}
     return GatewayConfig.model_validate(
@@ -53,6 +53,7 @@ def _fallback(*members: Any) -> dict[str, Any]:
 LOCAL = [
     {"router": "optimize_for", "options": {"optimize_for": "cost"}},
     {"router": "preferred", "options": {"prefer": "cheap"}},
+    {"router": "data-driven"},
     {"router": "fallback", "options": {"routers": ["rules", {"name": "preferred", "prefer": "cheap"}]}},
 ]
 NETWORK = [REMOTE, {"router": "acme-plugin"}, _fallback("rules", {"name": "remote", "url": URL}) | {"secret": SECRET}]
@@ -67,7 +68,7 @@ def test_a_local_router_runs_with_the_switch_off(profile: dict[str, Any]) -> Non
 def test_a_network_decider_is_refused_while_the_switch_is_off(profile: dict[str, Any]) -> None:
     grant = grant_for(_config(profile), CALLER)
 
-    assert profile_refusal(_config(profile), "p") == MSG_DECIDERS_OFF
+    assert profile_refusal(_config(profile), "p") == MSG_EXTERNAL_ROUTERS_OFF
     with pytest.raises(ExecutionError) as refused:
         grant.route(None)
     assert refused.value.code is ExecutionCode.ROUTING_UNAVAILABLE
@@ -140,7 +141,7 @@ def test_with_the_switch_on_a_network_decider_must_declare_its_price(profile: di
     with pytest.raises(ValidationError, match="decision_cost_usd in its options"):
         _config(profile, external=True)
     with contextlib.suppress(ValidationError):  # off, the price is never read
-        assert profile_refusal(_config(profile), "p") == MSG_DECIDERS_OFF
+        assert profile_refusal(_config(profile), "p") == MSG_EXTERNAL_ROUTERS_OFF
 
 
 def test_with_the_switch_on_a_free_decider_loads_and_runs() -> None:
