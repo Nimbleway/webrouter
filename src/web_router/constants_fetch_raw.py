@@ -44,3 +44,87 @@ MCP_MSG_TEXT_MOVED = (
     "the text before it is unchanged."
 )
 """The refusal of an offset counted before a credential loaded since was masked out of the text ahead of it."""
+
+MCP_VIEW_OVERHEAD_CHARS = 1_200
+"""Room a read's result keeps for everything but the page's text when it carries the parts that answer the prompt."""
+
+MCP_VIEW_CHUNK_CHARS = 800
+"""The size of the parts a long page is scored in."""
+
+MCP_VIEW_LEAD_CHARS = 1_500
+"""How much of a long page's opening a relevant view always keeps, for context."""
+
+MCP_VIEW_GAP = "\n\n[... {skipped} characters skipped{hint} ...]\n\n"
+"""What stands in for a skipped part of a long page: its size, and where ``fetch_raw(text=true)`` reads it from."""
+
+MCP_VIEW_STOP_WORDS = frozenset(
+    [
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "that",
+        "this",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "when",
+        "where",
+        "how",
+        "are",
+        "was",
+        "were",
+        "has",
+        "have",
+        "had",
+        "not",
+        "but",
+        "all",
+        "any",
+        "each",
+        "its",
+        "into",
+        "than",
+        "then",
+        "them",
+        "they",
+        "their",
+        "there",
+        "these",
+        "those",
+        "per",
+        "via",
+        "about",
+        "over",
+        "under",
+        "between",
+        "page",
+        "site",
+        "web",
+        "find",
+        "list",
+        "give",
+        "show",
+        "tell",
+        "extract",
+        "return",
+        "search",
+        "look",
+        "out",
+        "use",
+        "using",
+        "get",
+        "read",
+        "open",
+        "please",
+        "also",
+        "only",
+        "such",
+    ]
+)
+"""Words a request uses that say nothing about which part of a page answers it."""
+
+MCP_MSG_RELEVANT_VIEW = "The page was long: this is its opening and the parts that match the request."
+"""The note on a ``web_run`` read that carries a long page's relevant parts in place of only its start."""
