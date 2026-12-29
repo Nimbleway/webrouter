@@ -86,7 +86,9 @@ from web_router.routing.url_inputs import input_urls
             ["https://example.com/a", "https://example.org/b", "https://example.net/c"],
         ),
         ({"u": " http: 404 ", "v": "\x01data:,x"}, ["http: 404", "data:,x"]),
-        ({"q": "dict:\thttps://example.com/"}, ["https://example.com/", "dict:https://example.com/"]),
+        ({"q": "10.0.0.1:\thttps://example.com/"}, ["https://example.com/", "10.0.0.1:https://example.com/"]),
+        ({"q": "fi\tle: /etc/passwd"}, ["file: /etc/passwd"]),
+        ({"q": "see \\\\server\\share or \\\\d+"}, ["\\\\server\\share", "\\\\d+"]),
         (
             {"q": "a@b=https://e.com/ a/b=https://e.com/ a.b=https://e.com/ a#b=https://e.com/ a%b=https://e.com/"},
             [
@@ -118,8 +120,32 @@ from web_router.routing.url_inputs import input_urls
             ["=file:https://example.com/", "https://example.org/", "//10.0.0.1/https://example.net/"],
         ),
         (
-            {"q": "url=http://10.0.0.1/ x:https://example.com/ ftp:http://example.com/"},
-            ["http://10.0.0.1/", "x:https://example.com/", "ftp:http://example.com/"],
+            {"q": "url=http://10.0.0.1/ url:https://example.com/ ftp:http://example.com/"},
+            ["http://10.0.0.1/", "https://example.com/", "ftp:http://example.com/"],
+        ),
+        (
+            {"q": '{"url":"https://example.com/a","b":"http://10.0.0.1/"}'},
+            ['https://example.com/a","b":"http://10.0.0.1/', "http://10.0.0.1/"],
+        ),
+        (
+            {
+                "q": "a=https://example.com&b=http://10.0.0.1/ x=https://example.com;https://example.org;http://10.0.0.2/"
+            },
+            [
+                "https://example.com&b=http://10.0.0.1/",
+                "http://10.0.0.1/",
+                "https://example.com;https://example.org;http://10.0.0.2/",
+                "https://example.org",
+                "http://10.0.0.2/",
+            ],
+        ),
+        (
+            {"q": "[a](https://web.archive.org/web/2020/https://example.org/)", "r": "https://a.org/https://b.org/"},
+            [
+                "https://web.archive.org/web/2020/https://example.org/",
+                "https://example.org/",
+                "https://a.org/https://b.org/",
+            ],
         ),
         (
             {"q": "http: 404, en-US", "r": "a // b", "s": "how to type http:// in python"},

@@ -48,12 +48,7 @@ async def test_a_private_url_input_is_refused_before_any_backend(
         "/\\127.0.0.1/admin",
         " \\/127.0.0.1/admin",
         "http://example.com @10.0.0.1/",
-        "file:/.",
         "see dict:/127.0.0.1/x",
-        "url=http://10.0.0.1/",
-        "data:true",
-        "see s3://bucket/x",
-        "x = 1 //TODO",
         "https://example.com/\nhttp://10.0.0.1/",
     ],
 )

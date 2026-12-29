@@ -6,9 +6,9 @@ Each word of it counts on its own too, so a URL in free text is found, and the t
 line breaks a parser drops removed. A word is a URL when it holds ``://``, starts with two slashes or backslashes,
 starts with a scheme followed by ``/``, or starts with a followed scheme and anything after it. A word with a URL
 glued to other text (``url=https://...``, ``[docs](https://...)``) is read from the scheme before its ``://``, so
-the URL a parser would find there is the one checked, unless that text could name a host or a scheme itself
-(``10.0.0.1/x?u=https://...``): then the whole word is checked. An id, ``isbn:123``, a drive path such as
-``C:\\x``, or a bare ``http`` is not one.
+the URL a parser would find there is checked, with each later URL in the word, unless that text could name a host
+or a scheme itself (``10.0.0.1/x?u=https://...``, not ``"url":"https://...``): then the whole word is checked. An
+id, ``isbn:123``, a drive path such as ``C:\\x``, or a bare ``http`` is not one.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import re
 import string
 from bisect import bisect_left
 from collections.abc import Mapping
+from itertools import pairwise
 
 from web_router.constants import MCP_BROWSER_REFUSED_SCHEMES
 from web_router.constants_urls import (
@@ -35,10 +36,11 @@ _HOST_ENDS = re.compile(r"[/?#]")
 _AT = re.compile("@")
 _SCHEME = re.compile(r"([a-z][a-z0-9+.-]*):")
 """A URL's scheme, at the start of a word."""
-_SCHEME_CHARS = frozenset(string.ascii_letters + string.digits + "+.-")
+_SCHEME_CHARS = string.ascii_letters + string.digits + "+.-"
+_QUOTES = "\"'`"
 _ADDRESS_MARKS = frozenset("/\\@.:?#%")
 """Characters of a host, a path or a scheme: text glued before a URL that holds one is read with the URL, never
-cut off (``10.0.0.1/x?u=https://``, ``dict:\thttps://``)."""
+cut off (``10.0.0.1/x?u=https://``, ``10.0.0.1:\thttps://``)."""
 _FOLLOWED = INPUT_URL_SCHEMES | MCP_BROWSER_REFUSED_SCHEMES
 _CLOSERS = {opener: closer for closer, opener in URL_BRACKETS.items()}
 """Each opening bracket's closer: an opener cut from a word's end leaves one more of its closers unmatched."""
@@ -94,7 +96,8 @@ def _scan(text: str, *, glued: bool) -> list[str]:
     named: set[tuple[int, int]] = set()
     for token in _WORD.finditer(text):
         lead = token.group().lstrip(INPUT_URL_TRIMMED)
-        lead = lead[_url_start(lead) :]
+        cut = _url_start(lead)
+        lead = lead[cut:]
         prefix, url = _prefix(lead), _is_url(lead)  # a word that is a URL once trimmed is one before
         if prefix is None and not url:
             continue
@@ -103,6 +106,7 @@ def _scan(text: str, *, glued: bool) -> list[str]:
         # glued: the text before the scheme is read with the URL only when it could name a host or a scheme
         if url and (prefix or not glued or mark < 0 or _names_address(lead[: _scheme_start(lead, mark)])):
             urls.append(word if _is_url(word) else lead)
+            urls.extend(_later_urls(lead) if cut else ())
         if prefix is None:
             continue
         after = bisect_left(ends, start + prefix[1])
@@ -127,6 +131,16 @@ def _url_start(word: str) -> int:
     return start if start < mark and not _names_address(word[:start]) else 0
 
 
+def _later_urls(word: str) -> list[str]:
+    """Each URL after the first in ``word``, up to the scheme of the next, so many URLs cost about one pass."""
+    starts = []
+    mark = word.find("://", word.find("://") + 3)
+    while mark > 0:
+        starts.append(_scheme_start(word, mark))
+        mark = word.find("://", mark + 3)
+    return [_bare(word[start:end]) for start, end in pairwise([*starts, len(word)])]
+
+
 def _scheme_start(word: str, mark: int) -> int:
     """Where the scheme that ends at ``mark`` starts: the first letter of the scheme characters before it."""
     start = mark
@@ -139,6 +153,10 @@ def _scheme_start(word: str, mark: int) -> int:
 
 def _names_address(text: str) -> bool:
     """Whether ``text`` glued before a URL could name a host or a scheme of its own (``_ADDRESS_MARKS``)."""
+    text = text.rstrip(_QUOTES)
+    name = text[:-1]
+    if text.endswith(":") and name[len(name.rstrip(_SCHEME_CHARS)) :].lower() not in _FOLLOWED:
+        text = name  # a colon that sets a name apart, as in ``url:https://`` or ``{"url":"https://``
     return bool(_ADDRESS_MARKS.intersection(text))
 
 
@@ -155,10 +173,8 @@ def _prefix(word: str) -> tuple[str, int] | None:
 
 
 def _bare(word: str) -> str:
-    """``word`` without what surrounds a URL in prose: a closing bracket only when it is unmatched.
-
-    One pass from the end, so a word of a thousand brackets costs a thousand steps.
-    """
+    """``word`` without what surrounds a URL in prose: a closing bracket only when it is unmatched. One pass from
+    the end, so a word of a thousand brackets costs a thousand steps."""
     word = word.lstrip(INPUT_URL_TRIMMED)
     unmatched = {closer: word.count(closer) - word.count(opener) for closer, opener in URL_BRACKETS.items()}
     end = len(word)

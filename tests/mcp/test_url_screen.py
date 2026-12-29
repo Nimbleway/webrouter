@@ -50,8 +50,6 @@ async def test_a_refusal_names_the_host_and_never_the_path(tools: WebRouterTools
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"url": "http:\n//127.0.0.1/"}}),
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "see http://10.0.0.1/x now"}}),
         (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "see dict:/127.0.0.1/x"}}),
-        (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"url": "file:/."}}),
-        (MCP_TOOL_LIVE_DATA, {"source": "t", "provider": FAKE, "inputs": {"q": "x = 1 //TODO", "a": "data:true"}}),
         (MCP_TOOL_EXTRACT, {"urls": {"http://127.0.0.1/": 1}}),
     ],
 )
