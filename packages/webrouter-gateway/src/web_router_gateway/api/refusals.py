@@ -29,7 +29,14 @@ VENDORS: Mapping[str, Callable[[], list[str]]] = {
 
 
 def unserved(error: WebRouterError, call: Call) -> ApiError:
-    """The refusal of a ``call`` that ``error`` says no vendor can take."""
+    """The refusal of a ``call`` that ``error`` says no vendor can take, with its notes, such as a billed decision."""
+    refused = _unserved(error, call)
+    for note in getattr(error, "__notes__", ()):
+        refused.add_note(note)
+    return refused
+
+
+def _unserved(error: WebRouterError, call: Call) -> ApiError:
     if isinstance(error, UnsupportedParameterError):
         return unsupported(error.parameters, call)
     if isinstance(error, UnsupportedFormatError):
