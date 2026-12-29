@@ -81,9 +81,9 @@ class Hold:
         """Whether an attempt priced ``micros`` passes the per-call cap after ``spent``."""
         return self.cap_micros is not None and spent + micros > self.cap_micros
 
-    def skips(self, candidate_id: str, spent: int = 0) -> bool:
-        """Whether ``candidate_id`` must not be sent: denied as unpriced, or past the per-call cap after ``spent``."""
-        return candidate_id in self.denied or self.over_cap(self.price(candidate_id), spent)
+    def skips(self, candidate_id: str) -> bool:
+        """Whether ``candidate_id`` must not be sent: denied as unpriced, or past the per-call cap alone."""
+        return candidate_id in self.denied or self.over_cap(self.price(candidate_id))
 
     def held(self, micros: int) -> int:
         """What to hold before an attempt priced ``micros`` runs: its price under the cap."""
