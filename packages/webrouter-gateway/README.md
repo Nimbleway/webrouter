@@ -566,6 +566,7 @@ teams:
   is refused with `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that
   names its `vendor` is not routed, so it still runs, and so do live data catalogue reads, which name theirs, and
   the MCP tool list, which asks no router.
+  A browser session names its vendor too, so it opens while the switch is off.
 - **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
   with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
 - **A network router must declare what one decision costs.** With the switch on, gateway.yaml does not load
