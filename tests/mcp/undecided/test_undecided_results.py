@@ -42,6 +42,15 @@ async def test_fetch_raw_refuses_a_result_its_check_changes(judge: Judge, tools:
     assert tools.store.get(handle) is None
 
 
+async def test_a_changed_result_is_dropped_when_a_waiting_check_gets_no_answer(
+    judge: Judge, tools: WebRouterTools
+) -> None:
+    handle = await extracted(tools)
+    judge.down, judge.filters = "extract", True
+    assert (await call_tool(tools, "fetch_raw", {"handle": handle})).is_error
+    assert tools.store.get(handle) is None
+
+
 async def test_a_result_is_checked_until_it_has_its_decision_and_not_after(judge: Judge, tools: WebRouterTools) -> None:
     handle = await extracted(tools)
     judge.down = "extract"

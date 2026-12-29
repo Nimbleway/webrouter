@@ -108,6 +108,7 @@ class ToolChecks:
         running = record and self._name == f"{record.tool}_status" and record.raw is None  # a poll with no payload yet
         waiting = record.unchecked if record and self._name != MCP_TOOL_FETCH_RAW and not running else {}
         waiting[call.method, text] = call  # until the check below passes it
+        checked = None
         try:
             with self._checking(handle):
                 checked = await aafter(configured_hooks(), call, sent)
@@ -117,6 +118,8 @@ class ToolChecks:
             self._tools.store.drop(handle)
             raise
         except BaseException:
+            if checked is not None:  # a hook changed this result, whatever the waiting checks said
+                self._tools.store.drop(handle)
             waiting[call.method, text] = call  # again, as an equal result that passed meanwhile took it out
             raise
         if checked is None:
