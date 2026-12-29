@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 import pytest
@@ -15,17 +14,11 @@ from web_router.registry import get_extract_provider_class
 from web_router.routing import _forms
 from web_router.types import ExtractRequest, ExtractResponse
 
-Reader = Callable[[Any, ExtractRequest, list[str]], Awaitable[ExtractResponse]]
-
 
 @pytest.fixture(autouse=True)
 def unhurried_router(monkeypatch: pytest.MonkeyPatch) -> None:
     """A stall on a busy runner must not time the router out: a page read then falls back to a search."""
     monkeypatch.setattr(_forms, "ROUTER_TIMEOUT_S", 5.0)
-
-
-def _first_reads_as(monkeypatch: pytest.MonkeyPatch, reader: Reader) -> None:
-    monkeypatch.setattr(get_extract_provider_class(MEMBERS[0]), "_aextract", reader)
 
 
 @pytest.mark.usefixtures("members")
@@ -39,7 +32,7 @@ async def test_a_throttled_reader_is_not_asked_by_the_next_web_run(
         asked.append(urls)
         raise _throttle(status)
 
-    _first_reads_as(monkeypatch, refuses)
+    monkeypatch.setattr(get_extract_provider_class(MEMBERS[0]), "_aextract", refuses)
     tools = data_driven()
     for page in ("one", "two"):
         answer = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"Read {URL}/{page}")
@@ -53,6 +46,6 @@ async def test_a_reader_that_hangs_gives_way_within_the_callers_time_limit(monke
         await asyncio.sleep(30)
         raise AssertionError("the read was not cut off")
 
-    _first_reads_as(monkeypatch, hangs)
+    monkeypatch.setattr(get_extract_provider_class(MEMBERS[0]), "_aextract", hangs)
     answer = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"Read {URL}", time_limit_s=0.4)
     assert answer["provider"] == MEMBERS[1]

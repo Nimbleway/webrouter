@@ -27,7 +27,7 @@ class ReadLimitError(DeadlineExceededError):
 
     def __init__(self, provider: str, seconds: float, cause: DeadlineExceededError | ProviderError | None) -> None:
         super().__init__(provider, seconds)
-        self.tried_errors = getattr(cause, "tried_errors", {})
+        self.tried_errors = getattr(cause, "failures", None) or getattr(cause, "tried_errors", {})
         limit = MCP_MSG_READ_LIMIT.format(seconds=seconds)
         self.args = (limit if cause is None else f"{limit} {cause}",)
 

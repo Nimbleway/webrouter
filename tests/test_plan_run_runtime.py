@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Iterator
-from typing import Any
 
 import pytest
 
@@ -48,16 +47,15 @@ def throttled(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     unregister_provider("throttled")
 
 
+COUNTED = {"auto": {"chain": ["counted"]}}
+
+
 @pytest.fixture
 def counted() -> Iterator[None]:
     _Counted.running = _Counted.peak = 0
     register_extract_provider("counted", _Counted)
     yield
     unregister_extract_provider("counted")
-
-
-def _reader(**options: Any) -> AsyncWebRouter:
-    return AsyncWebRouter(provider_config={"auto": {"chain": ["counted"]}}, **options)
 
 
 def test_a_backend_that_hangs_leaves_the_next_one_half_the_runs_time(hop_clock: _Clock) -> None:
@@ -109,7 +107,7 @@ async def test_an_async_run_leaves_a_backend_alone_that_a_call_found_throttled()
 
 @pytest.mark.usefixtures(counted.__name__)
 async def test_plans_and_calls_share_the_routers_concurrency_cap() -> None:
-    async with _reader(max_concurrency=2) as router:
+    async with AsyncWebRouter(provider_config=COUNTED, max_concurrency=2) as router:
         plans = [await router.plan(f"read https://example.com/{n}", tool="extract") for n in range(4)]
         await asyncio.gather(*(router.run(plan) for plan in plans), router.extract("https://example.com/call"))
     assert _Counted.peak == 2
@@ -117,7 +115,7 @@ async def test_plans_and_calls_share_the_routers_concurrency_cap() -> None:
 
 @pytest.mark.usefixtures(counted.__name__)
 async def test_without_a_concurrency_cap_plans_run_side_by_side() -> None:
-    async with _reader() as router:
+    async with AsyncWebRouter(provider_config=COUNTED) as router:
         plans = [await router.plan(f"read https://example.com/{n}", tool="extract") for n in range(4)]
         await asyncio.gather(*(router.run(plan) for plan in plans))
     assert _Counted.peak == 4
