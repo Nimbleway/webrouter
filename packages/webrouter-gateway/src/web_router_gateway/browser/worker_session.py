@@ -130,7 +130,9 @@ class WorkerSession:
 
     async def _close(self) -> None:
         try:
-            await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            status, _ = await self._ask("DELETE", "", None, c.WORKER_CLOSE_SECONDS)
+            if httpx.codes.is_error(status) and status != 404:  # by a 404 the session is already gone
+                log.warning(c.LOG_NO_END, self._address, status)
         except httpx.InvalidURL:
             pass  # no worker was ever asked, and the refusal says so
         except Exception as exc:
@@ -172,10 +174,10 @@ class WorkerSession:
                 answer += chunk
                 if len(answer) > limit:
                     break
-        if response.is_success and len(answer) > limit:
-            raise _TooLarge
         if response.status_code != 404:  # which a worker that restarted since, and lost the session, answers
             self._answered = self._clock()
+        if response.is_success and len(answer) > limit:
+            raise _TooLarge
         return response.status_code, bytes(answer)
 
 
