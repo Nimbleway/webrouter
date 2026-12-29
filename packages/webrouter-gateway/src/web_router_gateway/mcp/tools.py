@@ -80,7 +80,7 @@ class GatewayTools:
             log.warning("no router to ask what the MCP tools can run (%s): every option is listed", error.code)
             tools = [tool_of(method) for method in methods]
         if self.browsers and grant.allows_method(BROWSER_METHOD):
-            tools += browser_tools()
+            tools += browser_tools(self.browsers.captcha)
         if tools:
             tools.append(
                 Tool(name=m.TOOL_FETCH_RAW, description=m.FETCH_RAW_DESCRIPTION, input_schema=m.FETCH_RAW_SCHEMA)

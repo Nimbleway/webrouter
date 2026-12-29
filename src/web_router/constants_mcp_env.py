@@ -105,6 +105,11 @@ MCP_MSG_BROWSER_REFUSED_PRIVATE = (
     "it by setting {env_var}=on"
 )
 
+MCP_MSG_BROWSER_REFUSED_SITE = "this session opens pages only on {sites}, and on their subdomains"
+
+MCP_LOG_BROWSER_NOT_RESET = "a refused page was not sent back to about:blank: %s"
+MCP_LOG_BROWSER_TAB_NOT_CLOSED = "a tab the browser opened by itself did not close: %s"
+
 MCP_ENV_SWITCHES: dict[str, tuple[tuple[str, ...], str]] = {
     ENV_MCP_LOAD_ENV: ((MCP_LOAD_ENV_REMEMBER, MCP_LOAD_ENV_LOAD, MCP_LOAD_ENV_OFF), MCP_LOAD_ENV_DEFAULT),
     ENV_MCP_REMEMBERED_ENV: (
