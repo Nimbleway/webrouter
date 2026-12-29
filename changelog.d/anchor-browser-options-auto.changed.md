@@ -1,0 +1,1 @@
+With an Anchor key, an `auto` browser call that sets `headless` or `viewport` now opens on Anchor, where it opened on Kernel or `local`. An Anchor session is billed, and recorded by default. Pass `vendor="local"` to keep the browser on your machine.
