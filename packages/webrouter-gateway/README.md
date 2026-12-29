@@ -39,7 +39,8 @@ that is already running. Either can wait longer than that on a database lock. Th
 leaves it: the database undoes the write that was cut off, and a later pass does the work again. An alert that
 was being sent goes out again after 5 minutes.
 The 12 seconds run alongside the other waits, so a stop takes up to 22 seconds, or 30 with browser sessions on.
-It can take longer when charging a browser session waits on a database lock.
+It can take longer when charging a browser session waits on a database lock, or when a
+[browser worker](#your-own-browsers) hangs while a session opens.
 Give the process 30 seconds to stop, or 40 with browser sessions on: `docker stop` kills it after 10 by
 default, so set `--stop-timeout` (or `stop_grace_period` in Compose) to that.
 
@@ -190,9 +191,12 @@ browser:
   there are at most as many sessions as addresses. Several replicas may share the same workers.
 - **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
 - **When none is free**, `browser_open` looks for one for 10 seconds, then is refused with `gateway_busy` and costs
-  nothing. It can take a few seconds longer when a worker cannot be reached, and longer still when one accepts
-  the call but its browser is slow to start. The Gateway's log says why each worker it asked did not take the
-  session.
+  nothing. It can take a few seconds longer when a worker cannot be reached. The Gateway's log says why each
+  worker it asked did not take the session.
+- **A worker that takes the call and never answers** can hold `browser_open` for over a minute, since the 10
+  seconds are checked only after a worker did not take the session. That costs nothing either.
+- **If the Gateway stops while a worker hangs like that**, the stop can take about a minute and the session is
+  charged its full 10 minutes. If the process is killed first, hold recovery charges them later.
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
