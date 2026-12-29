@@ -7,10 +7,10 @@ second signal changes nothing. Open requests get :data:`GRACEFUL_SHUTDOWN_SECOND
 is cancelled, and ``up`` waits up to :data:`CUT_OFF_SETTLE_SECONDS` for it to settle or give back its hold before it
 exits. The admin listener serves the admin API and the private metrics; the data listener serves the REST API and the
 request status reads. Both answer the probes. As they start, a background task begins charging the budget holds a
-crashed call left behind, and does so again at a fixed interval until the stop, and another sends budget alerts;
-neither listener waits for them. After both stop, open browser sessions are ended and settled, the pool's routers are
-closed on this loop, and a background step still running gets a limited time to end (see
-:mod:`web_router_gateway.periodic`).
+crashed call left behind, and does so again at a fixed interval until the stop, another sends budget alerts, and a
+third counts charges into the daily totals; neither listener waits for them. After both stop, open browser sessions
+are ended and settled, the pool's routers are closed on this loop, and a background step still running gets a limited
+time to end (see :mod:`web_router_gateway.periodic`).
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.storage.errors import GatewayStoreError
 from web_router_gateway.storage.store import Store, open_store
 from web_router_gateway.storage.url import database_url, is_sqlite
+from web_router_gateway.usage.worker import count_usage
 
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 PACKAGE_LOGGER = __name__.partition(".")[0]
@@ -144,7 +145,8 @@ async def _serve(
         data=f"{data.host}:{data.port}", admin=f"{admin.host}:{admin.port}", version=store.state.schema_version
     )
     alerts = send_alerts(store.engine, config.notifications.percents, destinations)
-    background = [asyncio.create_task(task) for task in (recover_every_interval(store.engine), alerts)]
+    workers = (recover_every_interval(store.engine), alerts, count_usage(store.engine))
+    background = [asyncio.create_task(task) for task in workers]
     print(f"{PROG}: {serving}", flush=True)
     obs.readiness.mark_ready()
     try:
