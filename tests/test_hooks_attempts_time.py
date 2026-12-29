@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from typing import Any
 
 import pytest
 
 from tests.routing_helpers import Ranker
 from tests.test_hooks_attempts import NoClosed, Sent, sent
-from web_router import AsyncWebRouter, Budget, GovernanceUnavailable, PolicyUnavailableError, WebRouter
+from web_router import AsyncWebRouter, Budget, GovernanceUnavailable, PolicyUnavailableError, WebRouter, hooks_attempts
 from web_router.hooks import PolicyCall
 from web_router.routing import isolated_check
 
@@ -75,33 +76,81 @@ class StallsOnPrompts(NoClosed):
             await asyncio.Event().wait()
 
 
+class BlocksOnPrompts(NoClosed):
+    """Holds its thread for half a second on a ``plan()`` prompt's check, then allows it; allows everything else."""
+
+    async def before_call(self, call: PolicyCall) -> None:
+        if "prompt" in call.data:
+            time.sleep(0.5)  # blocks the loop it runs on, as a sync client would
+
+
+async def _plan(asynchronous: bool, hook: NoClosed, ranker: Ranker, **run: Any) -> None:
+    """A ``plan()``, or a ``run()`` when ``run`` holds its options, of one extract, sync or async."""
+    config, method = {"auto": {"chain": ["fake"]}, "fake": {}}, "run" if run else "plan"
+    if asynchronous:
+        async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[hook]) as router:
+            await getattr(router, method)("read https://example.com/a", tool="extract", **run)
+    else:
+        with WebRouter(provider_config=config, router=ranker, hooks=[hook]) as router:
+            await asyncio.to_thread(getattr(router, method), "read https://example.com/a", tool="extract", **run)
+
+
 @pytest.mark.parametrize("asynchronous", [False, True])
 async def test_a_prompt_check_still_running_refuses_the_plan(
     fake_extract_provider: object, monkeypatch: pytest.MonkeyPatch, asynchronous: bool
 ) -> None:
-    monkeypatch.setattr("web_router.hooks.CHECK_TIMEOUT_S", 0.05)
-    ranker, config = Ranker("fake"), {"auto": {"chain": ["fake"]}, "fake": {}}
+    monkeypatch.setattr(hooks_attempts, "CHECK_TIMEOUT_S", 0.05)
+    ranker = Ranker("fake")
     with pytest.raises(PolicyUnavailableError, match="no answer within"):
-        if asynchronous:
-            async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
-                await router.plan("read https://example.com/a", tool="extract")
-        else:
-            with WebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
-                await asyncio.to_thread(router.plan, "read https://example.com/a", tool="extract")
+        await _plan(asynchronous, StallsOnPrompts(), ranker)
     assert ranker.seen == []
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("fail_open", [False, True])
+async def test_a_prompt_check_that_blocks_its_thread_holds_the_plan_no_longer_than_its_time(
+    fake_extract_provider: object,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    asynchronous: bool,
+    fail_open: bool,
+) -> None:
+    monkeypatch.setattr(hooks_attempts, "CHECK_TIMEOUT_S", 0.05)
+    ranker, started = Ranker("fake"), time.monotonic()
+    if fail_open:
+        await _plan(asynchronous, BlocksOnPrompts(fail_open=True), ranker)
+        assert ranker.seen and "no answer within 0.05 seconds" in caplog.text
+    else:
+        with pytest.raises(PolicyUnavailableError, match=r"no answer within 0\.05 seconds"):
+            await _plan(asynchronous, BlocksOnPrompts(), ranker)
+        assert ranker.seen == []
+    assert time.monotonic() - started < 0.4  # not the half second the hook holds its thread
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
 async def test_a_prompt_check_waits_no_longer_than_the_run_has_left(
     fake_extract_provider: object, asynchronous: bool
 ) -> None:
-    ranker, config = Ranker("fake"), {"auto": {"chain": ["fake"]}, "fake": {}}
     budget, started = Budget(time_limit_s=0.2), time.monotonic()  # well under a check's own 2 s
     with pytest.raises(PolicyUnavailableError, match=r"no answer within 0\.\d+ seconds"):
-        if asynchronous:
-            async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
-                await router.run("read https://example.com/a", budget=budget, tool="extract")
-        else:
-            with WebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
-                await asyncio.to_thread(router.run, "read https://example.com/a", budget=budget, tool="extract")
+        await _plan(asynchronous, StallsOnPrompts(), Ranker("fake"), budget=budget)
     assert time.monotonic() - started < 1
+
+
+async def test_an_async_plan_waits_for_its_prompt_check_without_blocking_the_loop(
+    fake_extract_provider: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(hooks_attempts, "CHECK_TIMEOUT_S", 0.3)
+    ticks = 0
+
+    async def tick() -> None:
+        nonlocal ticks
+        while True:
+            await asyncio.sleep(0.01)
+            ticks += 1
+
+    ticker = asyncio.create_task(tick())
+    with pytest.raises(PolicyUnavailableError):
+        await _plan(True, StallsOnPrompts(), Ranker("fake"))
+    ticker.cancel()
+    assert ticks >= 10  # the loop ran on while the check waited

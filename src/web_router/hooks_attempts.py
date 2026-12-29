@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterator, Sequence
+import asyncio
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import partial
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
 from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S, CHECKS_FULL
 from web_router.exceptions_governance import GovernanceUnavailable
+from web_router.exceptions_policy import PolicyUnavailableError
 from web_router.hooks import PolicyCall, PolicyHook, abefore, no_decision, policy_call
+from web_router.providers._deadline import call_budget
 from web_router.routing.attempt_hooks import attempt_hooks
-from web_router.routing.isolated_check import isolated
+from web_router.routing.isolated_check import isolated, within
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
+    from web_router.routing.contract import Candidate
 
 _POLICED: ContextVar[bool] = ContextVar("web_router_policed", default=False)
 
@@ -91,3 +97,32 @@ def _asked(hook: PolicyHook, asked: Callable[[Attempt], object], attempt: Attemp
         if type(exc) is not GovernanceUnavailable or CHECKS_FULL in str(exc):  # the hook's own error, or never run
             raise
         no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))  # ran, gave no answer in time
+
+
+def check_prompt(
+    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
+) -> None:
+    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``.
+
+    Each hook's check runs as :mod:`.routing.isolated_check` runs an attempt's, with :data:`.CHECK_TIMEOUT_S` to
+    answer, or less when the call's deadline leaves less; a hook that blocks its thread holds the call no longer.
+    """
+    if call is None:
+        return
+    for method in sorted({candidate.tool for candidate in offered}):
+        asked = policy_call(method, {"prompt": prompt}, call.id)
+        for hook in hooks:
+            wait = call_budget(CHECK_TIMEOUT_S)
+            answer = within(partial(abefore, [hook]), asked, monotonic() + wait, PolicyUnavailableError)
+            if answer is None:
+                no_decision(hook, CHECK_TIMED_OUT.format(seconds=wait))  # the time it was given, not always 2 s
+            else:
+                answer.result()  # a refusal, or the hook's own error
+
+
+async def acheck_prompt(
+    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
+) -> None:
+    """:func:`check_prompt` without blocking the event loop."""
+    if call is not None:
+        await asyncio.to_thread(check_prompt, hooks, call, offered, prompt)  # in a copy of the call's context

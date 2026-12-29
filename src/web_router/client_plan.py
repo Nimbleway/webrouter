@@ -27,8 +27,8 @@ from time import monotonic
 
 from web_router.client_plan_jobs import AsyncPlanJobs
 from web_router.client_planner import _Planner
-from web_router.hooks import acheck_prompt, acheck_response, check_prompt, check_response
-from web_router.hooks_attempts import policed
+from web_router.hooks import acheck_response, check_response
+from web_router.hooks_attempts import acheck_prompt, check_prompt, policed
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget, OptimizeFor, ToolName
 from web_router.routing.goal import checked_goal, goal_option

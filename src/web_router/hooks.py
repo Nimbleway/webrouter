@@ -11,24 +11,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Coroutine, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Coroutine, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextvars import Context, copy_context
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol, TypeVar
+from typing import Any, Protocol, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel
 
 from web_router._urls import urls_in
-from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.constants_policy import LOG_POLICY_FAIL_OPEN, POLICY_EVERY_PAGE_REMOVED
 from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
-from web_router.providers._deadline import call_budget
 from web_router.types import ExtractResponse
-
-if TYPE_CHECKING:
-    from web_router.routing.contract import Candidate
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 _T = TypeVar("_T")
@@ -135,41 +129,15 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
     return type(response).model_validate({**data, "raw": None})
 
 
-async def acheck_prompt(
-    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
-) -> None:
-    """A ``plan()`` prompt checked, under ``call``'s id, as a call of each method ``offered``, each hook's check
-    with :data:`.CHECK_TIMEOUT_S` to answer, or less when the call's deadline leaves less."""
-    if call is None:
-        return
-    for method in sorted({candidate.tool for candidate in offered}):
-        asked = policy_call(method, {"prompt": prompt}, call.id)
-        for hook in hooks:
-            wait = call_budget(CHECK_TIMEOUT_S)
-            try:
-                await asyncio.wait_for(abefore([hook], asked), wait)
-            except TimeoutError:
-                no_decision(hook, CHECK_TIMED_OUT.format(seconds=wait))  # the time it was given, not always 2 s
-
-
-def check_prompt(
-    hooks: Sequence[PolicyHook], call: PolicyCall | None, offered: Iterable[Candidate], prompt: str
-) -> None:
-    """:func:`acheck_prompt` from sync code."""
-    if call is not None:
-        _run(acheck_prompt(hooks, call, offered, prompt), copy_context())  # the call's deadline, as async sees it
-
-
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
     """:func:`acheck_response` from sync code."""
     return response if call is None else _run(acheck_response(hooks, call, response))
 
 
-def _run(check: Coroutine[Any, Any, _T], context: Context | None = None) -> _T:
-    """``check`` on a thread and a loop of its own, so it ends in a forked process and inside a running loop too;
-    in ``context`` when given."""
+def _run(check: Coroutine[Any, Any, _T]) -> _T:
+    """``check`` on a thread and a loop of its own, so it ends in a forked process and inside a running loop too."""
     with ThreadPoolExecutor(1) as pool:
-        return pool.submit((context or Context()).run, asyncio.run, check).result()
+        return pool.submit(asyncio.run, check).result()
 
 
 __all__ = ["PolicyCall", "PolicyHook", "no_decision", "policy_call"]
