@@ -42,7 +42,7 @@ def _chunks(text: str) -> list[tuple[int, int]]:
 
 
 def _chosen(spans: list[tuple[int, int]], scores: list[float], limit: int) -> set[int]:
-    """The opening chunks, then the best-scoring ones that still fit in ``limit``.
+    """The opening chunks, the best-scoring ones that still fit in ``limit``, then more of the start in the room left.
 
     Empty when no matching chunk past the opening fits: the page's start, cut as before, then shows more.
     """
@@ -59,7 +59,16 @@ def _chosen(spans: list[tuple[int, int]], scores: list[float], limit: int) -> se
         if scores[i] > 0 and used + size <= limit:
             chosen.add(i)
             used += size
-    return chosen if len(chosen) > opening else set()
+    if len(chosen) == opening:
+        return set()
+    for i in range(opening, len(spans)):
+        if i in chosen:
+            continue
+        used += spans[i][1] - spans[i][0]
+        if used > limit:
+            break
+        chosen.add(i)
+    return chosen
 
 
 def _gap(start: int, end: int) -> str:

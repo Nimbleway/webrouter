@@ -131,6 +131,32 @@ def test_a_match_the_start_already_shows_keeps_the_start() -> None:
     assert "470 euros" in content and "skipped" not in content
 
 
+SECTIONS = "\n\n".join(
+    f"Section {i} covers routine housekeeping notes for the quarter and little else of interest." for i in range(400)
+)
+PLAN = "Team plan: 49 dollars per seat each month."
+POLICY = "See our pricing policy page for refunds."
+
+
+def _with_plan(policy: str) -> str:
+    at = SECTIONS.rindex("\n\n", 0, 2900)
+    page = f"{SECTIONS[:at]}\n\n{PLAN}{SECTIONS[at:]}"
+    return f"{page[:30_000]}{policy}{page[30_000:]}"
+
+
+def test_the_room_one_far_match_leaves_shows_more_of_the_start() -> None:
+    _, shaped = _viewed(_with_plan(f"\n\n{POLICY}\n\n"), "what is the pricing of each tier")
+    content = shaped["documents"][0]["content"]
+    assert PLAN in content and POLICY in content and shaped["truncated"] is True
+    assert len(render(shaped)) <= max_response_chars()
+
+
+def test_without_the_far_match_the_start_is_shown() -> None:
+    _, shaped = _viewed(_with_plan(""), "what is the pricing of each tier")
+    content = shaped["documents"][0]["content"]
+    assert PLAN in content and "skipped" not in content
+
+
 @pytest.mark.usefixtures("members")
 async def test_by_default_a_page_shows_from_its_first_character(monkeypatch: pytest.MonkeyPatch) -> None:
     tools = _reading(data_driven(), monkeypatch)
