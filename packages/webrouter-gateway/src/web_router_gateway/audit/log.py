@@ -9,7 +9,9 @@ from typing import Any
 
 from sqlalchemy import Engine, RowMapping, select
 
+from web_router_gateway.admin.bodies import storable
 from web_router_gateway.admin.errors import AdminCode, AdminError
+from web_router_gateway.auth.keys import mask
 from web_router_gateway.auth.records import utc
 from web_router_gateway.storage.models import audit_event
 
@@ -27,7 +29,6 @@ FILTERS = {
 _COLUMNS = {"team": audit_event.c.team, "actor": audit_event.c.actor_name, "action": audit_event.c.action}
 MSG_BAD_TIME = "since and until are ISO 8601 times, such as 2026-01-31 or 2026-01-31T09:00:00Z"
 MSG_BAD_LIMIT = f"limit is a whole number from 1 to {MAX_LIMIT}"
-MSG_BAD_TEXT = "a filter holds printable characters only"
 
 
 def read_log(engine: Engine, filters: Mapping[str, str]) -> list[dict[str, Any]]:
@@ -36,9 +37,7 @@ def read_log(engine: Engine, filters: Mapping[str, str]) -> list[dict[str, Any]]
     query = select(audit_event).order_by(row.at.desc(), row.id.desc()).limit(_limit(filters.get("limit")))
     for name, column in _COLUMNS.items():
         if name in filters:
-            if not filters[name].isprintable():  # PostgreSQL refuses some of these as text
-                raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_TEXT)
-            query = query.where(column == filters[name])
+            query = query.where(column == mask(storable(filters[name])))  # as the recorder writes it
     if "since" in filters:
         query = query.where(row.at >= _moment(filters["since"]))
     if "until" in filters:

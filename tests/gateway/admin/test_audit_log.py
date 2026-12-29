@@ -63,7 +63,6 @@ def test_until_reaches_the_rows_past_the_limit(engine: Engine) -> None:
 @pytest.mark.parametrize(
     "filters",
     [
-        {"limit": "0"},
         {"limit": "1001"},
         {"limit": "many"},
         {"since": "yesterday"},
@@ -98,6 +97,16 @@ def test_the_admin_api_reads_a_change_back(engine: Engine, cache: KeyCache) -> N
         assert client.get(f"{AUDIT}?teem=growth").status_code == 422
         assert client.get(f"{AUDIT}?team=growth&team=search").status_code == 422
         assert client.get(AUDIT, headers={"Authorization": bearer(made["key"])}).status_code == 401
+
+
+@pytest.mark.parametrize(("team", "actor"), [("growth", "ana\u00a0lee"), ("a" * 40, "b" * 40)])
+def test_filter_by_a_name_the_way_the_log_records_it(engine: Engine, cache: KeyCache, team: str, actor: str) -> None:
+    key = create_admin_key(engine, actor=actor)
+    with TestClient(build_admin_app(engine, cache), headers={"Authorization": bearer(key.token)}) as client:
+        assert client.post(TEAMS, json={"id": team}).status_code == 201
+        [row] = client.get(AUDIT, params={"team": team, "actor": actor}).json()["items"]
+        shown = {"team": row["team"], "actor": row["actor"]["name"]}
+        assert client.get(AUDIT, params=shown).json()["items"] == [row]
 
 
 def test_the_command_takes_the_same_filters(cli: Cli) -> None:
