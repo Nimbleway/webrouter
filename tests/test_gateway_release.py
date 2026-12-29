@@ -1,4 +1,4 @@
-"""A Gateway release: its check fails when cosign accepts a changed file, and a library release refuses its tag."""
+"""A Gateway release: its check fails when cosign accepts a changed file, and each release refuses a wrong tag."""
 
 from __future__ import annotations
 
@@ -47,3 +47,15 @@ def test_a_library_release_refuses_a_gateway_tag() -> None:
     )
     assert run.returncode == 1
     assert "is not a release tag" in run.stdout
+
+
+def test_a_gateway_release_refuses_a_development_version() -> None:
+    run = subprocess.run(
+        [str(SCRIPTS / "check_release_tag.sh"), "gateway-v0.1.0.dev0", "gateway-release.yml", "gateway-v"],
+        env={**os.environ, "RUN_REF": "refs/tags/gateway-v0.1.0.dev0"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 1
+    assert "is not a release tag (gateway-vX.Y.Z)" in run.stdout
