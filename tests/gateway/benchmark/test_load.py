@@ -104,9 +104,9 @@ async def test_the_fake_vendor_answers_and_keeps_no_call_so_it_adds_no_memory() 
     vendor = instant_vendor()
     with vendor.installed(BACKEND):
         async with AsyncWebRouter() as router:
-            found = await router.search("q", provider=BACKEND)
+            found = await router.search("q", vendor=BACKEND)
 
-    assert found.provider == BACKEND
+    assert found.vendor == BACKEND
     assert vendor.ledger.calls == ()
 
 

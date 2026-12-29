@@ -169,15 +169,16 @@ uv run --all-extras --all-packages python -m benchmarks.gateway.load \
 The user in the URL must be a superuser, because the disk check reads the server's data folder. Run PostgreSQL
 natively: a server in a container fails that check.
 
-A result holds for the disk it ran on. Each call commits twice, and the second commit holds the one lock that orders
-the event outbox. The time of a commit therefore limits the rate. On macOS, PostgreSQL's default commit does not wait
-for the drive to store the data, so it costs far less than a durable one. Start the server with
+A result holds for the disk it ran on. Two of a call's commits write, and the second of them holds the one lock that
+orders the event outbox. The time of a commit therefore limits the rate. On macOS, PostgreSQL's default commit does not
+wait for the drive to store the data, so it costs far less than a durable one. Start the server with
 `wal_sync_method=fsync_writethrough` to measure durable commits there. Every row records the setting under `postgres`.
 
 ### Runs
 
 Each run but `direct` has a database of its own, dropped afterwards, also after a failure. The file must be new.
-It gets one row per run:
+Start one load test at a time: two at once spoil each other's numbers, and can mix their rows in one file.
+The file gets one row per run:
 
 | Row | What runs |
 |---|---|
@@ -210,8 +211,8 @@ budget and the key's daily ledger. `many-teams` removes that contention, so with
   Its p50 minus the p50 of `direct` is roughly what the Gateway and the HTTP request to it add. The other percentiles
   do not subtract.
 - `sent_late_ms`: how late the sender was. The run stops with `sender-limited`, and writes no row, when calls go out
-  over 100 ms late for 5 seconds on end, or when over 1% of its calls do and they add up to more than a second's
-  worth. A sender's limit is then never read as the Gateway's.
+  over 100 ms late for 5 seconds on end. It also stops when over 1% of its calls are that late and they add up to more
+  than a second's worth. A smaller delay is not caught, and can tip `held` for a rate near the limit.
 - `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
 - `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
 - `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection and the Python between.
@@ -230,9 +231,10 @@ timing is within 1%.
 ### Results
 
 **The 500 pairs per second were not reached in any setup. Of the rates below, the SQL p99 was under 10 ms only at 45
-calls per second.** Measured on 25 December 2026 on one 12-core Mac with PostgreSQL 16, which the sender, the Gateway
-and PostgreSQL shared. Run it on separate machines before you size a deployment from it. The code included the change
-that lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second.
+calls per second.** Measured on 25 December 2026 with PostgreSQL 16 on one 12-core Mac. The sender, the Gateway and
+PostgreSQL shared it. Run it on separate machines before you size a deployment from it. The code included the change
+that lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second. The Gateway
+has since dropped one transaction per call that wrote nothing; the runs were not repeated.
 
 The highest rate each setup held, in steps of 6 seconds, with commits not flushed to the disk (the macOS default):
 

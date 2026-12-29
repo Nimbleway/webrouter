@@ -84,7 +84,7 @@ class Gateway:
         headers = [{"Authorization": f"Bearer {token}"} for token in self.tokens]
 
         async def call(n: int) -> str:
-            body = {"query": f"q{n}", "provider": BACKEND}
+            body = {"query": f"q{n}", "vendor": BACKEND}
             client = free.pop()
             try:
                 sent = await client.post(urls[n % len(urls)], json=body, headers=headers[n % len(headers)])
@@ -101,10 +101,9 @@ class Gateway:
 async def clients(count: int) -> AsyncIterator[list[httpx.AsyncClient]]:
     """A client for each open call. One client for all looks through its every connection twice per call, so a sender
     with 200 open calls, as after a short stall, sends about 110 a second and never catches up."""
-    limits = httpx.Limits(keepalive_expiry=2)  # below the server's 5 s, so it never closes one a call is about to use
     context = httpx.create_ssl_context()  # shared, since making one is slow
     async with AsyncExitStack() as opened:
-        made = [httpx.AsyncClient(limits=limits, timeout=60, trust_env=False, verify=context) for _ in range(count)]
+        made = [httpx.AsyncClient(timeout=60, trust_env=False, verify=context) for _ in range(count)]
         yield [await opened.enter_async_context(client) for client in made]
 
 

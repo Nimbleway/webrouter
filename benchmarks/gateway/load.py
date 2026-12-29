@@ -134,7 +134,7 @@ async def direct(load: Load) -> dict[str, Any]:
         async with AsyncWebRouter() as router:
 
             async def call(n: int) -> str:
-                await router.search(f"q{n}", provider=BACKEND)
+                await router.search(f"q{n}", vendor=BACKEND)
                 return OK
 
             await drive(call, WARM_UP)
