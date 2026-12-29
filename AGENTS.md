@@ -196,6 +196,12 @@ src/web_router/
 ├── client_requests.py  the routers' request builders: a method's arguments in, its
 │                       normalized request out; JsonSchema; the sync router's
 │                       async_client check
+├── client_gateway.py   what a router built with gateway_url= and api_key= becomes: it calls a
+│                       Gateway and no vendor, and refuses all it does not list.
+│                       client_gateway_provider.py reads and checks the vendor names,
+│                       client_gateway_extract.py the addresses extract() sends,
+│                       client_gateway_transport.py sends the request, client_gateway_answer.py
+│                       reads the reply, exceptions_gateway.py holds its errors
 ├── evals/              accuracy: a question set, judged — installed by [evals]
 │   ├── types.py        EvaluationReport / EvaluationRow / ProviderScore, Grade
 │   ├── datasets.py     Dataset / Question — SimpleQA, SimpleQA Verified, FRAMES,
@@ -1252,7 +1258,9 @@ nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
 host:port, with IPv4 read in every spelling a browser accepts. A server with its
-own rules passes `BrowserSessions` a `policy`. It is enforced
+own rules passes `BrowserSessions` a `policy`, whose `sites` limits which hosts
+a page (not what it loads) may be on, and is checked before each action as well
+as after it. The policy is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every

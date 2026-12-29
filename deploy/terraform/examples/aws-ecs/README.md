@@ -151,8 +151,8 @@ a new task.
 
 ## Change the master key
 
-The [Gateway's README](../../../../packages/webrouter-gateway/README.md#rotate-the-master-key) explains the
-change. On ECS:
+The [Gateway's README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#rotate-the-master-key)
+explains the change. On ECS:
 
 1. Create a secret for the new key with the first `( … )` block from [Run it](#run-it), under a new name.
    Keep the old secret.
@@ -197,7 +197,10 @@ such a backup: when you restore one, do steps 2 to 6 again with the same two key
   set `limits.wait_seconds`, keep their sum under 600. Then set `longest_call_seconds` in `network.tf` at
   least 10 seconds above that sum, and below 620. A `live_data` run can last longer than that: the caller
   then gets a 504, and the run is still charged.
-  [Proxies in front](../../../../packages/webrouter-gateway/README.md#proxies-in-front) says why.
+  [Proxies in front](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#proxies-in-front)
+  says why.
+- **Metrics.** `/metrics` is on the admin listener only, so nothing outside the task reaches it. It is off until
+  you [set a scrape token](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#health-readiness-and-metrics).
 - **Configuration.** `gateway.yaml` is in the image. After an edit, build and push a new tag, set `image`
   to it and apply.
 - **Upgrade.** Take a snapshot with `aws rds create-db-snapshot`, which needs `--db-instance-identifier` and
@@ -205,8 +208,8 @@ such a backup: when you restore one, do steps 2 to 6 again with the same two key
   `migrate` updates the schema before the new Gateway starts, and the old task serves until then.
   If the new task keeps failing, ECS goes back to the old one. The `/webrouter-gateway` log group says why.
 - **Upgrade with a full stop.** Some changes need every older Gateway stopped before `migrate` runs. The
-  [Gateway's README](../../../../packages/webrouter-gateway/README.md#usage) says so for the one that added
-  lifetime budgets.
+  [Gateway's README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md#usage) says so for
+  the one that added lifetime budgets.
   1. Push the new tag. Save the old task's ARN with the `task=…` command from
      [Make a first call](#make-a-first-call).
   2. Set `desired_count = 0` in `service.tf` and apply. The old task can still serve for about 6 minutes.
@@ -220,7 +223,9 @@ such a backup: when you restore one, do steps 2 to 6 again with the same two key
   replace only the address inside the URL. Then start a new task, with both keys if the backup is from before
   you [changed the master key](#change-the-master-key). OpenTofu still manages the old instance, so raising
   `secret_string_wo_version` would write the old address back.
-- **Teardown.** Set `deletion_protection = false` in `database.tf` and apply, then run `tofu destroy`.
+- **Teardown.** If you restored a backup, delete the restored database first. It uses this example's subnet group
+  and security group, so AWS refuses to delete those while it exists. Then set `deletion_protection = false` in
+  `database.tf` and apply, and run `tofu destroy`.
   It leaves a final snapshot, your own secrets and the ECR images, which still cost money. Before
   you destroy a second copy, delete that snapshot, or change `final_snapshot_identifier` in `database.tf`
   and apply. Otherwise the teardown fails, because the snapshot's name is taken.

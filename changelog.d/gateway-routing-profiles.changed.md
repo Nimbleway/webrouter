@@ -1,0 +1,1 @@
+Breaking: on the Gateway, `auto` with a mode or another method's prefix now answers 400 for every team; `search:auto` runs as `auto`. Drop the mode or prefix, or name a vendor that has the mode. A routing profile that cannot be built now stops `gateway.yaml` from loading: delete a `router: auto` profile, as a team with no profile gets that order.

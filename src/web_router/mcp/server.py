@@ -47,9 +47,10 @@ from web_router.constants import MCP_SERVER_NAME, MCP_TOOL_FETCH_RAW
 from web_router.mcp.browser_profiles import configured_profiles, require_local_stdio
 from web_router.mcp.caller_view import as_read, instructions, listed_tools
 from web_router.mcp.env import EnvSources
+from web_router.mcp.hooks import ToolChecks
 from web_router.mcp.identity import LOCAL, Principal, serving
-from web_router.mcp.masking import masking_too
-from web_router.mcp.messages import failure_result, output_result
+from web_router.mcp.masking import mask_configured, masking_too, render_masked
+from web_router.mcp.messages import failure_result, tool_result
 from web_router.mcp.raw_tool import without_raw_hints
 from web_router.mcp.resources import list_resource_templates, list_resources, read_resource
 from web_router.mcp.routing_config import McpRouting
@@ -77,17 +78,24 @@ async def call_tool(
     """
     name, renamed_note = renamed_tool(name)
     with masking_too(tools.router._config, tools.router._vendor_credentials), as_read(tools):
+        checks = ToolChecks(tools, name, arguments)
         try:
             principal.check(name, tools.served)
-            with serving(principal):  # what a tool runs through others, such as web_run, is cut to the caller's tools
+            await checks.before()
+            with serving(principal), checks.attempts():  # what a tool runs through others is cut to the caller's tools
                 payload = with_renamed_note(await tools.call(name, arguments), renamed_note)
         except Exception as exc:
             # Any failure, a bug's too: its text can quote a key, so every one goes through error_text's masking.
-            return with_renamed_note(failure_result(exc), renamed_note)
+            return with_renamed_note(await checks.failed(exc), renamed_note)
         output = tool_output(name, payload)
         if not (MCP_TOOL_FETCH_RAW in tools.served and principal.allows(MCP_TOOL_FETCH_RAW)):
             without_raw_hints(output.payload)
-        return output_result(output)
+        page = None if output.text is None else mask_configured(output.text)
+        try:
+            text, page = await checks.after(render_masked(output.payload), page, str(output.payload.get("handle", "")))
+        except Exception as exc:  # a hook's own failure too: a tool error, masked, never a transport one
+            return with_renamed_note(failure_result(exc), renamed_note)
+    return tool_result(text, page, output.png)
 
 
 def build_server(tools: WebRouterTools, *, remote: bool = False, tools_for: ToolsFor | None = None) -> Server[object]:

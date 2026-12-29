@@ -40,14 +40,16 @@ class NamesVendor:
         return self.provider
 
 
-def one_vendor(provider: str | _BackendT | None, vendor: str | _BackendT | None) -> str | _BackendT | None:
-    """The backend a call names, under either name.
+def one_vendor(
+    provider: str | _BackendT | None, vendor: str | _BackendT | None, *, name: str = "provider"
+) -> str | _BackendT | None:
+    """The backend a call names, under either name: ``name``, such as ``extract_provider``, or its vendor form.
 
     Raises:
         TypeError: for both.
     """
     if vendor is not None and provider is not None:
-        raise TypeError(MSG_BOTH_NAMES.format(new="vendor", old="provider"))
+        raise TypeError(MSG_BOTH_NAMES.format(new=name.replace("provider", "vendor"), old=name))
     return provider if vendor is None else vendor
 
 

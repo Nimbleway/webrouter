@@ -51,7 +51,7 @@ class GatewayConfig(Section):
         credentials = _unique("credentials", (c.id for c in self.credentials))
         sets = _unique("credential_sets", (s.id for s in self.credential_sets))
         lanes = _unique("lanes", (lane.id for lane in self.lanes))
-        _unique("routing.profiles", (p.id for p in self.routing.profiles))
+        profiles = _unique("routing.profiles", (p.id for p in self.routing.profiles))
         _unique("teams", (team.id for team in self.teams))
         _unique("notifications.destinations", (d.id for d in self.notifications.destinations))
         for credential_set in self.credential_sets:
@@ -66,6 +66,7 @@ class GatewayConfig(Section):
                 raise ValueError(MSG_LANE_VENDORS.format(field=field, first=first, others=", ".join(others)))
         for team in self.teams:
             _known(f"teams.{team.id}.lane", [team.lane] if team.lane else [], "lanes", lanes)
+            _known(f"teams.{team.id}.profile", [team.profile] if team.profile else [], "routing.profiles", profiles)
             _unique(f"teams.{team.id}.budgets", (budget.period for budget in team.budgets), MSG_DUPLICATE_PERIOD)
         return self
 
