@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from pydantic import ValidationError
 
@@ -121,12 +123,13 @@ def test_a_browser_row_states_a_fee_per_session_and_what_a_cost_cap_holds_for_us
 
 
 @pytest.mark.parametrize("field", ["session_usd", "allowance_usd"])
-def test_a_fee_and_an_allowance_belong_on_a_browser_row_and_are_never_negative(field: str) -> None:
+def test_a_fee_and_an_allowance_belong_on_a_browser_row_and_are_finite_and_never_negative(field: str) -> None:
     Price.model_validate(_row(unit="per_browser_minute", **{field: 0.01}))
     with pytest.raises(ValidationError, match=field):
         Price.model_validate(_row(**{field: 0.01}))
-    with pytest.raises(ValidationError, match=field):
-        Price.model_validate(_row(unit="per_browser_minute", **{field: -0.01}))
+    for bad in (-0.01, math.nan, math.inf):
+        with pytest.raises(ValidationError, match=field):
+            Price.model_validate(_row(unit="per_browser_minute", **{field: bad}))
 
 
 @pytest.mark.parametrize(

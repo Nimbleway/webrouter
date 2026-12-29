@@ -33,6 +33,7 @@ A row also carries measured latency where a benchmark has it: the median and
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from datetime import date
 from functools import lru_cache
@@ -137,7 +138,7 @@ class Price(BaseModel):
             raise ValueError(MSG_PRICE_NEGATIVE.format(key=self.key, price=self.price_usd))
         for field in ("session_usd", "allowance_usd"):
             value = getattr(self, field)
-            if value is not None and (self.unit != "per_browser_minute" or value < 0):
+            if value is not None and not (self.unit == "per_browser_minute" and math.isfinite(value) and value >= 0):
                 raise ValueError(MSG_PRICE_BROWSER_FIELD.format(key=self.key, field=field))
         billed = self.unit == "token_billed" or bool(self.price_usd)
         if billed and (self.source_url is None or self.checked is None):
