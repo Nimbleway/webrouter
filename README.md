@@ -70,7 +70,7 @@ and an audit log.
 | --- | --- | --- |
 | Switching vendor | Rewrite the call, options and parsing | One argument |
 | Response shape | Different per vendor | One typed model, raw payload kept |
-| An unsupported option | Varies by vendor | Raises, naming who can serve it |
+| An unsupported option | Varies by vendor | Raises an error instead of being dropped |
 | A vendor fails | Your retry code | Falls back to the next vendor, free ones included |
 | Which vendor to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
 | Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
