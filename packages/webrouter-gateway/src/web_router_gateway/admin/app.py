@@ -1,6 +1,6 @@
 """The admin REST API, ``/admin/v1``: served by the admin listener only, behind ``wra_`` keys.
 
-Key routes live here; team routes in :mod:`.team_routes`. The app checks the ``wra_``
+Key routes live here; teams and service accounts in :mod:`.team_routes`. The app checks the ``wra_``
 key itself, so wherever it ends up mounted only a usable admin key gets through. Database work runs
 in a thread so the event loop keeps serving.
 """
@@ -23,6 +23,7 @@ from web_router_gateway.admin.bodies import (
     as_list,
     as_text,
     invalid,
+    maybe_text,
     only,
     read_body,
     refusal,
@@ -34,7 +35,7 @@ from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 KEYS = f"{ADMIN_V1}/keys"
-CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team"})
+CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
 MSG_TWO_TEAMS = "the body's team and ?team= differ: name the team once"
@@ -106,7 +107,8 @@ def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str])
             timezone=timezone,
             team=_new_key_team(request, body),
             locked=locked_teams,
-            owner=None if body.get("owner") is None else as_text(body.get("owner")),
+            owner=maybe_text(body.get("owner")),
+            service_account=maybe_text(body.get("service_account")),
         )
         # The only response that ever carries the secret; it is not stored and cannot be read again.
         return JSONResponse({"key": token, **view}, status_code=201)

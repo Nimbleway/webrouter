@@ -130,7 +130,7 @@ class LiveDataResponse(NamesVendor, BaseModel):
         records, data = values.get("records"), values.get("data")
         if not records and data:
             values = {**values, "records": [data]}
-        elif records and not data:
+        elif records and not data and isinstance(records, (list, tuple)):  # any other shape is for pydantic to refuse
             values = {**values, "data": records[0]}
         return values
 

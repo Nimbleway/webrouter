@@ -88,14 +88,18 @@ def create_virtual_key(
     alias: str | None = None,
     expires_at: datetime | None = None,
     allowed_cidrs: tuple[str, ...] = (),
+    service_account: str | None = None,
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
-    Given a ``Connection``, the key is written in the caller's open transaction.
+    Given a ``Connection``, the key is written in the caller's open transaction. This layer stores
+    what it is given: the admin operations check that the team and ``service_account`` are live.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
+    if service_account is not None:  # left out otherwise, so a key can still be seeded on an older schema
+        owned["service_account"] = service_account
     return _create(engine, Plane.DATA, owned, expires_at)
 
 
@@ -119,7 +123,7 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
         statement = update(table).where(table.c.kid == kid).values(**values, grace_until=datetime.now(UTC) + grace)
         if not connection.execute(statement).rowcount:
             return None
-        _bump(connection)
+        bump(connection)
     return new
 
 
@@ -139,7 +143,7 @@ def set_off(
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
         changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
         if changed:
-            _bump(connection)
+            bump(connection)
     return bool(changed)
 
 
@@ -169,8 +173,9 @@ def _create(
 
 def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
     connection.execute(insert(TABLES[plane]).values(**row))
-    _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
-def _bump(connection: Connection) -> None:
+def bump(connection: Connection) -> None:
+    """Raise ``meta.config_version``: every key cache drops what it holds within about a second."""
     connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=meta.c.config_version + 1))
