@@ -99,7 +99,7 @@ class OnlySession:
     async def act(self, session_id: str, name: str, action: Action) -> BaseModel:
         """Run the action ``name``, after any before it, and see that it left the page where a page may be.
 
-        Its time starts when its turn comes. Until then it waits for as long as the session lasts.
+        Its time starts when its turn comes. A page refused since the last action stops it, unless it is a goto.
         """
         opening = self._current(session_id)
         await asyncio.wait([opening])
@@ -109,8 +109,8 @@ class OnlySession:
         async with self._acting:
             if isinstance(action, Goto):
                 _raise_refusal(guard.policy.refusal(action.url))
-                with contextlib.suppress(AddressRefused):  # of the page this one replaces
-                    await self._settle(guard, session_id, name)
+            with contextlib.suppress(AddressRefused) if isinstance(action, Goto) else contextlib.nullcontext():
+                await self._settle(guard, session_id, name, before=True)
             seconds = action.seconds() + ACTION_GRACE_SECONDS
             try:
                 async with asyncio.timeout(seconds):
@@ -128,11 +128,11 @@ class OnlySession:
             await self._settle(guard, session_id, name)
             return result
 
-    async def _settle(self, guard: NavigationGuard, session_id: str, name: str) -> None:
+    async def _settle(self, guard: NavigationGuard, session_id: str, name: str, *, before: bool = False) -> None:
         """Refuse a page that is where it may not be. One that cannot be checked in time ends the session."""
         try:
             async with asyncio.timeout(SETTLE_SECONDS):
-                reason = await guard.settle()
+                reason = await guard.settle(before=before)
         except TimeoutError as exc:
             await asyncio.shield(self._end(END_UNCHECKED))
             raise PageClosedError(PROVIDER_LOCAL, session_id, name, MSG_UNCHECKED) from exc

@@ -18,7 +18,7 @@ from web_router_gateway.browser_worker.browser import browser_opener
 
 
 def fake_page() -> MagicMock:
-    page = MagicMock()
+    page = MagicMock(url="https://example.com/")
     page.context.route = page.context.route_web_socket = AsyncMock()
     return page
 
@@ -131,8 +131,10 @@ async def test_typing_and_submitting_may_each_take_the_whole_timeout(
 async def test_an_action_that_never_ends_on_a_refused_address_says_so(
     worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def settle(_guard: object) -> str:
-        return "not there"
+    checks = iter([None, "not there"])  # before the action, and after it
+
+    async def settle(_guard: object, **_: object) -> str | None:
+        return next(checks)
 
     monkeypatch.setattr(session_module, "ACTION_GRACE_SECONDS", 0.05)
     monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
@@ -147,7 +149,7 @@ async def test_an_action_that_never_ends_on_a_refused_address_says_so(
 async def test_a_page_that_cannot_be_checked_in_time_ends_the_session(
     worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def settle(_guard: object) -> None:
+    async def settle(_guard: object, **_: object) -> None:
         await asyncio.Event().wait()
 
     monkeypatch.setattr(session_module, "SETTLE_SECONDS", 0.05)

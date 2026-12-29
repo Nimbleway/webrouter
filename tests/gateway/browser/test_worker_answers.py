@@ -68,7 +68,7 @@ async def test_the_slowest_goto_still_says_what_the_worker_found(fleet: Fleet, m
     monkeypatch.setattr(constants, "WORKER_GRACE_SECONDS", constants.WORKER_GRACE_SECONDS * scale)
     checks = iter([0.6 * worker_constants.SETTLE_SECONDS * scale, 60.0])  # slow before the goto, never done after it
 
-    async def settle(_guard: object) -> None:
+    async def settle(_guard: object, **_: object) -> None:
         await asyncio.sleep(next(checks))
 
     session = WorkerSession(FIRST, ssl.create_default_context(), lambda: 0.0)

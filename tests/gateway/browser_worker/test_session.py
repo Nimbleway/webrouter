@@ -142,8 +142,10 @@ async def test_a_refused_address_never_reaches_the_browser(worker: Worker, url: 
 async def test_an_action_that_led_to_a_refused_address_is_refused(
     worker: Worker, monkeypatch: pytest.MonkeyPatch, failed: bool
 ) -> None:
-    async def settle(_guard: object) -> str:
-        return "not there"
+    checks = iter([None, "not there"])  # before the action, and after it
+
+    async def settle(_guard: object, **_: object) -> str | None:
+        return next(checks)
 
     monkeypatch.setattr(session_module.NavigationGuard, "settle", settle)
     await worker.start()

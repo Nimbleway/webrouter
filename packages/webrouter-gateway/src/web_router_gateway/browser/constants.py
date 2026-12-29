@@ -33,8 +33,8 @@ WORKER_IDLE_SECONDS = 2.0
 WORKER_OPEN_SECONDS = 30.0
 WORKER_CLOSE_SECONDS = RELEASE_SECONDS + 5
 WORKER_GRACE_SECONDS = ACTION_GRACE_SECONDS + 2 * SETTLE_SECONDS + RELEASE_SECONDS + 5
-"""What a worker may take beyond an action's own timeout: it checks where the page is, before a goto and after any
-action, and closes a stuck browser."""
+"""What a worker may take beyond an action's own timeout: it checks where the page is, before and after the action, and
+closes a stuck browser."""
 MAX_WORKER_ANSWER = 64 << 20
 """The largest answer read from a worker, in bytes: past every page or image an agent is given."""
 MAX_WORKER_ERROR_ANSWER = 4 << 20
