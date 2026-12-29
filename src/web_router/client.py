@@ -134,7 +134,7 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
         if gateway_url is not None or api_key is not None:
             from web_router.client_gateway import enter_gateway_mode  # it subclasses the routers below
 
-            enter_gateway_mode(self, locals())
+            enter_gateway_mode(self, {**locals(), "hooks": tuple(hooks) or ()})  # an empty list holds no hook
             return
         self.use_environment, self._hooks = use_environment, tuple(hooks)
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)

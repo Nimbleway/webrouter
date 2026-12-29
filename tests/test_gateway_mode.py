@@ -162,6 +162,7 @@ def test_every_other_constructor_option_is_refused(router: type) -> None:
     for name, value in REFUSED_OPTIONS.items():
         with pytest.raises(ConfigurationError, match="does not support"):
             router(**GATEWAY, **{name: value})
+    assert router(**GATEWAY, hooks=[]).default_provider == "auto"  # an empty list drops no hook
 
 
 @pytest.mark.parametrize("router", ROUTERS)

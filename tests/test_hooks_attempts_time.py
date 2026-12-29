@@ -97,7 +97,7 @@ async def test_a_prompt_check_waits_no_longer_than_the_run_has_left(
 ) -> None:
     ranker, config = Ranker("fake"), {"auto": {"chain": ["fake"]}, "fake": {}}
     budget, started = Budget(time_limit_s=0.2), time.monotonic()  # well under a check's own 2 s
-    with pytest.raises(PolicyUnavailableError):
+    with pytest.raises(PolicyUnavailableError, match=r"no answer within 0\.\d+ seconds"):
         if asynchronous:
             async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
                 await router.run("read https://example.com/a", budget=budget, tool="extract")

@@ -145,10 +145,11 @@ async def acheck_prompt(
     for method in sorted({candidate.tool for candidate in offered}):
         asked = policy_call(method, {"prompt": prompt}, call.id)
         for hook in hooks:
+            wait = call_budget(CHECK_TIMEOUT_S)
             try:
-                await asyncio.wait_for(abefore([hook], asked), call_budget(CHECK_TIMEOUT_S))
+                await asyncio.wait_for(abefore([hook], asked), wait)
             except TimeoutError:
-                no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
+                no_decision(hook, CHECK_TIMED_OUT.format(seconds=wait))  # the time it was given, not always 2 s
 
 
 def check_prompt(
