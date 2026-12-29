@@ -19,7 +19,7 @@ from mcp_types import CallToolResult
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_ARG_TEXT
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
-from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
+from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
 from web_router.hooks_attempts import checking_attempts
 from web_router.mcp.hooks_config import configured_hooks
@@ -93,7 +93,7 @@ class ToolChecks:
 
         Raises:
             PolicyError: when a hook refuses the result; its ``handle`` is dropped.
-            PolicyUnavailableError: when a check gets no answer; its ``handle`` is dropped too.
+            PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, checked again when read.
         """
         if self._call is None:
             return text, page
@@ -104,7 +104,7 @@ class ToolChecks:
         try:
             with self._checking(handle):
                 checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, sent)
-        except (PolicyError, PolicyUnavailableError):
+        except PolicyError:  # a check with no answer keeps the result, so the retry it asks for can find it
             self._tools.store.drop(handle)
             raise
         if checked is None:

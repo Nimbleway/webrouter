@@ -48,26 +48,33 @@ async def test_a_refused_response_keeps_no_handle(hook: Refuser, monkeypatch: py
     assert result.is_error and len(tools.store) == 0
 
 
-class NoAnswer(Refuser):
-    """Allows each call; never answers a result's check."""
+class AnswersLate(Refuser):
+    """Allows each call; the first result check gets no answer, later ones are allowed."""
 
     async def after_call(self, call: Any, response: dict[str, Any]) -> dict[str, Any] | None:
-        raise PolicyUnavailableError("no answer")
+        self.answered = getattr(self, "answered", 0) + 1
+        if self.answered == 1:
+            raise PolicyUnavailableError("no answer")
+        return None
 
 
-async def test_a_result_check_with_no_answer_keeps_no_handle(
+async def test_a_job_whose_result_check_got_no_answer_is_polled_again(
     fake_provider: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (NoAnswer(),))
+    late = AnswersLate()
+    monkeypatch.setattr("web_router.mcp.hooks.configured_hooks", lambda: (late,))
 
-    async def answered(name: str, arguments: Any) -> ToolOutput:
-        return ToolOutput({"handle": tools.store.add("search", raw="r").handle, "answer": "fine"})
+    async def finished(name: str, arguments: Any) -> ToolOutput:
+        found = tools.record(name, arguments)  # as the poll itself looks the job up
+        return ToolOutput({"handle": found.handle, "answer": "the paid answer"})
 
     async with AsyncWebRouter(FAKE) as router:
         tools = WebRouterTools(router)
-        monkeypatch.setattr(tools, "call", answered)
-        result = await call_tool(tools, "search", {"query": "q"})
-    assert result.is_error and len(tools.store) == 0
+        record = tools.store.add("research", raw={"answer": "the paid answer"}, job="a job")  # type: ignore[arg-type]
+        monkeypatch.setattr(tools, "call", finished)
+        first = await call_tool(tools, "research_status", {"handle": record.handle})
+        again = await call_tool(tools, "research_status", {"handle": record.handle})
+    assert first.is_error and not again.is_error and "the paid answer" in again.content[0].text
 
 
 async def test_a_filtered_response_drops_its_handle(hook: Refuser, monkeypatch: pytest.MonkeyPatch) -> None:
