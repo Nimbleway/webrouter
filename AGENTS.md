@@ -398,8 +398,10 @@ src/web_router/
 │   ├── prefer_compat.py the deprecation warnings for the older names, prefer and the preferred router
 │   ├── optimize_for.py OptimizeForRouter: the built-in router ordering every call by cost, p90 or scores
 │   ├── preferred.py    PreferredRouter: its deprecated name, retained for one release
-│   └── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
-│                       accuracy tier of the default order (search and answer)
+│   ├── cost_order.py   auto's order under a cost cap with no router: cheapest first within each
+│   │                   accuracy tier of the default order (search and answer)
+│   └── known_times.py  research under a time limit: what is known to fit first, and the least time
+│                       a backend is known to take, which skips it when over the limit
 ├── constants_params.py the effort mapping's data path, rule and reasons
 ├── constants_merge.py  the options a router may set, and the merge's reasons and notes
 ├── constants_mcp.py    the MCP server's instructions, and its routing tools' names, schemas,

@@ -23,8 +23,8 @@ EFFORT_RULE = (
     "noise floor of the most accurate measured effort that fits what is left: an accuracy gap smaller than a "
     "rerun's spread does not tell two efforts apart, so cost decides, then p90 latency, then the lower effort. "
     "An effort fits when its list price is known and within the cost cap and its p90 is within the time cap; an "
-    "unknown p90 fits unless the budget is strict. A backend with fewer than two measured efforts keeps its "
-    "default, and so does a call whose caller set the effort."
+    "unknown p90 comes after every effort known to fit, and never fits a strict budget. A backend with fewer than "
+    "two measured efforts keeps its default while that fits; an effort the caller set is never changed."
 )
 """The rule :func:`web_router.routing.params.map_effort` applies, in words; ``efforts.json`` carries it too."""
 

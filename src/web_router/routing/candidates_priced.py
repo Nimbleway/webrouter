@@ -19,6 +19,7 @@ from web_router.constants_candidates import (
     MSG_DROPPED_DENIED,
     MSG_DROPPED_OVER_COST,
     MSG_DROPPED_OVER_TIME,
+    MSG_DROPPED_QUICKEST_OVER_TIME,
     MSG_DROPPED_UNKNOWN_COST,
     MSG_DROPPED_UNKNOWN_LATENCY,
     RANKED_METHODS,
@@ -28,6 +29,7 @@ from web_router.routing.attempts import Attempt
 from web_router.routing.budget_rules import charged, refused
 from web_router.routing.candidate_modes import ModeEntry
 from web_router.routing.contract import Budget, Candidate, ToolName, candidate_id
+from web_router.routing.known_times import least_p90
 from web_router.routing.pricing import attempt_cost, attempt_p90, misfit
 from web_router.types import NormalizedRequest
 
@@ -104,7 +106,7 @@ def _place(
         return
     attempt = Attempt(tool=tool, provider=name, request=at)
     cost, p90 = attempt_cost(attempt), attempt_p90(attempt)
-    if (why := over_budget(cost, p90, budget)) is not None:
+    if (why := _too_slow(attempt, p90, budget) or over_budget(cost, p90, budget)) is not None:
         found.dropped[cid] = why
         return
     own = keyless or bool(at.provider_options)  # not the backend a measured score describes
@@ -122,6 +124,17 @@ _DROPPED = {
     UNKNOWN_P90: MSG_DROPPED_UNKNOWN_LATENCY,
     OVER_TIME: MSG_DROPPED_OVER_TIME,
 }
+
+
+def _too_slow(attempt: Attempt, p90: float | None, budget: Budget | None) -> str | None:
+    """Why ``budget``'s time limit leaves research out, whatever it costs, or ``None``: :meth:`.Ledger.admit`'s rule."""
+    if budget is None or budget.strict or not budget.time_limit_s:
+        return None
+    least = least_p90(attempt)
+    if least is None or least <= budget.time_limit_s:
+        return None
+    wording = MSG_DROPPED_OVER_TIME if least == p90 else MSG_DROPPED_QUICKEST_OVER_TIME
+    return wording.format(p90=least, limit=budget.time_limit_s)
 
 
 def over_budget(cost: float | None, p90: float | None, budget: Budget | None) -> str | None:

@@ -132,12 +132,20 @@ def test_a_time_cap_drops_a_known_p90_that_does_not_fit(keys: pytest.MonkeyPatch
     assert "p90" in found.dropped["search:exa"]
 
 
-def test_an_unknown_p90_research_candidate_stays_under_a_time_cap(keys: pytest.MonkeyPatch) -> None:
-    set_keys(keys, "linkup")
+@pytest.mark.parametrize("provider", ["perplexity", "you"])
+def test_a_research_candidate_with_no_known_p90_stays_under_a_time_cap(keys: pytest.MonkeyPatch, provider: str) -> None:
+    set_keys(keys, provider)
     found = build_candidates(WebRouter(), {"research": ResearchRequest(query="q")}, budget=Budget(time_limit_s=1.0))
-    candidate = one(found, "research:linkup")
+    candidate = one(found, f"research:{provider}")
     assert candidate.est_latency_s is None
-    assert "research:linkup" in found.unmeasured
+    assert f"research:{provider}" in found.unmeasured
+
+
+def test_a_research_candidate_whose_one_known_p90_does_not_fit_a_time_cap_is_dropped(keys: pytest.MonkeyPatch) -> None:
+    set_keys(keys, "linkup")  # its low takes 283.16s, and nobody knows how long its other efforts take
+    found = build_candidates(WebRouter(), {"research": ResearchRequest(query="q")}, budget=Budget(time_limit_s=1.0))
+    assert ids(found) == []
+    assert "283" in found.dropped["research:linkup"]
 
 
 def test_strict_drops_unknown_p90_under_a_time_cap(keys: pytest.MonkeyPatch) -> None:

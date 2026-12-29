@@ -22,7 +22,7 @@ effort that came from elsewhere, such as a router's ``params``.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, cast, get_args
 
 from web_router.constants_params import (
@@ -139,7 +139,10 @@ def map_effort(
         return EffortChoice(effort=None, source=None, reason=MSG_EFFORT_NO_BUDGET.format(provider=name))
     efforts = measured_efforts(name).items()
     measured = {e: float(s["accuracy"]) for e, s in efforts if e in EFFORTS and not refused(name, e, request)}
-    fitting = {e: accuracy for e, accuracy in measured.items() if effort_misfit(name, e, budget) is None}
+    sure = _known_only(budget, request)  # an effort of unknown time comes after every effort known to fit
+    known = {e: accuracy for e, accuracy in measured.items() if effort_misfit(name, e, sure) is None}
+    budget = sure if known else budget
+    fitting = known or {e: accuracy for e, accuracy in measured.items() if effort_misfit(name, e, budget) is None}
     if len(measured) < MIN_MEASURED_EFFORTS:
         # Too few to rank: the default stands while it fits; when it does not, a measured effort that fits runs.
         unmeasured = MSG_EFFORT_UNMEASURED.format(provider=name, min=MIN_MEASURED_EFFORTS, set=table_set())
@@ -162,19 +165,54 @@ def shared_effort(
     default -- and that each of them takes for ``request``. With none that
     fits all of them, each runs at its own default, and the choice, with no
     effort, says so.
+
+    Under a time limit an effort of unknown time comes after every effort known
+    to fit: while one is, only those are picked from.
     """
     if budget is None or (budget.max_cost_usd is None and budget.time_limit_s is None):
         return None
+    sure = _known_only(budget, request)
+    ruled = sure is not budget and any(
+        effort_misfit(provider, effort, sure) is None
+        for provider in providers
+        for effort in known_times(provider, request)
+    )
+    budget = sure if ruled else budget
     picks = {provider: map_effort(provider, budget, request=request) for provider in providers}
     runnable = [provider for provider, pick in picks.items() if effort_misfit(provider, pick.effort, budget) is None]
     for pick in picks.values():
         if pick.effort is not None and all(_takes(p, pick.effort, budget, request) for p in runnable):
             return pick
+    if ruled:
+        return picks[runnable[0]]  # no effort is known to fit them all: the first one known to fit any
     efforts = ", ".join(dict.fromkeys(pick.effort for pick in picks.values() if pick.effort is not None))
     if not efforts:
         return None
     reason = MSG_EFFORT_NONE_FITS_EVERY.format(efforts=efforts, providers=", ".join(runnable or picks))
     return EffortChoice(effort=None, source=None, reason=reason)
+
+
+def _known_only(budget: Budget, request: ResearchRequest | None) -> Budget:
+    """``budget`` with every unknown time refused; as it is with no time limit to hold one to, or for a request whose
+    ``provider_options`` leave no time known."""
+    if budget.time_limit_s is None or (request is not None and request.provider_options):
+        return budget
+    return budget if budget.strict else replace(budget, strict=True)
+
+
+def known_times(provider: str, request: ResearchRequest | None) -> dict[str | None, float]:
+    """The known p90 of ``provider``'s default (``None``) and of each measured effort it takes for ``request``; none
+    for a request it does not map or that lacks an option it needs, which it refuses itself."""
+    from web_router.registry import get_research_provider_class  # the registry reaches the providers, which use this
+
+    efforts = [e for e in measured_efforts(provider) if e in EFFORTS and not refused(provider, e, request)]
+    times = ((effort, mode_p90(provider, RESEARCH, effort)) for effort in (None, *efforts))
+    known = {effort: p90 for effort, p90 in times if p90 is not None}
+    if not known or request is None:
+        return known
+    backend = get_research_provider_class(provider)
+    maps = request.specified_parameters() <= backend.supported_parameters and not backend.missing_parameters(request)
+    return known if maps else {}
 
 
 def _takes(provider: str, effort: str, budget: Budget, request: ResearchRequest | None) -> bool:

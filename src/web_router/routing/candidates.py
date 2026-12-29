@@ -20,8 +20,9 @@ billed at another mode than its row, and a floor row bills more on top, so
 their price is unknown, and under a cost cap dropped; so is a search asking
 for more results than its row's price assumes (``results_assumed``), charged
 per result past it. ``provider_options`` make the p90 unknown too. Under a
-time cap a known p90 over the time left drops a candidate, and an unknown p90 drops it only on a strict budget. Every
-drop is recorded with its reason, for the decision record.
+time cap a known p90 over the time left drops a candidate. An unknown p90 drops it on a strict budget, and for
+research also when the backend's quickest known effort is over the time left
+(:mod:`~web_router.routing.known_times`). Every drop is recorded with its reason, for the decision record.
 
 It is on the hot path of every routed call: it reads classes and the cached
 price list, builds a member only as ``auto`` does, once per router, and sends nothing.
@@ -75,8 +76,8 @@ class CandidateSet:
     """Per method, the request its candidates were priced at: the router's options are priced on it."""
 
     cost_order: Mapping[ToolName, Sequence[str]] = field(default_factory=dict)
-    """Per method, ``auto``'s cheapest-first order under the budget's cost cap (:mod:`.cost_order`), where it is
-    not the static one: the order a method runs in when the router ranks none of its backends."""
+    """Per method, ``auto``'s order under the budget (:mod:`.cost_order`), where it is not the static one: the
+    order a method runs in when the router ranks none of its backends."""
 
     refused: frozenset[str] = frozenset()
     """The ids the attempt hooks in force refused (:mod:`.attempt_hooks`): this call's record names none of them."""

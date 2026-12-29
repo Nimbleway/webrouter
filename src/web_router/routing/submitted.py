@@ -18,8 +18,10 @@ from pydantic import BaseModel
 from web_router.providers._cooldown import noting
 from web_router.providers._runtime import lent
 from web_router.providers.base import Job
+from web_router.routing.attempts import in_route
 from web_router.routing.budget import BudgetedCall, budget_scope
 from web_router.routing.contract import ToolName
+from web_router.routing.cost_order import budget_route
 from web_router.routing.effort_call import unrouted
 from web_router.routing.ledger import Ledger
 from web_router.routing.metered import metered
@@ -64,8 +66,15 @@ def submitted(tool: ToolName, backend: _Submits[_JobT], request: NormalizedReque
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
-        request, record = unrouted(backend, request, limited(None, router))
-        with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+        budget = limited(None, router)
+        request, record = unrouted(backend, request, budget)
+        route, record = budget_route(backend, tool, request, budget, record)
+        with (
+            lent(runtime),
+            budget_scope(None, tool, backend, request, router) as scope,
+            noting(runtime, backend),
+            in_route(route),
+        ):
             job = backend.submit(request)
             job.decision = charged(scope, record, job.provider)
     meter = partial(
@@ -89,8 +98,15 @@ async def asubmitted(tool: ToolName, backend: _ASubmits[_JobT], request: Normali
     runtime = getattr(router, "_runtime", None)
     with measured_costs(_UNROUTED):  # the effort, the start's admission and its answer, priced from the list alone
         # Before the scope, which admits a named backend.
-        request, record = unrouted(backend, request, limited(None, router))
-        with lent(runtime), budget_scope(None, tool, backend, request, router) as scope, noting(runtime, backend):
+        budget = limited(None, router)
+        request, record = unrouted(backend, request, budget)
+        route, record = budget_route(backend, tool, request, budget, record)
+        with (
+            lent(runtime),
+            budget_scope(None, tool, backend, request, router) as scope,
+            noting(runtime, backend),
+            in_route(route),
+        ):
             job = await backend.asubmit(request)
             job.decision = charged(scope, record, job.provider)
     meter = partial(

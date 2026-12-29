@@ -1,4 +1,4 @@
-"""``auto``'s order under a cost cap: cheapest first among the backends the benchmark cannot tell apart.
+"""``auto``'s order under a budget: under a cost cap, cheapest first among the backends the benchmark cannot tell apart.
 
 With a budget that caps cost, a call on ``auto`` tries its members in this
 order rather than the static one, unless a router ranks that method's backends
@@ -19,7 +19,8 @@ backend, and the keyless and newer search backends) keep their places after
 the ranked ones, in the static order: there is no measure of their quality to
 trade against cost. Only search and answer are reordered, and only on the
 default order: a ``chain`` the caller set, or a backend named, runs as given.
-The order is on the response's ``decision.merged``.
+The order is on the response's ``decision.merged``. Research has another rule, for a time limit: the
+backends known to be in time go first (:mod:`.known_times`).
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from web_router.routing.attempts import Attempt, CallRoute
 from web_router.routing.contract import Budget, ToolName, candidate_id
 from web_router.routing.effort_call import Only
 from web_router.routing.eligible import eligible_members
+from web_router.routing.known_times import known_first
 from web_router.routing.pricing import attempt_cost, cost_key
 from web_router.types import NormalizedRequest
 from web_router.types_decision import DecisionRecord
@@ -70,20 +72,32 @@ def cost_route(
     chain: Any, tool: ToolName, request: NormalizedRequest, budget: Budget | None
 ) -> tuple[CallRoute | None, DecisionRecord | None]:
     """The order a call no router ranks runs in under ``budget``, and the record naming it; ``None`` for both
-    when the order is the static one: no cost cap, a backend the caller named, a ``chain`` the caller set, or
-    no tier the request's prices reorder.
+    when the order is the static one: no cap, a backend the caller named, a ``chain`` the caller set, or
+    no tier the request's prices reorder and no research known to be in time behind another.
     """
     capped = budget is not None and budget.max_cost_usd is not None
-    if not capped or getattr(chain, "name", None) != PROVIDER_AUTO or not _runs_default(chain):
+    timed = budget is not None and budget.time_limit_s is not None and tool == "research"
+    if not (capped or timed) or getattr(chain, "name", None) != PROVIDER_AUTO or not _runs_default(chain):
         return None, None
     members = eligible_members(Only(tool, chain), tool, request)[0]
     names = [name for name, _ in members]
     # a keyless member shares its keyed namesake's measure but not its quality: unranked, it keeps its place
-    ordered = cost_ordered(tool, names, request, {name for name, keyless in members if keyless})
+    unranked = {name for name, keyless in members if keyless}
+    ordered = known_first(cost_ordered(tool, names, request, unranked) if capped else names, request, budget)
     if ordered == names:
         return None, None
     record = DecisionRecord(merged=[candidate_id(tool, name) for name in ordered])
     return CallRoute(order={tool: ordered}), record
+
+
+def budget_route(
+    chain: Any, tool: ToolName, request: NormalizedRequest, budget: Budget | None, record: DecisionRecord | None
+) -> tuple[CallRoute | None, DecisionRecord | None]:
+    """:func:`cost_route`'s order, and ``record`` -- the call's so far -- naming it."""
+    route, ordered = cost_route(chain, tool, request, budget)
+    if ordered is not None:
+        record = ordered if record is None else record.model_copy(update={"merged": ordered.merged})
+    return route, record
 
 
 def _runs_default(chain: Any) -> bool:
