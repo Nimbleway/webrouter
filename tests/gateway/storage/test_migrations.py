@@ -102,3 +102,16 @@ def test_a_downgrade_that_drops_a_key_column_keeps_the_keys_budgets(target: Targ
             command.downgrade(alembic_config(connection), "0012")
         with store.engine.begin() as connection:
             assert connection.execute(select(key_budgets.c.kid)).scalars().all() == [kid]
+
+
+def test_going_back_to_an_older_schema_turns_off_the_keys_members_made(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store:
+        records.create_virtual_key(store.engine, team="default", alias="laptop", issued_by="ana")
+        records.create_virtual_key(store.engine, team="default", alias="ci")
+        with store.engine.begin() as connection:
+            command.downgrade(alembic_config(connection), "0014")
+        with store.engine.begin() as connection:
+            command.upgrade(alembic_config(connection), "head")
+        assert keys.find_key(store.engine, "laptop", "default").enabled is False
+        assert keys.find_key(store.engine, "ci", "default").enabled is True

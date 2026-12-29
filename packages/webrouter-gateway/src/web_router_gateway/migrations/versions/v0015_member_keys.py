@@ -42,6 +42,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # An older schema does not store which keys members made, so those keys are turned off.
+    op.execute(
+        "UPDATE virtual_key SET disabled_at = CURRENT_TIMESTAMP WHERE issued_by IS NOT NULL AND disabled_at IS NULL"
+    )
     # A plain drop, not a batch rebuild: rebuilding virtual_key on SQLite breaks its key_budgets references.
     op.drop_column("virtual_key", "issued_by")
     op.drop_table("member_key")
