@@ -219,6 +219,7 @@ browser:
 
 - **The agent asks per session**, with `browser_open`'s `solve_captchas: true`. Without a `captcha` section the
   argument is not listed, and is refused. No other permission is needed: every key that may open a session may ask.
+  The library's own `browser_open` needs the user's consent for this; here, your `captcha` section stands in for it.
 - **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
   the minutes of each such session: to the hold when it opens and to the charge when it ends, also when that is
   all 10 minutes. An open that the vendor clearly refuses still costs nothing. The Gateway does not read what a
@@ -227,14 +228,14 @@ browser:
   Your plan must include solving: on a free plan, Hyperbrowser refuses the open, which costs nothing.
   Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
   refused when the key can use neither of the others.
-- **Such a session opens pages only on `sites`** and their subdomains; write an international name in its `xn--`
-  form. A page elsewhere is refused, also when a click or a redirect leads there.
-  Frames, scripts and images may come from any site, since CAPTCHAs do. On an allowed page, the agent sees another
-  site's frame in `browser_snapshot` and `browser_screenshot`, and can click and type in it. `browser_read` returns
-  nothing from inside a frame.
+- **Such a session opens pages only on `sites`** and their subdomains. A page elsewhere is refused, also when a
+  click or a redirect leads there. Frames, scripts and images may come from any site, since CAPTCHAs do. On an
+  allowed page, the agent sees another site's frame in `browser_snapshot` and `browser_screenshot`, and can click and
+  type in it. `browser_read` returns nothing from inside a frame.
 - **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
-  the vendor may have begun to solve a CAPTCHA on it. The session's tab leaves the page. A tab that opened there by
-  itself is closed, at the next action at the latest.
+  the vendor may have begun to solve a CAPTCHA on it. An action that was already waiting for an element when the page
+  redirected may also have clicked or typed on that page before it was refused. The session's tab then leaves the
+  page. A tab that opened there by itself is closed, at the next action at the latest.
 - **A page can also move by itself between two actions**, or open a tab that goes elsewhere. The next action is then
   refused without being run, every other tab is closed and the session's tab starts again from a blank page.
 

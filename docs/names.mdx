@@ -19,6 +19,7 @@ A vendor is any outside company WebRouter sends a call to: a search provider, a 
 |---|---|---|
 | `vendor=` | `provider=` | every method that sends a call to a vendor you can pick |
 | `vendor_options=` | `provider_options=` | the methods that take vendor-specific options |
+| `extract_vendor=`, `answer_vendor=` | `extract_provider=`, `answer_provider=` | the Claude and OpenAI tools; the LangChain `web_router_tools()` takes `extract_vendor` |
 | `response.vendor`, `error.vendor` | `.provider` | responses, jobs, browser handles, live data sources, benchmark and evaluation rows, spend log entries (`SpendEntry`), and errors that name one |
 | `--vendor` | `--provider` | the CLI |
 | `VendorName` | `Provider` | the enum of names |
@@ -40,9 +41,8 @@ These keep the older word and have no `vendor` form:
 - Comparisons: `benchmark(providers=...)`, `benchmark_extract(providers=...)` and `evaluate(providers=...)`.
 - The `*_providers()` and `register_*provider()` functions.
 - The spend report: `report(by=["provider"])`, and that key in each `SpendRow.key`.
-- The `provider` argument of the Claude and OpenAI tools, and the framework tools' `extract_provider` and
-  `answer_provider`. The LangChain tools also take `vendor` and `vendor_options`, but a subclass default and a
-  configurable field use `provider`.
+- A LangChain tool's subclass default and configurable field, and the attributes the tools and their results
+  expose: `tools.provider`, `result.provider`.
 - The `provider` field of `Candidate`, `Attempt`, `AttemptResult` and `Price`, and of JSON the CLI prints.
 
 ```python
