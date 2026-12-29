@@ -1,0 +1,118 @@
+---
+title: "Open WebUI"
+description: "Give an Open WebUI model keyless web search and page reading through WebRouter, with optional vendor keys."
+---
+
+The [WebRouter tool for Open WebUI](https://openwebui.com/posts/bc0880c9-663b-4033-ad03-9a2207c514af)
+lets a model in [Open WebUI](https://openwebui.com) search the web and read pages during a chat. Both
+work with no API key. The tool gives the model two functions:
+
+- `search_web` returns titles, links and snippets. Each result appears as a source in the chat.
+- `fetch_page` returns the text of one page as Markdown.
+
+WebRouter runs inside your Open WebUI server. If you add a provider key, that provider bills the calls
+made with it.
+
+## Prerequisites
+
+- An Open WebUI instance with internet access, and permission to create or import tools in it.
+- **Tool Sandbox** off, which is the default. A sandboxed tool cannot install packages, and this one
+  needs [`webrouter`](https://pypi.org/project/webrouter/).
+- A free account on [openwebui.com](https://openwebui.com), which asks for one before it imports the tool.
+- A model that can call tools.
+- No WebRouter account or provider key.
+
+This guide was tested with Open WebUI 0.14.3, tool 0.1.1 and WebRouter 0.20.0.
+
+## Install
+
+1. Sign in to openwebui.com, open the
+   [tool's page](https://openwebui.com/posts/bc0880c9-663b-4033-ad03-9a2207c514af) and choose
+   **Get tool**.
+2. Enter the address of your Open WebUI instance and choose **Import to WebUI**. The code opens in
+   your tool editor.
+3. Read the code, since tools run Python on your server.
+4. Choose **Save & Create**, then **Confirm**. WebRouter appears under **Workspace > Tools**, switched on.
+
+Open WebUI installs the newest `webrouter` package when you save, unless version 0.17 or later is
+already there. An installed 0.17 or later stays until you upgrade it. If you recreate the container,
+Open WebUI installs the package again.
+
+If your instance sets `ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS` to `False`, install the package
+before you save the tool. Run this in the Python environment of Open WebUI, or add it to your image:
+
+```bash
+python -m pip install "webrouter>=0.17"
+```
+
+## Turn it on
+
+- For one chat, open the **+** menu in the message box, choose **Tools** and switch on **WebRouter**.
+- For every new chat with a model, open **Workspace > Models**. Create a model from your base model, or
+  edit one you already made, and pick **WebRouter** in the **Tools** row.
+
+Other users need read access to the tool. Without it, Open WebUI leaves the tool out of their chats. To
+give access, open the tool's **⋯** menu and choose **Access**.
+
+Open WebUI's own web search tool is also named `search_web`. If both are on, the model gets only
+WebRouter's `search_web`.
+
+## Check that it works
+
+With the tool on, ask the model:
+
+```text
+Search the web for the latest Python release and link your sources.
+```
+
+The chat shows a status such as `Found 5 results via exa-mcp`, and the results appear as sources. The
+last word names the backend that answered, so yours can differ. If no status appears, the model did not
+call the tool.
+
+## Settings
+
+Open **Workspace > Tools** and choose the gear icon next to WebRouter. All settings are optional:
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Search Provider** | WebRouter picks | Sends every search to one provider, with no fallback. |
+| **Extract Provider** | WebRouter picks | Sends every page read to one provider, with no fallback. |
+| **Search Api Key** | empty | The key for **Search Provider**. |
+| **Extract Api Key** | empty | The key for **Extract Provider**. |
+| **Max Results** | `5` | Sets how many results a search asks for. The lowest value is 1. |
+| **Max Page Chars** | `12000` | Cuts page text at this many characters. |
+
+## Add your own key
+
+1. Enter the provider's name, such as `tavily`, in **Search Provider** or **Extract Provider**.
+   [Providers](/providers) lists the names, and which ones search or read pages.
+2. Enter your key in the matching key setting and choose **Save**.
+
+A search key is not used for page reading. To use one provider for both, enter its name and key twice.
+The tool ignores provider keys in the server's environment.
+
+Most providers need a key once you name them, even those that WebRouter uses without a key by default.
+`exa-mcp` for searches and `jina` for pages work without one.
+
+## When something does not work
+
+- `The tool sandbox cannot install packages` means that **Tool Sandbox** is on. An admin can turn it off
+  in **Settings > Features**. If you turned the sandbox on after the install, a failed chat also switches
+  the tool off. Switch it on again under **Workspace > Tools**.
+- `Error creating tool` can mean that `webrouter` is not installed. See [Install](#install).
+- `No API key for provider` means that you named a provider without its key. Enter the key in the
+  tool's settings, not in the environment variable that the message names.
+- `Choose a specific provider before setting its API key` means that a key has no provider next to it.
+- `does not serve this method` means that the provider cannot search, or cannot read pages.
+
+## Credentials and data
+
+- Search queries and page URLs go to each backend WebRouter tries, until one returns a result. See
+  [Free web access](/free-web-access) for the keyless ones.
+- `fetch_page` does not check the URLs the model passes. Do not use it with private links.
+- Open WebUI stores tool settings, keys included, as plain text by default. To
+  [encrypt them](https://docs.openwebui.com/reference/plugins/arguments-and-valves#encrypting-valve-values-at-rest),
+  set `ENABLE_VALVE_ENCRYPTION=true` and a fixed `WEBUI_SECRET_KEY` on the server, then save the settings
+  again. If the secret key changes, Open WebUI cannot read the saved settings and uses the defaults.
+
+[Back to Integrations](/integrations/overview).
