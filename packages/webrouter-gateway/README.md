@@ -263,7 +263,7 @@ this period, and `null` when the team has none. A call can still be refused whil
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
 `policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
-Parallel's default search, or any search with `provider_options`:
+Parallel's default search or an extract on `jina`:
 
 - `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
 - `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
@@ -356,6 +356,22 @@ credential_sets:
   any depth, counts as left out, and a section left empty or holding only nulls locks nothing.
 - **Unknown keys are errors**, as are duplicate keys, duplicate ids and references to ids the file
   does not define.
+- **`keyless: true` lets search and extract run on backends that need no key.** It is off by default. Calls
+  still need a credential set, and a set cannot be empty. With no vendor key at all, give it a placeholder:
+
+  ```yaml
+  keyless: true
+  credentials:
+    - { id: placeholder, vendor: steel, values: { api_key: env:PLACEHOLDER_KEY } }
+  credential_sets:
+    - { id: default, members: [placeholder] }
+  ```
+
+  Set `PLACEHOLDER_KEY` to any text, such as `unused`: while it is unset, calls get a 503. The Gateway uses
+  Steel for browser sessions only, so the text is never sent while those are off. Leave `vendor` out of the
+  call: naming most backends, such as `nimble` or `tavily`, still needs their key. An extract can name `jina`,
+  which has no listed price, so it gets a 422 `unpriced_denied` until you set one for every such backend:
+  `policy: { default: { unpriced: 'flat:0.001' } }`.
 
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
