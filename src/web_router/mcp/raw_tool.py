@@ -30,7 +30,9 @@ from web_router.constants_mcp_context import (
 )
 from web_router.constants_mcp_raw import (
     MCP_MSG_RAW_HINT_BINARY,
+    MCP_MSG_RAW_HINT_GAP,
     MCP_MSG_RAW_HINT_SAMPLES,
+    MCP_MSG_RAW_HINT_VIEW,
     MCP_MSG_RAW_HINTS,
     MCP_MSG_RAW_NOT_SERVED,
 )
@@ -94,12 +96,12 @@ def _text_page(record: Record, text: str, arguments: Mapping[str, Any]) -> dict[
     """
     offset = page_argument(arguments, MCP_ARG_OFFSET, minimum=0) or 0
     asked = page_argument(arguments, MCP_ARG_MAX_CHARS, minimum=MIN_PAGE_CHARS) or max_response_chars()
-    if record.text_unmoved is not None and offset > record.text_unmoved:
+    if record.text_unmoved is not None and offset > record.text_unmoved and offset not in record.text_offsets:
         raise ValueError(MCP_MSG_TEXT_MOVED.format(offset=offset, handle=record.handle, restart=record.text_unmoved))
     size = min(asked, MCP_TEXT_PAGE_MAX_CHARS)
     page = page_of(record, text, offset, size, says=MCP_MSG_TEXT_PAGE, says_next=MCP_MSG_TEXT_NEXT_PAGE)
-    if record.text_unmoved is not None and page.get("next_offset", len(text)) > record.text_unmoved:
-        record.text_unmoved = None  # this page passed the place that moved, so its next offset is right
+    if "next_offset" in page:
+        record.text_offsets.add(page["next_offset"])
     return page
 
 
@@ -107,7 +109,8 @@ def _masked_text(record: Record, text: str) -> str:
     """``record``'s page text, masked again only when a credential was added or changed since it was.
 
     A mask rarely has its credential's length, so offsets given out before may point elsewhere in the new text:
-    ``text_unmoved`` keeps how far they still hold.
+    ``text_unmoved`` keeps how far they still hold. A view of a page gives several at once, so reading on from one
+    says nothing of the others: past that point only the offsets given since are taken.
     """
     if record.text_stamp == (stamp := configured_stamp()):
         return text
@@ -115,6 +118,7 @@ def _masked_text(record: Record, text: str) -> str:
     if masked != text:
         unmoved = next((at for at, (old, new) in enumerate(zip(text, masked, strict=False)) if old != new), len(masked))
         record.text_unmoved = unmoved if record.text_unmoved is None else min(unmoved, record.text_unmoved)
+        record.text_offsets.clear()
     record.text, record.text_stamp = masked, stamp
     return masked
 
@@ -170,6 +174,9 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
     describes a data API's binary answer there: anything else in it is the vendor's own text, left as it came.
     """
     handle = payload.get("handle")
+    if MCP_MSG_RAW_HINT_VIEW in str(payload.get("note")):  # only this read has pointers of ours in its page text
+        for document in payload["documents"]:
+            document["content"] = _without(document["content"], MCP_MSG_RAW_HINT_GAP, handle)
     for key, hints in (("note", MCP_MSG_RAW_HINTS), ("data", (MCP_MSG_RAW_HINT_BINARY,))):
         if not isinstance(text := payload.get(key), str):
             continue
@@ -177,7 +184,11 @@ def without_raw_hints(payload: dict[str, Any]) -> None:
         kept = kept.replace(MCP_MSG_BROWSER_READ_CUT_RAW, "") if key == "note" else kept
         rest = kept
         for hint in hints:
-            # An offset is the one part that differs from note to note, so any number is taken there.
-            said = r"\d+".join(re.escape(part.format(handle=handle)) for part in hint.split("{offset}"))
-            rest = re.sub(said, "", rest)
+            rest = _without(rest, hint, handle)
         payload[key] = kept if rest == kept else rest + MCP_MSG_RAW_NOT_SERVED
+
+
+def _without(text: str, hint: str, handle: object) -> str:
+    """``text`` without ``hint``, whatever offset it gives: the one part that differs from note to note."""
+    said = r"\d+".join(re.escape(part.format(handle=handle)) for part in hint.split("{offset}"))
+    return re.sub(said, "", text)

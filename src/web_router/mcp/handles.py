@@ -27,8 +27,9 @@ class Record:
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
     text_unmoved: int | None = field(default=None, repr=False, compare=False)
-    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
-    no offset given out is in doubt."""
+    """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
+    text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
+    """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
 
 
 class HandleStore:
