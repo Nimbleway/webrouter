@@ -370,8 +370,9 @@ credential_sets:
   Set `PLACEHOLDER_KEY` to any text, such as `unused`: while it is unset, calls get a 503. The Gateway uses
   Steel for browser sessions only, so the text is never sent while those are off. Leave `vendor` out of the
   call: naming most backends, such as `nimble` or `tavily`, still needs their key. An extract can name `jina`,
-  which has no listed price, so it gets a 422 `unpriced_denied` until you set one for every such backend:
-  `policy: { default: { unpriced: 'flat:0.001' } }`.
+  which has no listed price, so it gets a 422 `unpriced_denied` until you set one:
+  `policy: { default: { unpriced: 'flat:0.001' } }`. That price applies to every backend with no listed price,
+  and lets an extract that names no vendor fall back to `jina`, charged at $0.001 a call.
 
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
