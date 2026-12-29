@@ -27,6 +27,8 @@ with WebRouter(hooks=[BayHook.from_env()]) as router:
 
 [Bay](/integrations/bay) is one ready-made hook. The MCP server runs the hooks
 its environment turns on; see [Bay](/integrations/bay) for the variables.
+[`HttpHook`](#ask-a-policy-service-over-http) is ready-made too: it asks a policy
+service you run, and has [its own variables](#turn-it-on-for-the-mcp-server).
 
 Hooks turn the [response cache](/cache) off: a router or MCP server that runs
 them neither reads nor writes it, and a response's cache block reports status
@@ -134,6 +136,78 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   asks the hooks again. The backend is not polled again.
 - A job's `progress.detail`, the backend's own note on a run, is `None` unless
   the run failed or was cancelled. It may quote a page no hook has seen.
+
+## Ask a policy service over HTTP
+
+`HttpHook` asks a policy service you run, such as your organization's gateway,
+before and after each call. It is experimental.
+
+```python
+from web_router import WebRouter
+from web_router.hooks_http import HttpHook
+
+with WebRouter(hooks=[HttpHook("https://policy.example.com/web", token="...")]) as router:
+    router.search("latest nvidia earnings")
+```
+
+The URL must be `https`, or plain `http` to this machine, with no credentials,
+query or fragment. Each check is one POST of JSON, with
+`Authorization: Bearer <token>` when you set a token:
+
+```json
+{"schema": 1, "event": "before_call", "tool": "extract", "query": null, "urls": ["https://a.example/1"]}
+{"schema": 1, "event": "after_call", "tool": "search", "query": "...", "urls": [], "result_urls": ["https://a.example/1"]}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `tool` | The method, such as `search`. Over MCP, the tool's name |
+| `query` | The call's `query`, `task` or `prompt`, or `null` |
+| `urls` | The URLs the call opens; for `live_data`, every URL in its inputs. A URL only mentioned in the text is not listed |
+| `result_urls` | After the call: every `url` in the response, on nested items too |
+
+Nothing else is sent: not the other arguments, such as what `browser_type`
+types, and not the text of a page or an answer.
+
+The service answers with one decision:
+
+| Reply | Effect |
+| --- | --- |
+| `{"decision": "allow"}` | The call, or its response, goes on |
+| `{"decision": "deny", "reason": "..."}` | `PolicyError` with that reason |
+| `{"decision": "filter", "drop_urls": [...]}` | After a call only: each result, document, failure, citation, browse step or other list item with a listed `url` is removed. URLs must match as sent |
+
+- A listed URL that is not on a list item, such as the page a browser is on,
+  refuses the whole response.
+- Text a backend wrote, such as an answer or a research report, is not
+  rewritten. To keep a site out of it, deny.
+- A reply must have status 200 and type `application/json`, uncompressed and
+  at most 256 KiB. Redirects are not followed.
+- `before_call` waits at most 2 seconds and `after_call` at most 5. `timeout_s`
+  changes the second, and lowers the first when it is under 2.
+- No answer in time, a failed connection, any other status or a reply it cannot
+  read is [no decision](#when-the-policy-service-does-not-answer): the call is
+  refused unless you pass `fail_open=True`.
+- A 401, 403 or 404 means a wrong token or URL. It stops the call with
+  `PolicyConfigurationError`, even with `fail_open=True`.
+
+Expect several `before_call` posts for one call: one for each backend it may
+send to, and over MCP one more for the tool call itself. `plan()` and `web_run`
+also post their prompt once for each method they may offer.
+
+### Turn it on for the MCP server
+
+Set these in the server's own environment. A `.env` file or `load_env` cannot
+set them:
+
+| Variable | Meaning |
+| --- | --- |
+| `WEB_ROUTER_MCP_HOOK_URL` | The policy service's URL. Setting it turns the hook on |
+| `WEB_ROUTER_MCP_HOOK_TOKEN` | The bearer token sent to it. Optional |
+| `WEB_ROUTER_MCP_POLICY_FAIL_OPEN` | `on` lets a tool call through when a hook's service gives no decision |
+
+A URL or token the hook cannot use, or a token without a URL, stops every tool
+call. This hook is asked after any other the environment turns on.
 
 ## When the policy service does not answer
 
