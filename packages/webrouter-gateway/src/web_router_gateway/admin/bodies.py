@@ -6,6 +6,7 @@ Shared by every admin route, so each refuses a bad body the same way and never e
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from typing import Any
 
 from starlette.requests import Request
@@ -71,6 +72,18 @@ def storable(text: str) -> str:
     if "\x00" in text:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_UNSTORABLE)
     return text
+
+
+def storable_values(values: Iterable[object]) -> None:
+    """Refuse text the database cannot store in any of ``values``; values that are not text are left alone."""
+    for value in values:
+        if isinstance(value, str):
+            storable(value)
+
+
+def maybe_text(value: object) -> str | None:
+    """An optional text field: ``None`` when absent, else storable text."""
+    return None if value is None else storable(as_text(value))
 
 
 def as_flag(value: object) -> bool:

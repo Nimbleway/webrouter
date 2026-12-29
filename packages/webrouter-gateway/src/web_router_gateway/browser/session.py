@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import logging
 from collections.abc import Callable, Iterator
 
@@ -26,7 +27,7 @@ from web_router.types_errors import TARGET_GONE_STATUSES
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
-from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, minute_price
+from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, captcha_fee, minute_price
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -51,6 +52,7 @@ class Session:
         grant: Grant,
         request_id: str,
         clock: Callable[[], float],
+        solve_captchas: bool,
     ) -> None:
         self.id: str | None = None
         self.released = False
@@ -62,7 +64,7 @@ class Session:
         )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
-        self._clock = clock
+        self._clock, self._captcha = clock, config.browser.captcha if solve_captchas else None
         self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
@@ -105,15 +107,10 @@ class Session:
 
     async def _run(self) -> None:
         try:
-            reached: list[str] = [vendor for vendor in self._config.browser.vendors if self._grant.reaches(vendor)]
-            if not reached:
-                raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
-            # Named, so the session runs on the credential set alone, whatever the team's routing profile.
-            async with self._executor.lease(self._grant, reached[0]) as router:
-                self._router, vendor = router, self._vendor(router, reached)
-                meter = Meter(
-                    self._engine, self._config, self._principal, self._request_id, vendor, minute_price(vendor)
-                )
+            async with self._executor.lease(self._grant.unrouted()) as router:
+                self._router, vendor = router, self._vendor(router)
+                price, fee = minute_price(vendor), captcha_fee(self._captcha)
+                meter = Meter(self._engine, self._config, self._principal, self._request_id, vendor, price, fee)
                 # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
                 deadline = self._clock() + SESSION_SECONDS
                 await asyncio.to_thread(meter.reserve, self._grant)
@@ -152,7 +149,8 @@ class Session:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 
         async def opener() -> AsyncBrowserHandle:
-            self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=False)
+            solve = self._captcha is not None
+            self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=solve)
             return self._handle
 
         try:
@@ -185,15 +183,17 @@ class Session:
             log.warning("ending a browser session failed: %s", type(error).__name__)
         return bool(self._handle.released)
 
-    def _vendor(self, router: AsyncWebRouter, reached: list[str]) -> str:
-        """The first of the configured vendors the grant ``reached`` that the credential set holds."""
-        for vendor in reached:
-            with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
-                router.get_browser_provider(vendor)
-                return vendor
-        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_VENDOR)
+    def _vendor(self, router: AsyncWebRouter) -> str:
+        """The first configured vendor the grant reaches, the credential set holds and the session may solve on."""
+        for vendor in self._config.browser.vendors:
+            if self._grant.reaches(vendor) and (self._captcha is None or vendor in c.CAPTCHA_VENDORS):
+                with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
+                    router.get_browser_provider(vendor)
+                    return vendor
+        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_SOLVER if self._captcha else c.MSG_NO_VENDOR)
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""
         allowed = self._config.policy.default.allow_private_networks
-        return NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)
+        rules = NavigationPolicy.for_session(cdp_url, allow_files=False, allow_private=allowed)
+        return dataclasses.replace(rules, sites=self._captcha.sites if self._captcha else ())

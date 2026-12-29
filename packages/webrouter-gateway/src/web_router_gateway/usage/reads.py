@@ -12,10 +12,14 @@ from web_router_gateway.storage.models import usage_daily, virtual_key
 
 @dataclass(frozen=True)
 class DailyUsage:
-    """One UTC day's charges by one owner, vendor, method and outcome; ``None`` is a value nobody recorded."""
+    """One UTC day's charges by one key owner or service account, vendor, method and outcome.
+
+    ``None`` is a value nobody recorded.
+    """
 
     day: date
     owner: str | None
+    service_account: str | None
     vendor: str | None
     """The backend that answered or, when none did, the one tried; ``None`` for several, or a late settlement."""
     method: str | None
@@ -37,9 +41,10 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
     caller's input. ``connection`` must have no transaction open.
     """
     daily = usage_daily.c
-    groups = (daily.day, virtual_key.c.owner, daily.provider, daily.method, daily.outcome)
+    key = virtual_key.c
+    groups = (daily.day, key.owner, key.service_account, daily.provider, daily.method, daily.outcome)
     totals = (daily.charges, daily.spent_micros, daily.assumed_charges, daily.assumed_micros)
-    its_key = and_(virtual_key.c.kid == daily.key_id, virtual_key.c.team == daily.team_id)
+    its_key = and_(key.kid == daily.key_id, key.team == daily.team_id)
     query = (
         select(*groups, *(func.sum(total).label(total.name) for total in totals))
         .select_from(usage_daily.outerjoin(virtual_key, its_key))
@@ -54,6 +59,7 @@ def usage_of(connection: Connection, team_id: str, first: date, last: date) -> l
         DailyUsage(
             day=row.day,
             owner=row.owner,
+            service_account=row.service_account,
             vendor=row.provider or None,  # the stored column keeps its first name
             method=row.method or None,
             outcome=row.outcome or None,

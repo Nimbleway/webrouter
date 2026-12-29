@@ -15,6 +15,7 @@ class AdminCode(StrEnum):
     MEMBER_NOT_FOUND = "member_not_found"
     TEAM_LOCKED = "team_locked"
     TEAM_IN_USE = "team_in_use"
+    SERVICE_ACCOUNT_NOT_FOUND = "service_account_not_found"
 
 
 STATUS = {
@@ -27,6 +28,7 @@ STATUS = {
     AdminCode.MEMBER_NOT_FOUND: 404,
     AdminCode.TEAM_LOCKED: 409,
     AdminCode.TEAM_IN_USE: 409,
+    AdminCode.SERVICE_ACCOUNT_NOT_FOUND: 404,
 }
 
 

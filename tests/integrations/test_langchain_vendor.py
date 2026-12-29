@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -12,30 +11,11 @@ pytest.importorskip("langchain_core")
 from langchain_core.runnables import ConfigurableField
 from pydantic import Field
 
-from tests.conftest import FakeAnswerProvider, FakeExtractProvider, FakeProvider
 from web_router import AsyncWebRouter, WebRouter
 from web_router.integrations.langchain import WebRouterAnswer, WebRouterExtract, WebRouterSearch, web_router_tools
-from web_router.registry import (
-    register_extract_provider,
-    register_provider,
-    unregister_extract_provider,
-    unregister_provider,
-)
-from web_router.registry_answer import register_answer_provider, unregister_answer_provider
 
 TOOLS = [WebRouterSearch, WebRouterExtract, WebRouterAnswer]
-
-
-class Named(FakeProvider):
-    name = "named"
-
-
-class NamedExtract(FakeExtractProvider):
-    name = "named"
-
-
-class NamedAnswer(FakeAnswerProvider):
-    name = "named"
+pytestmark = pytest.mark.usefixtures("named_backends")
 
 
 CALLS: dict[Any, dict[str, Any]] = {
@@ -43,17 +23,6 @@ CALLS: dict[Any, dict[str, Any]] = {
     WebRouterExtract: {"urls": ["https://example.com"]},
     WebRouterAnswer: {"query": "q"},
 }
-
-
-@pytest.fixture(autouse=True)
-def providers() -> Iterator[None]:
-    register_provider("named", Named)
-    register_extract_provider("named", NamedExtract)
-    register_answer_provider("named", NamedAnswer)
-    yield
-    unregister_provider("named")
-    unregister_extract_provider("named")
-    unregister_answer_provider("named")
 
 
 @pytest.mark.parametrize("tool_cls", TOOLS)
@@ -81,6 +50,20 @@ def test_the_toolkit_sends_both_tools_to_the_vendor_named() -> None:
 def test_the_toolkit_refuses_both_names_of_its_backend() -> None:
     with pytest.raises(TypeError, match="pass vendor= or provider=, not both"):
         web_router_tools(WebRouter(), provider="named", vendor="named")
+
+
+@pytest.mark.parametrize("name", ["extract_provider", "extract_vendor"])
+def test_the_toolkit_extracts_on_the_backend_named_under_either_name(name: str) -> None:
+    _, extract = web_router_tools(WebRouter(), **{name: "named"})
+
+    message = extract.invoke({"type": "tool_call", "name": extract.name, "args": CALLS[WebRouterExtract], "id": "1"})
+
+    assert message.artifact.provider == "named"
+
+
+def test_the_toolkit_refuses_both_names_of_its_extract_backend() -> None:
+    with pytest.raises(TypeError, match="pass extract_vendor= or extract_provider=, not both"):
+        web_router_tools(WebRouter(), extract_provider="named", extract_vendor="named")
 
 
 @pytest.mark.parametrize("tool_cls", TOOLS)
