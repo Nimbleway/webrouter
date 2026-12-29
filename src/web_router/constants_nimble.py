@@ -8,6 +8,14 @@ from __future__ import annotations
 
 import re
 
+from web_router.types import ResearchEffort
+
+NIMBLE_RESEARCH_DEFAULT_EFFORT: ResearchEffort = "high"
+"""The effort a run gets when the caller names none: Nimble's own default, sent so its price is known before it runs."""
+
+NIMBLE_RESEARCH_TRUST_MODE = "full_trust"
+"""Nimble's own default, sent with every run: each claim is graded and comes back with the sources behind it."""
+
 NIMBLE_AUTH_HEADER = "Authorization"
 """The header a key is sent in; a keyless call omits it, which Nimble serves on its keyless tier."""
 

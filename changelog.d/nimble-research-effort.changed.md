@@ -1,0 +1,1 @@
+`research()` on Nimble with no `effort`, named or through `auto`, now sends `high`, Nimble's own default: $0.50 a run, 5 to 15 minutes by its docs. It sent none before, so a run may now cost more and take longer: pass `effort="low"` ($0.025) for a quick one. Budgets now know the default: `unpriced="deny"` allows it, and a short time limit may pick another vendor or refuse.
