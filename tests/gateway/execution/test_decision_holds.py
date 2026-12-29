@@ -60,6 +60,8 @@ def test_a_decision_must_leave_the_cheapest_backend_room_under_the_per_call_cap(
     assert holds.decide(PRICE) is not None, "the first is held but not asked yet: it does not count"
     holds.decisions[0].attempt = "decided"
     assert holds.could_run(vendor_a) and holds.decide(PRICE) is None  # 500 asked + 500 + 1000 is past 1600
+    holds.decisions[1].attempt = "decided"
+    assert not holds.could_run(vendor_a)  # an attempt counts asked decisions too: 1000 asked + 1000 is past 1600
 
 
 def test_a_decision_held_after_the_call_settled_is_given_back() -> None:
