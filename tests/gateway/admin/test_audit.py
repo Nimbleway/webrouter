@@ -165,3 +165,12 @@ def test_each_cli_change_is_recorded_as_the_operator(cli: Cli) -> None:
     assert {(row["actor_kind"], row["actor_key_id"], row["actor_name"]) for row in rows} == {("cli", None, "operator")}
     assert rows[0]["delta"] == {"actor": "dana", "recover": False}
     assert token.strip() not in str(rows)
+
+
+@pytest.mark.parametrize("before", ["\n", "\u00e5"])
+def test_a_masked_value_after_a_character_json_escapes_still_decodes(
+    engine: Engine, admin: TestClient, key: NewKey, before: str
+) -> None:
+    assert admin.post(KEYS, json={"name": "ci", "owner": before + key.token[17:]}).status_code == 201
+    (row,) = audit_rows(engine)
+    assert row["delta"]["owner"] == f"{before}***"
