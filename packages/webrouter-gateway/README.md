@@ -197,15 +197,15 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 
 Every change made with an admin key, the `admin` commands, `set-credential` or `rotate-master-key` adds a row to
 the database's `audit_event` table: when, who, the action, the team, the target, the new values and the outcome.
-A virtual key is named by its name and its key id.
+A virtual key is named by its name and its key id. Changes made with the commands are recorded as `operator`,
+whoever runs them.
 
 - An admin change that is refused, such as deleting a team still in use, gets a row too: about 100 an hour at
   most for each admin key, and as many for the commands. A name that matches no team or key is left out,
   and so is the name of a member or service account.
   A refused budget change also leaves out a `gateway.yaml` team that no change has been made to yet.
-- What is refused before the change starts leaves no row. That covers a request body or command line that cannot be
-  read, text the database cannot store and command options that conflict. It also covers a bad budget amount or
-  period for a new key, and a call with an invalid admin key.
+- A request or command refused while it is still being read leaves no row, and neither does a call with an
+  invalid admin key.
 - A failed `set-credential` or `rotate-master-key` leaves no row either, nor does a rotation that finds the new
   key already in use. Any other change made twice, such as disabling a disabled key, adds a row each time.
 - Revoking a service account leaves one row, not one more for each key it disables.

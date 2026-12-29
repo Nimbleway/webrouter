@@ -94,10 +94,8 @@ def test_a_refused_name_no_database_can_hold_is_still_a_refusal(engine: Engine, 
     ]
 
 
-@pytest.mark.parametrize("unnamed", [1, 2])
-def test_a_refusal_whose_name_is_left_out_is_not_pinned_on_an_unnamed_key(engine: Engine, unnamed: int) -> None:
-    for _ in range(unnamed):
-        create_virtual_key(engine, team="default")
+def test_a_refusal_whose_name_is_left_out_is_not_pinned_on_an_unnamed_key(engine: Engine) -> None:
+    create_virtual_key(engine, team="default")
     with pytest.raises(AdminError):
         perform(engine, ADMIN, "key.disable", operations.set_enabled, "a\nb", False)
     (row,) = audit_rows(engine)

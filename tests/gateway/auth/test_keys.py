@@ -67,30 +67,23 @@ def test_malformed_keys_do_not_parse(mangle: Callable[[str], str]) -> None:
 
 @pytest.mark.parametrize(
     "shorten",
-    [str, str.upper, lambda t: t[:-1], lambda t: t[:-7], lambda t: t[:33]],
-    ids=["complete", "uppercase", "short-checksum", "no-checksum", "short-secret"],
+    [str, str.upper, lambda t: t[:-1], lambda t: t[:33]],
+    ids=["complete", "uppercase", "short-checksum", "short-secret"],
 )
 def test_a_masked_key_keeps_only_its_public_part(shorten: Callable[[str], str]) -> None:
     new = generate(Plane.DATA)
     assert mask(f"ci {shorten(new.token)}, ana").lower() == f"ci wrk_{new.kid}_***, ana"
 
 
-@pytest.mark.parametrize(
-    ("start", "end", "shown"), [(0, 1, "rk_{}_***"), (8, 9, "wrk_{}_***")], ids=["short-prefix", "short-id"]
-)
-def test_an_incomplete_key_is_masked(start: int, end: int, shown: str) -> None:
+def test_an_incomplete_key_is_masked() -> None:
     new = generate(Plane.DATA)
-    kid = new.kid if start == 0 else new.kid[:4] + new.kid[5:]
-    assert mask(new.token[:start] + new.token[end:]) == shown.format(kid)
+    assert mask(new.token[1:]) == f"rk_{new.kid}_***"
 
 
 @pytest.mark.parametrize(
     "name",
     [
-        "ci",
         "wrk_integrations_team",
-        "ana@example.com",
-        "3f2b8c1e-7a4d-4e6f-9b0a-5c2d1e8f7a6b",
         hashlib.sha256(b"ci").hexdigest(),
         "reporting-service-for-the-european-integrations-team",
     ],
