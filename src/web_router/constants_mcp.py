@@ -119,7 +119,7 @@ MCP_BUDGET_START_PROPERTIES: dict[str, dict[str, Any]] = {
 }
 
 _MCP_WEB_RUN_PLAN = "`dry_run=true` previews the plan."
-"""``max_cost_usd`` is described on the argument alone: named here too, some agents set it on most calls unasked."""
+"""``max_cost_usd`` is described on the argument alone: named here too, it can read as an instruction to set it."""
 MCP_DESC_WEB_RUN = "Runs a request in plain words: by default a search. " + _MCP_WEB_RUN_PLAN
 MCP_DESC_WEB_RUN_ROUTED = (
     "Ask for one thing per call: {asks}. The router chooses from the methods available here ({methods}). "

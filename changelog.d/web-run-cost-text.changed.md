@@ -1,1 +1,1 @@
-`web_run`'s description in the MCP server no longer names `max_cost_usd`; the argument's own description still does. Some agents took the sentence as an instruction and set a spending limit on most calls, which changes the plan. A limit works as before, and agents still set one when asked.
+`web_run`'s description in the MCP server no longer names `max_cost_usd`; the argument's own description still does. Named in both places, it could read as an instruction to set a spending limit, which changes the plan. A limit works as before, and agents still set one when asked.

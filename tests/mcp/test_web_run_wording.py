@@ -180,7 +180,7 @@ def test_max_cost_usd_is_described_on_the_argument_alone_as_an_estimate_based_ad
 ) -> None:
     """A provider's final bill can exceed the estimate a call was admitted at, so nothing calls it a cap.
 
-    The tool's own description leaves it out: named there, Claude Opus set it on most calls unasked.
+    The tool's own description leaves it out: named there too, it can read as an instruction to set it.
     """
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
     config = {"optimize_for": "cost"} if router == "optimize_for" else None
