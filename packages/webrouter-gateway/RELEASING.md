@@ -4,7 +4,8 @@ The Gateway is released apart from the library. A library release is a `vX.Y.Z` 
 a Gateway release is a `gateway-vX.Y.Z` tag run through
 [`gateway-release.yml`](../../.github/workflows/gateway-release.yml). Neither publishes the other.
 No Gateway release has been signed yet, and the workflow publishes nothing: its files are downloads on the
-run's page.
+run's page. A signed run does leave a permanent public record: its provenance goes to Sigstore's
+transparency log.
 
 A run builds four files:
 
@@ -52,7 +53,7 @@ checks with the library from its own commit.
 4. Tag that commit `gateway-vX.Y.Z`, then run
    `gh workflow run gateway-release.yml --ref gateway-vX.Y.Z`.
 5. Approve the `gateway-release` deployment. The `gateway-signed` download then holds the files and
-   `provenance.sigstore.json`.
+   `provenance.sigstore.json`. Save a copy: the download expires, after 90 days by default.
 
 ## Set up signing, once
 
