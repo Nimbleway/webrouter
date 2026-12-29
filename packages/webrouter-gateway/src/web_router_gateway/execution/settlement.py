@@ -111,10 +111,10 @@ def settle_call(engine: Engine, principal: Principal, request_id: str, settled: 
         raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE) from error
 
 
-def settle_unsent(engine: Engine, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds) -> None:
+def settle_unsent(engine: Engine, principal: Principal, request_id: str, settled: Settled, holds: AttemptHolds) -> bool:
     """For a call that sent no vendor attempt: give back each vendor hold and charge each decision asked.
 
-    A failure leaves them to orphan recovery.
+    Returns whether it was stored; a failure is logged and leaves the holds to orphan recovery.
     """
     try:
         with engine.connect() as connection:
@@ -123,6 +123,8 @@ def settle_unsent(engine: Engine, principal: Principal, request_id: str, settled
             _settle_decisions(connection, principal, request_id, settled, holds)
     except SQLAlchemyError:
         log.warning("could not settle the holds of a call that was not sent", exc_info=True)
+        return False
+    return True
 
 
 def decided(holds: AttemptHolds) -> int:

@@ -17,7 +17,7 @@ from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.constants import DECISION_BILLED, LIVE_DATA, MS_PER_SECOND, UNSENT
-from web_router_gateway.execution.errors import ExecutionError
+from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.settlement import Settled, decided, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
 from web_router_gateway.routing import deciding
@@ -107,12 +107,8 @@ async def dispatch(
             cause = error if unsent(results) else holds.refused if not holds.sent() else None
             if cause is not None:
                 done = _settled(call, None, results, holds, started)
-                await outliving_cancels(asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds))
-                if decided(holds):  # billed: the claim completes, so a retry with its key is not billed again
-                    error.add_note(DECISION_BILLED)
-                    sent.refused = error
-                    return Dispatched(None, done), HTTP_BAD_REQUEST
-                raise NotSent from cause  # nothing reached a backend or a decider: the claim is freed
+                stored = asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds)
+                return _unsent(Dispatched(None, done), holds, sent, error, cause, await outliving_cancels(stored))
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
@@ -149,6 +145,24 @@ def _label(error: str) -> str:
         return identifier(error, "error") or "unknown"
     except ValueError:
         return "unknown"
+
+
+def _unsent(
+    done: Dispatched, holds: AttemptHolds, sent: Sent, error: WebRouterError, cause: Exception, stored: bool
+) -> tuple[Dispatched, int]:
+    """A call no backend was sent, its holds settled (``stored``), and its claim's status: its refusal, billed.
+
+    Raises:
+        NotSent: no decision was asked, so nothing reached a backend or a decider; the claim is freed.
+        ExecutionError: ``SETTLEMENT_UNAVAILABLE`` for a billed decision not stored, as on a call that ran.
+    """
+    if not decided(holds):
+        raise NotSent from cause
+    if not stored:
+        raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE) from error
+    error.add_note(DECISION_BILLED)  # billed: the claim completes, so a retry with its key is not billed again
+    sent.refused = error
+    return done, HTTP_BAD_REQUEST
 
 
 def unsent(results: list[AttemptResult]) -> bool:
