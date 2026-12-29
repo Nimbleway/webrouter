@@ -16,9 +16,10 @@ from web_router_gateway.execution.grants import Grant
 def vendor_for(config: GatewayConfig, grant: Grant, router: AsyncWebRouter, captcha: Captcha | None) -> str:
     """The first vendor the grant reaches and the credential set holds, that solves CAPTCHAs if ``captcha`` is set."""
     for vendor in config.browser.vendors:
-        if grant.reaches(vendor) and (captcha is None or vendor in c.CAPTCHA_VENDORS):
-            with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
-                if vendor != WORKERS:
-                    router.get_browser_provider(vendor)
-                return vendor
+        if not grant.reaches(vendor) or (captcha and vendor not in c.CAPTCHA_VENDORS):
+            continue
+        with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
+            if vendor != WORKERS:
+                router.get_browser_provider(vendor)
+            return vendor
     raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_SOLVER if captcha else c.MSG_NO_VENDOR)
