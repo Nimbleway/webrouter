@@ -141,8 +141,8 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
 def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[str, Any]:
     """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
 
-    One long page read shows its opening and the parts that match ``prompt`` rather than only its start, unless the
-    operator set ``WEB_ROUTER_MCP_PAGE_VIEW=start``; its full text stays in the handle.
+    With ``WEB_ROUTER_MCP_PAGE_VIEW=relevant``, one long page read shows its opening and the parts that match ``prompt``
+    rather than only its start; its full text stays in the handle.
     """
     tool, shape = _SHAPERS[type(response)]
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.

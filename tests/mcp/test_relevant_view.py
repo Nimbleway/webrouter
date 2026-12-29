@@ -11,7 +11,7 @@ from tests.mcp.conftest import URL, data_driven, ok_on
 from web_router.constants import ENV_MCP_MAX_CHARS, ENV_TAVILY_API_KEY, MCP_TOOL_EXTRACT, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_LEAD_CHARS
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
-from web_router.constants_mcp_env import ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_START
+from web_router.constants_mcp_env import ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_RELEVANT
 from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW, MCP_MSG_RAW_NOT_SERVED
 from web_router.constants_vendors import VENDOR_MASK
 from web_router.exceptions import ConfigurationError
@@ -70,6 +70,7 @@ async def _text_from(tools: WebRouterTools, handle: str, offset: int, size: int)
 async def test_a_gapped_view_is_truncated_and_fetch_raw_rebuilds_the_page_from_its_gaps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv(ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_RELEVANT)
     tools = _reading(data_driven(), monkeypatch)
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"who is the treasurer of the board at {URL}")
     assert shaped["truncated"] is True and "text=true" in shaped["note"]
@@ -83,6 +84,7 @@ async def test_a_gapped_view_is_truncated_and_fetch_raw_rebuilds_the_page_from_i
 
 @pytest.mark.usefixtures("members")
 async def test_a_caller_without_fetch_raw_sees_the_parts_and_no_pointer_to_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_RELEVANT)
     tools = _reading(data_driven(), monkeypatch)
     caller = Principal("caller", frozenset({MCP_TOOL_WEB_RUN, MCP_TOOL_EXTRACT}))
     arguments = {"prompt": f"who is the treasurer of the board at {URL}"}
@@ -96,6 +98,7 @@ async def test_a_caller_without_fetch_raw_sees_the_parts_and_no_pointer_to_it(mo
 
 @pytest.mark.usefixtures("members")
 async def test_a_web_run_read_returned_whole_is_not_truncated(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_RELEVANT)
     tools = _reading(data_driven(), monkeypatch, content=PAGE[:3000])
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"who is the treasurer of the board at {URL}")
     assert shaped["truncated"] is False
@@ -129,8 +132,7 @@ def test_a_match_the_start_already_shows_keeps_the_start() -> None:
 
 
 @pytest.mark.usefixtures("members")
-async def test_start_shows_the_page_from_its_first_character_as_before(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(ENV_MCP_PAGE_VIEW, MCP_PAGE_VIEW_START)
+async def test_by_default_a_page_shows_from_its_first_character(monkeypatch: pytest.MonkeyPatch) -> None:
     tools = _reading(data_driven(), monkeypatch)
     shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"who is the treasurer of the board at {URL}")
     content = shaped["documents"][0]["content"]
