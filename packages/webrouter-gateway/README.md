@@ -529,6 +529,64 @@ and send its answer. With the defaults, that is a little over 300 seconds.
 - **The Compose deployment's Caddy needs no change.** It sets no read, write or response timeout, so it
   waits as long as the Gateway does, and it closes an idle connection after 2 minutes.
 
+### Routing profiles
+
+A routing profile picks the router that orders a team's vendors when a call names no `vendor`. With
+no profile, a team's calls use the library's own `auto` order. Define profiles under `routing` and give a
+team one with `profile`:
+
+```yaml
+routing:
+  external_routers: false
+  profiles:
+    - { id: cheap, router: optimize_for, options: { optimize_for: cost } }
+    - id: ranked
+      router: remote
+      options: { url: https://router.example.com/route, decision_cost_usd: 0 }
+      secret: env:ROUTER_SERVICE_KEY
+teams:
+  - { id: research, profile: cheap }
+```
+
+- **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
+  A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
+- **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
+  `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
+  before anything is held, whatever `unpriced` says, because one hold could not cover where the call goes.
+- **A call holds the price of what its profile sends first**, with the options its router set, such as a deeper
+  search. When that costs more than the call first held for, the call's one hold grows to its price before it is
+  sent, so a budget with room for it alone serves the call, and one without room refuses it with nothing sent.
+  The first hold is taken before the router decides, at the price of the first vendor the estimate lists, so near
+  the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
+  does not spend is given back when it settles.
+- **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
+  profile's router once, with no network call. A misspelled router or option then stops `up` instead of
+  failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
+- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
+  `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
+  whatever the switch. A router name an application registered itself, `fallback` and `auto`
+  included, counts as a network router.
+- **Every other router asks a service over the network and needs `external_routers: true`.** That covers
+  `remote`, `llm`, `gemini` and `systemone`, a self-hosted endpoint on the same host included, any installed
+  plugin router, and a `fallback` with any such member. While the switch is off, a routed call on such a profile
+  is refused with `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that
+  names its `vendor` is not routed, so it still runs, and so do live data catalogue reads, which name theirs, and
+  the MCP tool list, which asks no router.
+- **A network decider is sent the text of each call it routes.** That is the query, or for an extract the URLs,
+  with the vendors the key may use. With the switch on, that text leaves for whoever runs the decider.
+- **A network router must be declared free.** The Gateway does not count a decider's cost toward any budget.
+  With the switch on, gateway.yaml does not load unless each network router in a profile sets
+  `decision_cost_usd: 0`: in `options` for a single router, or in each fallback member's own mapping. A
+  self-hosted model is the usual case. The Gateway takes `decision_cost_usd` out before it builds the router.
+- **A built-in network decider's key is the profile's `secret`**, an `env:` or `file:` reference like a
+  credential's. Gateway routers never read keys from the Gateway's environment, and `options` cannot hold
+  `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
+  can hold only one such router, and a `fallback` member cannot itself be a `fallback`. In a `fallback`, only
+  that member is given the key. A profile with no such router cannot have a `secret`.
+- **The key is read on every call.** When it cannot be read, the call fails with
+  `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
+  with the new key, and calls already running finish on the old one.
+
 ### Client addresses
 
 A key with `--allow-cidr` ranges answers only clients inside them. Any other client gets a 403

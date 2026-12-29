@@ -8,8 +8,8 @@ from typing import Any
 import httpx
 import pytest
 from pydantic import ValidationError
-from tests.gateway.browser.conftest import SECRET, Client, FakeSteel, Stand, app_of
-from tests.gateway.execution.conftest import TEAM
+from tests.gateway.browser.conftest import MAY_BROWSE, SECRET, Client, FakeSteel, Stand, app_of
+from tests.gateway.execution.conftest import SET, TEAM
 from tests.gateway.mcp.conftest import call, refused, rpc
 from tests.providers.test_browserbase_browser import _Browserbase
 
@@ -18,6 +18,7 @@ from web_router.providers.base import AsyncBrowserHandle
 from web_router.types_page import PageState
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.config.schema_browser import Captcha
+from web_router_gateway.execution import Grant
 from web_router_gateway.mcp.browser import properties
 
 CAPTCHA = {"sites": ["example.com"], "session_usd": 0.05}
@@ -86,10 +87,14 @@ async def test_solving_is_offered_with_its_price_and_sites_only_when_configured(
     assert "does not take solve_captchas" in message and not stand.steel.opens
 
 
+ROUTED = Grant(SET, methods=MAY_BROWSE.methods, profile="ranked", routing_refused=True)  # its profile cannot run
+
+
+@pytest.mark.parametrize("grant", [MAY_BROWSE, ROUTED], ids=["no profile", "routing profile"])
 async def test_a_solving_session_passes_steel_over_keeps_to_its_sites_and_pays_the_fee_once(
-    gateway: Client, stand: Stand, visited: list[str]
-) -> None:
-    async with gateway(browser=OFFERED) as client:
+    gateway: Client, stand: Stand, visited: list[str], grant: Grant
+) -> None:  # whatever the team's routing profile: a session names its vendor
+    async with gateway(app_of(stand, grant, browser=OFFERED)) as client:
         opened = await call(client, "browser_open", SOLVING)
         session = {"session_id": opened["structuredContent"]["session_id"]}
         elsewhere = await call(client, "browser_goto", {**session, "url": "https://example.org/"})
