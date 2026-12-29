@@ -17,7 +17,7 @@ router releases every handle still open when it is closed.
 from __future__ import annotations
 
 import threading
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from contextlib import AsyncExitStack, ExitStack
 from types import TracebackType
 from typing import Any
@@ -47,6 +47,7 @@ from web_router.client_vendors_compat import renamed_credentials
 from web_router.client_warmup import AsyncWarmup, SyncWarmup
 from web_router.constants import BROWSE_TIMEOUT, DEFAULT_PROVIDER, MSG_SYNC_ROUTER_ASYNC_CLIENT
 from web_router.exceptions import ConfigurationError
+from web_router.hooks import PolicyHook
 from web_router.provider_ids import check_provider_id
 from web_router.providers._pinning import backend_of
 from web_router.providers._runtime import HopTimeout, Runtime
@@ -106,6 +107,7 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
+        hooks: Sequence[PolicyHook] = (),
         gateway_url: str | None = None,
         api_key: str | None = None,
     ) -> None:
@@ -126,14 +128,15 @@ class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_Hand
             hop_timeout, timeout_cooldown: Hop cap, or one per method (half time left; ``False``: none); its cooldown.
             cache: An opt-in response cache, which keeps query and page text: a store, a ``Cache``, ``"memory"`` or
                 a file path; unset, ``WEB_ROUTER_CACHE``; ``None`` for none (:mod:`web_router.client_cache`).
+            hooks: Policy hooks every call runs through, in order (:mod:`web_router.hooks`); none by default.
             gateway_url, api_key: Send the calls to this WebRouter Gateway instead (:mod:`web_router.client_gateway`).
         """
         if gateway_url is not None or api_key is not None:
             from web_router.client_gateway import enter_gateway_mode  # it subclasses the routers below
 
-            enter_gateway_mode(self, locals())
+            enter_gateway_mode(self, {**locals(), "hooks": tuple(hooks) or ()})  # an empty list holds no hook
             return
-        self.use_environment = use_environment
+        self.use_environment, self._hooks = use_environment, tuple(hooks)
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
         self._init_vendors(renamed_credentials(data_api_credentials, vendor_credentials))
         name = provider_name(provider)
@@ -291,6 +294,7 @@ class WebRouter(
         timeout_cooldown: bool = True,
         use_environment: bool = True,
         cache: CacheArg = FROM_ENVIRONMENT,
+        hooks: Sequence[PolicyHook] = (),
         gateway_url: str | None = None,
         api_key: str | None = None,
     ) -> None:
@@ -314,6 +318,7 @@ class WebRouter(
             timeout_cooldown=timeout_cooldown,
             use_environment=use_environment,
             cache=cache,
+            hooks=hooks,
             gateway_url=gateway_url,
             api_key=api_key,
         )
@@ -339,9 +344,8 @@ class WebRouter(
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
-        A job, like :meth:`research`: the vendor's agent drives one of its own browsers through the task and answers in
-        minutes. It blocks until it has an answer -- use :meth:`submit_browse` where that would hold a request
-        thread.
+        A job, like :meth:`research`: the vendor's agent drives one of its own browsers through the task and answers
+        in minutes. It blocks until then -- use :meth:`submit_browse` where that would hold a request thread.
 
         Args:
             start_url: The page to start on. A backend that cannot find a first
@@ -396,19 +400,16 @@ class WebRouter(
     def close(self) -> None:
         """Release every browser session still open, then close every provider, and the router, built here.
 
-        A provider passed in already constructed is the caller's to close; this
-        router never cached it and must not shut its client down. Sessions are
-        released whichever provider opened them, since this router opened them.
-        A session whose release fails stays tracked, so calling this again
-        retries it. A call a benchmark timed out on may still be running on
-        its thread; it is waited for first -- bounded by that provider's own
-        HTTP timeout -- so no client is closed under a live call.
+        A provider passed in already constructed is the caller's to close; this router never cached it and must not
+        shut its client down. Sessions are released whichever provider opened them, since this router opened them.
+        A session whose release fails stays tracked, so calling this again retries it. A call a benchmark timed out
+        on may still be running on its thread; it is waited for first -- bounded by that provider's own HTTP
+        timeout -- so no client is closed under a live call.
         """
         self._stragglers.join()
         with ExitStack() as stack:
-            # Callbacks run last-in, first-out: the providers are pushed first
-            # so they close after the releases, which need their clients. A
-            # release that fails does not stop the rest.
+            # Callbacks run last-in, first-out: the providers are pushed first so they close after the releases,
+            # which need their clients. A release that fails does not stop the rest.
             stack.callback(self._close_router)
             stack.callback(self._close_cache)
             stack.callback(self._close_vendors)
@@ -521,7 +522,6 @@ class AsyncWebRouter(
             stack.push_async_callback(self._aclose_router)
             stack.push_async_callback(self._aclose_cache)
             stack.push_async_callback(self._aclose_vendors)
-
             for instance in self._all_instances():
                 stack.push_async_callback(instance.aclose)
             for handle in self._open_handles():

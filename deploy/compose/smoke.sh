@@ -33,7 +33,7 @@ fetch() { curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$@" || true; }
 unreachable() { ! "$@" >/dev/null 2>&1; }
 
 ./init-secrets.sh >/dev/null
-compose build --quiet gateway
+compose build --quiet
 compose down -v --remove-orphans >/dev/null 2>&1 || true
 
 # 1. From nothing: migrate creates the schema, then the Gateway and Caddy become healthy.
