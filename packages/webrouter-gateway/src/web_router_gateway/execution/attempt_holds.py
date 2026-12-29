@@ -48,17 +48,16 @@ class AttemptHolds:
     def could_run(self, attempt: Attempt) -> bool:
         """The route's ``could_run``, which holds nothing: whether the key's grant and the hold let ``attempt`` run.
 
-        A backend with only refused ones after it is the last, so it keeps the time left. The per-call cap counts what
-        the call's earlier attempts hold, so fallbacks together stay within it. Once one is refused, all are.
+        A backend with only refused ones after it is the last, so it keeps the time left. Once one is refused, all are.
         """
-        spent = sum(one.micros for one in self.taken if one.attempt is not None)
-        return self.refused is None and self._granted(attempt) and not self.hold.skips(attempt.id, spent)
+        return self._price(attempt) is not None
 
     def before(self, attempt: Attempt) -> bool:
         """The route's ``before_attempt``: hold ``attempt``, unless :meth:`could_run` or the ledger refuses it."""
-        if not self.could_run(attempt):
+        price = self._price(attempt)
+        if price is None:
             return False
-        micros = self.hold.attempt_micros(attempt.id)
+        micros = self.hold.held(price)
         if self.taken[0].attempt is None:
             return self._first(attempt.id, micros)
         taken = Taken(f"{self.taken[0].id}:{len(self.taken)}", micros, attempt.id)
@@ -69,6 +68,17 @@ class AttemptHolds:
             return False
         self.taken.append(taken)
         return True
+
+    def _price(self, attempt: Attempt) -> int | None:
+        """``attempt``'s price as sent (:meth:`Hold.sent_price`), or ``None`` when it may not run.
+
+        The per-call cap counts what the call's earlier attempts hold, so fallbacks together stay within it.
+        """
+        if self.refused is not None or not self._granted(attempt):
+            return None
+        price = self.hold.sent_price(attempt)
+        spent = sum(one.micros for one in self.taken if one.attempt is not None)
+        return None if price is None or self.hold.over_cap(price, spent) else price
 
     def _first(self, attempt_id: str, micros: int) -> bool:
         """Cover the first attempt with the first hold, grown to its price when the route sent a dearer one first.

@@ -483,9 +483,12 @@ teams:
 - **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
   `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
   before anything is held, whatever `unpriced` says, because one hold could not cover where the call goes.
-- **A call holds the price of the vendor its profile sends first.** When that vendor costs more than the one the
-  call first held for, the call's one hold grows to its price before it is sent, so a budget with room for that
-  vendor alone serves the call, and one without room refuses it with nothing sent.
+- **A call holds the price of what its profile sends first**, with the options its router set, such as a deeper
+  search. When that costs more than the call first held for, the call's one hold grows to its price before it is
+  sent, so a budget with room for it alone serves the call, and one without room refuses it with nothing sent.
+  The first hold is taken before the router decides, at the price of the first vendor the estimate lists, so near
+  the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
+  does not spend is given back when it settles.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
   profile's router once, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
