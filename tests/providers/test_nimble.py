@@ -8,15 +8,11 @@ import pytest
 
 from web_router.constants import RESEARCH_HTTP_TIMEOUT
 from web_router.exceptions import ConfigurationError, UnsupportedFormatError
-from web_router.types import ExtractFormat, ExtractRequest, SearchDepth, SearchRequest
-
-pytest.importorskip("nimble_python", reason="nimble extra not installed")
-
-from nimble_python import AsyncNimble
-
 from web_router.providers._deadline import research_deadline
+from web_router.providers._nimble_http import AsyncNimbleClient
 from web_router.providers.nimble import NimbleExtractProvider, NimbleProvider, NimbleResearchProvider
 from web_router.providers.nimble_live_data import NimbleLiveDataProvider
+from web_router.types import ExtractFormat, ExtractRequest, SearchDepth, SearchRequest
 
 URL = "https://example.com"
 
@@ -241,15 +237,15 @@ def test_live_extract_returns_page_content() -> None:
 _PROVIDER_CLASSES = [NimbleProvider, NimbleExtractProvider, NimbleLiveDataProvider, NimbleResearchProvider]
 
 
-def _caller_client(seen: list[httpx.Request] | None = None) -> AsyncNimble:
-    """An ``AsyncNimble`` built the way an app holding one per end user builds it."""
+def _caller_client(seen: list[httpx.Request] | None = None) -> AsyncNimbleClient:
+    """An ``AsyncNimbleClient`` built the way an app holding one per end user builds it."""
 
     def handle(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
         return httpx.Response(200, json={"results": [{"url": "https://a.com", "title": "A"}]})
 
-    return AsyncNimble(
+    return AsyncNimbleClient(
         api_key="end-user-key",
         default_headers={"X-Custom-Header": "value"},
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
@@ -317,7 +313,7 @@ def test_options_given_beside_the_client_are_laid_over_it_on_the_same_connection
     provider = NimbleProvider(async_client=client, timeout=5)
 
     assert provider._async_client.timeout == 5
-    assert provider._async_client._client is client._client
+    assert provider._async_client._http is client._http
     assert client.timeout != 5, "the caller's own client is left as it was"
 
 
@@ -338,14 +334,14 @@ def test_research_keeps_the_caller_s_client_timeout(
     Connect, write and pool stay as the caller set them, and a client with no
     read limit keeps none rather than taking our 120 seconds.
     """
-    client = AsyncNimble(api_key="end-user-key", timeout=client_timeout)
+    client = AsyncNimbleClient(api_key="end-user-key", timeout=client_timeout)
 
     assert NimbleResearchProvider(async_client=client)._abudgeted().timeout == expected
     assert NimbleResearchProvider(async_client=client, timeout=3)._abudgeted().timeout == 3, "a timeout given wins"
 
 
 def test_the_research_budget_clamps_only_the_read_limit_of_the_caller_s_client() -> None:
-    client = AsyncNimble(api_key="end-user-key", timeout=httpx.Timeout(2.0, read=None))
+    client = AsyncNimbleClient(api_key="end-user-key", timeout=httpx.Timeout(2.0, read=None))
 
     with research_deadline(time.monotonic() + 30):
         timeout = NimbleResearchProvider(async_client=client)._abudgeted().timeout

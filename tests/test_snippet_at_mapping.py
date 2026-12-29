@@ -35,7 +35,6 @@ def test_the_result_model_keeps_the_description_it_is_given() -> None:
 
 
 def test_nimbles_body_in_description_maps_to_a_snippet_and_the_body(monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("nimble_python", reason="nimble extra not installed")
     from web_router.providers.nimble import NimbleProvider
 
     monkeypatch.setenv("NIMBLE_API_KEY", "test-key")

@@ -1,0 +1,268 @@
+{
+  "vendor": "theswarm",
+  "name": "The Swarm",
+  "category": "enrichment",
+  "summary": "Search and fetch professional profiles and companies, map your team's relationships, and read LinkedIn posts and engagement.",
+  "docs_url": "https://docs.theswarm.com/docs/api-reference/introduction",
+  "pricing_url": "https://www.theswarm.com/pricing",
+  "base_url": "https://bee.theswarm.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": ["THESWARM_API_KEY"],
+        "description": "A The Swarm team API key (Team Settings > API; owner or admin role, Premium plan). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {"in": "header", "name": "x-api-key", "value": "{api_key}"}
+    ]
+  },
+  "notes": [
+    "Credits count results, not requests: search and relationships are free, fetch costs 1 credit per record returned, failed or empty calls cost nothing. A 402 means the allowance is spent or overage protection paused the team.",
+    "Search, relationships and the network mapper take an OpenSearch (Elasticsearch DSL) query object over the fields in the profile and company mappings; search returns ids only, which fetch turns into records.",
+    "Rate limit: 60 requests per minute; over it returns 429.",
+    "Search and relationships are reads over POST. Adding connectors, creating teams and data-subject requests are not in this entry."
+  ],
+  "sources": [
+    "https://docs.theswarm.com/docs/api-reference/introduction",
+    "https://docs.theswarm.com/docs/api-reference/credits-usage",
+    "https://docs.theswarm.com/docs/api-reference/pagination",
+    "https://docs.theswarm.com/docs/api-reference/rate-limiting",
+    "https://docs.theswarm.com/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "theswarm.profiles.search",
+      "name": "Search profiles",
+      "summary": "Profile ids matching an OpenSearch DSL query, to pass to fetch.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/profiles/search",
+      "params": {
+        "query": {"in": "body", "type": "object", "required": true, "description": "OpenSearch DSL query over the v3 profile mapping.", "example": {"match": {"profile_info.job_title": {"query": "Data Scientist"}}}},
+        "limit": {"in": "body", "type": "integer", "description": "Results per page, default 100, max 1000; must be 1000 with stable_pagination."},
+        "pagination_token": {"in": "body", "type": "string", "description": "Token from the previous response, for the next page."},
+        "stable_pagination": {"in": "body", "type": "boolean", "description": "Point-in-time paging that stays consistent across pages; the snapshot expires 5 minutes after the search."},
+        "in_network_only": {"in": "body", "type": "boolean", "description": "Only profiles connected to your team's network."},
+        "x_authenticate_team": {"in": "header", "wire_name": "x-authenticate-team", "type": "string", "description": "Partner accounts only: run in the context of this child team id."}
+      },
+      "notes": ["Free. A read over POST. Returns ids only; fetch them for the records."],
+      "job": "people.search",
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/search-profiles",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/search-profiles"}
+    },
+    {
+      "id": "theswarm.profiles.fetch",
+      "name": "Fetch profiles",
+      "summary": "Full profile records by Swarm id, LinkedIn slug, numeric id or entity id, with tags and lists.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/profiles/fetch",
+      "params": {
+        "ids": {"in": "body", "type": "array", "description": "The Swarm profile ids, up to 1,000."},
+        "linkedin_names": {"in": "body", "type": "array", "description": "LinkedIn public profile URL slugs, up to 1,000.", "example": ["williamhgates"]},
+        "linkedin_ids": {"in": "body", "type": "array", "description": "LinkedIn numeric member ids, up to 1,000."},
+        "linkedin_entity_ids": {"in": "body", "type": "array", "description": "LinkedIn alphanumeric entity ids, up to 1,000."},
+        "fields": {"in": "body", "type": "array", "description": "Parts to return: tags, lists, profile_info."},
+        "x_authenticate_team": {"in": "header", "wire_name": "x-authenticate-team", "type": "string", "description": "Partner accounts only: run in the context of this child team id."}
+      },
+      "notes": ["Billed: 1 credit per profile returned. A read over POST."],
+      "job": "people.enrich",
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/fetch-profile",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/fetch-profile"}
+    },
+    {
+      "id": "theswarm.profiles.refresh",
+      "name": "Fetch a refreshed profile",
+      "summary": "Up-to-date profile data for one LinkedIn URL slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/profiles/fetch/refresh",
+      "params": {
+        "linkedinName": {"in": "query", "type": "string", "required": true, "description": "LinkedIn URL slug of the profile.", "example": "williamhgates"}
+      },
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.companies.search",
+      "name": "Search companies",
+      "summary": "Company ids matching an OpenSearch DSL query, to pass to fetch.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/companies/search",
+      "params": {
+        "query": {"in": "body", "type": "object", "required": true, "description": "OpenSearch DSL query over the v3 company mapping.", "example": {"match": {"company_info.industry": {"query": "Financial Services"}}}},
+        "limit": {"in": "body", "type": "integer", "description": "Results per page, default 100, max 1000; must be 1000 with stable_pagination."},
+        "pagination_token": {"in": "body", "type": "string", "description": "Token from the previous response, for the next page."},
+        "stable_pagination": {"in": "body", "type": "boolean", "description": "Point-in-time paging that stays consistent across pages."},
+        "x_authenticate_team": {"in": "header", "wire_name": "x-authenticate-team", "type": "string", "description": "Partner accounts only: run in the context of this child team id."}
+      },
+      "notes": ["Free. A read over POST. Returns ids only; fetch them for the records."],
+      "job": "companies.search",
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/search-companies",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/search-companies"}
+    },
+    {
+      "id": "theswarm.companies.fetch",
+      "name": "Fetch companies",
+      "summary": "Full company records by Swarm id, LinkedIn slug or numeric id, with tags.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/companies/fetch",
+      "params": {
+        "ids": {"in": "body", "type": "array", "description": "The Swarm company ids, up to 1,000."},
+        "linkedin_names": {"in": "body", "type": "array", "description": "LinkedIn company URL slugs, up to 1,000.", "example": ["microsoft"]},
+        "linkedin_ids": {"in": "body", "type": "array", "description": "LinkedIn numeric company ids, up to 1,000."},
+        "fields": {"in": "body", "type": "array", "description": "Parts to return."},
+        "x_authenticate_team": {"in": "header", "wire_name": "x-authenticate-team", "type": "string", "description": "Partner accounts only: run in the context of this child team id."}
+      },
+      "notes": ["Billed: 1 credit per company returned. A read over POST."],
+      "job": "companies.enrich",
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/fetch-company",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/fetch-company"}
+    },
+    {
+      "id": "theswarm.relationships.search",
+      "name": "Search your team's relationships",
+      "summary": "People connected to your team that match a query, with who knows them and how.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/relationships",
+      "params": {
+        "query": {"in": "body", "type": "object", "required": true, "description": "OpenSearch DSL query over connection data.", "example": {"match": {"profile_info.current_company_name": {"query": "Stripe"}}}},
+        "limit": {"in": "body", "type": "integer", "description": "Results per page."},
+        "pagination_token": {"in": "body", "type": "string", "description": "Token from the previous response, for the next page."},
+        "x_authenticate_team": {"in": "header", "wire_name": "x-authenticate-team", "type": "string", "description": "Partner accounts only: run in the context of this child team id."}
+      },
+      "notes": ["Free. A read over POST."],
+      "job": "people.relationships",
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/relationships",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/relationships"}
+    },
+    {
+      "id": "theswarm.network_mapper.start",
+      "name": "Start a partner network map",
+      "summary": "Map connections across the partner network into a target company.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/network-mapper",
+      "params": {
+        "query": {"in": "body", "type": "object", "required": true, "description": "OpenSearch DSL query selecting the people to map.", "example": {"match_all": {}}},
+        "mapping_company_website": {"in": "body", "type": "string", "required": true, "description": "Website of the company to map the network for.", "example": "stripe.com"}
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per non-empty response. Partner permission required, else 403.",
+        "Long-running: poll network_mapper.status with the returned task id."
+      ],
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/network-mapper",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/network-mapper"}
+    },
+    {
+      "id": "theswarm.network_mapper.status",
+      "name": "Get a network map's status",
+      "summary": "Status and result of a network mapper task.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/network-mapper/status",
+      "params": {
+        "task_id": {"in": "query", "type": "string", "required": true, "description": "Task id returned by network_mapper.start."}
+      },
+      "docs_url": "https://docs.theswarm.com/docs/endpoints/v3/network-mapper-status",
+      "verified": {"docs": "https://docs.theswarm.com/docs/endpoints/v3/network-mapper-status"}
+    },
+    {
+      "id": "theswarm.social.profile_posts",
+      "name": "List a person's LinkedIn posts",
+      "summary": "LinkedIn posts published by a person.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social/profile/posts",
+      "params": {
+        "linkedinID": {"in": "query", "type": "string", "description": "LinkedIn URL slug of the person."},
+        "linkedinName": {"in": "query", "type": "string", "description": "LinkedIn URL slug of the person.", "example": "williamhgates"},
+        "linkedinEntityID": {"in": "query", "type": "string", "description": "LinkedIn alphanumeric entity id of the person."},
+        "perPage": {"in": "query", "type": "integer", "description": "Posts to return, max 100."},
+        "paginationToken": {"in": "query", "type": "string", "description": "Token from the previous response."}
+      },
+      "job": "social.posts",
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.social.company_posts",
+      "name": "List a company's LinkedIn posts",
+      "summary": "LinkedIn posts published by a company page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social/company/posts",
+      "params": {
+        "linkedinID": {"in": "query", "type": "string", "description": "LinkedIn company URL slug."},
+        "linkedinName": {"in": "query", "type": "string", "description": "LinkedIn company URL slug.", "example": "microsoft"},
+        "perPage": {"in": "query", "type": "integer", "description": "Posts per page."},
+        "page": {"in": "query", "type": "integer", "description": "Page number, from 1."}
+      },
+      "job": "social.posts",
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.social.post_reactions",
+      "name": "List reactions on a LinkedIn post",
+      "summary": "People who reacted to a post, by post URN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social/post/{urn}/reactions",
+      "params": {
+        "urn": {"in": "path", "type": "string", "required": true, "description": "LinkedIn post URN, as returned by the posts endpoints."},
+        "perPage": {"in": "query", "type": "integer", "description": "Items per page, default 10, max 100."},
+        "paginationToken": {"in": "query", "type": "string", "description": "Token from the previous response; omit for the first page."}
+      },
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.social.post_reshares",
+      "name": "List reshares of a LinkedIn post",
+      "summary": "Reshares of a post, by post URN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social/post/{urn}/reshares",
+      "params": {
+        "urn": {"in": "path", "type": "string", "required": true, "description": "LinkedIn post URN, as returned by the posts endpoints."},
+        "perPage": {"in": "query", "type": "integer", "description": "Items per page, default 10, max 100."},
+        "paginationToken": {"in": "query", "type": "string", "description": "Token from the previous response; omit for the first page."}
+      },
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.social.post_comments",
+      "name": "List comments on a LinkedIn post",
+      "summary": "Comments on a post, by post URN.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/social/post/{urn}/comments",
+      "params": {
+        "urn": {"in": "path", "type": "string", "required": true, "description": "LinkedIn post URN, as returned by the posts endpoints."},
+        "perPage": {"in": "query", "type": "integer", "description": "Items per page, default 10, max 100."},
+        "paginationToken": {"in": "query", "type": "string", "description": "Token from the previous response; omit for the first page."}
+      },
+      "docs_url": "https://docs.theswarm.com/openapi.json",
+      "verified": {"docs": "https://docs.theswarm.com/openapi.json"}
+    },
+    {
+      "id": "theswarm.credits.usage",
+      "name": "Get credit usage",
+      "summary": "Credits your team has used in the current billing period.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/credits/usage",
+      "notes": ["Free."],
+      "job": "account.usage",
+      "docs_url": "https://docs.theswarm.com/docs/api-reference/credits-usage",
+      "verified": {"docs": "https://docs.theswarm.com/docs/api-reference/credits-usage"}
+    }
+  ]
+}

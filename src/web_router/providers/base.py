@@ -91,8 +91,13 @@ from web_router.providers._credential import _CredentialMixin
 from web_router.providers._deadline import _DeadlineMixin, _is_timeout, _job_window, current_deadline
 from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
+from web_router.providers._job_answer import _JobAnswer
 from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
+from web_router.providers._reattach import _BrowseReattach, _ResearchReattach
+from web_router.providers._safe_search import REFUSALS, refused_safe_search
+from web_router.providers._safe_search_served import served
+from web_router.providers._states import translate_state
 from web_router.routing.metered import collected_cost
 from web_router.types import (
     BrowseRequest,
@@ -131,7 +136,6 @@ class _Unasked(enum.Enum):
 
 _UNASKED = _Unasked.UNASKED
 """A handle's control URL before the backend was asked for it: not the ``None`` of a backend that has none."""
-_StateT = TypeVar("_StateT", bound=str)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
 _ResponseT = TypeVar("_ResponseT")
 _ResponseT_co = TypeVar("_ResponseT_co", covariant=True)
@@ -216,31 +220,29 @@ class SearchProvider(_BaseProvider):
     def search(self, request: SearchRequest) -> SearchResponse:
         """Validate the request, run it, and wrap any backend failure."""
         self.validate(request)
-        return self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED)
+        return served(self, request, self._bounded(lambda: self._search(request), MSG_SEARCH_FAILED))
 
     async def asearch(self, request: SearchRequest) -> SearchResponse:
         """Async counterpart of :meth:`search`."""
         self.validate(request)
-        return await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED)
+        return served(self, request, await self._abounded(lambda: self._asearch(request), MSG_SEARCH_FAILED))
 
     def validate(self, request: SearchRequest) -> None:
         """Raise :class:`UnsupportedParameterError` for an option this backend does not map, or a value it refuses."""
         self._reject_unmapped(request)
         if refused := self.refused_values(request):
             levels = ", ".join(repr(level) for level in get_args(SearchDepth) if level in self.depth_levels)
-            reasons = {**self.refusal_reasons, "search_depth": MSG_UNSUPPORTED_DEPTH.format(levels=levels)}
+            reasons = {**REFUSALS, **self.refusal_reasons, "search_depth": MSG_UNSUPPORTED_DEPTH.format(levels=levels)}
             detail = " ".join(dict.fromkeys(reasons[name] for name in sorted(refused) if name in reasons))
             raise UnsupportedParameterError(self.name, refused, values=refused, detail=detail)
 
     @classmethod
     def refused_values(cls, request: SearchRequest) -> dict[str, Any]:
         """A depth outside :attr:`depth_levels` and :meth:`refused_options`, mapped ones only; read keyless."""
-        depth = request.search_depth
-        mapped = depth is not None and "search_depth" in cls.supported_parameters
-        refused = {"search_depth": depth} if mapped and depth not in cls.depth_levels else {}
-        options = cls.refused_options(request).items()
-        refused |= {name: value for name, value in options if name in cls.supported_parameters}
-        return refused
+        depth, mapped = request.search_depth, "search_depth" in cls.supported_parameters
+        refused = {"search_depth": depth} if mapped and depth is not None and depth not in cls.depth_levels else {}
+        options = {**cls.refused_options(request), **refused_safe_search(cls, request)}.items()
+        return refused | {name: value for name, value in options if name in cls.supported_parameters}
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
@@ -324,7 +326,7 @@ class ExtractProvider(_BaseProvider):
         :data:`~web_router.constants.MAX_CONCURRENT_EXTRACTS` at a time, their
         starts at least :attr:`min_start_interval` apart. Under a deadline each
         call is cancelled when it arrives, and its URLs reported as failures
-        beside the documents that came back in time.
+        beside the documents that came back in time (``auto`` and ``max`` leave that to their members).
         """
         self.validate(request)
         deadline = current_deadline()
@@ -344,6 +346,7 @@ class ExtractProvider(_BaseProvider):
                 return await self._aextract_within(deadline, request, urls)
 
         outcomes = await asyncio.gather(*(_one(urls) for urls in batches), return_exceptions=True)
+
         collected = _Collected(self.name, request.urls)
         for urls, outcome in zip(batches, outcomes, strict=True):
             if isinstance(outcome, ExtractResponse):
@@ -401,6 +404,7 @@ class _Collected:
         response = named_failures(response, urls)
         documents, error_pages = split_error_pages(response.documents, urls, [f.url for f in response.failures])
         failures = [*response.failures, *error_pages, *left_out(response, urls)]
+
         self.documents.extend(documents)
         self.failures.extend(failures)
         self.reported += len(failures)
@@ -450,6 +454,7 @@ class _Collected:
             urls, error = self.errors[0]
             if len(self.failures) == len(urls):
                 return error
+
         failures = self.failures or [ExtractFailure(url=url, error=MSG_EXTRACT_NO_DOCUMENT) for url in self.requested]
         late = [error for _, error in self.errors if isinstance(error, DeadlineExceededError)]
         if late and len(late) == len(self.errors) and not self.reported:
@@ -586,9 +591,8 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
 
     The backend accepts the work, carries on with it for somewhere between a minute and an hour, and answers when it
     is done. That shape is owned here -- starting a run, backing off while it is polled, timing out, cancelling, and
-    turning a finished run into an answer or the reason there is none -- so
-    a provider implements only how its API starts a run and how it reports one:
-    :meth:`_start` and :meth:`_fetch`, plus their async counterparts.
+    turning a finished run into an answer or the reason there is none -- so a provider implements only how its API
+    starts a run and how it reports one: :meth:`_start` and :meth:`_fetch`, plus their async counterparts.
 
     A method built on this -- :class:`ResearchProvider` is one -- names its request, progress and response types,
     implements :meth:`submit` and :meth:`asubmit` to hand back its own :class:`Job`, says in :meth:`_timed_out` what
@@ -726,7 +730,7 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
         A status the table does not list raises rather than being passed through: an unrecognized state is a backend
         that has changed under us, and treating it as "still running" would poll a finished job forever.
         """
-        return _translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_JOB_UNKNOWN_STATE)
 
     def _begin(self, request: _RequestT) -> _ProgressT:
         """Validate the request and start the run, for :meth:`submit` to wrap in a job."""
@@ -760,7 +764,7 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
         return await self._awrapped(awaitable, self._failed_message)
 
 
-class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
+class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
     """A run in progress, and the handle you wait on.
 
     Polling backs off as the run goes on, so a job that takes an hour is not asked about two thousand times, and
@@ -784,9 +788,6 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
     decision: Any = None
     """The answer's ``decision``: under a budget, the effort it mapped and what it charged the start."""
 
-    stamp: Callable[[Any], Any] | None = None  # applied once to the finished answer: what the run took and cost
-    gate: Any = None  # a hooks.JobGate: the router's after_call hooks, and a poll keeps only an answer they pass
-
     def __init__(
         self,
         provider: JobProvider[_RequestT, _ProgressT, _ResponseT],
@@ -807,6 +808,8 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         """The backend running it."""
         return self._provider.name
 
+    vendor = provider
+
     @property
     def state(self) -> JobState:
         """Where the run was the last time anyone looked, without asking again."""
@@ -823,18 +826,25 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         return self._provider.resumable
 
     def status(self) -> _ProgressT:
-        """Ask the backend where the run is now; a finished run is not asked again, and its last progress stands."""
-        done = self._progress.is_terminal
-        progress = self._stamped(self._progress if done else self._provider.poll(self._request, self.job_id))
-        self._progress = progress if self.gate is None else self.gate.passed(progress)
-        return self._progress
+        """Ask the backend where the run is now; a finished run is not asked again, and its last progress stands.
+
+        Raises ``PolicyError`` each time once a policy hook refused the answer.
+        """
+        if not self._progress.is_terminal:
+            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
+        if self.gate is None:
+            return self._progress
+        progress = self._progress = self.gate.passed(self._progress)
+        return progress  # not the attribute, which another poll may just have set to hold no answer
 
     async def astatus(self) -> _ProgressT:
-        """Async counterpart of :meth:`status`, awaiting a coroutine ``after_call`` in the ``gate``."""
-        done = self._progress.is_terminal
-        progress = self._stamped(self._progress if done else await self._provider.apoll(self._request, self.job_id))
-        self._progress = progress if self.gate is None else await self.gate.apassed(progress)
-        return self._progress
+        """Async counterpart of :meth:`status`."""
+        if not self._progress.is_terminal:
+            self._progress = self._stamped(await self._provider.apoll(self._request, self.job_id))
+        if self.gate is None:
+            return self._progress
+        progress = self._progress = await self.gate.apassed(self._progress)
+        return progress
 
     def result(self, *, timeout: float | _Default | None = _Default.TIMEOUT) -> _ResponseT:
         """Wait for the run to finish and return its answer.
@@ -847,6 +857,8 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
             WebRouterError: whatever the method's :meth:`JobProvider._timed_out` says, if ``timeout``
                 elapses first. The run is left alone; call this again to keep waiting.
             ProviderError: if the run failed or was cancelled.
+            PolicyError: if a policy hook refused the answer.
+            PolicyUnavailableError: if a hook gave no decision on it; call this again to ask once more.
         """
         wait = self._timeout(timeout)
         with _job_window(_deadline_for(wait), wait) as (deadline, wait):
@@ -944,22 +956,11 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
             self._progress = cast(Any, progress).model_copy(update={"response": response})
         return response
 
-    def meter(self, stamp: Callable[[Any], Any]) -> None:
-        """Put ``stamp`` on the answer once, as soon as the run has one: now, or when a poll first sees it."""
-        self.stamp = stamp
-        self._progress = self._stamped(self._progress)
-
-    def _stamped(self, progress: _ProgressT) -> _ProgressT:
-        if self.stamp is None or progress.response is None:
-            return progress
-        response, self.stamp = self.stamp(progress.response), None  # once: asking again must not move the clock
-        return cast(_ProgressT, cast(Any, progress).model_copy(update={"response": response}))
-
     def __repr__(self) -> str:
         return f"<{type(self).__name__} provider={self.provider!r} job_id={self.job_id!r} state={self.state!r}>"
 
 
-class ResearchProvider(JobProvider[ResearchRequest, ResearchProgress, ResearchResponse]):
+class ResearchProvider(_ResearchReattach, JobProvider[ResearchRequest, ResearchProgress, ResearchResponse]):
     """Base class for an agentic research backend.
 
     Research is a *job* rather than a call: the backend accepts the question, works on it for somewhere between a
@@ -1041,6 +1042,7 @@ class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
             ResearchTimeoutError: if ``timeout`` elapses first. The run is left
                 alone; call this again to keep waiting.
             ProviderError: if the run failed or was cancelled.
+            PolicyError: if a policy hook refused the answer.
         """
         return super().result(timeout=timeout)
 
@@ -1049,7 +1051,7 @@ class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
         return await super().aresult(timeout=timeout)
 
 
-class BrowseProvider(JobProvider[BrowseRequest, BrowseProgress, BrowseResponse]):
+class BrowseProvider(_BrowseReattach, JobProvider[BrowseRequest, BrowseProgress, BrowseResponse]):
     """Base class for a hosted browser-agent backend.
 
     A browse task is research with a browser instead of a search index: the
@@ -1409,7 +1411,7 @@ class BrowserProvider(_BaseProvider):
         backend has changed under us, and guessing "running" would keep paying
         for a session that may be long gone.
         """
-        return _translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
+        return translate_state(self.name, reported, states, MSG_BROWSER_UNKNOWN_STATE)
 
     # -- Helpers -------------------------------------------------------------
 
@@ -1492,6 +1494,8 @@ class _Handle:
     def provider(self) -> str:
         """The backend serving it."""
         return self._provider.name
+
+    vendor = provider
 
     @property
     def session_id(self) -> str:
@@ -1839,13 +1843,6 @@ class AsyncBrowserHandle(_Handle):
             await self.release()
         except WebRouterError as error:
             self._warn_masked(error)
-
-
-def _translate_state(provider: str, reported: str, states: Mapping[str, _StateT], message: str) -> _StateT:
-    try:
-        return states[reported]
-    except KeyError as exc:
-        raise ProviderError(provider, message.format(state=reported)) from exc
 
 
 def _deadline_for(timeout: float | None) -> float | None:

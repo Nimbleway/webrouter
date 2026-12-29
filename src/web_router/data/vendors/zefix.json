@@ -1,0 +1,248 @@
+{
+  "vendor": "zefix",
+  "name": "Zefix (Swiss commercial register)",
+  "category": "company-data",
+  "summary": "The Swiss central business name index: company search and records by UID, plus SOGC gazette publications.",
+  "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+  "base_url": "https://www.zefix.admin.ch/ZefixPublicREST",
+  "auth": {
+    "credentials": {
+      "username": {
+        "env": [
+          "ZEFIX_USERNAME"
+        ],
+        "description": "Zefix PublicREST user name, issued by the Federal Registry of Commerce on request."
+      },
+      "password": {
+        "env": [
+          "ZEFIX_PASSWORD"
+        ],
+        "description": "Zefix PublicREST password."
+      }
+    },
+    "basic": {
+      "username": "{username}",
+      "password": "{password}"
+    }
+  },
+  "notes": [
+    "HTTP Basic auth with credentials the Federal Registry of Commerce issues on request; the data is open (OGD, source must be named).",
+    "Name search matches the start of the name like the Zefix website's exact search; use * as a wildcard."
+  ],
+  "sources": [
+    "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+    "https://www.zefix.admin.ch/ZefixPublicREST/v3/api-docs"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "zefix.companies.search",
+      "name": "Search companies",
+      "summary": "Companies in the Swiss commercial register whose name starts with the text given, optionally by legal form, canton, registry or seat commune.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/company/search",
+      "params": {
+        "name": {
+          "in": "body",
+          "required": true,
+          "description": "Start of the company name, at least 3 characters; * is a wildcard.",
+          "example": "Swisscom"
+        },
+        "legalFormId": {
+          "in": "body",
+          "type": "integer",
+          "description": "Internal legal form ID (from legal-forms.list)."
+        },
+        "legalFormUid": {
+          "in": "body",
+          "description": "Legal form code per eCH-0097, 4 characters, e.g. 0106."
+        },
+        "registryOfCommerceId": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cantonal registry office ID; not with legalSeatId or canton."
+        },
+        "legalSeatId": {
+          "in": "body",
+          "type": "integer",
+          "description": "Swiss commune number (BFS) of the seat; not with registryOfCommerceId or canton."
+        },
+        "canton": {
+          "in": "body",
+          "description": "Canton code, e.g. BE; not with registryOfCommerceId or legalSeatId."
+        },
+        "activeOnly": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Only active companies."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "job": "company.search",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.companies.get_by_uid",
+      "name": "Get a company by UID",
+      "summary": "Full company record by Swiss UID: name, seat, legal form, purpose, capital, SOGC publications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/company/uid/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "Swiss enterprise identification number (UID), CHE followed by 9 digits."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.companies.get_by_ehraid",
+      "name": "Get a company by EHRA ID",
+      "summary": "Full company record by the commercial register's internal EHRA ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/company/ehraid/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "EHRA ID."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.companies.get_by_chid",
+      "name": "Get a company by CH number",
+      "summary": "Full company record by the legacy CH number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/company/chid/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "CH number (no longer used in public)."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.sogc.get",
+      "name": "Get an SOGC publication",
+      "summary": "One Swiss Official Gazette of Commerce publication by its SOGC ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/sogc/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "SOGC publication number."
+        }
+      },
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.sogc.by_date",
+      "name": "List SOGC publications for a date",
+      "summary": "Swiss Official Gazette of Commerce publications of one day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/sogc/bydate/{date}",
+      "params": {
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "Publication date, YYYY-MM-DD.",
+          "example": "2020-01-10"
+        }
+      },
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.registries.list",
+      "name": "List cantonal registries of commerce",
+      "summary": "Every cantonal registry of commerce with its ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/registryOfCommerce",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.registries.by_commune",
+      "name": "Get the registry for a commune",
+      "summary": "The cantonal registry of commerce responsible for a commune, by its BFS number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/registryOfCommerce/byBfsCommunityId/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "required": true,
+          "description": "BFS commune number.",
+          "example": "623"
+        }
+      },
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.legal-forms.list",
+      "name": "List legal forms",
+      "summary": "Every legal form with its internal ID and eCH-0097 code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/legalForm",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "zefix.communes.list",
+      "name": "List communes",
+      "summary": "Swiss political communes with their official BFS numbers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/community",
+      "docs_url": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://www.zefix.admin.ch/ZefixPublicREST/swagger-ui/index.html"
+      }
+    }
+  ]
+}

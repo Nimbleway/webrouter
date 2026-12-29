@@ -21,16 +21,19 @@ class SyncBudget(SpendLogging):
     def budget(self, limits: Budget, /) -> BudgetScope:
         """A budget several calls spend from, together.
 
-        ``with router.budget(Budget(max_cost_usd=3.0, time_limit_s=600)) as b:``
-        -- every call made through ``b`` (``b.search(...)``, ``b.research(...)``),
-        and every call made on the router inside the block, spends from it. Its
-        clock starts now. Each call's budget is the tighter of its own
+        The scope covers ``search``, ``extract``, ``answer``, ``research``,
+        ``browse``, ``submit_research``, ``submit_browse``, ``plan`` and ``run``,
+        through the returned scope or directly on the router inside the
+        ``with`` block. Calls to ``call_data_api`` and ``data_api_request``
+        are outside the scope and may incur charges on the vendor account.
+
+        The clock starts now. Each covered call's budget is the tighter of its own
         ``budget=`` and what is left, and each attempt reserves its estimate
         before it starts, so calls in parallel threads never overspend
         together: one that does not fit raises
-        :class:`~web_router.BudgetExceededError` at once. ``b.status()`` reports
-        what is spent, reserved and left. A thread started inside the block
-        does not see it: call through ``b`` there. See
+        :class:`~web_router.BudgetExceededError` at once. The scope's
+        ``status()`` reports what is spent, reserved and left. A thread
+        started inside the block needs to call through the scope. See
         :mod:`web_router.routing.pool`.
         """
         from web_router.client_scope import BudgetScope

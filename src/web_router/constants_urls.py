@@ -60,6 +60,13 @@ MSG_URL_LOOPBACK = "the host is loopback"
 MSG_URL_METADATA = "the host is a cloud metadata endpoint"
 MSG_URL_PRIVATE = "the host is a private, shared or reserved address"
 MSG_URL_AMBIGUOUS = "a browser could read the host differently from how it is checked"
+MSG_URL_UNRESOLVED = "the host name does not resolve here"
+PINNED_HOST_HEADER = "Host"
+"""The header a pinned request keeps its name in, once its URL names the checked address."""
+PINNED_TLS_NAME = "sni_hostname"
+"""The httpcore request extension a pinned request keeps its name in, for TLS to verify the certificate against."""
+PINNED_CLOSE = {"Connection": "close"}
+"""Sent with every pinned request, so its connection, checked for one name, never goes back to the pool."""
 
 AUTHORITY_REFUSED = "\\@%"
 """Characters ``public_only`` refuses in a URL's authority: a browser ends the host at a backslash, ``@`` brings

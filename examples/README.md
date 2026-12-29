@@ -7,6 +7,7 @@ Runnable scripts, roughly in the order worth reading them.
 | [`basic_search.py`](basic_search.py) | The whole API: search, read normalized results | Nimble |
 | [`extract.py`](extract.py) | `extract()`: page contents, formats, partial failure | no |
 | [`extract_max.py`](extract_max.py) | `max`: every extract backend at once, the first document wins, and a `hedge` that keeps most calls to one fetch | no |
+| [`data_api.py`](data_api.py) | `find_data_api_endpoints()`, `call_data_api()`: find an endpoint in the local catalog, then call PyPI's open JSON API | no |
 | [`live_data.py`](live_data.py) | `live_data_sources()`, `live_data_source()`, `live_data()`: the catalogue, a source's inputs, and the records it fetches | Nimble |
 | [`answer.py`](answer.py) | `answer()`: a backend's written answer and its sources in one call, the markers that tie them, a refused option, and what an unnamed call does | any answer key |
 | [`research.py`](research.py) | `research()`: prose, a schema, enrichment, and a job you can put down | any research key |
@@ -19,7 +20,7 @@ Runnable scripts, roughly in the order worth reading them.
 | [`router_classifier.py`](router_classifier.py) | A scikit-learn pipeline, saved and loaded with joblib, ranking methods by `predict_proba`; `timeout_s = 0.05` | no, but scikit-learn |
 | [`router_decider.py`](router_decider.py) | Your own decider in a few lines: `DeciderRouter` asks it one question and checks its ranking; registered by name with `register_router` | no |
 | [`router_llm.py`](router_llm.py) | The built-in `router="llm"` on a preset (`LLM_ROUTER_PRESET`, `openai` unless set): a chat model ranks the candidates, held to their ids; 3 s — sends the prompt to that server, bills | `LLM_ROUTER_MODEL` + the preset's key, such as `OPENAI_API_KEY` |
-| [`router_remote_server.py`](router_remote_server.py) | A router service in the standard library for `router="remote"`: the JSON wire format, schema 1, around the built-in data-driven router; `--demo` plans through it | no |
+| [`router_remote_server.py`](router_remote_server.py) | A router service in the standard library for `router="remote"`: the JSON wire format, schema 1, around the data-driven router; `--demo` plans through it | no |
 | [`router_jev.py`](router_jev.py) | An async router on TypeSafe's Jev written out by hand, ranking by its probability per candidate; `timeout_s = 1.0` — sends the prompt to TypeSafe, bills. `router="systemone"` is the same built in | `TYPESAFE_API_KEY` |
 | [`router_openai_decisions.py`](router_openai_decisions.py) | OpenAI's Decisions API as a decider on `DeciderRouter`: one `choice` question over the candidates, ranked by its probability per option; 3 s — sends the prompt to OpenAI, bills | `OPENAI_API_KEY` |
 | [`error_handling.py`](error_handling.py) | Every exception and what to do about each | no |
@@ -28,6 +29,8 @@ Runnable scripts, roughly in the order worth reading them.
 | [`ag2/release_notes.py`](ag2/release_notes.py) | Two asynchronous AG2 tools: keyless search and extraction of official Python release notes | no |
 | [`claude_agent_sdk/release_notes.py`](claude_agent_sdk/release_notes.py) | WebRouter search and extract as `@tool` tools for the Claude Agent SDK: an agent reads the official Python 3.14 release notes and cites one feature | `ANTHROPIC_API_KEY` |
 | [`haystack/search_and_fetch.py`](haystack/search_and_fetch.py) | `WebRouterWebSearch` and `WebRouterFetcher` from `webrouter-haystack` in one Haystack pipeline: search results are fetched and printed with their source URLs, with no LLM | no |
+| [GraphGen `search_web`](https://github.com/InternScience/GraphGen/blob/v20261217/examples/search/search_web/README.md) | WebRouter as the search step of a GraphGen pipeline, kept in the GraphGen repository: a file of queries in, one JSONL result per line out, with no LLM. Setup is in the [GraphGen guide](https://docs.webrouter.net/integrations/graphgen) | no |
+| [LlamaIndex notebook](https://github.com/yogev-nimble/llama-index-tools-webrouter/blob/v0.1.1/examples/webrouter.ipynb) | `WebRouterToolSpec` from `llama-index-tools-webrouter`, kept in that package's repository: search and extract on their own, then as tools for an agent. Setup is in the [LlamaIndex guide](https://docs.webrouter.net/integrations/llamaindex) | no; the agent needs `OPENAI_API_KEY` |
 | [`openai_agents/release_notes.py`](openai_agents/release_notes.py) | WebRouter search and extract as `@function_tool` tools for the OpenAI Agents SDK: an agent reads the official Python 3.14 release notes and cites one feature | `OPENAI_API_KEY` |
 | [`async_search.py`](async_search.py) | `AsyncWebRouter`, several queries at once | Nimble |
 | [`compare_providers.py`](compare_providers.py) | `benchmark()`: one query across every usable backend, with latency and result counts | no |

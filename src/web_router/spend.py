@@ -35,6 +35,7 @@ from web_router.constants_cost import COST_REPORTED
 from web_router.constants_spend import MSG_SPEND_LINE_SKIPPED, MSG_SPEND_REPORT_KEY, OUTCOME_ANSWERED, SPEND_REPORT_KEYS
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.types_cost import CostSource
+from web_router.types_vendor import NamesVendor
 
 SpendKey = Literal["day", "provider", "method", "cost_source", "outcome"]
 """What a report can group by."""
@@ -45,7 +46,7 @@ SpendOutcome = Literal["answered", "failed", "empty"]
 """What a logged attempt came to: the call's answer, a failure, or an empty answer the call moved past."""
 
 
-class SpendEntry(BaseModel):
+class SpendEntry(NamesVendor, BaseModel):
     """One call a router answered, or one attempt that did not: when, which method and backend, cost and time."""
 
     model_config = ConfigDict(extra="forbid")
@@ -135,7 +136,7 @@ class SpendLog:
             return []
         with self._lock:
             # "replace": a character an interrupted write cut in half fails its own line, not the whole file
-            lines = self.path.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = self.path.read_text(encoding="utf-8", errors="replace").split("\n")
         read = [entry for line in lines if line.strip() and (entry := _parsed(line)) is not None]
         return [entry for entry in read if since is None or entry.day >= since]
 

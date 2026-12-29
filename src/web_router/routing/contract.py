@@ -6,16 +6,19 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict
 
-from web_router.constants_routing import MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
+from web_router.constants_budget import UNPRICED_DENY, UNPRICED_UNMETERED
+from web_router.constants_routing import MSG_BUDGET_UNPRICED, MSG_BUDGET_VALUE, MSG_CANDIDATE_ID
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.routing.caps import _finite_cap
 from web_router.routing.entry_names import candidate_id as candidate_id  # re-exported: its callers import it here
+from web_router.routing.goal_names import _name_older
+from web_router.types_decision import OptimizeFor as OptimizeFor
 from web_router.types_decision import Prefer as Prefer  # re-exported beside the contract types
 
 ToolName = Literal["search", "extract", "answer", "research", "browse"]
@@ -24,16 +27,6 @@ ToolName = Literal["search", "extract", "answer", "research", "browse"]
 
 _WIRE_CONFIG = ConfigDict(use_attribute_docstrings=True)
 """How pydantic reads these types for the wire format's JSON Schema: each field's docstring is its description."""
-
-
-def _finite_cap(value: object) -> bool:
-    """A real number, finite as a float, and not negative."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return False
-    try:
-        return math.isfinite(float(value)) and value >= 0
-    except OverflowError:  # an int too large for a float, such as 10**400
-        return False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -48,7 +41,7 @@ class Budget:
     max_cost_usd: float | None = None
     """The most the call may spend, in US dollars, at estimated list prices.
 
-    Under a cost cap, a candidate whose price is unknown is never run.
+    Under a cost cap, a candidate whose price is unknown is never run, unless :attr:`unpriced` sets a flat estimate.
     """
 
     time_limit_s: float | None = None
@@ -61,13 +54,26 @@ class Budget:
     strict: bool = False
     """Under a time cap, drop the candidates with no measured p90 latency instead of trying them."""
 
+    unpriced: Literal["deny", "unmetered"] | float | None = None
+    """What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.
+    ``"deny"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap and counted once per
+    attempt, whatever the request holds: an extract of 10 URLs, or a raced one, counts it once. ``"unmetered"``: it
+    runs with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a
+    shared budget's included."""
+
     def __post_init__(self) -> None:
         """Raise :class:`InvalidParameterError`, a :class:`ValueError`, for a cap that is not a finite number of 0 or
-        more -- negative, text, a bool, NaN, infinity, or too large for a float: it would cap nothing or everything."""
+        more -- negative, text, a bool, NaN, infinity, or too large for a float: it would cap nothing or everything --
+        and for an ``unpriced`` that is none of its forms, or ``"unmetered"`` beside a cost cap."""
         for name in ("max_cost_usd", "time_limit_s"):
             value = getattr(self, name)
             if value is not None and not _finite_cap(value):
                 raise InvalidParameterError(name, MSG_BUDGET_VALUE.format(name=name, value=value))
+        unmetered = self.unpriced == UNPRICED_UNMETERED
+        if not (self.unpriced in (None, UNPRICED_DENY) or _finite_cap(self.unpriced) or unmetered) or (
+            unmetered and self.max_cost_usd is not None
+        ):
+            raise InvalidParameterError("unpriced", MSG_BUDGET_UNPRICED)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -127,7 +133,7 @@ class RouteRequest:
     """Every (tool, provider) pair that could serve the call and that the budget allows."""
 
     deadline_s: float
-    """Seconds the router has to answer before the static order is used instead."""
+    """Seconds the router has to answer before the call runs on the static order instead, or by its own goal."""
 
     urls: tuple[str, ...] = ()
     """The URLs the call names: extract's URLs, or browse's ``start_url``."""
@@ -141,6 +147,14 @@ class RouteRequest:
     prefer: Prefer | None = None
     """What the router is asked to prefer among the candidates: ``cheap``, ``fast`` or ``accurate``; ``None`` for no
     preference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal to rank this request by: the call's own, else the one the client's router was built with. It wins
+    over the goal of the router that receives the request, which applies only when this is ``None``.
+    Set, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``."""
+
+    def __post_init__(self) -> None:
+        _name_older(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -176,3 +190,10 @@ class RouteDecision:
 
     prefer: Prefer | None = None
     """The preference the router ranked by, for the decision record; ``None`` for none. Sent only when set."""
+
+    optimize_for: OptimizeFor | None = None
+    """The goal the router ranked by, by the name to use in new code; ``None`` when it says none. Set, it decides
+    ``prefer``, as a request's does. Sent only when set."""
+
+    def __post_init__(self) -> None:
+        _name_older(self)

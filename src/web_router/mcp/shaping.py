@@ -9,7 +9,7 @@ So a shaped result keeps the fields a reader acts on, marks web text as untruste
 cuts long text at a word boundary with a visible marker, never inlines ``raw``,
 and says in the result itself that it was shortened and which handle gets the
 rest. Nothing is lost -- the whole payload stays in the session's
-:class:`HandleStore` until it is evicted, and ``fetch_raw`` hands it back verbatim.
+:class:`~web_router.mcp.handles.HandleStore` until it is evicted, and ``fetch_raw`` hands it back verbatim.
 
 Browse is the one exception to "verbatim". A task payload can carry the URL of the session the agent
 ran in, and some backends put a key in it, so a browse result -- shaped or raw -- goes through
@@ -19,29 +19,30 @@ ran in, and some backends put a key in it, so a browse result -- shaped or raw -
 from __future__ import annotations
 
 import os
-from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from web_router.constants import (
     ENV_MCP_MAX_CHARS,
     MCP_ANSWER_SHARE,
-    MCP_HANDLE_LIMIT,
-    MCP_HANDLE_TEMPLATE,
     MCP_MAX_RESPONSE_CHARS,
 )
-from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_EMPTY_VALUES, MCP_RESEARCH_ANSWER_SHARE
+from web_router.constants_mcp_context import MCP_BUDGET_FACTOR_BY_TOOL, MCP_RESEARCH_ANSWER_SHARE
+from web_router.mcp.handles import HandleStore as HandleStore  # both re-exported: callers import them from here
+from web_router.mcp.handles import Record as Record
 from web_router.mcp.redaction import redact as redact  # re-exported: callers import it from here
 from web_router.mcp.redaction import redaction_note as redaction_note
 from web_router.mcp.shaping_cost import cost_fields
+from web_router.mcp.shaping_extract import shape_extract as shape_extract  # re-exported: callers import it from here
 from web_router.mcp.shaping_fit import _fit as _fit
+from web_router.mcp.shaping_fit import compact as compact
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
+from web_router.mcp.shaping_fit import vendor_fields as vendor_fields
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
     BrowseResponse,
     Citation,
-    ExtractResponse,
     ResearchProgress,
     ResearchResponse,
     SearchResponse,
@@ -66,20 +67,6 @@ def result_budget(tool: str) -> int:
     return max_response_chars() * MCP_BUDGET_FACTOR_BY_TOOL.get(tool, 1)
 
 
-def compact(row: dict[str, Any], *, whole: tuple[str, ...] = ()) -> dict[str, Any]:
-    """``row`` without the keys that say nothing -- ``None``, ``""`` and ``[]`` -- which every turn would pay for.
-
-    One level deep, on the rows this module builds: never inside ``structured``
-    or a backend's payload, where an empty value is the caller's or the vendor's own;
-    a key in ``whole`` -- ``structured`` -- is left out only when ``None``, since ``[]`` can be its answer.
-    """
-    return {
-        key: value
-        for key, value in row.items()
-        if value is not None and (key in whole or value not in MCP_EMPTY_VALUES)
-    }
-
-
 @dataclass
 class ToolOutput:
     """A result that is more than one JSON object: a snapshot's tree as its own text, or a screenshot.
@@ -90,47 +77,6 @@ class ToolOutput:
     payload: dict[str, Any]
     text: str | None = None
     png: bytes | None = None
-
-
-@dataclass
-class Record:
-    """What one call left behind: its handle, and everything the shaped result dropped."""
-
-    handle: str
-    tool: str
-    raw: Any = None
-    job: ResearchJob | BrowseJob | None = None
-    pages: Any = field(default=None, repr=False, compare=False)
-    """``fetch_raw``'s masked JSON of ``raw``, kept while it is read in pages (:mod:`web_router.mcp.raw_tool`)."""
-
-
-class HandleStore:
-    """The session's handles, oldest evicted first.
-
-    Bounded because an MCP session outlives any one call: a conversation that searches two
-    hundred times would otherwise hold two hundred untouched payloads while it stays connected.
-    """
-
-    def __init__(self, limit: int = MCP_HANDLE_LIMIT) -> None:
-        self.limit = limit
-        self._records: OrderedDict[str, Record] = OrderedDict()
-        self._issued = 0
-
-    def add(self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None) -> Record:
-        """Store what a call left behind and return the record, handle included."""
-        self._issued += 1
-        record = Record(handle=MCP_HANDLE_TEMPLATE.format(tool=tool, number=self._issued), tool=tool, raw=raw, job=job)
-        self._records[record.handle] = record
-        while len(self._records) > self.limit:
-            self._records.popitem(last=False)
-        return record
-
-    def get(self, handle: str) -> Record | None:
-        """The record under ``handle``, or ``None`` once it has been evicted."""
-        return self._records.get(handle)
-
-    def __len__(self) -> int:
-        return len(self._records)
 
 
 def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[str, Any]:
@@ -160,9 +106,10 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     answer = _cut_answer(response.answer, budget)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "answer": answer,
+            "index": response.index,
             "result_count": len(response.results),
             "results": results,
             "data_apis": [match.brief() for match in response.data_apis],
@@ -171,33 +118,6 @@ def shape_search(response: SearchResponse, handle: str, *, budget: int) -> dict[
     )
     shortened = answer != response.answer
     return _fit(payload, results, ("content",), handle=handle, budget=budget, shortened=shortened, main=False)
-
-
-def shape_extract(response: ExtractResponse, handle: str, *, budget: int) -> dict[str, Any]:
-    """An extract response, cut to fit. Failures are kept whole -- they are short and they matter."""
-    documents = [
-        compact(
-            {
-                "url": document.url,
-                "title": document.title,
-                "format": document.format,
-                "status_code": document.status_code,
-                "content": document.content,
-                "data_apis": [match.brief() for match in document.data_apis],
-            }
-        )
-        for document in response.documents
-    ]
-    payload = compact(
-        {
-            "provider": response.provider,
-            "document_count": len(response.documents),
-            "documents": documents,
-            "failures": [{"url": failure.url, "error": failure.error} for failure in response.failures],
-            **cost_fields(response),
-        }
-    )
-    return _fit(payload, documents, ("content",), handle=handle, budget=budget)
 
 
 def _cut_answer(text: str | None, budget: int, share: float = MCP_ANSWER_SHARE) -> str | None:
@@ -226,7 +146,7 @@ def shape_research(response: ResearchResponse, handle: str, *, budget: int) -> d
     citations = _citation_rows(response.citations)
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "query": response.query,
             "state": "completed",
             "outcome": response.outcome,
@@ -257,7 +177,7 @@ def shape_browse(response: BrowseResponse, handle: str, *, budget: int) -> dict[
     ]
     payload = compact(
         {
-            "provider": response.provider,
+            **vendor_fields(response.provider),
             "task": response.task,
             "state": "completed",
             "outcome": response.outcome,
@@ -301,7 +221,7 @@ def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, not
     return {
         "handle": handle,
         "job_id": job.job_id,
-        "provider": job.provider,
+        **vendor_fields(job.provider),
         "state": job.state,
         "truncated": False,
         "note": note.format(wait=wait, handle=handle),

@@ -1,25 +1,26 @@
-"""Managing the local browser's saved and temporary profiles."""
+"""Managing the local browser's saved profiles."""
 
 from __future__ import annotations
 
 import contextlib
-import errno
 import json
+import logging
 import os
 import re
 import shutil
 import stat
-import time
 import uuid
-import warnings
 from pathlib import Path
 
-from web_router.constants import LOCAL_BROWSER_PROFILE_DIR, LOCAL_DEVTOOLS_PORT_FILE, MSG_LOCAL_PROFILE_LEFT
+from web_router.constants import (
+    LOCAL_BROWSER_PROFILE_DIR,
+    LOCAL_DEVTOOLS_PORT_FILE,
+)
 from web_router.constants_local import (
-    LOCAL_PROFILE_REMOVE_DELAY,
-    LOCAL_PROFILE_REMOVE_RETRIES,
+    LOCAL_BROWSER_OWNER_FILE,
     LOCAL_SAVED_PROFILE_LOCK_DIR,
     LOCAL_SAVED_PROFILES_DIR,
+    MSG_LOCAL_NOT_DISCARDED,
     MSG_LOCAL_PROFILE_DIRECTORY,
     MSG_LOCAL_PROFILE_IN_USE,
     MSG_LOCAL_PROFILE_NAME,
@@ -29,12 +30,14 @@ from web_router.constants_local import (
     MSG_LOCAL_PROFILE_RECOVERY,
     MSG_LOCAL_PROFILE_STALE_ENDPOINT,
     MSG_LOCAL_PROFILE_STORAGE,
+    MSG_LOCAL_PROFILE_UNLOCK_FAILED,
 )
 from web_router.exceptions import ConfigurationError
 from web_router.providers._local_claim import claim_guard, process_exited
+from web_router.providers._local_temp_profile import remove_profile
 
+_LOG = logging.getLogger(__name__)
 _PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
-_OWNER_FILE = "owner.json"
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(10))}
 
 
@@ -63,7 +66,7 @@ class SavedProfile:
         root = store / name
         self.path = root / LOCAL_BROWSER_PROFILE_DIR
         self.lock = root / LOCAL_SAVED_PROFILE_LOCK_DIR
-        self._owner = self.lock / _OWNER_FILE
+        self._owner = self.lock / LOCAL_BROWSER_OWNER_FILE
         self._removed: Path | None = None
         try:
             for directory in (store, root, self.path):
@@ -140,31 +143,13 @@ class SavedProfile:
         (self.path / LOCAL_DEVTOOLS_PORT_FILE).unlink(missing_ok=True)
 
 
-def remove_profile(root: Path) -> OSError | None:
-    """Remove ``root``, and return why it could not be, or ``None`` once it is gone.
-
-    A folder found not yet empty is tried again: a helper the browser started may still be writing to it.
-    """
-    for _ in range(LOCAL_PROFILE_REMOVE_RETRIES):
-        error = _remove_once(root)
-        if error is None or error.errno != errno.ENOTEMPTY:
-            return error
-        time.sleep(LOCAL_PROFILE_REMOVE_DELAY)
-    return _remove_once(root)
-
-
-def _remove_once(root: Path) -> OSError | None:
+def discard(saved: SavedProfile | None, root: Path) -> None:
+    """Give up a profile no browser was started on."""
+    if saved is None:
+        if (error := remove_profile(root)) is not None:
+            _LOG.warning(MSG_LOCAL_NOT_DISCARDED, root, error)
+        return
     try:
-        shutil.rmtree(root)
-    except FileNotFoundError:
-        # Already gone -- by an earlier attempt that got partway, or by hand.
-        return None
-    except OSError as exc:
-        return exc
-    return None
-
-
-def warn_if_left(root: Path, error: OSError | None) -> None:
-    """Warn that ``root`` holds a stopped session's cookies and storage still, when ``error`` says it does."""
-    if error is not None:
-        warnings.warn(MSG_LOCAL_PROFILE_LEFT.format(path=root, error=error), RuntimeWarning, stacklevel=2)
+        saved.release()
+    except OSError:
+        _LOG.warning(MSG_LOCAL_PROFILE_UNLOCK_FAILED)

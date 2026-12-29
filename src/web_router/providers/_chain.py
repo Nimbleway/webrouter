@@ -28,6 +28,7 @@ from web_router.constants import (
     MSG_AUTO_RESEARCH_EXHAUSTED,
     MSG_AUTO_RESEARCH_NO_CREDENTIAL,
     MSG_OPTION_VALUE,
+    PROVIDER_CONTEXT,
     RESEARCH_ENV_BY_PROVIDER,
 )
 from web_router.constants_live_data import AUTO_KEY_SETTINGS
@@ -61,7 +62,9 @@ than a property of the backend, and propagates.
 
 def _keyed_chain(preferred: tuple[str, ...], configured: set[str]) -> tuple[tuple[str, dict[str, Any]], ...]:
     """The preferred backends you actually hold credentials for, in order."""
-    return tuple((name, {}) for name in preferred if name in configured)
+    return tuple(
+        (name, {"allow_keyless": False} if name == PROVIDER_CONTEXT else {}) for name in preferred if name in configured
+    )
 
 
 def _normalized(members_config: Mapping[str, Mapping[str, Any]] | None) -> dict[str, dict[str, Any]]:
@@ -207,9 +210,9 @@ def nothing_started(exc: WebRouterError) -> bool:
       with a 4xx status, an answer that refused;
     - a :class:`ProviderError` whose ``original`` is an ``httpx.ConnectError``
       or ``httpx.ConnectTimeout``, a request that never reached the backend;
-    - the same two, as the ``nimble-python`` SDK reports them: an
-      ``APIStatusError`` with a 4xx status, or an ``APIConnectionError`` raised
-      from one of those two ``httpx`` errors.
+    - the same two, as the Nimble client reports them: a
+      ``NimbleStatusError`` with a 4xx status, or a ``NimbleConnectionError``
+      raised from one of those two ``httpx`` errors.
 
     Everything else raises: a read that timed out, a 5xx from a gateway in
     front of the backend, a 200 that could not be read. The backend may have
@@ -230,26 +233,26 @@ def nothing_started(exc: WebRouterError) -> bool:
         return bool(original.response.is_client_error)
     if isinstance(original, (httpx.ConnectError, httpx.ConnectTimeout)):
         return True
-    return _sdk_refused(original)
+    return _nimble_refused(original)
 
 
-def _sdk_refused(original: BaseException | None) -> bool:
-    """The same two shapes as the ``nimble-python`` SDK reports them, which are not httpx errors.
+def _nimble_refused(original: BaseException | None) -> bool:
+    """The same two shapes as the Nimble client reports them, which are not httpx errors.
 
-    Its ``APIStatusError`` carries the status; a 4xx is an answer that
-    refused. Its ``APIConnectionError`` wraps every transport failure, a
+    Its ``NimbleStatusError`` carries the status; a 4xx is an answer that
+    refused. Its ``NimbleConnectionError`` wraps every transport failure, a
     connection dropped after the request went out among them, so only one
     raised from a connect error proves the request never reached the backend.
     """
     try:
         import httpx
-        from nimble_python import APIConnectionError, APIStatusError
-    except ImportError:
+
+        from web_router.providers._nimble_errors import NimbleConnectionError, NimbleStatusError
+    except ImportError:  # pragma: no cover - httpx ships with every extra
         return False
-    if isinstance(original, APIStatusError):
-        # bool(): the SDK is typed, but a mypy run without it installed sees Any here.
-        return bool(HTTPStatus.BAD_REQUEST <= original.status_code < HTTPStatus.INTERNAL_SERVER_ERROR)
-    return isinstance(original, APIConnectionError) and isinstance(
+    if isinstance(original, NimbleStatusError):
+        return HTTPStatus.BAD_REQUEST <= original.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
+    return isinstance(original, NimbleConnectionError) and isinstance(
         original.__cause__, (httpx.ConnectError, httpx.ConnectTimeout)
     )
 
@@ -267,30 +270,6 @@ def _exhausted(
 
     detail = "; ".join(f"{name}: {exc}" for name, exc in failures.items())
     return AllProvidersFailedError(provider, template.format(failures=detail), failures)
-
-
-def _empty_search(response: SearchResponse) -> bool:
-    """No results and no answer: nothing a caller could use."""
-    return not response.results and not (response.answer or "").strip()
-
-
-def _empty_extract(response: ExtractResponse) -> bool:
-    """Every document blank. One with text makes the answer usable, as a partial fetch is."""
-    return not any(document.content.strip() for document in response.documents)
-
-
-def _empty_answer(response: AnswerResponse) -> bool:
-    """A blank written answer: nothing a caller could use."""
-    return not (response.answer or "").strip()
-
-
-def _empty_response(response: object) -> bool:
-    """Whether ``response`` is an empty answer, the kind a one-call chain holds while it goes on; a job never is."""
-    if isinstance(response, SearchResponse):
-        return _empty_search(response)
-    if isinstance(response, ExtractResponse):
-        return _empty_extract(response)
-    return isinstance(response, AnswerResponse) and _empty_answer(response)
 
 
 _Answer = TypeVar("_Answer", SearchResponse, ExtractResponse, AnswerResponse)

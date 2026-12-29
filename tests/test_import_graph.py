@@ -24,22 +24,26 @@ def _ours(module: ModuleType) -> list[str]:
 def test_types_imports_nothing_of_ours() -> None:
     """The import graph is types <- constants <- exceptions <- everything else; the rows live here to keep it so.
 
-    The exceptions are the decision record, the page types, the option levels, citations, a call's cost and the
-    data API match and provider names, each kept apart in a leaf that imports nothing of ours either. A
-    module-level ``__getattr__`` runs on attribute access, never at import time, so its import -- ``types``'s,
+    The exceptions are the decision record, the page types, the option levels, citations, a call's cost, its
+    cache block, the data API match, and the provider and vendor names, each kept apart in a leaf that imports
+    nothing of ours either. A module-level ``__getattr__`` runs on attribute access, never at import time, so its
+    import -- ``types``'s,
     of the benchmark models' old path -- is no edge in that graph.
     """
     import web_router.snippet as snippet_module
     import web_router.types as types_module
+    import web_router.types_cache_info as cache_info_module
     import web_router.types_citation as citation_module
     import web_router.types_cost as cost_module
     import web_router.types_data_api as data_api_module
     import web_router.types_decision as decision_module
     import web_router.types_errors as errors_module
     import web_router.types_errors_network as errors_network_module
+    import web_router.types_job as job_module
     import web_router.types_options as options_module
     import web_router.types_page as page_module
     import web_router.types_provider as provider_module
+    import web_router.types_vendor as vendor_module
 
     leaves = {
         "web_router.types_decision",
@@ -50,6 +54,9 @@ def test_types_imports_nothing_of_ours() -> None:
         "web_router.types_cost",
         "web_router.types_data_api",
         "web_router.types_provider",
+        "web_router.types_vendor",
+        "web_router.types_job",
+        "web_router.types_cache_info",
     }
     assert set(_ours(types_module)) == leaves
     assert set(_ours(errors_module)) == {"web_router.types_errors_network"}, "the one leaf below the error kinds"
@@ -63,6 +70,9 @@ def test_types_imports_nothing_of_ours() -> None:
         cost_module,
         data_api_module,
         provider_module,
+        vendor_module,
+        job_module,
+        cache_info_module,
     )
     assert all(_ours(module) == [] for module in leaf_modules)
 

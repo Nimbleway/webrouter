@@ -1,0 +1,1743 @@
+{
+  "vendor": "vybe",
+  "name": "Vybe Network",
+  "category": "finance",
+  "summary": "Solana on-chain analytics from Vybe: token details, holders, candles, liquidity and trader PnL, DEX trades and transfers, markets, Pyth oracle prices, labeled accounts, and wallet balances, PnL, counterparties and DeFi positions.",
+  "docs_url": "https://docs.vybenetwork.com",
+  "pricing_url": "https://docs.vybenetwork.com/docs/pricing",
+  "base_url": "https://api.vybenetwork.xyz",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "VYBE_API_KEY"
+        ],
+        "description": "Vybe API key from the Vybe dashboard, sent in the X-API-KEY header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Solana only. Addresses are base58 mint, market, program or wallet addresses.",
+    "Left out: building swaps, closing token accounts and MEV withdrawal, which make transactions.",
+    "Vybe also sells per-request access over x402 without a key; this entry uses the API key."
+  ],
+  "sites": [
+    "vybenetwork.com"
+  ],
+  "sources": [
+    "https://docs.vybenetwork.com/llms.txt",
+    "https://docs.vybenetwork.com/reference/token-endpoints"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "vybe.wallets.defi_positions",
+      "name": "DeFi Positions",
+      "summary": "Solana API endpoint for fetching DeFi positions by wallet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/defi-positions",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key (pubKey) associated with the Solana account.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_defi_accounts_v4_proxy",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_defi_accounts_v4_proxy"
+      }
+    },
+    {
+      "id": "vybe.wallets.batch_dust_accounts",
+      "name": "Dust Accounts (Batch)",
+      "summary": "Solana API endpoint for fetching Token-2022 and SPL dust accounts across multiple wallets.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v4/wallets/batch/dust-accounts",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of dust accounts to return across all wallets. Defaults to 1000."
+        },
+        "ownerAddresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "List of Solana wallet addresses to query (1-10 wallets).",
+          "example": [
+            "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "body",
+          "description": "Sort ascending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'balance', 'valueUsd', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "body",
+          "description": "Sort descending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'balance', 'valueUsd', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/get_dust_accounts_many_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_dust_accounts_many_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.batch_empty_accounts",
+      "name": "Empty Accounts (Batch)",
+      "summary": "Solana API endpoint for fetching empty Token-2022 and SPL token accounts across multiple wallets.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v4/wallets/batch/empty-accounts",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of empty accounts to return across all wallets. Defaults to 1000."
+        },
+        "ownerAddresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "List of Solana wallet addresses to query (1-10 wallets).",
+          "example": [
+            "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "body",
+          "description": "Sort ascending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'decimals', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "body",
+          "description": "Sort descending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'decimals', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/get_empty_accounts_many_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_empty_accounts_many_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.empty_accounts",
+      "name": "Empty Accounts",
+      "summary": "Solana API endpoint for fetching empty Token-2022 and SPL token accounts for a wallet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/empty-accounts",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The Solana wallet address to query.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of empty accounts to return. Defaults to 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'decimals', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'decimals', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_empty_accounts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_empty_accounts_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.labeled_accounts",
+      "name": "Labeled Accounts",
+      "summary": "Solana API endpoint for fetching labeled wallets, programs and accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/labeled-accounts",
+      "params": {
+        "accountAddress": {
+          "in": "query",
+          "description": "The public key (pubKey) associated with the Solana account"
+        },
+        "name": {
+          "in": "query",
+          "description": "Friendly name of account"
+        },
+        "labels": {
+          "in": "query",
+          "description": "Category of account. Only accounts matching all labels will be returned (eg. labels=DEFI,NFT)"
+        },
+        "entityName": {
+          "in": "query",
+          "description": "Name of the business or entity that controls this account"
+        },
+        "entityId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entity id to filter with (including as empty or null, such as \"entity_id=\" will filter programs without an entity_id)"
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort list ascending. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort by descending. Only one of sortByAsc or sortByDesc can be used"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_known_accounts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_known_accounts_v4"
+      }
+    },
+    {
+      "id": "vybe.programs.labeled_program_accounts",
+      "name": "Labeled Programs",
+      "summary": "**Replaces**: `GET /program/known-program-accounts` Returns labeled programs categorized by sector (NFT, perps, DeFi, etc.) and entity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/programs/labeled-program-accounts",
+      "params": {
+        "programAddress": {
+          "in": "query",
+          "description": "Unique public key for a Solana program"
+        },
+        "name": {
+          "in": "query",
+          "description": "Known program name"
+        },
+        "labels": {
+          "in": "query",
+          "description": "Labels to filter over. Only programs matching all labels will be returned (eg. labels=DEFI,NFT)"
+        },
+        "entityName": {
+          "in": "query",
+          "description": "Name of the business or entity that controls this program"
+        },
+        "entityId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Entity id to filter with (including as empty or null, such as \"entity_id=\" will filter programs without an entity_id)"
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort by ascending. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort by descending. Only one of sortByAsc or sortByDesc can be used"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_known_program_accounts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_known_program_accounts_v4"
+      }
+    },
+    {
+      "id": "vybe.markets.candles",
+      "name": "Market Price Candles",
+      "summary": "Solana API endpoint for fetching OHLCV candlestick data for a specific Solana market/pool.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/markets/{marketAddress}/candles",
+      "params": {
+        "marketAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The unique identifier assigned to a specific trading pair or market.",
+          "example": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 3h, 4h, 1d, 1w, 1mo, 1y. Default is \"1m\"."
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Specifies the maximum number of candles to retrieve within a given resolution. Default is 1000."
+        },
+        "eliminateCloseToOpenGaps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Eliminate gaps between candles by using previous close as next open. Default is true."
+        },
+        "fillEmptyCandles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Emit a synthetic candle for every bucket in the requested time window, even when no trades occurred. When true, empty buckets are filled with the previous close as open/high/low/close and volume/count of 0. When false (default), only buckets that contain real trades are returned."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_market_filtered_ohlcv_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_market_filtered_ohlcv_v4"
+      }
+    },
+    {
+      "id": "vybe.markets.get",
+      "name": "Market Details",
+      "summary": "Solana API endpoint for fetching details about a specific market on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/markets/{marketAddress}",
+      "params": {
+        "marketAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The unique identifier assigned to a specific trading pair or market.",
+          "example": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_market_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_market_v4"
+      }
+    },
+    {
+      "id": "vybe.markets.list",
+      "name": "Market List",
+      "summary": "Solana API endpoint for fetching Solana DEX markets by program address.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/markets",
+      "params": {
+        "programAddress": {
+          "in": "query",
+          "description": "Unique public key for a Solana program. See the /reference/dex endpoint for more details of supported DEXes and their program addresses."
+        },
+        "baseMintAddress": {
+          "in": "query",
+          "description": "Base token mint address filter."
+        },
+        "quoteMintAddress": {
+          "in": "query",
+          "description": "Quote token mint address filter."
+        },
+        "tokenMintAddress": {
+          "in": "query",
+          "description": "Token mint address field (for either base or quote) filter."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Specifies the maximum number of markets to retrieve."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_markets_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_markets_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.pnl_ts",
+      "name": "Wallet PnL Timeseries",
+      "summary": "Solana API endpoint for fetching wallet PnL timeseries data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/pnl-ts",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The Solana wallet address to query.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Time bucket size for each data point. Possible values: '1d' (daily), '1w' (weekly), '1mo' (monthly). Defaults to '1d'."
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start of the time range (unix timestamp, seconds). Defaults to the earliest complete period for the chosen resolution: 30 days ago for '1d', 12 weeks ago for '1w', or 12 months ago for '1mo'."
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End of the time range (unix timestamp, seconds). Defaults to the end of the latest complete period."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pnl_timeseries_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pnl_timeseries_v4"
+      }
+    },
+    {
+      "id": "vybe.reference.dexes",
+      "name": "Supported DEXs",
+      "summary": "Solana API endpoint for fetching all indexed supported DEXs in the Solana ecosystem.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/reference/dexes",
+      "docs_url": "https://docs.vybenetwork.com/reference/get_programs_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_programs_v4"
+      }
+    },
+    {
+      "id": "vybe.pyth.pricefeeds_candles",
+      "name": "Pyth Price Candles",
+      "summary": "Solana API endpoint for fetching historical OHLC data from Pyth oracle price feeds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/oracle/pyth/pricefeeds/{priceFeedAddress}/candles",
+      "params": {
+        "priceFeedAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key identifying the Pyth price feed account",
+          "example": "H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1h, 1d, 1w, 1m, 1y, or a string parseable to seconds"
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of the number of records to return"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "eliminateCloseToOpenGaps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Eliminate gaps between candles by using previous close as next open. Default is true."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pyth_price_ohlc_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pyth_price_ohlc_v4"
+      }
+    },
+    {
+      "id": "vybe.pyth.pricefeeds",
+      "name": "Pyth Price Feeds",
+      "summary": "Solana API endpoint for fetching available Pyth price product pairs on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/oracle/pyth/pricefeeds",
+      "params": {
+        "productAddress": {
+          "in": "query",
+          "description": "Pyth product address to filter over."
+        },
+        "priceFeedAddress": {
+          "in": "query",
+          "description": "Pyth price feed address to filter over."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pyth_price_product_pairs_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pyth_price_product_pairs_v4"
+      }
+    },
+    {
+      "id": "vybe.pyth.pricefeeds_price_ts",
+      "name": "Pyth Price History",
+      "summary": "Solana API endpoint for fetching Pyth oracle price time series data on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/oracle/pyth/pricefeeds/{priceFeedAddress}/price-ts",
+      "params": {
+        "priceFeedAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key identifying the Pyth price feed account",
+          "example": "H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1h, 1d, 1w, 1m, 1y, or a string parseable to seconds"
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of the number of records to return"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pyth_price_ts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pyth_price_ts_v4"
+      }
+    },
+    {
+      "id": "vybe.pyth.pricefeeds_price",
+      "name": "Pyth Current Price",
+      "summary": "Solana API endpoint for fetching the current Pyth oracle price for any price feed on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/oracle/pyth/pricefeeds/{priceFeedAddress}/price",
+      "params": {
+        "priceFeedAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key identifying the Pyth price feed account",
+          "example": "H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pyth_price_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pyth_price_v4"
+      }
+    },
+    {
+      "id": "vybe.pyth.product",
+      "name": "Pyth Product",
+      "summary": "Solana API endpoint for fetching Pyth product metadata on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/oracle/pyth/products/{productAddress}",
+      "params": {
+        "productAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The pubkey identifying the Pyth Product.",
+          "example": "ALP8SdU9oARYVLgLR7LrqMNCYBnhtnQz1cj6bwgwQmgj"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_pyth_product_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_pyth_product_v4"
+      }
+    },
+    {
+      "id": "vybe.trading.swap_quote",
+      "name": "Swap Quote",
+      "summary": "Solana API endpoint for fetching Solana swap quotes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/trading/swap-quote",
+      "params": {
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Amount of input token to swap (in UI units, e.g., 0.1 for 0.1 SOL)",
+          "example": 0.1
+        },
+        "inputMintAddress": {
+          "in": "query",
+          "required": true,
+          "description": "Mint address of the input token",
+          "example": "So11111111111111111111111111111111111111112"
+        },
+        "outputMintAddress": {
+          "in": "query",
+          "required": true,
+          "description": "Mint address of the output token",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "accountAddress": {
+          "in": "query",
+          "description": "Wallet address (used for personalized routing)"
+        },
+        "slippage": {
+          "in": "query",
+          "type": "number",
+          "description": "Slippage tolerance in percentage (default: 0.5)"
+        }
+      },
+      "notes": [
+        "Quote only; building and sending the swap is not in this entry."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/get_swap_quote_proxy",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_swap_quote_proxy"
+      }
+    },
+    {
+      "id": "vybe.tokens.get",
+      "name": "Token Details",
+      "summary": "Solana API endpoint for fetching complete Token-2022 and SPL token details such as price, volume, market cap, holder count, supply and social links.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key of the token of interest",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_details_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_details_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.holders_count_ts",
+      "name": "Holder Count History",
+      "summary": "Solana API endpoint for fetching historical Token-2022 and SPL token holder count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/holders-count-ts",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key of the token of interest",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "startTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of period of interest as a unix timestamp."
+        },
+        "endTime": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of period of interest as a unix timestamp."
+        },
+        "interval": {
+          "in": "query",
+          "description": "Time interval specifier (currently, only \"day\" or \"hour\" is supported).",
+          "enum": [
+            "hour",
+            "day"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Result page size specifier."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_holders_time_series_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_holders_time_series_v4"
+      }
+    },
+    {
+      "id": "vybe.reference.instruction_names",
+      "name": "Instruction Names",
+      "summary": "Solana API endpoint for fetching available token instruction names for Solana programs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/reference/instruction-names",
+      "params": {
+        "ixName": {
+          "in": "query",
+          "description": "Fuzzy search for similar instructions based on your input."
+        },
+        "callingInstructions": {
+          "in": "query",
+          "description": "Enter the discriminant for a direct instruction name match."
+        },
+        "callingProgramAddress": {
+          "in": "query",
+          "description": "Return all the instructions for this program address"
+        },
+        "programName": {
+          "in": "query",
+          "description": "Return all the instructions for this program name"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_instruction_names_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_instruction_names_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.liquidity",
+      "name": "Token Liquidity",
+      "summary": "Solana API endpoint for fetching total USD liquidity for any Solana token.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/liquidity",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The mint address of the token.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_liquidity",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_liquidity"
+      }
+    },
+    {
+      "id": "vybe.tokens.candles",
+      "name": "Token Candles",
+      "summary": "Solana API endpoint for fetching token candles OHLCV prices for any Token-2022 or SPL token on Solana.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/candles",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key of the token of interest",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1m, 3m, 5m, 15m, 30m, 1h, 2h, 3h, 4h, 1d, 1w, 1mo, 1y. Default is \"1h\"."
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Result page size specifier. Default is 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for paginated results"
+        },
+        "eliminateCloseToOpenGaps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Eliminate gaps between candles by using previous close as next open. Default is true."
+        },
+        "fillEmptyCandles": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Emit a synthetic candle for every bucket in the requested time window, even when no trades occurred. When true, empty buckets are filled with the previous close as open/high/low/close and volume/count of 0. When false (default), only buckets that contain real trades are returned."
+        },
+        "countBack": {
+          "in": "query",
+          "type": "integer",
+          "description": "Return the last N real (stored) candles ending at timeEnd (defaults to now), in ascending order. This is the TradingView getBars(countBack, to) pattern: request exactly the bars the chart needs in one shot instead of guessing a time window. When set, countBack takes precedence and timeStart, limit, page, and..."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_trade_ohlc_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_trade_ohlc_v4"
+      }
+    },
+    {
+      "id": "vybe.transfers.list",
+      "name": "Transfer History",
+      "summary": "Solana API endpoint for fetching historical Token-2022 and SPL transfers by mint, sender, receiver, amount, and time range for analytics and whale tracking.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/transfers",
+      "params": {
+        "mintAddress": {
+          "in": "query",
+          "description": "The public key of the token of interest"
+        },
+        "signature": {
+          "in": "query",
+          "description": "Signature of the transaction"
+        },
+        "callingProgramAddress": {
+          "in": "query",
+          "description": "The public key of the Calling program"
+        },
+        "senderAccountAddress": {
+          "in": "query",
+          "description": "Sender’s token account address"
+        },
+        "senderAddress": {
+          "in": "query",
+          "description": "Sender’s public key"
+        },
+        "receiverAccountAddress": {
+          "in": "query",
+          "description": "Receiver’s token account address"
+        },
+        "receiverAddress": {
+          "in": "query",
+          "description": "Receiver’s public key"
+        },
+        "feePayerAddress": {
+          "in": "query",
+          "description": "Fee payer's public key"
+        },
+        "minAmount": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lower bound of the amount to filter with"
+        },
+        "maxAmount": {
+          "in": "query",
+          "type": "integer",
+          "description": "Upper bound of the amount to filter with"
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of the number of transfers to return per page. Default/max is 1000."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'amount', 'slot', or 'blockTime'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'amount', 'slot', or 'blockTime'. Only one of sortByAsc or sortByDesc can be used"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_token_transfers_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_token_transfers_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.list",
+      "name": "Token List",
+      "summary": "Solana API endpoint for fetching Token-2022 and SPL token lists in the form of paginated lists of all tracked Solana tokens with summary metrics.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens",
+      "params": {
+        "sortByAsc": {
+          "in": "query",
+          "description": "Optional ascending sort field specification. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Optional descending sort field specification. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "name": {
+          "in": "query",
+          "description": "Filter by a case-insensitive substring of the token name."
+        },
+        "symbol": {
+          "in": "query",
+          "description": "Filter by a case-insensitive substring of the token symbol."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Result page size specifier."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_tokens_summary_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_tokens_summary_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.top_holders",
+      "name": "Top Holders",
+      "summary": "Solana API endpoint for fetching top token holders and whales.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/top-holders",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key of the token of interest",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of the number of transfers to return per page. Default/max is 1000."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'rank', 'ownerName', 'ownerAddress', 'valueUsd', 'balance' or 'percentageOfSupplyHeld'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'rank', 'ownerName', 'ownerAddress', 'valueUsd', 'balance' or 'percentageOfSupplyHeld'. Only one of sortByAsc or sortByDesc can be used"
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_top_holders_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_top_holders_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.top_pnl_traders",
+      "name": "Top PnL Traders (By Token)",
+      "summary": "Solana API endpoint for fetching top token traders by realized and unrealized PnL, including trade volumes, counts, and wallet addresses.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/top-pnl-traders",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The mint address of the token.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Time window for PnL calculation. Possible values: '1d' (last day), '7d' (last 7 days), '30d' (last 30 days). Defaults to '1d'."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of traders to return. Defaults to 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to return. Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'traderAddress', 'realizedPnlUsd', 'totalVolumeUsd', or 'tradesCount'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'traderAddress', 'realizedPnlUsd', 'totalVolumeUsd', or 'tradesCount'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_top_pnl_traders_by_token_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_top_pnl_traders_by_token_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.top_traders",
+      "name": "Top Traders",
+      "summary": "Solana API endpoint for fetching top traders on Solana ranked by PnL, win rate and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/top-traders",
+      "params": {
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1d, 7d, 30d. Default is \"1d\"."
+        },
+        "ilikeFilter": {
+          "in": "query",
+          "description": "Optional ILIKE filter applied to both trader names and address fields for any match."
+        },
+        "label": {
+          "in": "query",
+          "description": "Represents the label type for trader categorization. Default is 'all'."
+        },
+        "mintAddress": {
+          "in": "query",
+          "description": "The token mint address filter for tokens. Provides the token address to filter the requested data by."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'realizedPnlUsd', 'unrealizedPnlUsd', 'winRate', 'tradesVolumeUsd', 'tradesCount', 'accountAddress'. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'realizedPnlUsd', 'unrealizedPnlUsd', 'winRate', 'tradesVolumeUsd', 'tradesCount', 'accountAddress'. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The limit of entries to return. If not passed, a maximum of 1000 entries are returned."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The requested page."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_top_traders_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_top_traders_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.trade_volume_ts",
+      "name": "Trade Volume Timeseries",
+      "summary": "Solana API endpoint for fetching token trade volume over time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/trade-volume-ts",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The mint address of the token.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "unit": {
+          "in": "query",
+          "required": true,
+          "description": "Time bucket size — either 'HOUR' or 'DAY'. Determines the granularity of returned data points.",
+          "example": "hour",
+          "enum": [
+            "hour",
+            "day"
+          ]
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Start of the time range (unix timestamp, seconds). Required.",
+          "example": 1764547200
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "End of the time range (unix timestamp, seconds). Required.",
+          "example": 1764633600
+        },
+        "projection": {
+          "in": "query",
+          "required": true,
+          "description": "The metric to aggregate per time bucket. One of: 'sellVolumeUsd', 'buyVolumeUsd', 'sellCount', 'buyCount'.",
+          "example": "sellVolumeUsd",
+          "enum": [
+            "sellVolumeUsd",
+            "buyVolumeUsd",
+            "sellCount",
+            "buyCount"
+          ]
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_trade_aggregated_timeseries_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_trade_aggregated_timeseries_v4"
+      }
+    },
+    {
+      "id": "vybe.trades.list",
+      "name": "Trade History",
+      "summary": "Solana API endpoint for fetching trade history, volume, and metrics for any supported Solana AMM or DEX program, filtered by program.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/trades",
+      "params": {
+        "programAddress": {
+          "in": "query",
+          "description": "The program on which the trade occurred"
+        },
+        "baseMintAddress": {
+          "in": "query",
+          "description": "The public key of the base token"
+        },
+        "quoteMintAddress": {
+          "in": "query",
+          "description": "The public key of the quote token"
+        },
+        "mintAddress": {
+          "in": "query",
+          "description": "The public key of either the base or quote token"
+        },
+        "marketAddress": {
+          "in": "query",
+          "description": "Market id to filter with. If provided, the baseMintAddress and quoteMintAddress fields are ignored"
+        },
+        "authorityAddress": {
+          "in": "query",
+          "description": "Authority public key to filter with"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1h, 1d, 1w, 1m, 1y, or a string parseable to seconds"
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start time of the data to return (unix timestamp)"
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End time of the data to return (unix timestamp)"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page selection, 0-indexed."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of the number of trades to return per page. Default/max is 1000."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'price' or 'blockTime'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'price' or 'blockTime'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "feePayerAddress": {
+          "in": "query",
+          "description": "The public key of the entity that pays for the trade, often used for retrieving trades associated with a specific trading account."
+        },
+        "minBaseAmount": {
+          "in": "query",
+          "description": "Minimum base-side (input) token amount to filter trades by."
+        },
+        "minQuoteAmount": {
+          "in": "query",
+          "description": "Minimum quote-side (output) token amount to filter trades by."
+        },
+        "minValueUsd": {
+          "in": "query",
+          "description": "Minimum USD value of the trade to filter by (direction-agnostic)."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_trade_data_program_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_trade_data_program_v4"
+      }
+    },
+    {
+      "id": "vybe.tokens.trader_activity",
+      "name": "Token Traders Activity",
+      "summary": "Solana API endpoint for fetching token trader activity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/tokens/{mintAddress}/trader-activity",
+      "params": {
+        "mintAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The mint address of the token.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "buyCountGt": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only include traders with more than this many buy trades (exclusive). For example, buyCountGt=5 returns traders with 6+ buys. If omitted, no minimum buy count filter is applied."
+        },
+        "sellCountGt": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only include traders with more than this many sell trades (exclusive). If omitted, no minimum sell count filter is applied."
+        },
+        "buyVolumeGt": {
+          "in": "query",
+          "description": "Only include traders with buy volume greater than this value (exclusive, in token amount). If omitted, no minimum buy volume filter is applied."
+        },
+        "sellVolumeGt": {
+          "in": "query",
+          "description": "Only include traders with sell volume greater than this value (exclusive, in token amount). If omitted, no minimum sell volume filter is applied."
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Time window for the activity summary. Possible values: '1d' (last day), '7d' (last 7 days), '30d' (last 30 days). Defaults to '1d'."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of traders to return. Defaults to 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'buyVolumeUsd', 'sellVolumeUsd', 'buyCount', 'sellCount', or 'traderAddress'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'buyVolumeUsd', 'sellVolumeUsd', 'buyCount', 'sellCount', or 'traderAddress'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_trades_tokens_activity_summary_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_trades_tokens_activity_summary_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.transfer_volume_usd",
+      "name": "Transfer Volume USD",
+      "summary": "Solana API endpoint for fetching wallet transfer volume in USD.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/transfer-volume-usd",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The Solana wallet address to query.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start of the time range (unix timestamp, seconds). Defaults to 24 hours ago."
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End of the time range (unix timestamp, seconds). Defaults to the current time."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_transfer_volume_usd_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_transfer_volume_usd_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.counterparties",
+      "name": "Wallet Counterparties",
+      "summary": "Solana API endpoint for fetching wallet counterparties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/counterparties",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The Solana wallet address to query.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "group": {
+          "in": "query",
+          "description": "How to group counterparties. 'wallet' groups by the other wallet address involved in transfers. 'program' groups by the on-chain program that facilitated the transfer (e.g. a DEX). Defaults to 'wallet'."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of counterparties to return. Defaults to 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "timeStart": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start of the time range (unix timestamp, seconds). Defaults to 24 hours ago."
+        },
+        "timeEnd": {
+          "in": "query",
+          "type": "integer",
+          "description": "End of the time range (unix timestamp, seconds). Defaults to the current time."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'totalTransfers', 'totalVolume', 'netVolume', 'sellTransfers', 'buyTransfers', 'sellVolume', or 'buyVolume'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'totalTransfers', 'totalVolume', 'netVolume', 'sellTransfers', 'buyTransfers', 'sellVolume', or 'buyVolume'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_counterparties_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_counterparties_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.dust_accounts",
+      "name": "Dust Accounts",
+      "summary": "Solana API endpoint for fetching dust Token-2022 and SPL token accounts for a wallet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/dust-accounts",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The Solana wallet address to query.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of dust accounts to return. Defaults to 1000."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number to return (zero-indexed). Defaults to 0."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'balance', 'valueUsd', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'tokenAccountAddress', 'mintAddress', 'name', 'symbol', 'balance', 'valueUsd', or 'rentUsd'. If omitted, no sorting is applied. Only one of sortByAsc or sortByDesc can be used."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_dust_accounts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_dust_accounts_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.pnl",
+      "name": "Wallet PnL",
+      "summary": "Solana API endpoint for fetching wallet PnL with realized and unrealized profit, win rate, trade volume and per-token performance across vetted markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/pnl",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key (pubKey) associated with the Solana account.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Resolution of the data. Possible values: 1d, 7d, 30d, Full. Default is \"1d\"."
+        },
+        "mintAddress": {
+          "in": "query",
+          "description": "The mint address filter for tokens. Provides the mint address to filter the requested data by."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending by 'mintAddress', 'tokenSymbol', 'buysTransactionCount', 'buysTokenAmount', 'buysVolumeUsd', 'sellsTransactionCount', 'sellsTokenAmount', 'sellsVolumeUsd', 'realizedPnlUsd', 'unrealizedPnlUsd'. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending by 'mintAddress', 'tokenSymbol', 'buysTransactionCount', 'buysTokenAmount', 'buysVolumeUsd', 'sellsTransactionCount', 'sellsTokenAmount', 'sellsVolumeUsd', 'realizedPnlUsd', 'unrealizedPnlUsd'. Only one of sortByAsc or sortByDesc can be used."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The limit of entries to return. If not passed, first 1000 entries are returned (the maximum)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The requested page."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_pnl_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_pnl_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.token_accounts_balance_ts",
+      "name": "Token Account History",
+      "summary": "Solana API endpoint for fetching raw wallet token account history with unprocessed balance snapshots for custom time series analysis and advanced processing.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/token-accounts-balance-ts",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key (pubKey) associated with the Solana account.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "vybeTokenFilter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. If false, all priced tokens are included. Default is true."
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of previous days to include in the data (from today's date), up to 30 days (default 14)."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending based on 'amount', 'amountScaled', 'ownerAddress', 'priceUsd', 'valueUsd', or 'mintAddress'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending based on 'amount', 'amountScaled', 'ownerAddress', 'priceUsd', 'valueUsd', or 'mintAddress'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Limit of entries to return (per day). If not passed, first 1000 entries are returned (the maximum)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The requested page."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_tokens_ts_raw_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_tokens_ts_raw_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.token_balance_ts",
+      "name": "Token Balance History",
+      "summary": "Solana API endpoint for fetching wallet token balance history with daily, weekly, or monthly portfolio snapshots and USD valuations over time series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/token-balance-ts",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key (pubKey) associated with the Solana account.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "resolution": {
+          "in": "query",
+          "description": "Bucketing of the data. Possible values: daily ('1d'), weekly ('1w'), monthly ('1mo'). Default is \"daily\". One data point per bucket is returned."
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of previous days to include in the data (from today's date). Allowed values depend on the resolution: - For \"1d\": 1 to 30 days (default is 14 days) - For \"1w\": 1 to 90 days (default is 30 days) - For \"1mo\": 1 to 365 days (default is 90 days)"
+        },
+        "vybeTokenFilter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. If false, all priced tokens are included. Default is true."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_tokens_ts_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_tokens_ts_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.token_balance",
+      "name": "Token Balances",
+      "summary": "Solana API endpoint for fetching wallet token balances with SPL and Token-2022 assets, USD values, price changes, staking balances, and full metadata.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v4/wallets/{ownerAddress}/token-balance",
+      "params": {
+        "ownerAddress": {
+          "in": "path",
+          "required": true,
+          "description": "The public key (pubKey) associated with the Solana account.",
+          "example": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+        },
+        "includeNoPriceBalance": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether or not we should include tokens we do not track prices for. Filtering is applied after limiting."
+        },
+        "sortByAsc": {
+          "in": "query",
+          "description": "Sort ascending based on amount or value of positions. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "query",
+          "description": "Sort descending based on amount or value of positions. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "onlyVerified": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether tokens returned should be restricted to verified tokens only. Default is false."
+        },
+        "vybeTokenFilter": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. Default is true."
+        },
+        "minAssetValue": {
+          "in": "query",
+          "description": "The minimum amount of total value in USD for an asset to be considered in the results. Overrides includeNoPriceBalance. Defaults to no limit."
+        },
+        "maxAssetValue": {
+          "in": "query",
+          "description": "The maximum amount of total value in USD for an asset to be considered in the results. Overrides includeNoPriceBalance. Defaults to no limit."
+        },
+        "mintAddresses": {
+          "in": "query",
+          "description": "The allowable mints, if any, to filter the results by."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The limit of entries to return. If not passed, first 1000 entries are returned (the maximum)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "The requested page."
+        }
+      },
+      "docs_url": "https://docs.vybenetwork.com/reference/get_wallet_tokens_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/get_wallet_tokens_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.batch_token_balances",
+      "name": "Token Balances (Batch)",
+      "summary": "Solana API endpoint for fetching multi-wallet token balances with SPL and Token-2022 assets, USD values, staking data, and aggregated portfolio metrics.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v4/wallets/batch/token-balances",
+      "params": {
+        "includeNoPriceBalance": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether or not we should include tokens we do not track prices for."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "The limit of entries to return (per wallet). If not passed, first 1000 entries are returned (the maximum)."
+        },
+        "maxAssetValue": {
+          "in": "body",
+          "description": "The maximum amount of total value in USD for an asset to be considered in the results. Overrides includeNoPriceBalance Defaults to no limit."
+        },
+        "minAssetValue": {
+          "in": "body",
+          "description": "The minimum amount of total value in USD for an asset to be considered in the results. Overrides includeNoPriceBalance Defaults to no limit."
+        },
+        "mintAddresses": {
+          "in": "body",
+          "type": "array",
+          "description": "The allowable mint addresses, if any, to filter the results by."
+        },
+        "onlyVerified": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether tokens returned should be restricted to verified tokens only. Default is false."
+        },
+        "ownerAddresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Wallets to include in the returned results (max 10, with 10,000 maximum token accounts between them).",
+          "example": [
+            "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "The requested page."
+        },
+        "sortByAsc": {
+          "in": "body",
+          "description": "Sort ascending based on amount or value of positions. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "body",
+          "description": "Sort descending based on amount or value of positions. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "vybeTokenFilter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. Default is true."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/post_wallet_tokens_many_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/post_wallet_tokens_many_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.batch_token_balances_ts",
+      "name": "Token Balance History (Batch)",
+      "summary": "Solana API endpoint for fetching multi-wallet token balance history with daily, weekly, or monthly portfolio snapshots and aggregated USD values.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v4/wallets/batch/token-balances-ts",
+      "params": {
+        "days": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of previous days to include in the data (from today's date). If time provided does not include the start of the resolution time block (e.g: the 1st of the month for \"1mo\"), the time block is not included in the results. Allowed values depend on the resolution: - For \"1d\": 1 to 30 days (default is 14 days) - For..."
+        },
+        "ownerAddresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Wallets to include in the returned results (max 10).",
+          "example": [
+            "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+          ]
+        },
+        "resolution": {
+          "in": "body",
+          "description": "The aggregation resolution used for this time-series or summary query."
+        },
+        "vybeTokenFilter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. If false, all priced tokens are included. Default is true."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/post_wallet_tokens_ts_many_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/post_wallet_tokens_ts_many_v4"
+      }
+    },
+    {
+      "id": "vybe.wallets.batch_token_accounts_balance_ts",
+      "name": "Token Accounts (Batch)",
+      "summary": "Solana API endpoint for fetching multi-wallet token account history with raw balance snapshots for custom analytics and unaggregated time-series data.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v4/wallets/batch/token-accounts-balance-ts",
+      "params": {
+        "days": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of previous days to include in the data (from today's date), up to 30 days (default 14)."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Limit of entries to return (per day). If not passed, first 1000 entries are returned (the maximum)."
+        },
+        "ownerAddresses": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Wallets to include in the returned results (max 10).",
+          "example": [
+            "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9"
+          ]
+        },
+        "page": {
+          "in": "body",
+          "type": "integer",
+          "description": "The requested page."
+        },
+        "sortByAsc": {
+          "in": "body",
+          "description": "Sort ascending based on 'amount', 'amountScaled', 'priceUsd', 'valueUsd', or 'mintAddress'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "sortByDesc": {
+          "in": "body",
+          "description": "Sort descending based on 'amount', 'amountScaled', 'priceUsd', 'valueUsd', or 'mintAddress'. Only one of sortByAsc or sortByDesc can be used"
+        },
+        "vybeTokenFilter": {
+          "in": "body",
+          "type": "boolean",
+          "description": "Whether Vybe's token filter should restrict the tokens that are returned. If false, all priced tokens are included. Default is true."
+        }
+      },
+      "notes": [
+        "A read sent as POST with a JSON body."
+      ],
+      "docs_url": "https://docs.vybenetwork.com/reference/post_wallet_tokens_ts_raw_many_v4",
+      "verified": {
+        "docs": "https://docs.vybenetwork.com/reference/post_wallet_tokens_ts_raw_many_v4"
+      }
+    }
+  ]
+}

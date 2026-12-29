@@ -1,4 +1,4 @@
-"""One vendor's Web Catalog page: an endpoint index, Input always, Output only when recorded, all safe as MDX."""
+"""One vendor's Data Catalog page: an endpoint index, Input always, Output only when recorded, all safe as MDX."""
 
 from __future__ import annotations
 

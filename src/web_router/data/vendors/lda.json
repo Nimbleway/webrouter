@@ -1,0 +1,840 @@
+{
+  "vendor": "lda",
+  "name": "Lobbying Disclosure Act filings",
+  "category": "government",
+  "summary": "The official US Lobbying Disclosure Act database run by the Senate Office of Public Records and the House Clerk: LD-1 registrations, LD-2 quarterly activity reports, LD-203 contribution reports, registrants, clients and lobbyists.",
+  "docs_url": "https://lda.gov/api/redoc/v1/",
+  "base_url": "https://lda.gov/api/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "LDA_API_KEY"
+        ],
+        "required": false,
+        "description": "An LDA API key (free registration at lda.gov/api/register). Sent as 'Authorization: Token <key>'; without one, calls are anonymous and throttled harder."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Token {api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Keyless works: anonymous clients get 15 requests a minute, a key 120 a minute.",
+    "Pages of at most 25 (page, page_size); follow the next URL. Dates filter as yyyy-mm-dd. filing_specific_lobbying_issues, lobbyist_covered_position and lobbyist_conviction_disclosure take quoted phrases, OR, and - for NOT; unquoted words are ORed.",
+    "The older lda.senate.gov API is being retired in favour of lda.gov."
+  ],
+  "sources": [
+    "https://lda.gov/api/redoc/v1/",
+    "https://lda.gov/api/openapi/v1/",
+    "https://lda.gov/api/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "lda.filings.search",
+      "name": "Search filings",
+      "summary": "LD-1 registrations and LD-2 quarterly activity reports by registrant, client, lobbyist, year, period, type, amount, issue text or foreign entity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filings/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "ordering": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "filing_uuid": {
+          "in": "query",
+          "type": "string",
+          "description": "filing_uuid"
+        },
+        "registrant_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Registrant ID"
+        },
+        "registrant_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant Name"
+        },
+        "registrant_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "registrant_ppb_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant PPB Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "client_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Client ID"
+        },
+        "client_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Client Name"
+        },
+        "client_state": {
+          "in": "query",
+          "type": "string",
+          "description": "Client State (two-letter code, e.g. VA)."
+        },
+        "client_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Client Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "client_ppb_state": {
+          "in": "query",
+          "type": "string",
+          "description": "Client PPB State (two-letter code, e.g. VA)."
+        },
+        "client_ppb_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Client PPB Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "lobbyist_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lobbyist ID"
+        },
+        "lobbyist_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Name"
+        },
+        "lobbyist_covered_position": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Covered Position (Supports Advanced Text Searching)"
+        },
+        "lobbyist_covered_position_indicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Any Covered Government Position(s)"
+        },
+        "lobbyist_conviction_disclosure": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Conviction Description (Supports Advanced Text Searching)"
+        },
+        "lobbyist_conviction_disclosure_indicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Lobbyist Any Disclosed Conviction(s)"
+        },
+        "lobbyist_conviction_date_range_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Conviction Date Range (Before / After): yyyy-mm-dd"
+        },
+        "lobbyist_conviction_date_range_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Conviction Date Range (Before / After): yyyy-mm-dd"
+        },
+        "filing_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Type",
+          "enum": [
+            "RR",
+            "RA",
+            "Q1",
+            "Q1Y",
+            "1T",
+            "1TY",
+            "1A",
+            "1AY",
+            "1@",
+            "1@Y",
+            "Q2",
+            "Q2Y",
+            "2T",
+            "2TY",
+            "2A",
+            "2AY",
+            "2@",
+            "2@Y",
+            "Q3",
+            "Q3Y",
+            "3T",
+            "3TY",
+            "3A",
+            "3AY",
+            "3@",
+            "3@Y",
+            "Q4",
+            "Q4Y",
+            "4T",
+            "4TY",
+            "4A",
+            "4AY",
+            "4@",
+            "4@Y",
+            "MM",
+            "MMY",
+            "MT",
+            "MTY",
+            "MA",
+            "MAY",
+            "M@",
+            "M@Y",
+            "YY",
+            "YYY",
+            "YT",
+            "YTY",
+            "YA",
+            "YAY",
+            "Y@",
+            "Y@Y"
+          ]
+        },
+        "filing_year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filing year, e.g. 2024.",
+          "example": 2024
+        },
+        "filing_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Period",
+          "enum": [
+            "first_quarter",
+            "second_quarter",
+            "third_quarter",
+            "fourth_quarter",
+            "mid_year",
+            "year_end"
+          ]
+        },
+        "filing_dt_posted_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Date Posted Range (Before / After): yyyy-mm-dd"
+        },
+        "filing_dt_posted_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Date Posted Range (Before / After): yyyy-mm-dd"
+        },
+        "filing_amount_reported_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Amount Reported Range (Min / Max)"
+        },
+        "filing_amount_reported_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Amount Reported Range (Min / Max)"
+        },
+        "filing_specific_lobbying_issues": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Specific Lobbying Issues (Supports Advanced Text Searching)"
+        },
+        "affiliated_organization_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Affiliated Organization Name"
+        },
+        "affiliated_organization_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Affiliated Organization Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "affiliated_organization_listed_indicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Any Affiliated Organizations Listed"
+        },
+        "foreign_entity_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Foreign Entity Name"
+        },
+        "foreign_entity_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Foreign Entity Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "foreign_entity_listed_indicator": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Any Foreign Entities Listed"
+        },
+        "foreign_entity_ppb_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Foreign Entity PPB Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "foreign_entity_ownership_percentage_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Foreign Entity Ownership Percentage"
+        },
+        "foreign_entity_ownership_percentage_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Foreign Entity Ownership Percentage"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listFilings",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listFilings"
+      },
+      "notes": [
+        "Paging past the first page needs at least one filter."
+      ]
+    },
+    {
+      "id": "lda.filings.get",
+      "name": "Get a filing",
+      "summary": "One LD-1 or LD-2 filing: registrant, client, lobbying activities and issues, lobbyists, amounts, affiliated organizations and foreign entities.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/filings/{filing_uuid}/",
+      "params": {
+        "filing_uuid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Filing UUID.",
+          "example": "dc17ee3c-1248-4d6d-ad64-0720b1eb8f88"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/retrieveFiling",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/retrieveFiling"
+      }
+    },
+    {
+      "id": "lda.contributions.search",
+      "name": "Search contribution reports",
+      "summary": "LD-203 contribution reports by registrant, lobbyist, year, period, date, amount, type, payee or honoree.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/contributions/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "ordering": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "filing_uuid": {
+          "in": "query",
+          "type": "string",
+          "description": "filing_uuid"
+        },
+        "filing_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Type",
+          "enum": [
+            "MM",
+            "MA",
+            "YY",
+            "YA"
+          ]
+        },
+        "filing_year": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filing year, e.g. 2024.",
+          "example": 2024
+        },
+        "filing_period": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Period",
+          "enum": [
+            "mid_year",
+            "year_end"
+          ]
+        },
+        "filing_dt_posted_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Date Posted Range (Before / After): yyyy-mm-dd"
+        },
+        "filing_dt_posted_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Filing Date Posted Range (Before / After): yyyy-mm-dd"
+        },
+        "registrant_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Registrant ID"
+        },
+        "registrant_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant Name"
+        },
+        "lobbyist_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lobbyist ID"
+        },
+        "lobbyist_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Name"
+        },
+        "lobbyist_exclude": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Exclude reports filed by the lobbyists."
+        },
+        "contribution_date_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Date Range (Before / After): yyyy-mm-dd"
+        },
+        "contribution_date_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Date Range (Before / After): yyyy-mm-dd"
+        },
+        "contribution_amount_min": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Amount Range"
+        },
+        "contribution_amount_max": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Amount Range"
+        },
+        "contribution_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Type",
+          "enum": [
+            "feca",
+            "he",
+            "me",
+            "ple",
+            "pic"
+          ]
+        },
+        "contribution_contributor": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Contributor Name"
+        },
+        "contribution_payee": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Payee Name"
+        },
+        "contribution_honoree": {
+          "in": "query",
+          "type": "string",
+          "description": "Contribution Honoree Name"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listContributionReports",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listContributionReports"
+      },
+      "notes": [
+        "Paging past the first page needs at least one filter."
+      ]
+    },
+    {
+      "id": "lda.contributions.get",
+      "name": "Get a contribution report",
+      "summary": "One LD-203 report with its contribution items.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/contributions/{filing_uuid}/",
+      "params": {
+        "filing_uuid": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Contribution report UUID.",
+          "example": "edbf97c8-a741-48f5-9c78-ae322c5b0630"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/retrieveContributionReport",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/retrieveContributionReport"
+      }
+    },
+    {
+      "id": "lda.registrants.search",
+      "name": "Search registrants",
+      "summary": "Lobbying firms and organizations registered under the LDA, by name, id, location or update date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/registrants/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "ordering": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "ID"
+        },
+        "registrant_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Name"
+        },
+        "state": {
+          "in": "query",
+          "type": "string",
+          "description": "State (two-letter code, e.g. VA)."
+        },
+        "country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "ppb_country": {
+          "in": "query",
+          "type": "string",
+          "description": "PPB Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "dt_updated_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Date Update Range (Before / After): yyyy-mm-dd"
+        },
+        "dt_updated_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Date Update Range (Before / After): yyyy-mm-dd"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listRegistrants",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listRegistrants"
+      }
+    },
+    {
+      "id": "lda.registrants.get",
+      "name": "Get a registrant",
+      "summary": "One registrant by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/registrants/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Registrant.",
+          "example": "304554"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/retrieveRegistrant",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/retrieveRegistrant"
+      }
+    },
+    {
+      "id": "lda.clients.search",
+      "name": "Search clients",
+      "summary": "Clients that registrants lobby for, by name, id, location or registrant.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/clients/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "ordering": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "ID"
+        },
+        "client_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Client Name"
+        },
+        "client_state": {
+          "in": "query",
+          "type": "string",
+          "description": "Client State (two-letter code, e.g. VA)."
+        },
+        "client_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Client Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "client_ppb_state": {
+          "in": "query",
+          "type": "string",
+          "description": "Client PPB State (two-letter code, e.g. VA)."
+        },
+        "client_ppb_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Client PPB Country (ISO 3166-1 alpha-2 code, e.g. US)."
+        },
+        "registrant_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Registrant ID"
+        },
+        "registrant_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant Name"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listClients",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listClients"
+      }
+    },
+    {
+      "id": "lda.clients.get",
+      "name": "Get a client",
+      "summary": "One client by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/clients/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Client.",
+          "example": "181251"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/retrieveClient",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/retrieveClient"
+      }
+    },
+    {
+      "id": "lda.lobbyists.search",
+      "name": "Search lobbyists",
+      "summary": "Lobbyists listed on filings, by name, id or registrant.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lobbyists/",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "page_size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "ordering": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "ID"
+        },
+        "lobbyist_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Lobbyist Name"
+        },
+        "registrant_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Registrant ID"
+        },
+        "registrant_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registrant Name"
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listLobbyists",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listLobbyists"
+      }
+    },
+    {
+      "id": "lda.lobbyists.get",
+      "name": "Get a lobbyist",
+      "summary": "One lobbyist by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lobbyists/{id}/",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Lobbyist."
+        }
+      },
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/retrieveLobbyist",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/retrieveLobbyist"
+      }
+    },
+    {
+      "id": "lda.constants.filing_types",
+      "name": "List filing types",
+      "summary": "Filing type codes (Q1, RR, MM...) with their names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/filing/filingtypes/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listFilingTypes",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listFilingTypes"
+      }
+    },
+    {
+      "id": "lda.constants.lobbying_issues",
+      "name": "List lobbying issue codes",
+      "summary": "General lobbying issue area codes (e.g. TAX, HCR) with their names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/filing/lobbyingactivityissues/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listLobbyingActivityGeneralIssues",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listLobbyingActivityGeneralIssues"
+      }
+    },
+    {
+      "id": "lda.constants.government_entities",
+      "name": "List government entities",
+      "summary": "Government entities lobbied, with their ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/filing/governmententities/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listGovernmentEntities",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listGovernmentEntities"
+      }
+    },
+    {
+      "id": "lda.constants.countries",
+      "name": "List countries",
+      "summary": "Country codes and names used in filings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/general/countries/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listCountries",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listCountries"
+      }
+    },
+    {
+      "id": "lda.constants.states",
+      "name": "List states",
+      "summary": "State codes and names used in filings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/general/states/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listStates",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listStates"
+      }
+    },
+    {
+      "id": "lda.constants.lobbyist_prefixes",
+      "name": "List lobbyist name prefixes",
+      "summary": "Name prefixes used on filings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/lobbyist/prefixes/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listLobbyistPrefixes",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listLobbyistPrefixes"
+      }
+    },
+    {
+      "id": "lda.constants.lobbyist_suffixes",
+      "name": "List lobbyist name suffixes",
+      "summary": "Name suffixes used on filings.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/lobbyist/suffixes/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listLobbyistSuffixes",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listLobbyistSuffixes"
+      }
+    },
+    {
+      "id": "lda.constants.contribution_item_types",
+      "name": "List contribution item types",
+      "summary": "LD-203 contribution item type codes with their names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/constants/contribution/itemtypes/",
+      "docs_url": "https://lda.gov/api/redoc/v1/#operation/listContributionItemTypes",
+      "verified": {
+        "docs": "https://lda.gov/api/redoc/v1/#operation/listContributionItemTypes"
+      }
+    }
+  ]
+}

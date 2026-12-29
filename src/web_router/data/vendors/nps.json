@@ -1,0 +1,1269 @@
+{
+  "vendor": "nps",
+  "name": "National Park Service",
+  "category": "government",
+  "summary": "The US National Park Service's data API: parks, alerts, campgrounds, visitor centers, things to do, tours, events, fees, webcams, articles, news releases and audio, video and photo multimedia.",
+  "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+  "base_url": "https://developer.nps.gov/api/v1",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NPS_API_KEY"
+        ],
+        "description": "A free NPS API key (sign up at nps.gov/subjects/developer). Sent in the X-Api-Key header; an api_key query parameter also works."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Rate limit: 1,000 requests per hour per key; over it the key is blocked for an hour (429). X-RateLimit-Remaining shows what is left.",
+    "Lists page with limit (default 50) and start; events pages with pageSize and pageNumber instead.",
+    "Park codes are short site codes (abli); several filters take comma-separated lists."
+  ],
+  "sites": [
+    "nps.gov"
+  ],
+  "sources": [
+    "https://www.nps.gov/subjects/developer/api-documentation.htm",
+    "https://www.nps.gov/subjects/developer/guides.htm",
+    "https://www.nps.gov/subjects/developer/customcf/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "nps.activities.list",
+      "name": "List activities",
+      "summary": "Returns activities available at National Park Service sites, with optional filters for activity IDs or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/activities",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more activity unique IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "term to search on"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.activities.parks",
+      "name": "List parks by activity",
+      "summary": "Returns activites parks information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/activities/parks",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of activity IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.alerts.list",
+      "name": "List park alerts",
+      "summary": "Returns park alerts, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/alerts",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4-10 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.amenities.list",
+      "name": "List amenities",
+      "summary": "Returns National Park Service amenities, with optional filters for amenity IDs or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amenities",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more amenity unique IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.amenities.park_places",
+      "name": "List amenities at park places",
+      "summary": "Returns amenity records associated with park places, with optional filters for park codes, amenity IDs, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amenities/parksplaces",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of amenity IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.amenities.park_visitor_centers",
+      "name": "List amenities at visitor centers",
+      "summary": "Returns amenity records associated with park visitor centers, with optional filters for park codes, amenity IDs, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/amenities/parksvisitorcenters",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of amenity IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.articles.list",
+      "name": "List articles",
+      "summary": "Returns National Park Service articles, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/articles",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.campgrounds.list",
+      "name": "List campgrounds",
+      "summary": "Returns campground information, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/campgrounds",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.events.list",
+      "name": "List events",
+      "summary": "Returns events associated with National Park Service sites, with optional filters for location, date, event type, tags, or search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "organization": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of organization site codes."
+        },
+        "subject": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of subject site codes."
+        },
+        "portal": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of portal site codes."
+        },
+        "tagsAll": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of tags that must be included."
+        },
+        "tagsOne": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of tags that may be included."
+        },
+        "tagsNone": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of tags that must not be included."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "dateStart": {
+          "in": "query",
+          "type": "string",
+          "description": "A stating date in the yyyy-mm-dd format to filter events by."
+        },
+        "dateEnd": {
+          "in": "query",
+          "type": "string",
+          "description": "An ending date in the yyyy-mm-dd format to filter events by."
+        },
+        "eventType": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of event types."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A unique ID string for an event."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on."
+        },
+        "pageSize": {
+          "in": "query",
+          "type": "integer",
+          "description": "The number of results per page. Default is 10."
+        },
+        "pageNumber": {
+          "in": "query",
+          "type": "integer",
+          "description": "The current page number for the results. Default is 1."
+        },
+        "expandRecurring": {
+          "in": "query",
+          "type": "boolean",
+          "description": "A flag to denote whether or not to expand the recurring events out into multiple records (one per event date). Default is false."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.fees_passes.list",
+      "name": "List fees and passes",
+      "summary": "Returns information about fees and passes, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/feespasses",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        },
+        "statecode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.lesson_plans.list",
+      "name": "List lesson plans",
+      "summary": "Returns educational lesson plans, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lessonplans",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.map_data.park_boundaries",
+      "name": "Get a park boundary",
+      "summary": "Returns park boundary data for the National Park Service site identified by the site code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/mapdata/parkboundaries/{sitecode}",
+      "params": {
+        "sitecode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "park site code (e.g. abli)",
+          "example": "abli"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.multimedia.audio",
+      "name": "List audio",
+      "summary": "Returns audio resources from National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/multimedia/audio",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.multimedia.galleries",
+      "name": "List photo galleries",
+      "summary": "Returns multimedia galleries from National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/multimedia/galleries",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.multimedia.gallery_assets",
+      "name": "List gallery assets",
+      "summary": "Returns assets in National Park Service multimedia galleries, with optional filters for asset ID, gallery ID, park code, state code, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/multimedia/galleries/assets",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "The unique identifier of an asset within a gallery"
+        },
+        "galleryId": {
+          "in": "query",
+          "type": "string",
+          "description": "The unique identifier for a gallery"
+        },
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.multimedia.videos",
+      "name": "List videos",
+      "summary": "Returns video resources from National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/multimedia/videos",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.news_releases.list",
+      "name": "List news releases",
+      "summary": "Returns National Park Service news releases, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/newsreleases",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.parking_lots.list",
+      "name": "List parking lots",
+      "summary": "Returns parking lot information for National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/parkinglots",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.parks.list",
+      "name": "List parks",
+      "summary": "Returns information about National Park Service parks and sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/parks",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4-10 characters in length).",
+          "example": "abli"
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.passport_stamps.list",
+      "name": "List passport stamp locations",
+      "summary": "Returns locations where visitors can obtain National Park Passport stamps, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/passportstamplocations",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.people.list",
+      "name": "List people",
+      "summary": "Returns people associated with National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4-10 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.places.list",
+      "name": "List places",
+      "summary": "Returns places within National Park Service sites, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/places",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.road_events.list",
+      "name": "List road events",
+      "summary": "Returns road events, optionally filtered by park code and event type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/roadevents",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "type": {
+          "in": "query",
+          "type": "string",
+          "description": "either 'incident' or 'workzone'",
+          "enum": [
+            "incident",
+            "workzone"
+          ]
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.things_to_do.list",
+      "name": "List things to do",
+      "summary": "Returns activities and experiences visitors can do at National Park Service sites, with optional filters for IDs, park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/thingstodo",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of things to do IDs."
+        },
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.topics.list",
+      "name": "List topics",
+      "summary": "Returns National Park Service topics, with optional filters for topic IDs or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "One or more unique topic IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.topics.parks",
+      "name": "List parks by topic",
+      "summary": "Returns parks associated with National Park Service topics, with optional filters for topic IDs or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/topics/parks",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of topic IDs."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.tours.list",
+      "name": "List tours",
+      "summary": "Returns tours at National Park Service sites, with optional filters for tour IDs, park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tours",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of tour IDs."
+        },
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "A string to search for."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.visitor_centers.list",
+      "name": "List visitor centers",
+      "summary": "Returns information about National Park Service visitor centers, with optional filters for park codes, state codes, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/visitorcenters",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of park codes (each 4 characters in length)."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated fields to sort by; prefix '-' for descending."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    },
+    {
+      "id": "nps.webcams.list",
+      "name": "List webcams",
+      "summary": "Returns metadata for National Park Service webcams, with optional filters for park codes, state codes, webcam IDs, or a search term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/webcams",
+      "params": {
+        "parkCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 4 character park codes."
+        },
+        "stateCode": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of 2 character state codes."
+        },
+        "id": {
+          "in": "query",
+          "type": "string",
+          "description": "A comma delimited list of webcam IDs."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per request. Default is 50."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Get the next [limit] results starting with this number. Default is 0."
+        },
+        "q": {
+          "in": "query",
+          "type": "string",
+          "description": "Term to search on."
+        }
+      },
+      "docs_url": "https://www.nps.gov/subjects/developer/api-documentation.htm",
+      "verified": {
+        "docs": "https://www.nps.gov/subjects/developer/api-documentation.htm"
+      }
+    }
+  ]
+}

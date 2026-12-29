@@ -15,24 +15,9 @@ from tests.budget.conftest import Chain, Table
 from tests.conftest import FakeProvider
 from web_router import AsyncWebRouter, Budget, BudgetExceededError, WebRouter, prices
 from web_router.exceptions import ProviderError, WebRouterError
-from web_router.registry import register_provider, unregister_provider
 from web_router.types import SearchRequest, SearchResponse
 
 WAIT_S = 5.0
-
-
-@pytest.fixture
-def registered(fake_provider: object) -> Any:
-    """Registers a search backend by name for the test, and unregisters it after."""
-    names: list[str] = []
-
-    def register(name: str, **entries: Any) -> None:
-        register_provider(name, type(name.title(), (FakeProvider,), {"name": name, **entries}))
-        names.append(name)
-
-    yield register
-    for name in names:
-        unregister_provider(name)
 
 
 def test_an_inner_refusal_takes_back_its_own_attempt_while_another_thread_admits_one(

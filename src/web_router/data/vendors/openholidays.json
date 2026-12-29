@@ -1,0 +1,300 @@
+{
+  "vendor": "openholidays",
+  "name": "OpenHolidays API",
+  "category": "government",
+  "summary": "Keyless open data on public and school holidays for about 36 countries, mostly European, by country, subdivision and date, with the supported countries, regions and groups.",
+  "docs_url": "https://www.openholidaysapi.org/en/",
+  "base_url": "https://openholidaysapi.org",
+  "notes": [
+    "Keyless. Dates are YYYY-MM-DD; data mostly starts in 2020.",
+    "Names come as a list of {language, text}; pass languageIsoCode to get one language.",
+    "Data is under the Open Database License."
+  ],
+  "sources": [
+    "https://www.openholidaysapi.org/en/",
+    "https://openholidaysapi.org/swagger/index.html",
+    "https://openholidaysapi.org/swagger/v1/swagger.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openholidays.countries.list",
+      "name": "List supported countries",
+      "summary": "Every country with holiday data, with its ISO code, names and official languages.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Countries",
+      "params": {
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.languages.list",
+      "name": "List languages",
+      "summary": "Every language the data is available in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Languages",
+      "params": {
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.subdivisions.list",
+      "name": "List a country's subdivisions",
+      "summary": "States, regions or other subdivisions of a country that holidays can apply to, with codes and names.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Subdivisions",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.groups.list",
+      "name": "List a country's holiday groups",
+      "summary": "Groups that school holidays can apply to (e.g. school types or zones) in a country, if any.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Groups",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        },
+        "subdivisionCode": {
+          "in": "query",
+          "description": "Subdivision code (from subdivisions.list), e.g. DE-BY."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.public.list",
+      "name": "List public holidays",
+      "summary": "A country's public holidays in a date range, with dates, names, nationwide flag and the subdivisions they apply to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/PublicHolidays",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "validFrom": {
+          "in": "query",
+          "required": true,
+          "description": "Start of the range, YYYY-MM-DD.",
+          "example": "2026-01-01"
+        },
+        "validTo": {
+          "in": "query",
+          "required": true,
+          "description": "End of the range, YYYY-MM-DD; at most 1095 days after validFrom.",
+          "example": "2026-12-31"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        },
+        "subdivisionCode": {
+          "in": "query",
+          "description": "Subdivision code (from subdivisions.list), e.g. DE-BY."
+        }
+      },
+      "notes": [
+        "The range may be at most 1095 days."
+      ],
+      "job": "calendar.holidays",
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.public.by_date",
+      "name": "List public holidays on a date",
+      "summary": "Public holidays in every supported country on one date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/PublicHolidaysByDate",
+      "params": {
+        "date": {
+          "in": "query",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2026-12-25"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.school.list",
+      "name": "List school holidays",
+      "summary": "A country's official school holidays in a date range, optionally for one subdivision or group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/SchoolHolidays",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "validFrom": {
+          "in": "query",
+          "required": true,
+          "description": "Start of the range, YYYY-MM-DD.",
+          "example": "2026-01-01"
+        },
+        "validTo": {
+          "in": "query",
+          "required": true,
+          "description": "End of the range, YYYY-MM-DD; at most 1095 days after validFrom.",
+          "example": "2026-12-31"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        },
+        "subdivisionCode": {
+          "in": "query",
+          "description": "Subdivision code (from subdivisions.list), e.g. DE-BY."
+        },
+        "groupCode": {
+          "in": "query",
+          "description": "Holiday group code (from groups.list)."
+        }
+      },
+      "notes": [
+        "The range may be at most 1095 days."
+      ],
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.school.by_date",
+      "name": "List school holidays on a date",
+      "summary": "School holidays in every supported country on one date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/SchoolHolidaysByDate",
+      "params": {
+        "date": {
+          "in": "query",
+          "required": true,
+          "description": "Date, YYYY-MM-DD.",
+          "example": "2026-12-25"
+        },
+        "languageIsoCode": {
+          "in": "query",
+          "description": "ISO 639-1 language code for names (e.g. EN); default all available languages."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.statistics.public",
+      "name": "Get public-holiday data coverage",
+      "summary": "The first and last dates of public-holiday data held for a country or subdivision.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Statistics/PublicHolidays",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "subdivisionCode": {
+          "in": "query",
+          "description": "Subdivision code (from subdivisions.list), e.g. DE-BY."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    },
+    {
+      "id": "openholidays.statistics.school",
+      "name": "Get school-holiday data coverage",
+      "summary": "The first and last dates of school-holiday data held for a country, subdivision or group.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/Statistics/SchoolHolidays",
+      "params": {
+        "countryIsoCode": {
+          "in": "query",
+          "required": true,
+          "description": "ISO 3166-1 country code (from countries.list).",
+          "example": "DE"
+        },
+        "subdivisionCode": {
+          "in": "query",
+          "description": "Subdivision code (from subdivisions.list), e.g. DE-BY."
+        },
+        "groupCode": {
+          "in": "query",
+          "description": "Holiday group code (from groups.list)."
+        }
+      },
+      "docs_url": "https://openholidaysapi.org/swagger/index.html",
+      "verified": {
+        "docs": "https://openholidaysapi.org/swagger/index.html"
+      }
+    }
+  ]
+}

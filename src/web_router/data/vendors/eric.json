@@ -1,0 +1,61 @@
+{
+  "vendor": "eric",
+  "name": "ERIC (Education Resources Information Center)",
+  "category": "science",
+  "summary": "Keyless search of ERIC, the US Department of Education's index of education research: journal articles and reports with abstracts, subjects, peer-review flag, IES funding and full-text availability.",
+  "docs_url": "https://eric.ed.gov/?api",
+  "base_url": "https://api.ies.ed.gov",
+  "notes": [
+    "Keyless, one search endpoint. Answers are XML unless format=json (or csv)."
+  ],
+  "sources": [
+    "https://eric.ed.gov/?api",
+    "https://eric.ed.gov/api/eric-api.yaml",
+    "https://eric.ed.gov/?advanced"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "eric.records.search",
+      "name": "Search ERIC records",
+      "summary": "ERIC records matching a search over title, author, source, subject and abstract, or over named fields, with the total count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/eric/",
+      "params": {
+        "search": {
+          "in": "query",
+          "required": true,
+          "description": "Search text over the core fields (title, author, source, subject, description), or field:value searches such as subject:Asthma, author:\"Lastname, Firstname\", peerreviewed:T, title:\"Blended Learning\". Join words of a phrase across core fields with AND in capitals.",
+          "example": "subject:Asthma"
+        },
+        "format": {
+          "in": "query",
+          "description": "Response format; default xml.",
+          "enum": ["xml", "json", "csv"],
+          "example": "json"
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Offset of the first record returned, for paging; omitted starts at the first record."
+        },
+        "rows": {
+          "in": "query",
+          "type": "integer",
+          "description": "Records per page, 1-2000; default 20."
+        },
+        "fields": {
+          "in": "query",
+          "description": "Comma-separated fields to return; default the frequently used ones (author, description, id, isbn, issn, language, peerreviewed, publicationdateyear, publicationtype, publisher, subject, title). Others include source, sourceid, url, institution, sponsor, educationlevel, audience, e_fulltextauth, e_yearadded, e_datemodified, iesfunded, ieswwcreviewed."
+        }
+      },
+      "notes": [
+        "The response states the total number of matching records; page with start and rows.",
+        "Records with e_fulltextauth 1 have their full text at https://files.eric.ed.gov/fulltext/<id>.pdf."
+      ],
+      "docs_url": "https://eric.ed.gov/?api",
+      "verified": {"docs": "https://eric.ed.gov/api/eric-api.yaml"}
+    }
+  ]
+}

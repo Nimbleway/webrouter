@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 from tests.vendors.conftest import Recorder
+from web_router.exceptions import UnsupportedParameterError
 from web_router.vendors.caller import VendorCaller
 from web_router.vendors.catalog import builtin_catalog
 from web_router.vendors.plan import plan_endpoint
@@ -69,6 +70,17 @@ def test_no_example_fills_both_of_two_alternative_inputs(endpoint_id: str, eithe
     assert not (either in examples and other in examples)
 
 
+def test_htx_all_pairs_tickers_accept_no_filters(caller: VendorCaller, recorder: Recorder) -> None:
+    endpoint_id = "htx.spot.tickers"
+    assert not SHIPPED.endpoint(endpoint_id).params
+    with pytest.raises(UnsupportedParameterError, match="symbol"):
+        _send(caller, endpoint_id, symbol="btcusdt")
+    assert not recorder.requests
+    _send(caller, endpoint_id)
+    assert recorder.last.url.path == "/market/tickers"
+    assert not recorder.last.url.query
+
+
 def test_ibm_global_catalog_calls_the_versioned_paths(caller: VendorCaller, recorder: Recorder) -> None:
     """The unversioned paths answer with a redirect to /api/v1."""
     _send(caller, "ibm-global-catalog.entries.search")
@@ -91,6 +103,21 @@ def test_ccmixter_sends_a_limit(caller: VendorCaller, recorder: Recorder) -> Non
     """Without one, the site's answer has headers too large to read."""
     _send(caller, "ccmixter.uploads.search")
     assert recorder.last.url.params["limit"] == "10"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({}, "application/vnd.sdmx.genericdata+xml;version=2.1"),
+        ({"accept": "text/csv"}, "text/csv"),
+        ({"accept": "text/json"}, "text/json"),
+    ],
+)
+def test_undata_observations_send_the_requested_format(
+    caller: VendorCaller, recorder: Recorder, overrides: dict[str, str], expected: str
+) -> None:
+    _send(caller, "undata.data.get", **overrides)
+    assert recorder.last.headers.get_list("Accept") == [expected]
 
 
 def test_unesco_uis_data_names_an_indicator_and_a_country(caller: VendorCaller, recorder: Recorder) -> None:

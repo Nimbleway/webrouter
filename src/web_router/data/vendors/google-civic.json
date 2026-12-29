@@ -1,0 +1,135 @@
+{
+  "vendor": "google-civic",
+  "name": "Google Civic Information",
+  "category": "government",
+  "summary": "US elections and voter information by address (polling places, contests, candidates, election officials) and political divisions by name or address.",
+  "docs_url": "https://developers.google.com/civic-information",
+  "base_url": "https://civicinfo.googleapis.com/civicinfo/v2",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "GOOGLE_CIVIC_API_KEY"
+        ],
+        "description": "A Google Cloud API key with the Google Civic Information API enabled (console.cloud.google.com > APIs & Services > Credentials)."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "US only. Voter information exists only around an election: list elections first and pass its id.",
+    "Divisions are named by Open Civic Data ids (ocd-division/country:us/state:ca/...).",
+    "The Representatives API was shut down in April 2025; officeholders are no longer served."
+  ],
+  "sources": [
+    "https://developers.google.com/civic-information",
+    "https://developers.google.com/civic-information/docs/v2"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "google-civic.elections.list",
+      "name": "List elections",
+      "summary": "Upcoming elections the API has data for, with their ids, names, dates and division ids.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/elections",
+      "params": {
+        "productionDataOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only vetted data; true by default."
+        }
+      },
+      "job": "elections.list",
+      "docs_url": "https://developers.google.com/civic-information/docs/v2/elections/electionQuery",
+      "verified": {
+        "docs": "https://developers.google.com/civic-information/docs/v2/elections/electionQuery"
+      }
+    },
+    {
+      "id": "google-civic.voter.info",
+      "name": "Look up voter information for an address",
+      "summary": "For a registered address: polling and early-vote locations, drop-off sites, contests and candidates, referenda and the state and local election officials.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/voterinfo",
+      "params": {
+        "address": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The voter's registered address.",
+          "example": "1600 Pennsylvania Ave NW, Washington, DC 20500"
+        },
+        "electionId": {
+          "in": "query",
+          "type": "string",
+          "description": "Election id from elections.list; the upcoming election for the address when not given."
+        },
+        "officialOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only data from official state sources."
+        },
+        "returnAllAvailableData": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return partial data when the address or election cannot be fully matched."
+        }
+      },
+      "job": "elections.voter_info",
+      "docs_url": "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery",
+      "verified": {
+        "docs": "https://developers.google.com/civic-information/docs/v2/elections/voterInfoQuery"
+      }
+    },
+    {
+      "id": "google-civic.divisions.search",
+      "name": "Search political divisions",
+      "summary": "Political divisions (states, counties, districts, cities) whose name or OCD id matches the query.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/divisions",
+      "params": {
+        "query": {
+          "in": "query",
+          "type": "string",
+          "description": "Words of a division name or OCD id; every word must match. Wildcards and quoted phrases are allowed.",
+          "example": "San Francisco"
+        }
+      },
+      "docs_url": "https://developers.google.com/civic-information/docs/v2/divisions/search",
+      "verified": {
+        "docs": "https://developers.google.com/civic-information/docs/v2/divisions/search"
+      }
+    },
+    {
+      "id": "google-civic.divisions.by_address",
+      "name": "Look up divisions for an address",
+      "summary": "The OCD ids and names of the political divisions an address lies in.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/divisionsByAddress",
+      "params": {
+        "address": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "A US address.",
+          "example": "1600 Pennsylvania Ave NW, Washington, DC 20500"
+        }
+      },
+      "docs_url": "https://developers.google.com/civic-information/docs/v2/divisions/divisionsByAddress",
+      "verified": {
+        "docs": "https://developers.google.com/civic-information/docs/v2/divisions/divisionsByAddress"
+      }
+    }
+  ]
+}

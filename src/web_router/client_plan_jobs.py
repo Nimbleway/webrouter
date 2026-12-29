@@ -11,7 +11,9 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
-from web_router.hooks import arun_before, gate_job, hooked_call
+from web_router.exceptions_policy import PolicyUnavailableError
+from web_router.hooks_attempts import policed
+from web_router.hooks_jobs import gated
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
@@ -21,6 +23,7 @@ from web_router.routing.contract import Budget
 from web_router.routing.decide import router_set
 from web_router.routing.eligible import budget_dropped
 from web_router.routing.plan_type import Plan
+from web_router.routing.price_snapshot import snapshot_in_force
 from web_router.routing.pricing import measured_costs_in_force
 from web_router.routing.record import stamp
 from web_router.routing.routed import AsyncRouted
@@ -66,14 +69,15 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
 
         Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
-        logged once when first seen. The router's hooks see the request before the start and the answer once after
-        it is logged, as :func:`~web_router.routing.submitted.asubmitted` holds a job to them.
+        logged once when first seen. The policy hooks check the start as :meth:`run` does, and the answer before it
+        is returned or a poll shows it. An answer they gave no decision on is not returned: the job is then
+        ``completed``, and its next poll asks them again.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
         with self._priced(), self._spending(plan.tool), ExitStack() as stack:
+            checked = stack.enter_context(policed(self._hooks, plan.tool, dict(plan.params)))
             chain, request, scope = self._run_scope(stack, plan, budget)
-            await arun_before(self._hooks, hooked_call(plan.tool, request))
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
             costs = measured_costs_in_force()  # its start's pricing, not that of whichever call first polls it
@@ -86,17 +90,23 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
                     started=started,
                     router=self,
                     costs=costs,
+                    snapshot=snapshot_in_force(),
                     ledger=scope.ledger,
                 )
             )
-            gate_job(job, self._hooks, plan.tool, request)  # aresult() below, and every later poll, await it
             deadline = current_deadline()
             waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:
-                response = await job.aresult(timeout=waited)
+                answer = scope.settle(self._settled(await job.aresult(timeout=waited), plan))
             except (ResearchTimeoutError, BrowseTimeoutError):
-                return job, None, waited
-            return job, scope.settle(self._settled(response, plan)), waited
+                answer = None
+        gated(job, self._hooks, checked)  # after the settlement: a refused answer was still billed
+        if answer is not None and checked is not None:
+            try:
+                answer = (await job.aresult()).model_copy(update={"decision": answer.decision})
+            except PolicyUnavailableError:  # the run is billed, so its job must not be lost with the answer
+                answer = None
+        return job, answer, waited
 
 
 def _ordered(stack: ExitStack, plan: Plan) -> None:

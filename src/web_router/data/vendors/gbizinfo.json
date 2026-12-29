@@ -1,0 +1,1286 @@
+{
+  "vendor": "gbizinfo",
+  "name": "gBizINFO",
+  "category": "company-data",
+  "summary": "Japan's government corporate database: corporations by corporate number or filters, with finances, patents, procurement, subsidies, certifications and workplace data.",
+  "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+  "base_url": "https://info.gbiz.go.jp/hojin",
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "GBIZINFO_API_KEY"
+        ],
+        "description": "A gBizINFO API token, free after a Web API usage application on info.gbiz.go.jp. Sent in the X-hojinInfo-api-token header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-hojinInfo-api-token",
+        "value": "{api_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Free; every call needs a token from the gBizINFO Web API application form.",
+    "v2 is the current version; v1 is kept with its own search filters (qualifications, sales area, shareholders).",
+    "Search paging: page 1-10 and limit up to 5000 per page. Text values and field names in responses are Japanese.",
+    "A trailing slash on a path is an error."
+  ],
+  "sources": [
+    "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+    "https://info.gbiz.go.jp/hojin/v3/api-docs"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "gbizinfo.v2.corporations.search",
+      "name": "Search corporations",
+      "summary": "Japanese corporations in gBizINFO matching name, number, location, size, finances or activity filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin",
+      "params": {
+        "corporate_number": {
+          "in": "query",
+          "description": "Corporate number, exact match."
+        },
+        "name": {
+          "in": "query",
+          "description": "Corporate name, partial match.",
+          "example": "トヨタ"
+        },
+        "exist_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: has activity information in gBizINFO; false: none."
+        },
+        "corporate_type": {
+          "in": "query",
+          "description": "Corporate type codes, comma-separated: 101 national body, 201 local government, 301 kabushiki kaisha, 302 yugen kaisha, 303 gomei, 304 goshi, 305 godo kaisha, 399 other registered, 401 foreign company, 499 other."
+        },
+        "capital_stock_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum capital (yen)."
+        },
+        "capital_stock_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum capital (yen)."
+        },
+        "employee_number_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum number of employees."
+        },
+        "employee_number_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of employees."
+        },
+        "founded_year": {
+          "in": "query",
+          "description": "Founding or incorporation years, comma-separated."
+        },
+        "net_sales_summary_of_business_results_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum net sales."
+        },
+        "net_sales_summary_of_business_results_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum net sales."
+        },
+        "total_assets_summary_of_business_results_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum total assets."
+        },
+        "total_assets_summary_of_business_results_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum total assets."
+        },
+        "average_continuous_service_years": {
+          "in": "query",
+          "description": "Average years of service band: A up to 5, B 6-10, C 11-20, D 21+."
+        },
+        "average_age": {
+          "in": "query",
+          "description": "Average employee age band: A up to 30, B 31-45, C 46-60, D 61+."
+        },
+        "month_average_predetermined_overtime_hours": {
+          "in": "query",
+          "description": "Average monthly overtime band: A under 20 h, B under 40 h, C 40 h or more."
+        },
+        "female_workers_proportion": {
+          "in": "query",
+          "description": "Share of women workers band: A up to 20%, B 21-40%, C 41-60%, D 61%+."
+        },
+        "source": {
+          "in": "query",
+          "description": "Data sources, comma-separated: 1 procurement, 2 commendation, 3 notification/certification, 4 subsidy, 5 patent, 6 finance."
+        },
+        "ministry": {
+          "in": "query",
+          "description": "Responsible ministry internal codes, comma-separated (gBizINFO code list)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-10."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 0-5000; default 1000."
+        },
+        "prefecture": {
+          "in": "query",
+          "description": "Prefecture: first 2 digits of the local government code."
+        },
+        "city": {
+          "in": "query",
+          "description": "Municipality: digits 3-5 of the local government code (wards for designated cities)."
+        },
+        "patent": {
+          "in": "query",
+          "description": "Patent or trademark text, partial match."
+        },
+        "procurement": {
+          "in": "query",
+          "description": "Procuring body, partial match."
+        },
+        "procurement_amount_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum procurement amount."
+        },
+        "procurement_amount_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum procurement amount."
+        },
+        "subsidy": {
+          "in": "query",
+          "description": "Subsidy name, partial match."
+        },
+        "subsidy_amount_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum subsidy amount."
+        },
+        "subsidy_amount_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum subsidy amount."
+        },
+        "certification": {
+          "in": "query",
+          "description": "Notification, certification or commendation name, partial match."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.get",
+      "name": "Get a corporation",
+      "summary": "Basic information on one corporation by corporate number: name, address, capital, employees, status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.certification",
+      "name": "Get a corporation's certification",
+      "summary": "One corporation's notifications and certifications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/certification",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.commendation",
+      "name": "Get a corporation's commendation",
+      "summary": "One corporation's commendations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/commendation",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.finance",
+      "name": "Get a corporation's finance",
+      "summary": "One corporation's financial information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/finance",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.patent",
+      "name": "Get a corporation's patent",
+      "summary": "One corporation's patents and trademarks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/patent",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.procurement",
+      "name": "Get a corporation's procurement",
+      "summary": "One corporation's government procurement awards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/procurement",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.subsidy",
+      "name": "Get a corporation's subsidy",
+      "summary": "One corporation's subsidies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/subsidy",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.workplace",
+      "name": "Get a corporation's workplace",
+      "summary": "One corporation's workplace information (employees, leave, women's participation).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/workplace",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.corporations.corporation",
+      "name": "Get a corporation's corporation",
+      "summary": "One corporation's its offices and establishments.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/{corporate_number}/corporation",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.basic",
+      "name": "List corporations updated in a period",
+      "summary": "Corporations whose basic information was added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.certification",
+      "name": "List certification updates in a period",
+      "summary": "Corporations whose notifications and certifications were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/certification",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.commendation",
+      "name": "List commendation updates in a period",
+      "summary": "Corporations whose commendations were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/commendation",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.finance",
+      "name": "List finance updates in a period",
+      "summary": "Corporations whose financial information were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/finance",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.patent",
+      "name": "List patent updates in a period",
+      "summary": "Corporations whose patents and trademarks were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/patent",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.procurement",
+      "name": "List procurement updates in a period",
+      "summary": "Corporations whose government procurement awards were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/procurement",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.subsidy",
+      "name": "List subsidy updates in a period",
+      "summary": "Corporations whose subsidies were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/subsidy",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v2.updates.workplace",
+      "name": "List workplace updates in a period",
+      "summary": "Corporations whose workplace information (employees, leave, women's participation) were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/hojin/updateInfo/workplace",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        },
+        "metadata_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true to include metadata in the response; default false."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.search",
+      "name": "Search corporations (v1)",
+      "summary": "Japanese corporations in gBizINFO matching name, number, location, size, finances or activity filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin",
+      "params": {
+        "corporate_number": {
+          "in": "query",
+          "description": "Corporate number, exact match."
+        },
+        "name": {
+          "in": "query",
+          "description": "Corporate name, partial match.",
+          "example": "トヨタ"
+        },
+        "exist_flg": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true: has activity information in gBizINFO; false: none."
+        },
+        "corporate_type": {
+          "in": "query",
+          "description": "Corporate type codes, comma-separated: 101 national body, 201 local government, 301 kabushiki kaisha, 302 yugen kaisha, 303 gomei, 304 goshi, 305 godo kaisha, 399 other registered, 401 foreign company, 499 other."
+        },
+        "capital_stock_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum capital (yen)."
+        },
+        "capital_stock_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum capital (yen)."
+        },
+        "employee_number_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum number of employees."
+        },
+        "employee_number_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of employees."
+        },
+        "founded_year": {
+          "in": "query",
+          "description": "Founding or incorporation years, comma-separated."
+        },
+        "net_sales_summary_of_business_results_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum net sales."
+        },
+        "net_sales_summary_of_business_results_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum net sales."
+        },
+        "total_assets_summary_of_business_results_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum total assets."
+        },
+        "total_assets_summary_of_business_results_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum total assets."
+        },
+        "average_continuous_service_years": {
+          "in": "query",
+          "description": "Average years of service band: A up to 5, B 6-10, C 11-20, D 21+."
+        },
+        "average_age": {
+          "in": "query",
+          "description": "Average employee age band: A up to 30, B 31-45, C 46-60, D 61+."
+        },
+        "month_average_predetermined_overtime_hours": {
+          "in": "query",
+          "description": "Average monthly overtime band: A under 20 h, B under 40 h, C 40 h or more."
+        },
+        "female_workers_proportion": {
+          "in": "query",
+          "description": "Share of women workers band: A up to 20%, B 21-40%, C 41-60%, D 61%+."
+        },
+        "source": {
+          "in": "query",
+          "description": "Data sources, comma-separated: 1 procurement, 2 commendation, 3 notification/certification, 4 subsidy, 5 patent, 6 finance."
+        },
+        "ministry": {
+          "in": "query",
+          "description": "Responsible ministry internal codes, comma-separated (gBizINFO code list)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, 1-10."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results per page, 0-5000; default 1000."
+        },
+        "prefecture": {
+          "in": "query",
+          "description": "Prefecture, 2-digit JIS X 0401 code."
+        },
+        "city": {
+          "in": "query",
+          "description": "Municipality, 3-digit JIS X 0402 code; needs prefecture."
+        },
+        "sales_area": {
+          "in": "query",
+          "description": "Sales area master codes from the gBizINFO code list, comma-separated."
+        },
+        "business_item": {
+          "in": "query",
+          "description": "Unified government qualification business item codes, comma-separated."
+        },
+        "unified_qualification": {
+          "in": "query",
+          "description": "Unified qualification grades (A-D) for any category, comma-separated."
+        },
+        "unified_qualification_sub01": {
+          "in": "query",
+          "description": "Qualification grade for manufacturing goods: A-D, comma-separated."
+        },
+        "unified_qualification_sub02": {
+          "in": "query",
+          "description": "Qualification grade for selling goods: A-D, comma-separated."
+        },
+        "unified_qualification_sub03": {
+          "in": "query",
+          "description": "Qualification grade for providing services: A-D, comma-separated."
+        },
+        "unified_qualification_sub04": {
+          "in": "query",
+          "description": "Qualification grade for purchasing goods: A-D, comma-separated."
+        },
+        "net_income_loss_summary_of_business_results_from": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum net income."
+        },
+        "net_income_loss_summary_of_business_results_to": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum net income."
+        },
+        "name_major_shareholders": {
+          "in": "query",
+          "description": "Major shareholder name, partial match."
+        },
+        "year": {
+          "in": "query",
+          "description": "Fiscal years, comma-separated."
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.get",
+      "name": "Get a corporation (v1)",
+      "summary": "Basic information on one corporation by corporate number: name, address, capital, employees, status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "job": "company.enrich",
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.certification",
+      "name": "Get a corporation's certification (v1)",
+      "summary": "One corporation's notifications and certifications.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/certification",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.commendation",
+      "name": "Get a corporation's commendation (v1)",
+      "summary": "One corporation's commendations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/commendation",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.finance",
+      "name": "Get a corporation's finance (v1)",
+      "summary": "One corporation's financial information.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/finance",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.patent",
+      "name": "Get a corporation's patent (v1)",
+      "summary": "One corporation's patents and trademarks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/patent",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.procurement",
+      "name": "Get a corporation's procurement (v1)",
+      "summary": "One corporation's government procurement awards.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/procurement",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.subsidy",
+      "name": "Get a corporation's subsidy (v1)",
+      "summary": "One corporation's subsidies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/subsidy",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.corporations.workplace",
+      "name": "Get a corporation's workplace (v1)",
+      "summary": "One corporation's workplace information (employees, leave, women's participation).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/{corporate_number}/workplace",
+      "params": {
+        "corporate_number": {
+          "in": "path",
+          "required": true,
+          "description": "13-digit Japanese corporate number (houjin bangou).",
+          "example": "7000012050002"
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.basic",
+      "name": "List corporations updated in a period (v1)",
+      "summary": "Corporations whose basic information was added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.certification",
+      "name": "List certification updates in a period (v1)",
+      "summary": "Corporations whose notifications and certifications were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/certification",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.commendation",
+      "name": "List commendation updates in a period (v1)",
+      "summary": "Corporations whose commendations were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/commendation",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.finance",
+      "name": "List finance updates in a period (v1)",
+      "summary": "Corporations whose financial information were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/finance",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.patent",
+      "name": "List patent updates in a period (v1)",
+      "summary": "Corporations whose patents and trademarks were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/patent",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.procurement",
+      "name": "List procurement updates in a period (v1)",
+      "summary": "Corporations whose government procurement awards were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/procurement",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.subsidy",
+      "name": "List subsidy updates in a period (v1)",
+      "summary": "Corporations whose subsidies were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/subsidy",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    },
+    {
+      "id": "gbizinfo.v1.updates.workplace",
+      "name": "List workplace updates in a period (v1)",
+      "summary": "Corporations whose workplace information (employees, leave, women's participation) were added or updated between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/hojin/updateInfo/workplace",
+      "params": {
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Period start, yyyyMMdd.",
+          "example": "20240101"
+        },
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Period end, yyyyMMdd.",
+          "example": "20240131"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number, from 1."
+        }
+      },
+      "docs_url": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html",
+      "verified": {
+        "docs": "https://info.gbiz.go.jp/hojin/swagger-ui/index.html"
+      }
+    }
+  ]
+}

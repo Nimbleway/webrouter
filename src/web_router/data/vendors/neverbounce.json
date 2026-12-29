@@ -1,0 +1,183 @@
+{
+  "vendor": "neverbounce",
+  "name": "NeverBounce",
+  "category": "verification",
+  "summary": "Verify email addresses in real time or as bulk list jobs: valid, invalid, disposable, catch-all or unknown.",
+  "docs_url": "https://developers.neverbounce.com/reference/getting-started",
+  "pricing_url": "https://neverbounce.com/pricing",
+  "base_url": "https://api.neverbounce.com/v4.2",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "NEVERBOUNCE_API_KEY"
+        ],
+        "description": "A NeverBounce API key from a Custom Integration app (app.neverbounce.com > Apps). Sent as the key query parameter."
+      }
+    },
+    "inject": [
+      {
+        "in": "query",
+        "name": "key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Bulk verification jobs are created and started in your NeverBounce account (starting one deducts credits); this entry reads their status and results.",
+    "Deleting jobs and downloading result files are not in this entry."
+  ],
+  "sources": [
+    "https://developers.neverbounce.com/reference/getting-started",
+    "https://developers.neverbounce.com/reference/single-check",
+    "https://developers.neverbounce.com/reference/jobs-create"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "neverbounce.single.check",
+      "name": "Verify an email",
+      "summary": "valid, invalid, disposable, catchall or unknown, with flags and a suggested correction.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/single/check",
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "The email to verify; encode + as %2B.",
+          "required": true,
+          "example": "support@neverbounce.com"
+        },
+        "address_info": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include parsed address info; default 0."
+        },
+        "credits_info": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to include credits used and remaining; default 0."
+        },
+        "timeout": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max seconds to try before answering unknown."
+        }
+      },
+      "notes": [
+        "Billed: 1 credit per verification."
+      ],
+      "job": "email.verify",
+      "docs_url": "https://developers.neverbounce.com/reference/single-check",
+      "verified": {
+        "docs": "https://developers.neverbounce.com/reference/single-check"
+      }
+    },
+    {
+      "id": "neverbounce.account.info",
+      "name": "Get account info",
+      "summary": "Credit balance and job counts for the account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/account/info",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://developers.neverbounce.com/reference/account-info",
+      "verified": {
+        "docs": "https://developers.neverbounce.com/reference/account-info"
+      }
+    },
+    {
+      "id": "neverbounce.jobs.status",
+      "name": "Get a job's status",
+      "summary": "Job state, progress, counts by result and bounce estimate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs/status",
+      "params": {
+        "job_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "The job to check.",
+          "required": true
+        }
+      },
+      "docs_url": "https://developers.neverbounce.com/reference/jobs-status",
+      "verified": {
+        "docs": "https://developers.neverbounce.com/reference/jobs-status"
+      }
+    },
+    {
+      "id": "neverbounce.jobs.results",
+      "name": "Get a job's results",
+      "summary": "Verified rows of a completed job, paged.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs/results",
+      "params": {
+        "job_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "The job to read.",
+          "required": true
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "items_per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows per page, 1-1000, default 10."
+        }
+      },
+      "docs_url": "https://developers.neverbounce.com/reference/jobs-results",
+      "verified": {
+        "docs": "https://developers.neverbounce.com/reference/jobs-results"
+      }
+    },
+    {
+      "id": "neverbounce.jobs.search",
+      "name": "Search jobs",
+      "summary": "Jobs on the account filtered by id, filename or status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/jobs/search",
+      "params": {
+        "job_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Job id."
+        },
+        "filename": {
+          "in": "query",
+          "type": "string",
+          "description": "Exact filename."
+        },
+        "job_status": {
+          "in": "query",
+          "type": "string",
+          "description": "Job status."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page, default 1."
+        },
+        "items_per_page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Jobs per page, default 10."
+        }
+      },
+      "docs_url": "https://developers.neverbounce.com/reference/jobs-search",
+      "verified": {
+        "docs": "https://developers.neverbounce.com/reference/jobs-search"
+      }
+    }
+  ]
+}

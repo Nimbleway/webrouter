@@ -31,6 +31,7 @@ from web_router.constants_brave import (
 )
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpAnswerProvider
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import as_snippet
 from web_router.providers._sse import data_lines
 from web_router.providers._utils import build_payload
@@ -60,12 +61,13 @@ class BraveAnswerProvider(HttpAnswerProvider):
     its stated cost among them. An answer cut off at its token limit is
     ``partial``.
 
-    No normalized option is mapped: the API has no source filter, and
-    ``language`` showed no effect live, so ``locale`` is refused.
+    ``safe_search`` is the one normalized option mapped, as Brave's
+    ``safesearch``: the API has no source filter, and ``language`` showed no
+    effect live, so ``locale`` is refused.
     """
 
     name: ClassVar[str] = PROVIDER_BRAVE
-    supported_parameters: ClassVar[frozenset[str]] = frozenset()
+    supported_parameters: ClassVar[frozenset[str]] = frozenset({"safe_search"})
 
     base_url: ClassVar[str] = BRAVE_BASE_URL
     answer_path: ClassVar[str] = BRAVE_ANSWER_PATH
@@ -81,6 +83,7 @@ class BraveAnswerProvider(HttpAnswerProvider):
             messages=[{"role": "user", "content": request.query}],
             stream=True,
             enable_citations=True,
+            **safe_search_fields(self.name, request),
         )
 
     def _payload(self, response: httpx.Response) -> dict[str, Any]:

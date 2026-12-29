@@ -321,7 +321,7 @@ async def test_open_offers_no_way_to_pass_browser_switches(session: WebRouterToo
     properties = tool.input_schema["properties"]
 
     assert {"provider_options", "profile", "persist_profile"}.isdisjoint(properties)
-    assert {"headless", "timeout", "provider"} <= set(properties)
+    assert {"headless", "timeout", "vendor"} <= set(properties)
     assert "BILLS" in (tool.description or "")
 
     message = _error(
@@ -865,8 +865,8 @@ def _ref(tree: str, needle: str) -> str:
 
 
 def _browsers_started_by(parent: int) -> set[int]:
-    """Pids of the browsers ``local`` launched for process ``parent``, found by their profile directory."""
-    listing = subprocess.run(["ps", "-ax", "-o", "pid=,ppid=,command="], capture_output=True, text=True, check=True)
+    """Pids of the browsers ``local`` launched for ``parent``, by profile directory; ``-ww`` stops ps cutting lines."""
+    listing = subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,command="], capture_output=True, text=True, check=True)
     pids = set()
     for line in listing.stdout.splitlines():
         pid, ppid, command = line.split(None, 2)

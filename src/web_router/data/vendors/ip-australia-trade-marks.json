@@ -1,0 +1,117 @@
+{
+  "vendor": "ip-australia-trade-marks",
+  "name": "IP Australia Trade Mark Search",
+  "category": "government",
+  "summary": "IP Australia's Australian Trade Mark Search API: quick search of trade marks by text, type and status, and full public details by trade mark number.",
+  "docs_url": "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html",
+  "base_url": "https://production.api.ipaustralia.gov.au/public/australian-trade-mark-search-api/v1",
+  "auth": {
+    "credentials": {
+      "client_id": {
+        "env": [
+          "IP_AUSTRALIA_CLIENT_ID"
+        ],
+        "description": "Client ID issued on the IP Australia developer portal once access to the Trade Mark Search API is approved."
+      },
+      "client_secret": {
+        "env": [
+          "IP_AUSTRALIA_CLIENT_SECRET"
+        ],
+        "description": "Client secret for that access instance."
+      }
+    },
+    "oauth2": {
+      "grant": "client_credentials",
+      "token_url": "https://production.api.ipaustralia.gov.au/public/external-token-api/v1/access_token",
+      "client_id": "{client_id}",
+      "client_secret": "{client_secret}"
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {access_token}"
+      }
+    ]
+  },
+  "notes": [
+    "Access is requested per API on the IP Australia developer portal; a token works only for API products the client is approved for. Tokens last one hour.",
+    "Field values for filters and sort beyond the documented examples (WORD, REGISTERED, NUMBER) are listed on the developer portal."
+  ],
+  "sources": [
+    "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html",
+    "https://portal.api.ipaustralia.gov.au/s/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "ip-australia-trade-marks.trade_marks.search",
+      "name": "Quick search trade marks",
+      "summary": "Australian trade mark numbers matching a query, filtered by search type and status, optionally only those changed since a date.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search/quick",
+      "params": {
+        "query": {
+          "in": "body",
+          "required": true,
+          "description": "Search text.",
+          "example": "TEST"
+        },
+        "sort": {
+          "in": "body",
+          "type": "object",
+          "description": "Sort object: field (e.g. NUMBER) and direction (ASCENDING or DESCENDING).",
+          "example": {
+            "field": "NUMBER",
+            "direction": "ASCENDING"
+          }
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filter object: quickSearchType (list, e.g. [\"WORD\"]) and status (list, e.g. [\"REGISTERED\"]).",
+          "example": {
+            "quickSearchType": [
+              "WORD"
+            ],
+            "status": [
+              "REGISTERED"
+            ]
+          }
+        },
+        "changedSinceDate": {
+          "in": "body",
+          "description": "Only trade marks changed since this date, YYYY-MM-DD."
+        }
+      },
+      "notes": [
+        "A read sent as POST. Returns trade mark numbers only; fetch details with trade_marks.get."
+      ],
+      "job": "trademarks.search",
+      "docs_url": "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html",
+      "verified": {
+        "docs": "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html"
+      }
+    },
+    {
+      "id": "ip-australia-trade-marks.trade_marks.get",
+      "name": "Get a trade mark",
+      "summary": "All public information about one Australian trade mark by number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/trade-mark/{ipRightIdentifier}",
+      "params": {
+        "ipRightIdentifier": {
+          "in": "path",
+          "required": true,
+          "description": "Trade mark number."
+        }
+      },
+      "docs_url": "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html",
+      "verified": {
+        "docs": "https://descriptions.api.gov.au/ipaustralia/trademark-search/iptms.html"
+      }
+    }
+  ]
+}

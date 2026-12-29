@@ -275,14 +275,14 @@ def test_only_the_backends_you_hold_a_key_for_are_tried(monkeypatch: pytest.Monk
 
 
 def test_later_backends_join_the_chain_after_the_original_members(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Linkup, then You.com, appended, so an environment that reached an earlier member still reaches it first."""
+    """Linkup, You.com, then Diffbot, appended: an environment that reached an earlier member still reaches it first."""
     for env_vars in RESEARCH_ENV_BY_PROVIDER.values():
         for env_var in env_vars:
             monkeypatch.setenv(env_var, "test-key")
 
     chain = [name for name, _ in AutoResearchProvider.default_chain()]
 
-    assert chain == [PROVIDER_NIMBLE, PROVIDER_PARALLEL, PROVIDER_PERPLEXITY, PROVIDER_LINKUP, PROVIDER_YOU]
+    assert chain == [PROVIDER_NIMBLE, PROVIDER_PARALLEL, PROVIDER_PERPLEXITY, PROVIDER_LINKUP, PROVIDER_YOU, "diffbot"]
     assert list(AUTO_RESEARCH_PREFERRED) == chain
 
 
@@ -414,7 +414,7 @@ def test_no_member_maps_the_option_and_nothing_is_billed(chain: _Recorder) -> No
     message = str(caught.value)
     assert "output_schema" in message
     assert "narrow (maps only effort)" in message, "the error says which backend was passed over, and why"
-    assert "provider_options" not in message, "auto has no provider_options to point at"
+    assert "vendor_options" not in message, "auto has no vendor_options to point at"
     assert chain.called == [], "nothing was started, so nothing was billed"
 
 

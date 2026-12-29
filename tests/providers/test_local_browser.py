@@ -12,15 +12,11 @@ the process; they skip when no browser is found. Run them with
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
-import os
 import re
-import socket
 import subprocess
 import sys
 import textwrap
-import threading
 from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
@@ -30,7 +26,8 @@ import pytest
 
 from tests.providers import local_browser_helpers
 from tests.providers._local_cdp import evaluate, http_base
-from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, needs_browser
+from tests.providers.fake_devtools import FakeDevTools
+from tests.providers.local_browser_helpers import BROWSER_GUID, PORT, FakeProcess, eventually, gone, needs_browser
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import (
     BROWSER_TIMEOUT,
@@ -39,7 +36,7 @@ from web_router.constants import (
     LOCAL_BROWSER_RESERVED_SWITCHES,
 )
 from web_router.exceptions import ConfigurationError, ProviderError, UnsupportedParameterError
-from web_router.providers import local
+from web_router.providers import _local_find, _local_temp_profile, local
 from web_router.providers.local import LocalBrowserProvider, find_browser
 from web_router.types import BrowserRequest, Viewport
 
@@ -51,8 +48,7 @@ def _process() -> FakeProcess:
 
 
 def _profile_root(process: FakeProcess) -> Path:
-    arg = next(arg for arg in process.command if arg.startswith("--user-data-dir="))
-    return Path(arg.split("=", 1)[1]).parent
+    return local_browser_helpers.profile_dir(process).parent
 
 
 # -- Launching -------------------------------------------------------------------
@@ -103,7 +99,7 @@ def _spellings(name: str) -> list[str]:
 
 @pytest.mark.parametrize("key", [key for name in sorted(LOCAL_BROWSER_RESERVED_SWITCHES) for key in _spellings(name)])
 def test_a_reserved_switch_is_refused_however_it_is_spelled(launch: Any, key: str) -> None:
-    with pytest.raises(ConfigurationError, match="provider_options may not set"):
+    with pytest.raises(ConfigurationError, match="vendor_options may not set"):
         LocalBrowserProvider().open(BrowserRequest(provider_options={key: "1"}))
     assert FakeProcess.instances == []
 
@@ -137,56 +133,6 @@ def test_options_a_local_browser_cannot_honour_are_rejected(launch: Any, option:
     assert FakeProcess.instances == []
 
 
-class _FakeDevTools:
-    """A browser's DevTools websocket, answering each CDP call from ``answers`` and recording it.
-
-    Sends an event before every answer, as a real browser may, so a client that
-    takes the first frame for its reply fails here.
-    """
-
-    def __init__(self, answers: dict[str, Any]) -> None:
-        self.answers = answers
-        self.calls: list[tuple[str, dict[str, Any]]] = []
-        self.paths: list[str] = []
-        self._server = socket.create_server(("127.0.0.1", 0))
-        self.port = self._server.getsockname()[1]
-        threading.Thread(target=self._serve, daemon=True).start()
-
-    def _serve(self) -> None:
-        with self._server, contextlib.suppress(OSError):
-            connection, _ = self._server.accept()
-            with connection:
-                buffer = b""
-                while b"\r\n\r\n" not in buffer:
-                    buffer += connection.recv(4096)
-                self.paths.append(buffer.split(b" ", 2)[1].decode())
-                connection.sendall(
-                    b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
-                )
-                while True:
-                    header = connection.recv(2)
-                    if len(header) < 2:
-                        return
-                    size = header[1] & 0x7F
-                    if size == 126:
-                        size = int.from_bytes(connection.recv(2), "big")
-                    mask = connection.recv(4)
-                    body = b""
-                    while len(body) < size:
-                        body += connection.recv(size - len(body))
-                    message = json.loads(bytes(byte ^ mask[i % 4] for i, byte in enumerate(body)))
-                    self.calls.append((message["method"], message["params"]))
-                    answer = self.answers[message["method"]]
-                    self._frame(connection, {"method": "Target.targetCreated", "params": {}})
-                    self._frame(connection, {"id": message["id"], **answer})
-
-    @staticmethod
-    def _frame(connection: socket.socket, message: dict[str, Any]) -> None:
-        payload = json.dumps(message).encode()
-        length = bytes([len(payload)]) if len(payload) < 126 else bytes([126]) + len(payload).to_bytes(2, "big")
-        connection.sendall(bytes([0x81]) + length + payload)
-
-
 _PAGE_ANSWERS: dict[str, Any] = {
     "Target.getTargets": {
         "result": {"targetInfos": [{"targetId": "SW", "type": "service_worker"}, {"targetId": "P1", "type": "page"}]}
@@ -197,7 +143,7 @@ _PAGE_ANSWERS: dict[str, Any] = {
 
 
 def test_viewport_sizes_the_page_of_the_first_page_target(launch: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     with LocalBrowserProvider().open(BrowserRequest(viewport=Viewport(width=1440, height=900))):
         pass
@@ -215,7 +161,7 @@ def test_a_browser_that_cannot_size_its_page_is_stopped_and_the_open_fails(launc
         **_PAGE_ANSWERS,
         "Browser.setContentsSize": {"error": {"code": -32601, "message": "'Browser.setContentsSize' wasn't found"}},
     }
-    devtools = _FakeDevTools(answers)
+    devtools = FakeDevTools(answers)
     launch["port"] = devtools.port
     with pytest.raises(ProviderError, match=r"would not size its page to 800x600: .*wasn.t found"):
         LocalBrowserProvider().open(BrowserRequest(viewport=Viewport(width=800, height=600)))
@@ -224,7 +170,7 @@ def test_a_browser_that_cannot_size_its_page_is_stopped_and_the_open_fails(launc
 
 
 def test_without_a_viewport_nothing_talks_to_devtools(launch: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     with LocalBrowserProvider().open(BrowserRequest()):
         pass
@@ -242,7 +188,7 @@ def test_a_switch_that_sizes_the_window_is_refused_beside_viewport(launch: Any, 
 
 @pytest.mark.parametrize("value", [False, None])
 def test_a_sizing_switch_turned_off_does_not_conflict_with_viewport(launch: Any, value: Any) -> None:
-    devtools = _FakeDevTools(_PAGE_ANSWERS)
+    devtools = FakeDevTools(_PAGE_ANSWERS)
     launch["port"] = devtools.port
     request = BrowserRequest(viewport=Viewport(width=800, height=600), provider_options={"window-size": value})
     with LocalBrowserProvider().open(request):
@@ -413,7 +359,7 @@ def test_the_profile_is_removed_even_when_the_browser_survives_kill(launch: Any)
 def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
     """Make removing a profile fail ``times`` times, as a file held open on Windows would, then work."""
     attempts: list[Path] = []
-    real = local.shutil.rmtree
+    real = _local_temp_profile.shutil.rmtree
 
     def rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
         attempts.append(Path(path))
@@ -421,7 +367,7 @@ def _rmtree_failing(monkeypatch: pytest.MonkeyPatch, times: int) -> list[Path]:
             raise PermissionError(13, "Permission denied", str(path))
         real(path, *args, **kwargs)
 
-    monkeypatch.setattr(local.shutil, "rmtree", rmtree)
+    monkeypatch.setattr(_local_temp_profile.shutil, "rmtree", rmtree)
     return attempts
 
 
@@ -441,7 +387,7 @@ def test_a_profile_that_could_not_be_removed_is_warned_about_and_retried_on_rele
     assert browser.released and browser.status() == "released"
     provider.release(browser.session_id)
     assert not root.exists()
-    assert attempts == [root, root]
+    assert attempts == [root / "profile", root / "profile", root]  # the owner record goes last
     assert browser.session_id not in provider._sessions
 
 
@@ -552,7 +498,7 @@ def nowhere(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """A machine with no browser installed and an empty Playwright cache."""
     monkeypatch.delenv(ENV_LOCAL_BROWSER_PATH, raising=False)
     monkeypatch.setenv(ENV_PLAYWRIGHT_BROWSERS_PATH, str(tmp_path / "ms-playwright"))
-    monkeypatch.setattr(local, "_INSTALLED", {})
+    monkeypatch.setattr(_local_find, "_INSTALLED", {})
     return tmp_path
 
 
@@ -576,7 +522,7 @@ def test_a_missing_browser_surfaces_from_open_unwrapped(nowhere: Path) -> None:
 def test_an_explicit_path_wins_and_a_wrong_one_is_not_papered_over(nowhere: Path) -> None:
     chrome = _executable(nowhere / "my-chrome")
     assert find_browser(str(chrome)) == str(chrome)
-    with pytest.raises(ConfigurationError, match="executable_path"):
+    with pytest.raises(ConfigurationError, match="typo' by executable_path, and no executable file is there"):
         find_browser(str(nowhere / "typo"))
 
 
@@ -593,22 +539,22 @@ def test_the_environment_variable_is_read_next(nowhere: Path, monkeypatch: pytes
     monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(chrome))
     assert find_browser() == str(chrome)
     monkeypatch.setenv(ENV_LOCAL_BROWSER_PATH, str(nowhere / "gone"))
-    with pytest.raises(ConfigurationError, match=ENV_LOCAL_BROWSER_PATH):
+    with pytest.raises(ConfigurationError, match=f"gone' by {ENV_LOCAL_BROWSER_PATH}, and no executable file is there"):
         find_browser()
 
 
-def test_the_newest_playwright_chromium_is_found(nowhere: Path) -> None:
-    cache = nowhere / "ms-playwright"
-    _executable(cache / "chromium-1100" / "chrome-linux" / "chrome")
-    newest = _executable(cache / "chromium-1200" / "chrome-linux64" / "chrome")
-    _executable(cache / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
+@pytest.mark.parametrize("folder", ["chrome-linux64", "chrome-linux-arm64"])
+def test_the_newest_playwright_chromium_is_found(nowhere: Path, folder: str) -> None:
+    _executable(nowhere / "ms-playwright" / "chromium-1100" / "chrome-linux" / "chrome")
+    newest = _executable(nowhere / "ms-playwright" / "chromium-1200" / folder / "chrome")
+    _executable(nowhere / "ms-playwright" / "chromium_headless_shell-1300" / "chrome-linux" / "headless_shell")
     assert find_browser() == str(newest)
 
 
 def test_an_installed_browser_is_preferred_to_playwrights(nowhere: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     installed = _executable(nowhere / "Google Chrome")
     _executable(nowhere / "ms-playwright" / "chromium-1200" / "chrome-linux64" / "chrome")
-    monkeypatch.setattr(local, "_INSTALLED", {sys.platform: lambda: iter([str(installed)])})
+    monkeypatch.setattr(_local_find, "_INSTALLED", {sys.platform: lambda: iter([str(installed)])})
     assert find_browser() == str(installed)
 
 
@@ -617,7 +563,10 @@ def test_windows_looks_under_each_install_root(nowhere: Path, monkeypatch: pytes
     monkeypatch.delenv("PROGRAMFILES", raising=False)
     monkeypatch.delenv("PROGRAMFILES(X86)", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(nowhere / "Local"))
-    assert list(local._windows()) == [str(chrome), str(nowhere / "Local" / "Chromium" / "Application" / "chrome.exe")]
+    assert list(_local_find._windows()) == [
+        str(chrome),
+        str(nowhere / "Local" / "Chromium" / "Application" / "chrome.exe"),
+    ]
 
 
 # -- Against the real browser ----------------------------------------------------
@@ -628,14 +577,6 @@ def _version(cdp_url: str) -> dict[str, Any]:
     response.raise_for_status()
     payload: dict[str, Any] = response.json()
     return payload
-
-
-def _gone(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    return False
 
 
 @pytest.mark.browser
@@ -649,7 +590,7 @@ def test_a_real_browser_serves_cdp_until_released() -> None:
         profile = Path(browser.session.raw["user_data_dir"])  # type: ignore[index]
         assert profile.exists()
 
-    assert _gone(pid)
+    assert gone(pid)
     assert not profile.parent.exists()
     with pytest.raises(httpx.TransportError):
         _version(browser.cdp_url)
@@ -662,7 +603,7 @@ async def test_a_real_browser_opens_and_releases_through_the_async_router() -> N
     async with await router.open_browser() as browser:
         assert _version(browser.cdp_url)["webSocketDebuggerUrl"] == browser.cdp_url
         pid = browser.session.raw["pid"]  # type: ignore[index]
-    assert _gone(pid)
+    assert gone(pid)
     await router.aclose()
 
 
@@ -689,7 +630,7 @@ def test_a_real_session_is_stopped_when_its_lifetime_runs_out() -> None:
 
     assert eventually(lambda: browser.status() == "expired", within=10)
     # The state is recorded as the stop begins, so a release racing the timer is a no-op.
-    assert eventually(lambda: _gone(pid), within=10)
+    assert eventually(lambda: gone(pid), within=10)
     router.close()
 
 
@@ -735,5 +676,5 @@ def test_a_browser_left_open_is_stopped_when_python_exits(tmp_path: Path) -> Non
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True)
     raw = json.loads(result.stdout.strip().splitlines()[-1])
 
-    assert eventually(lambda: _gone(raw["pid"]), within=10)
+    assert eventually(lambda: gone(raw["pid"]), within=10)
     assert not Path(raw["user_data_dir"]).parent.exists()

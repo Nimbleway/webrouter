@@ -81,7 +81,9 @@
   "not_mapped": [
     "country",
     "exclude_domains",
-    "locale"
+    "index",
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "keenable-realtime",

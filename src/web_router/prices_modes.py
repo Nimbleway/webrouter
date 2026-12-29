@@ -5,7 +5,8 @@ A mode is priced in this order, and never at another mode's price:
 1. the row for its canonical mode string;
 2. else its tier's row, when the tier's ``depth_assumed`` is the mode's depth
    (an empty depth slot, or the backend's default level, is ``None``), plus each
-   flag's ``adds_usd``;
+   flag's ``adds_usd``; or the tier's row (the default row when the mode names no tier) when the vendor
+   charges the same at the mode's depth (``same_price_depths``);
 3. else unknown, ``None``.
 
 A row billed by tokens has no list price: it is estimated at the mean cost the
@@ -69,22 +70,56 @@ def _base_price(provider: str, method: str, slots: Slots) -> float | None:
     row = prices.price(provider, method, base)
     if row is not None and (slots.tier is None or slots.depth is not None):
         return _row_price(row, provider, method, base, flagged=bool(slots.flags))
-    tier = prices.price(provider, method, slots.tier) if slots.tier else None
-    if tier is None or tier.kind != KIND_TIER:
+    tier = prices.price(provider, method, slots.tier)
+    if tier is not None and slots.depth in tier.same_price_depths:
+        return _row_price(tier, provider, method, slots.tier, flagged=bool(slots.flags))
+    if tier is None or slots.tier is None or tier.kind != KIND_TIER:
         return None
     default = _default_level(provider, method)
     assumed, depth = (None if d == default else d for d in (tier.depth_assumed, slots.depth))
     return _row_price(tier, provider, method, slots.tier, flagged=bool(slots.flags)) if assumed == depth else None
 
 
-def mode_price(provider: str | Provider, method: str, mode: str | None) -> float | None:
-    """The list price of one ``method`` call on ``provider`` at ``mode``, by the order above; ``None`` when unknown."""
-    name = provider_name(provider)
+def _slots(name: str, method: str, mode: str | None) -> Slots | None:
+    """``mode`` split into the parts the price list names; ``None`` when it names one the list does not."""
     parts = declared(name, method)
     try:
         text = parse_mode(name, mode, parts)
-        slots = split_mode(name, text.split(PART_SEP) if text else [], parts)
+        return split_mode(name, text.split(PART_SEP) if text else [], parts)
     except InvalidParameterError:
+        return None
+
+
+def priced_mode(provider: str, method: str, mode: str | None) -> str | None:
+    """``mode`` as one price is keyed by: its parts in canonical order, and ``None`` for the backend's default
+    level, which the list prices as its default; unchanged when the list does not name one of its parts."""
+    slots = _slots(provider, method, mode)
+    if slots is None:
+        return mode
+    return None if slots.mode == _default_level(provider, method) else slots.mode
+
+
+def same_price_mode(provider: str, method: str, mode: str | None) -> str | None:
+    """The mode whose price ``mode`` has: itself without its depth where the vendor charges the same at that depth
+    (``same_price_depths``), else ``mode``."""
+    slots = _slots(provider, method, mode)
+    if slots is None:
+        return mode
+    row = prices.price(provider, method, slots.tier)
+    if row is None or slots.depth not in row.same_price_depths:
+        return mode
+    return Slots(slots.tier, None, slots.flags).mode
+
+
+def price_modes(provider: str, method: str, mode: str | None) -> tuple[str | None, str | None]:
+    """The modes a caller's own price for ``mode`` is looked up at, in order: its own, then the one it is billed as."""
+    return mode, same_price_mode(provider, method, mode)
+
+
+def mode_price(provider: str | Provider, method: str, mode: str | None) -> float | None:
+    """The list price of one ``method`` call on ``provider`` at ``mode``, by the order above; ``None`` when unknown."""
+    name = provider_name(provider)
+    if (slots := _slots(name, method, mode)) is None:
         return None
     row = prices.price(name, method, slots.mode)
     if row is not None:

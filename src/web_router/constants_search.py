@@ -11,7 +11,7 @@ from typing import Any, get_args
 from pydantic import BaseModel
 
 from web_router.types import SearchRequest
-from web_router.types_options import Recency, ResearchEffort, SearchDepth
+from web_router.types_options import Recency, ResearchEffort, SafeSearch, SearchDepth, SearchIndex
 
 # Argument names are the library's own keyword names, so the MCP layer passes
 # what it is given straight through rather than translating anything.
@@ -24,6 +24,22 @@ def described(model: type[BaseModel], field: str) -> str:
         raise ValueError(f"{model.__name__}.{field} has no description for the MCP schema")
     return description
 
+
+MCP_ARG_MAX_AGE = "max_age"
+
+MCP_MAX_AGE_PROPERTY: dict[str, Any] = {
+    "type": "number",
+    "minimum": 0,
+    "description": "Max cache age in seconds; 0 fetches fresh.",
+}
+"""``max_age`` on the search, extract and answer tools: listed only when the server's router has a cache."""
+
+MCP_SAFE_SEARCH_PROPERTY: dict[str, Any] = {
+    "type": "string",
+    "enum": list(get_args(SafeSearch)),
+    "description": "Adult filter; above off, only backends that filter.",
+}
+"""``safe_search`` as the search and answer tools take it."""
 
 MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
     "query": {"type": "string", "description": "What to search for."},
@@ -51,6 +67,12 @@ MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
         "enum": list(get_args(ResearchEffort)),
         "description": "Higher costs more and takes longer: leave it unset unless needed.",
     },
+    "index": {
+        "type": "string",
+        "enum": list(get_args(SearchIndex)),
+        "description": "A vertical index, not the general web.",
+    },
+    "safe_search": MCP_SAFE_SEARCH_PROPERTY,
     "data_apis": {
         "type": "boolean",
         "description": "Also list matching vendor data APIs under `data_apis`, free and never run; "
@@ -64,6 +86,7 @@ MCP_SEARCH_PROPERTIES: dict[str, dict[str, Any]] = {
         "type": "boolean",
         "description": "Only data APIs whose credentials are set here.",
     },
+    "max_age": MCP_MAX_AGE_PROPERTY,
 }
 
 MCP_DESC_SEARCH = (
@@ -75,7 +98,7 @@ MCP_DESC_SEARCH = (
 
 MSG_UNSUPPORTED_DEPTH = (
     "It serves search_depth at {levels}. Ask for one of those, leave it unset for the backend's own default, or "
-    "name a provider that serves the level -- see the search table at https://docs.webrouter.net/providers#search."
+    "name a vendor that serves the level -- see the search table at https://docs.webrouter.net/providers#search."
 )
 """Follows :data:`~web_router.constants.MSG_UNSUPPORTED_VALUES`: a shorter body is never served in a level's place."""
 

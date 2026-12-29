@@ -1,10 +1,9 @@
 """router-latency's routers: each one named on the command line, how it is built, what it needs and what it costs.
 
-``data-driven`` and ``llm`` are built in (``llm`` on ``$LLM_ROUTER_PRESET``, ``openai`` unless set); ``sklearn`` and
-``jev`` are the examples in ``examples/``, loaded as route-eval loads a ``path/file.py:attr``.
-``remote:<url>`` is the built-in ``remote`` router, built in ``router_latency_remote``.
-Any other ``module:attr`` or ``path/file.py:attr`` names a router of your own.
-Imported as a sibling, by name, as ``_common`` is.
+``data-driven`` is the packaged router and ``llm`` is built in, on ``$LLM_ROUTER_PRESET`` (default ``openai``).
+``sklearn`` and ``jev`` are the examples in ``examples/``, loaded as route-eval loads a ``path/file.py:attr``.
+``remote:<url>`` is the built-in ``remote`` router, built in ``router_latency_remote``. Any other ``module:attr`` or
+``path/file.py:attr`` names your own router. Imported as a sibling, by name, as ``_common`` is.
 
 Experimental until 1.0, like the router contract it measures.
 """
@@ -25,10 +24,14 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from webrouter_data_driven import DataDrivenRouter
+
+from web_router.constants_data_driven import DATA_DRIVEN_DIST
 from web_router.constants_decider import LLM_PRESETS
 from web_router.routing.contract import RouteRequest
 from web_router.routing.decider_llm import LLMDecider, llm_router
 from web_router.routing.decider_question import question_for
+from web_router.routing.plugin_router import PluginRouter
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
@@ -81,9 +84,7 @@ def example(name: str) -> ModuleType:
 
 
 def _data_driven() -> Any:
-    from web_router.routing.data_driven import DataDrivenRouter
-
-    return DataDrivenRouter()
+    return PluginRouter(DATA_DRIVEN, DataDrivenRouter(), dist=DATA_DRIVEN_DIST)  # as router="data-driven" wraps it
 
 
 def _sklearn() -> Any:
@@ -186,9 +187,8 @@ def router_spec(
 ) -> RouterSpec:
     """The router a command-line name stands for. Nothing is built, and nothing called, until ``build()``."""
     if spec == DATA_DRIVEN:
-        return RouterSpec(
-            DATA_DRIVEN, "web_router.routing.data_driven.DataDrivenRouter (built in; the default)", _data_driven
-        )
+        label = "webrouter_data_driven.DataDrivenRouter (the webrouter-data-driven package; the default)"
+        return RouterSpec(DATA_DRIVEN, label, _data_driven)
     if spec == SKLEARN:
         return RouterSpec(SKLEARN, "examples/router_classifier.py ClassifierRouter, toy-trained", _sklearn)
     if spec == LLM:

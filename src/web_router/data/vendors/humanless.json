@@ -1,0 +1,97 @@
+{
+  "vendor": "humanless",
+  "name": "Humanless",
+  "category": "messaging",
+  "summary": "Audit delivery and access events for agent email inboxes and SMS numbers without retrieving message contents.",
+  "docs_url": "https://usehumanless.com/docs/api.md",
+  "base_url": "https://api.usehumanless.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "HUMANLESS_API_KEY"
+        ],
+        "description": "Use an account-wide Humanless key with only the read permission. This key can also receive codes and sign-in links and save or delete stored logins and sessions. Share it only with trusted agents."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Reading the audit log requires an active Team or Scale plan (legacy Builder and Pro also qualify). Otherwise the API returns 403 plan_upgrade_required.",
+    "The audit log is account-wide. Agent-scoped keys cannot read it.",
+    "Events are returned newest first. Pass next_cursor as cursor to continue."
+  ],
+  "sources": [
+    "https://usehumanless.com/docs/api.md"
+  ],
+  "curated": "2026-12-22",
+  "endpoints": [
+    {
+      "id": "humanless.audit.list",
+      "name": "List audit events",
+      "summary": "Find when a message arrived and which agent or key accessed it. The log excludes message bodies and verification codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/audit",
+      "params": {
+        "identity_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Identity UUID."
+        },
+        "action": {
+          "in": "query",
+          "type": "string",
+          "description": "One action or a comma-separated list such as message.received,message.read."
+        },
+        "actor_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter by key or user ID."
+        },
+        "source": {
+          "in": "query",
+          "type": "string",
+          "description": "Where the event originated.",
+          "enum": [
+            "rest",
+            "mcp",
+            "dashboard",
+            "system",
+            "admin"
+          ]
+        },
+        "since": {
+          "in": "query",
+          "type": "string",
+          "description": "Start time in ISO 8601 format with a time zone."
+        },
+        "until": {
+          "in": "query",
+          "type": "string",
+          "description": "End time in ISO 8601 format with a time zone."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Events per page, 1 to 200. Defaults to 50."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "The previous page’s next_cursor."
+        }
+      },
+      "docs_url": "https://usehumanless.com/docs/api.md",
+      "verified": {
+        "docs": "https://usehumanless.com/docs/api.md"
+      }
+    }
+  ]
+}

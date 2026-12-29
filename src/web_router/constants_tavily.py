@@ -22,7 +22,9 @@ TAVILY_PARAM_NAMES = {
 ``locale`` and ``recency`` are translated, below. Tavily takes up to 300 included and 150 excluded domains and
 answers a longer list itself."""
 
-TAVILY_SEARCH_PARAMETERS = frozenset({*TAVILY_PARAM_NAMES, "search_depth", "country", "locale", "recency"})
+TAVILY_SEARCH_PARAMETERS = frozenset(
+    {*TAVILY_PARAM_NAMES, "search_depth", "country", "locale", "recency", "safe_search"}
+)
 """``effort`` is left out: Tavily's latency tiers live in the same ``search_depth`` field our depth uses."""
 
 TAVILY_COUNTRIES: dict[str, str] = {
@@ -73,7 +75,7 @@ TAVILY_TIME_RANGE: dict[Recency, str] = {"day": "day", "week": "week", "month": 
 
 MSG_TAVILY_COUNTRY = (
     "Tavily boosts only the countries it lists (166, by name), and only on topic general. Ask for one of those "
-    "without another topic, leave country unset, or name another provider -- see the search table at https://docs.webrouter.net/providers#search."
+    "without another topic, leave country unset, or name another vendor -- see the search table at https://docs.webrouter.net/providers#search."
 )
 
 # --- The REST API, called over httpx -------------------------------------------

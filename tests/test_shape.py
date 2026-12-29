@@ -68,7 +68,7 @@ def test_the_baseline_file_is_written_by_the_script() -> None:
 
 
 def test_the_rule_covers_the_library_scripts_benchmarks_and_tests(measured: dict[str, int]) -> None:
-    assert {key.split("/", 1)[0] for key in measured} == {"src", "scripts", "benchmarks", "tests"}
+    assert {key.split("/", 1)[0] for key in measured} == {"src", "packages", "scripts", "benchmarks", "tests"}
     assert Path(shape.__file__).resolve() in shape.source_files()
 
 

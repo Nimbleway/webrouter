@@ -1,0 +1,579 @@
+{
+  "vendor": "madkudu",
+  "name": "MadKudu",
+  "category": "company-data",
+  "summary": "Account and person lookup, profiles, activity and fit data from your MadKudu workspace, company job postings, and prospect sourcing through connected data providers.",
+  "docs_url": "https://developers.madkudu.com/",
+  "pricing_url": "https://developers.madkudu.com/getting-started/usage-and-credits",
+  "base_url": "https://madapi.madkudu.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "MADKUDU_API_KEY"
+        ],
+        "description": "A MadKudu API key (MadKudu admin console; see Getting your API Key). Sent in the x-api-key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "x-api-key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Calls are billed in credits from your plan's API allowance: lookup 1, detailed info 3, search 1 per 10 results, job postings 3 per 20; organisation calls are free. Out of credits, the API answers 429.",
+    "Lookups and searches read your own MadKudu workspace (CRM and activity data): find an mk_id first, then fetch details.",
+    "AI web search and the legacy Scoring API (separate key and auth) are not in this entry."
+  ],
+  "sources": [
+    "https://developers.madkudu.com/",
+    "https://developers.madkudu.com/api/authentication",
+    "https://developers.madkudu.com/getting-started/usage-and-credits",
+    "https://developers.madkudu.com/api/lookup",
+    "https://developers.madkudu.com/api/detailed-information",
+    "https://developers.madkudu.com/api/search",
+    "https://developers.madkudu.com/api/enrichment",
+    "https://developers.madkudu.com/api/sourcing",
+    "https://developers.madkudu.com/organisation"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "madkudu.lookup.accounts",
+      "name": "Look up an account",
+      "summary": "A company by domain, LinkedIn, Twitter, Crunchbase handle or CRM id, with its MadKudu id, firmographics and fit.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup/accounts",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "description": "Company website domain (e.g., 'madkudu.com')",
+          "example": "madkudu.com"
+        },
+        "linkedin": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn company page handle (e.g., 'company/madkudu')"
+        },
+        "twitter": {
+          "in": "query",
+          "type": "string",
+          "description": "Twitter company handle"
+        },
+        "crunchbase": {
+          "in": "query",
+          "type": "string",
+          "description": "Crunchbase company profile handle (e.g., 'organization/madkudu')"
+        },
+        "external_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Your CRM account ID (Salesforce, HubSpot, etc.)"
+        }
+      },
+      "notes": [
+        "1 credit. Give at least one identifier."
+      ],
+      "job": "company.match",
+      "docs_url": "https://developers.madkudu.com/api/lookup",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/lookup"
+      }
+    },
+    {
+      "id": "madkudu.lookup.persons",
+      "name": "Look up a person",
+      "summary": "A person by email, LinkedIn, Twitter or CRM id, with their MadKudu id, job and company.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup/persons",
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "Person's email address"
+        },
+        "linkedin": {
+          "in": "query",
+          "type": "string",
+          "description": "LinkedIn profile handle (e.g., 'in/francisbrero')"
+        },
+        "twitter": {
+          "in": "query",
+          "type": "string",
+          "description": "Twitter profile handle"
+        },
+        "external_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Your CRM contact ID (Salesforce Lead/Contact, HubSpot Contact, etc.)"
+        }
+      },
+      "notes": [
+        "1 credit. Give at least one identifier."
+      ],
+      "job": "people.match",
+      "docs_url": "https://developers.madkudu.com/api/lookup",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/lookup"
+      }
+    },
+    {
+      "id": "madkudu.accounts.get",
+      "name": "Get an account",
+      "summary": "Full account profile by MadKudu id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/accounts/{mk_id}",
+      "params": {
+        "mk_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "MadKudu id from a lookup or search."
+        }
+      },
+      "notes": [
+        "3 credits."
+      ],
+      "job": "company.profile",
+      "docs_url": "https://developers.madkudu.com/api/detailed-information",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/detailed-information"
+      }
+    },
+    {
+      "id": "madkudu.accounts.activities",
+      "name": "List account activities",
+      "summary": "Website visits, email engagement, product usage and sales touchpoints of an account.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/accounts/{mk_id}/activities",
+      "params": {
+        "mk_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "MadKudu id from a lookup or search."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results to return"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cursor for pagination"
+        },
+        "search": {
+          "in": "body",
+          "type": "string",
+          "description": "Search query"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters to apply"
+        },
+        "filterLogic": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter logic",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Sorting parameters"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://developers.madkudu.com/api/detailed-information",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/detailed-information"
+      }
+    },
+    {
+      "id": "madkudu.accounts.top_persons",
+      "name": "List top people at an account",
+      "summary": "The most engaged people at an account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/accounts/{mk_id}/top-persons",
+      "params": {
+        "mk_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "MadKudu id from a lookup or search."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer"
+        }
+      },
+      "docs_url": "https://developers.madkudu.com/api/detailed-information",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/detailed-information"
+      }
+    },
+    {
+      "id": "madkudu.persons.get",
+      "name": "Get a person",
+      "summary": "Full person profile by MadKudu id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/persons/{mk_id}",
+      "params": {
+        "mk_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "MadKudu id from a lookup or search."
+        }
+      },
+      "notes": [
+        "3 credits."
+      ],
+      "docs_url": "https://developers.madkudu.com/api/detailed-information",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/detailed-information"
+      }
+    },
+    {
+      "id": "madkudu.persons.activities",
+      "name": "List person activities",
+      "summary": "Website visits, email engagement, product usage and sales touchpoints of a person.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/persons/{mk_id}/activities",
+      "params": {
+        "mk_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "MadKudu id from a lookup or search."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results to return"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cursor for pagination"
+        },
+        "search": {
+          "in": "body",
+          "type": "string",
+          "description": "Search query"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters to apply"
+        },
+        "filterLogic": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter logic",
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Sorting parameters"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://developers.madkudu.com/api/detailed-information",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/detailed-information"
+      }
+    },
+    {
+      "id": "madkudu.search.accounts",
+      "name": "Search accounts",
+      "summary": "Accounts in your MadKudu workspace filtered by domain, industry, size, funding, location and activity.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search/accounts",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results to return"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cursor for pagination"
+        },
+        "search": {
+          "in": "body",
+          "type": "string",
+          "description": "Search query"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters to apply - restricted to account fields"
+        },
+        "filterLogic": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter logic"
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Sorting parameters"
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per 10 results."
+      ],
+      "job": "company.search",
+      "docs_url": "https://developers.madkudu.com/api/search",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/search"
+      }
+    },
+    {
+      "id": "madkudu.search.persons",
+      "name": "Search persons",
+      "summary": "People in your MadKudu workspace filtered by person and company fields.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/search/persons",
+      "params": {
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Number of results to return"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cursor for pagination"
+        },
+        "search": {
+          "in": "body",
+          "type": "string",
+          "description": "Search query"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Filters to apply - restricted to person fields"
+        },
+        "filterLogic": {
+          "in": "body",
+          "type": "string",
+          "description": "Filter logic"
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Sorting parameters"
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per 10 results."
+      ],
+      "job": "people.search",
+      "docs_url": "https://developers.madkudu.com/api/search",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/search"
+      }
+    },
+    {
+      "id": "madkudu.enrichment.job_postings",
+      "name": "Search a company's job postings",
+      "summary": "Open roles at a company, filtered by department, seniority or keywords.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/enrichment/job-postings",
+      "params": {
+        "domain": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Domain to search for job postings"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum number of results to return"
+        },
+        "cursor": {
+          "in": "body",
+          "type": "integer",
+          "description": "Cursor for pagination"
+        },
+        "search": {
+          "in": "body",
+          "type": "string",
+          "description": "Free text search query"
+        },
+        "filters": {
+          "in": "body",
+          "type": "array",
+          "description": "Array of filters to apply to the search"
+        },
+        "filter_logic": {
+          "in": "body",
+          "type": "string",
+          "description": "Logic to apply between filters (AND or OR)"
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Array of sorting parameters"
+        }
+      },
+      "notes": [
+        "A read over POST. 3 credits per 20 postings."
+      ],
+      "job": "company.jobs",
+      "docs_url": "https://developers.madkudu.com/api/enrichment",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/enrichment"
+      }
+    },
+    {
+      "id": "madkudu.sourcing.providers",
+      "name": "List sourcing providers",
+      "summary": "The sourcing data providers (Apollo, Cognism, ZoomInfo) and whether each is connected to your workspace.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/sourcing/providers",
+      "docs_url": "https://developers.madkudu.com/api/sourcing",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/sourcing"
+      }
+    },
+    {
+      "id": "madkudu.sourcing.persons.discover",
+      "name": "Discover people through a provider",
+      "summary": "Net-new prospects from your connected Apollo, ZoomInfo or Cognism account, by company, title, location and seniority.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/sourcing/persons/discover",
+      "params": {
+        "provider": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "apollo",
+            "zoominfo",
+            "cognism"
+          ],
+          "description": "Connected data provider to search.",
+          "example": "apollo"
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Provider-specific criteria (company domain, job title, location, seniority...)."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "page and size (1-100) for Apollo and ZoomInfo; cursor for Cognism."
+        }
+      },
+      "notes": [
+        "A read over POST. Costs no MadKudu credits but uses your provider account's credits; the provider must be connected in MadKudu.",
+        "The filters object differs per provider; see the docs page."
+      ],
+      "docs_url": "https://developers.madkudu.com/api/sourcing",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/sourcing"
+      }
+    },
+    {
+      "id": "madkudu.sourcing.persons.enrich",
+      "name": "Reveal a person's contact details through a provider",
+      "summary": "Email and phone for a person found by discover, from the provider that found them.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/sourcing/persons/enrich",
+      "params": {
+        "provider": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Data provider to use",
+          "enum": [
+            "apollo",
+            "cognism",
+            "zoominfo"
+          ]
+        },
+        "provider_id": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Provider-specific identifier for the person to enrich"
+        }
+      },
+      "notes": [
+        "A read over POST. Uses your provider account's credits."
+      ],
+      "job": "people.contact",
+      "docs_url": "https://developers.madkudu.com/api/sourcing",
+      "verified": {
+        "docs": "https://developers.madkudu.com/api/sourcing"
+      }
+    },
+    {
+      "id": "madkudu.organisation.get",
+      "name": "Get your organisation",
+      "summary": "Your MadKudu organisation's details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organisation",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.madkudu.com/organisation",
+      "verified": {
+        "docs": "https://developers.madkudu.com/organisation"
+      }
+    },
+    {
+      "id": "madkudu.organisation.value_prop",
+      "name": "Get your value proposition",
+      "summary": "The value proposition MadKudu holds for your organisation.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organisation/value-prop",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.madkudu.com/organisation",
+      "verified": {
+        "docs": "https://developers.madkudu.com/organisation"
+      }
+    }
+  ]
+}

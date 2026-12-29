@@ -205,7 +205,7 @@ async def test_rows_run_at_once_rather_than_one_after_another(registered: _Regis
 def test_naming_no_provider_is_a_caller_error(registered: _Registered) -> None:
     _member(registered, "first")
 
-    with WebRouter("first") as router, pytest.raises(ValueError, match="at least one provider"):
+    with WebRouter("first") as router, pytest.raises(ValueError, match="at least one vendor"):
         router.benchmark("q", providers=[])
 
 
@@ -224,12 +224,12 @@ def test_the_default_comparison_is_every_configured_backend_but_auto(
     _member(registered, "keyed-here")
 
     defaults = WebRouter(
-        "keyed-here", provider_config={"keyed-here": {"api_key": "k"}, "oxylabs": {"username": "u"}}
+        "keyed-here", provider_config={"keyed-here": {"api_key": "k"}, "browserbase": {"api_key": "k"}}
     )._default_benchmark_providers()
 
     assert "auto" in configured_providers() and "auto" not in defaults
     assert set(defaults) == (set(configured_providers()) - {"auto"}) | {"keyed-here"}
-    assert "oxylabs" not in defaults, "extract-only: a search comparison cannot use it"
+    assert "browserbase" not in defaults, "extract-only: a search comparison cannot use it"
     assert "nimble" in defaults and "you-mcp" in defaults
     assert defaults == sorted(defaults)
 

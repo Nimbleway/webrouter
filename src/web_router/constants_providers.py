@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from web_router.constants import INSTALL_EXTRA
 
-MSG_PROVIDER_WRONG_METHOD = "Provider {name!r} does not serve this method. The providers that do: {available}."
+MSG_PROVIDER_WRONG_METHOD = "Vendor {name!r} does not serve this method. The vendors that do: {available}."
 """A built-in provider asked for a method it has no backend for: ``brave`` for an extract, say."""
 
 MSG_EXTRA_MISSING = "{what} needs the {module!r} package, which the {extra!r} extra installs: " + INSTALL_EXTRA + "."

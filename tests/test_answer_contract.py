@@ -28,14 +28,14 @@ from web_router.registry_answer import (
 )
 from web_router.types_answer import ANSWER_ALWAYS_SENT, ANSWER_PARAMETERS, AnswerRequest, AnswerResponse
 
-ROUTER_ONLY_ARGUMENTS = {"self", "query", "provider", "timeout", "budget"}
+ROUTER_ONLY_ARGUMENTS = {"self", "names", "query", "provider", "timeout", "budget", "max_age"}
 
 ENV_VARS = sorted({env_var for env_vars in ANSWER_ENV_BY_PROVIDER.values() for env_var in env_vars})
 
 PUBLIC_METHODS = ("answer", "aanswer", "validate")
 """Everything a caller reaches, all of which enforce something on the backend's behalf."""
 
-PROBE_VALUES: dict[str, Any] = {**SAMPLES, "recency": "week"}
+PROBE_VALUES: dict[str, Any] = {**SAMPLES, "recency": "week", "safe_search": "strict"}
 """One value per option, to probe each backend's refusals with."""
 
 QUERY = "who won the 2022 world cup final"

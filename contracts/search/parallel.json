@@ -99,7 +99,9 @@
     }
   },
   "not_mapped": [
-    "locale"
+    "index",
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "parallel-turbo",

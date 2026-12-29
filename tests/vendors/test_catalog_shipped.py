@@ -12,6 +12,7 @@ import pytest
 from tests.vendors.data import ACME, OAUTH, shipped_dir
 from web_router.constants_vendors import VENDOR_CALLBACK_KEY, VENDOR_CATEGORIES, VENDOR_ENV_CATALOG_DIR
 from web_router.vendors.catalog import VendorCatalog, builtin_catalog, get_catalog, load_vendor_file, reload_catalog
+from web_router.vendors.plan import plan_endpoint
 from web_router.vendors.schema import Vendor
 
 SHIPPED = builtin_catalog()
@@ -59,6 +60,33 @@ def test_no_shipped_input_is_a_callback_url() -> None:
         if VENDOR_CALLBACK_KEY.search(name)
     ]
     assert found == []
+
+
+@pytest.mark.parametrize("fields", ["city", "postal_code", "postal_code,city"])
+def test_leadfeeder_geo_suggestions_sends_one_search_fields_value(fields: str) -> None:
+    endpoint = SHIPPED.endpoint("leadfeeder.geo_suggestions.list")
+    assert endpoint.params["search_fields"].type == "string"
+
+    params = {"account_id": "123456", "search": "Berlin", "search_fields": fields}
+    plan = plan_endpoint(SHIPPED.vendor("leadfeeder"), endpoint, params)
+    assert [value for key, value in plan.query if key == "search_fields"] == [fields]
+
+
+@pytest.mark.parametrize(
+    "endpoint_id",
+    [
+        "demandbase.export.create_job",
+        "demandbase.export.account_lists_job",
+        "demandbase.export.person_lists_job",
+        "fullstory.segments.export",
+        "gong.enrich.contacts_start",
+        "gong.enrich.accounts_start",
+    ],
+)
+def test_account_analytics_job_reads_disclose_billing_first(endpoint_id: str) -> None:
+    endpoint = SHIPPED.endpoint(endpoint_id)
+    assert endpoint.kind == "read"
+    assert endpoint.notes and endpoint.notes[0].startswith("Starts a billed job:")
 
 
 def test_a_call_that_starts_a_job_says_first_that_it_is_billed() -> None:

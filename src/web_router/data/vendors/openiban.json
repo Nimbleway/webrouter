@@ -1,0 +1,101 @@
+{
+  "vendor": "openiban",
+  "name": "OpenIBAN",
+  "category": "verification",
+  "summary": "Validate an IBAN's checksum and length, look up its bank (name, city, BIC) for some countries, and calculate an IBAN from a bank code and account number, keyless.",
+  "docs_url": "https://openiban.com/",
+  "base_url": "https://openiban.com",
+  "notes": [
+    "Free and keyless; the service keeps no request logs.",
+    "A valid result means the IBAN is technically correct, not that the account exists.",
+    "Bank code checks and BIC lookup cover only some countries (mainly Germany, Belgium, Netherlands, Luxembourg, Switzerland, Austria, Liechtenstein) and are not guaranteed; bank data can be dated."
+  ],
+  "sources": [
+    "https://openiban.com/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openiban.iban.validate",
+      "name": "Validate an IBAN",
+      "summary": "Whether an IBAN is valid, with reasons when not and, where known, the bank's code, name, city and BIC.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/validate/{iban}",
+      "params": {
+        "iban": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The IBAN, without spaces.",
+          "example": "DE89370400440532013000"
+        },
+        "getBIC": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also return bank data with the BIC."
+        },
+        "validateBankCode": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Also check the bank code exists; the result is in checkResults.bankCode."
+        }
+      },
+      "job": "iban.validate",
+      "docs_url": "https://openiban.com/",
+      "verified": {
+        "docs": "https://openiban.com/"
+      }
+    },
+    {
+      "id": "openiban.iban.calculate",
+      "name": "Calculate an IBAN",
+      "summary": "The IBAN for a country, bank code and account number, validated as validate does.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/calculate/{country}/{bankCode}/{accountNumber}",
+      "params": {
+        "country": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Two-letter country code.",
+          "example": "DE"
+        },
+        "bankCode": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The national bank code.",
+          "example": "37040044"
+        },
+        "accountNumber": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The account number.",
+          "example": "0532013000"
+        }
+      },
+      "notes": [
+        "Beta: check the result with iban.validate."
+      ],
+      "docs_url": "https://openiban.com/",
+      "verified": {
+        "docs": "https://openiban.com/"
+      }
+    },
+    {
+      "id": "openiban.countries.list",
+      "name": "List country codes",
+      "summary": "A map of country names to their two-letter codes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/countries",
+      "docs_url": "https://openiban.com/",
+      "verified": {
+        "docs": "https://openiban.com/"
+      }
+    }
+  ]
+}

@@ -1,18 +1,21 @@
 """Anchor Browser provider, over the Sessions API.
 
-Browser only. Talks to the REST endpoint directly rather than through the
-``anchorbrowser`` SDK: web-router opens, asks about and ends a session, which an
-SDK dependency would not simplify. Install with the ``all`` extra.
+Browser only; browse tasks are in :mod:`web_router.providers.anchor_browse`.
+Talks to the REST endpoint directly rather than through the ``anchorbrowser``
+SDK: web-router opens, asks about and ends a session, which an SDK dependency
+would not simplify. Install with the ``all`` extra.
 Reads ``ANCHOR_API_KEY`` unless a key is passed explicitly.
 
 ``timeout`` and ``idle_timeout`` are mapped and unconfirmed against a live call,
-as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` are new here
-and are **doc-derived, unverified against a live call**: read from
+as before. ``stealth``, ``solve_captchas`` and ``proxy_country`` were read from
 https://docs.anchorbrowser.io/essentials/stealth and
-https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, no account was
-available. The live integration test in ``tests/providers/test_anchor_browser.py`` is
-the check that confirms them -- see AGENTS.md on verifying against the live
-service. Anchor's docs describe one stealth tier (``extra_stealth``), not two,
+https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
+2026-12-10. The live integration test in ``tests/providers/test_anchor_browser.py``
+opens a session with all three and gets past a Cloudflare challenge page; it
+cannot tell whether stealth or the CAPTCHA solver cleared it, and it does not
+check the exit country. ``proxy_country`` was confirmed by a separate session
+that exited from the requested country on 2026-12-10.
+Anchor's docs describe one stealth tier (``extra_stealth``), not two,
 so ``stealth="low"`` and ``stealth="high"`` send the same field; nothing in the
 docs distinguishes a stronger level. The docs say extra stealth is silently
 turned off by Anchor when its proxy is not active, so ``stealth`` in
@@ -35,23 +38,27 @@ from typing import Any, ClassVar
 
 from pydantic import SecretStr
 
-from web_router.constants import (
+from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
+from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_BASE_URL,
     ANCHOR_CONTROL_URL_FIELD,
     ANCHOR_FIELDS,
     ANCHOR_OPEN_PATH,
-    ANCHOR_PROXY_COUNTRIES,
     ANCHOR_SECONDS_PER_MINUTE,
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_STATES,
     ANCHOR_STEALTH,
-    ENV_ANCHOR_API_KEY,
-    PROVIDER_ANCHOR,
 )
+from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
 from web_router.providers._http import HttpBrowserProvider, ReleaseMethod
 from web_router.providers._utils import build_browser_payload
-from web_router.types import BrowserRequest, BrowserSession, BrowserState, StealthLevel
+from web_router.types import (
+    BrowserRequest,
+    BrowserSession,
+    BrowserState,
+    StealthLevel,
+)
 
 
 def _minutes(seconds: float) -> int:

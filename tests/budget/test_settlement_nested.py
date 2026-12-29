@@ -20,6 +20,7 @@ from tests.routing_helpers import Table
 from web_router import Budget, WebRouter
 from web_router.constants_cost import COST_REPORTED
 from web_router.exceptions import ProviderError, WebRouterError
+from web_router.providers._safe_search_served import governance_leak
 from web_router.providers.auto import AutoProvider
 from web_router.registry import register_provider, unregister_provider
 from web_router.types import SearchRequest, SearchResponse
@@ -64,7 +65,13 @@ def nested(priced: Table) -> Iterator[tuple[WebRouter, dict[str, Behaviour], lis
         unregister_provider(name)
 
 
-@pytest.mark.parametrize("answers", [_refuses, _reports_less], ids=["refused", "reported-less"])
+def _withheld_billed_less(self: Any, search: SearchRequest) -> SearchResponse:
+    raise governance_leak(self.name, "weaker", _reports_less(self, search))
+
+
+@pytest.mark.parametrize(
+    "answers", [_refuses, _reports_less, _withheld_billed_less], ids=["refused", "reported-less", "withheld-billed"]
+)
 def test_a_nested_attempt_settled_below_its_estimate_leaves_room_in_the_enclosing_cap(
     nested: Any, answers: Behaviour
 ) -> None:
@@ -72,7 +79,7 @@ def test_a_nested_attempt_settled_below_its_estimate_leaves_room_in_the_enclosin
     behaviour["a"] = answers
     response = router.search("q", provider="wrapper", budget=OUTER_CAP)
     assert ran == ["a", "b"], "a's settled charge, not its $0.01 estimate, counts toward the outer cap"
-    # A refused a never ran, so the outer record lists it at $0; an answered one keeps its estimate there.
+    # A refused a never ran, so the outer record lists it at $0; one that ran, answered or withheld, keeps its estimate.
     assert response.decision.estimated_cost_usd == pytest.approx(0.03 if answers is _refuses else 0.04)
 
 

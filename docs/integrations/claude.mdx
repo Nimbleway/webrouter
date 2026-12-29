@@ -24,7 +24,7 @@ from web_router import AsyncWebRouter
 from web_router.integrations.anthropic import WebRouterTools
 
 client = AsyncAnthropic()
-tools = WebRouterTools(AsyncWebRouter(), provider="nimble", max_results=5)
+tools = WebRouterTools(AsyncWebRouter(), vendor="nimble", max_results=5)
 agent = await client.beta.agents.create(
     name="researcher",
     model="claude-opus-5",
@@ -66,12 +66,12 @@ backend's written answer with its citations, each snippet cut to
 
 The question goes to the first backend that fits:
 
-1. `answer_provider`, when you set it.
-2. `provider`, when that backend can answer.
+1. `answer_vendor`, when you set it.
+2. `vendor`, when that backend can answer.
 3. The router's default answer backend.
 
-When you set no `answer_provider` and neither of the others fits, building the
-tools raises `NoAnswerProviderError`. A backend you name in `answer_provider`,
+When you name no answer backend and neither of the others fits, building the
+tools raises `NoAnswerVendorError`. A backend you name in `answer_vendor`,
 other than `auto`, is checked only when the agent first calls the answer tool.
 
 ### The routing guide
@@ -152,7 +152,7 @@ Amazon Bedrock, Google Vertex AI or Microsoft Foundry. Anthropic or your cloud
 provider bills the tokens, and `ResultMessage.total_cost_usd` estimates what
 each run cost.
 
-WebRouter search and extraction need no key, and each provider key you add
+WebRouter search and extraction need no key, and each vendor key you add
 unlocks more backends. WebRouter does not depend on `claude-agent-sdk`, so
 install it yourself with the `pip install` line above.
 

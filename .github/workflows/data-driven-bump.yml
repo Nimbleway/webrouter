@@ -1,0 +1,81 @@
+name: Data-driven router bump
+
+# The data-driven router ships as its own package, webrouter-data-driven, pinned
+# exactly in pyproject.toml. Each day this checks PyPI for a newer release and, when
+# there is one, opens a pull request that moves the pin, refreshes uv.lock and the
+# requirements files, and adds a changelog fragment. CI then runs on it as on any
+# pull request, and a person reviews and merges it.
+#
+# The pull request is opened with the repository's App token, not GITHUB_TOKEN,
+# because a pull request GITHUB_TOKEN opens does not start CI. The token comes from
+# the auto-merge environment, which deploys from main only, as a scheduled run does.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump webrouter-data-driven
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: auto-merge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Move the pin when PyPI has a newer release
+        id: bump
+        run: uv run --no-project python -m scripts.data_driven_bump
+
+      - name: Refresh uv.lock and the requirements files
+        if: steps.bump.outputs.version != ''
+        run: |
+          uv lock --upgrade-package webrouter-data-driven
+          make requirements
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: steps.bump.outputs.version != ''
+        id: app
+        with:
+          app-id: ${{ vars.WEBROUTER_AUTOMERGE_APP_ID }}
+          private-key: ${{ secrets.WEBROUTER_AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open the pull request
+        if: steps.bump.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          WAS: ${{ steps.bump.outputs.was }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          branch="bump/webrouter-data-driven-$VERSION"
+          if git ls-remote --exit-code --heads "$SERVER/$GH_REPO.git" "$branch" >/dev/null; then
+            echo "::notice::$branch already exists; its pull request is open or was closed on purpose."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add pyproject.toml uv.lock requirements.txt requirements-dev.txt changelog.d
+          git commit -m "build(deps): bump webrouter-data-driven from $WAS to $VERSION"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "build(deps): bump webrouter-data-driven from $WAS to $VERSION" \
+            --body "Moves the data-driven router from \`webrouter-data-driven\` $WAS to $VERSION, the newest release on PyPI: https://pypi.org/project/webrouter-data-driven/$VERSION/. The pin, \`uv.lock\` and the requirements files move together, with a changelog fragment. CI checks that the installed router meets the plugin contract and is the pinned version."

@@ -1,0 +1,2551 @@
+{
+  "vendor": "europarl",
+  "name": "European Parliament Open Data",
+  "category": "government",
+  "summary": "The European Parliament's open data API: MEPs, bodies, plenary meetings, votes and decisions, speeches, procedures, adopted texts, questions, declarations and documents, keyless.",
+  "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+  "base_url": "https://data.europarl.europa.eu/api/v2",
+  "notes": [
+    "Free and keyless. Limit: 500 requests per endpoint in 5 minutes. The API asks for a User-Agent header naming your application.",
+    "Answers are JSON-LD by default (format=application/ld+json); RDF/XML and Turtle are offered on most calls. Results are under data[].",
+    "Multi-value filters are comma-separated in one parameter.",
+    "Feeds list what was published or updated in a timeframe; most fetch calls take the id the list calls return."
+  ],
+  "sources": [
+    "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+    "https://data.europarl.europa.eu/api/v2/"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "europarl.meps.list",
+      "name": "List MEPs",
+      "summary": "Members of the European Parliament, all terms or filtered by term, gender, group and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps",
+      "params": {
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Gender codes, comma-separated (FEMALE, MALE...)."
+        },
+        "political_group": {
+          "in": "query",
+          "type": "string",
+          "description": "Political group codes, comma-separated.",
+          "wire_name": "political-group"
+        },
+        "country_of_representation": {
+          "in": "query",
+          "type": "string",
+          "description": "Countries the MEPs represent, ISO 3166-1 alpha-2 codes, comma-separated (GR for Greece).",
+          "wire_name": "country-of-representation"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.get",
+      "name": "Get an MEP",
+      "summary": "One MEP: name, country, political group and national party, memberships and mandates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/{mep-id}",
+      "params": {
+        "mep_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "MEP identifier.",
+          "example": 124936,
+          "wire_name": "mep-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.current",
+      "name": "List current MEPs",
+      "summary": "MEPs with an active mandate today, or on a given date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/show-current",
+      "params": {
+        "mandate_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Date the MEPs' mandate is active on, YYYY-MM-DD (default today).",
+          "wire_name": "mandate-date"
+        },
+        "gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Gender codes, comma-separated (FEMALE, MALE...)."
+        },
+        "political_group": {
+          "in": "query",
+          "type": "string",
+          "description": "Political group codes, comma-separated.",
+          "wire_name": "political-group"
+        },
+        "country_of_representation": {
+          "in": "query",
+          "type": "string",
+          "description": "Countries the MEPs represent, ISO 3166-1 alpha-2 codes, comma-separated (GR for Greece).",
+          "wire_name": "country-of-representation"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.incoming",
+      "name": "List incoming MEPs",
+      "summary": "MEPs who joined during the current term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/show-incoming",
+      "params": {
+        "gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Gender codes, comma-separated (FEMALE, MALE...)."
+        },
+        "political_group": {
+          "in": "query",
+          "type": "string",
+          "description": "Political group codes, comma-separated.",
+          "wire_name": "political-group"
+        },
+        "country_of_representation": {
+          "in": "query",
+          "type": "string",
+          "description": "Countries the MEPs represent, ISO 3166-1 alpha-2 codes, comma-separated (GR for Greece).",
+          "wire_name": "country-of-representation"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.outgoing",
+      "name": "List outgoing MEPs",
+      "summary": "MEPs who left during the current term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/show-outgoing",
+      "params": {
+        "gender": {
+          "in": "query",
+          "type": "string",
+          "description": "Gender codes, comma-separated (FEMALE, MALE...)."
+        },
+        "political_group": {
+          "in": "query",
+          "type": "string",
+          "description": "Political group codes, comma-separated.",
+          "wire_name": "political-group"
+        },
+        "country_of_representation": {
+          "in": "query",
+          "type": "string",
+          "description": "Countries the MEPs represent, ISO 3166-1 alpha-2 codes, comma-separated (GR for Greece).",
+          "wire_name": "country-of-representation"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.homonyms",
+      "name": "List MEPs with the same name",
+      "summary": "MEPs sharing a name with another MEP in the term.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/show-homonyms",
+      "params": {
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps.feed",
+      "name": "Feed of changed MEPs",
+      "summary": "MEP records published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps/feed",
+      "params": {
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.corporate_bodies.list",
+      "name": "List Parliament bodies",
+      "summary": "Committees, political groups, delegations and other bodies of the Parliament.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/corporate-bodies",
+      "params": {
+        "body_classification": {
+          "in": "query",
+          "type": "string",
+          "description": "Body classifications, comma-separated.",
+          "wire_name": "body-classification"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.corporate_bodies.feed",
+      "name": "Feed of changed bodies",
+      "summary": "Bodies published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/corporate-bodies/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.corporate_bodies.get",
+      "name": "Get a Parliament body",
+      "summary": "One body, such as the ENVI committee, with its classification and labels.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/corporate-bodies/{body-id}",
+      "params": {
+        "body_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Corporate body identifier.",
+          "example": "ENVI",
+          "wire_name": "body-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.corporate_bodies.current",
+      "name": "List current bodies",
+      "summary": "Bodies that exist today.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/corporate-bodies/show-current",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.list",
+      "name": "List plenary meetings",
+      "summary": "Plenary sessions and sittings, by year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings",
+      "params": {
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.get",
+      "name": "Get a plenary meeting",
+      "summary": "One plenary session or sitting by its event id (e.g. MTG-PL-2023-07-12).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings/{event-id}",
+      "params": {
+        "event_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Event identifier.",
+          "wire_name": "event-id",
+          "example": "MTG-PL-2023-07-12"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.decisions",
+      "name": "List a sitting's decisions",
+      "summary": "Decisions taken in a plenary sitting, optionally with how each MEP voted (filter-output=voters).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings/{sitting-id}/decisions",
+      "params": {
+        "sitting_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Plenary sitting identifier.",
+          "example": "MTG-PL-2023-07-12",
+          "wire_name": "sitting-id"
+        },
+        "vote_method": {
+          "in": "query",
+          "type": "string",
+          "description": "Vote methods, comma-separated (e.g. ROLL_CALL_EV).",
+          "wire_name": "vote-method"
+        },
+        "filter_output": {
+          "in": "query",
+          "type": "string",
+          "description": "Content filter, comma-separated (e.g. voters).",
+          "wire_name": "filter-output"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format; JSON-LD only.",
+          "enum": [
+            "application/ld+json"
+          ]
+        },
+        "json_layout": {
+          "in": "query",
+          "type": "string",
+          "description": "JSON-LD layout (default framed).",
+          "enum": [
+            "framed-and-included",
+            "framed"
+          ],
+          "wire_name": "json-layout"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.vote_results",
+      "name": "List a sitting's vote results",
+      "summary": "Vote results of a plenary sitting.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings/{sitting-id}/vote-results",
+      "params": {
+        "sitting_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Plenary sitting identifier.",
+          "example": "MTG-PL-2023-07-12",
+          "wire_name": "sitting-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format; JSON-LD only.",
+          "enum": [
+            "application/ld+json"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.foreseen_activities",
+      "name": "List a sitting's planned activities",
+      "summary": "Activities planned for a plenary sitting (its agenda).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings/{sitting-id}/foreseen-activities",
+      "params": {
+        "sitting_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Plenary sitting identifier.",
+          "example": "MTG-PL-2023-07-12",
+          "wire_name": "sitting-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meetings.activities",
+      "name": "List a sitting's activities",
+      "summary": "Activities that took place in a plenary sitting.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meetings/{sitting-id}/activities",
+      "params": {
+        "sitting_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Plenary sitting identifier.",
+          "example": "MTG-PL-2023-07-12",
+          "wire_name": "sitting-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.events.list",
+      "name": "List Parliament events",
+      "summary": "Parliament events, filtered by activity type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "activity_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Activity types, comma-separated (EP activities vocabulary).",
+          "wire_name": "activity-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.events.get",
+      "name": "Get a Parliament event",
+      "summary": "One event by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events/{event-id}",
+      "params": {
+        "event_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Event identifier.",
+          "example": "MTG-PL-2023-07-12",
+          "wire_name": "event-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "json_layout": {
+          "in": "query",
+          "type": "string",
+          "description": "JSON-LD layout (default framed).",
+          "enum": [
+            "framed-and-included",
+            "framed"
+          ],
+          "wire_name": "json-layout"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.events.feed",
+      "name": "Feed of changed events",
+      "summary": "Events published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/events/feed",
+      "params": {
+        "activity_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Activity types, comma-separated (EP activities vocabulary).",
+          "wire_name": "activity-type"
+        },
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.speeches.list",
+      "name": "Search plenary speeches",
+      "summary": "Speeches, debate contributions and written statements, searchable by text, title, speaker, term and sitting date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/speeches",
+      "params": {
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "activity_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Activity types, comma-separated (EP activities vocabulary).",
+          "wire_name": "activity-type"
+        },
+        "sitting_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Plenary sitting date, or the start of a range with sitting-date-end, YYYY-MM-DD.",
+          "wire_name": "sitting-date"
+        },
+        "sitting_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the sitting-date range, YYYY-MM-DD.",
+          "wire_name": "sitting-date-end"
+        },
+        "video_start_time": {
+          "in": "query",
+          "type": "string",
+          "description": "Start of a video-timestamp range, ISO 8601 date-time.",
+          "wire_name": "video-start-time"
+        },
+        "video_end_time": {
+          "in": "query",
+          "type": "string",
+          "description": "End of a video-timestamp range, ISO 8601 date-time.",
+          "wire_name": "video-end-time"
+        },
+        "person_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Person (MEP) ids, comma-separated.",
+          "wire_name": "person-id"
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the title."
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the content."
+        },
+        "search_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the free-text search, ISO 639-1 (default en).",
+          "wire_name": "search-language"
+        },
+        "original_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Original language of the resource, ISO 639-1.",
+          "wire_name": "original-language"
+        },
+        "include_output": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra content: xml_fragment (the text as XML) and/or highlighted_text, comma-separated.",
+          "wire_name": "include-output"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only resources in these languages, ISO 639-1, comma-separated."
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field:order, e.g. sitting-date:desc (fields: sitting-date, number, numbering, video-start-time, search-score).",
+          "wire_name": "sort-by"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.speeches.get",
+      "name": "Get a speech",
+      "summary": "One speech or speech-related activity, optionally with its text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/speeches/{speech-id}",
+      "params": {
+        "speech_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Speech identifier.",
+          "example": "MTG-PL-2024-01-15-OTH-188837518",
+          "wire_name": "speech-id"
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the content."
+        },
+        "search_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the free-text search, ISO 639-1 (default en).",
+          "wire_name": "search-language"
+        },
+        "include_output": {
+          "in": "query",
+          "type": "string",
+          "description": "Extra content: xml_fragment (the text as XML) and/or highlighted_text, comma-separated.",
+          "wire_name": "include-output"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only resources in these languages, ISO 639-1, comma-separated."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.procedures.list",
+      "name": "List legislative procedures",
+      "summary": "Parliament procedures, filtered by procedure type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/procedures",
+      "params": {
+        "process_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Procedure types, comma-separated (EP procedure-types vocabulary, e.g. COD).",
+          "wire_name": "process-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.procedures.feed",
+      "name": "Feed of changed procedures",
+      "summary": "Procedures published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/procedures/feed",
+      "params": {
+        "process_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Procedure types, comma-separated (EP procedure-types vocabulary, e.g. COD).",
+          "wire_name": "process-type"
+        },
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.procedures.get",
+      "name": "Get a procedure",
+      "summary": "One procedure (e.g. 2018-0218): title, type, stage and related documents.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/procedures/{process-id}",
+      "params": {
+        "process_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Procedure identifier, YYYY-NNNN.",
+          "example": "2018-0218",
+          "wire_name": "process-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.procedures.events",
+      "name": "List a procedure's events",
+      "summary": "The events in a procedure's life: tabling, votes, decisions, publication.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/procedures/{process-id}/events",
+      "params": {
+        "process_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Procedure identifier, YYYY-NNNN.",
+          "example": "2018-0218",
+          "wire_name": "process-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.procedures.events_get",
+      "name": "Get a procedure event",
+      "summary": "One event of a procedure.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/procedures/{process-id}/events/{event-id}",
+      "params": {
+        "process_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Procedure identifier, YYYY-NNNN.",
+          "example": "2018-0218",
+          "wire_name": "process-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "event_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Event identifier.",
+          "wire_name": "event-id",
+          "example": "2018-0218-ANPRO-2018-06-11"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.documents.list",
+      "name": "List Parliament documents",
+      "summary": "Parliament documents of every type, filtered by document type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.documents.feed",
+      "name": "Feed of changed documents",
+      "summary": "Documents published or updated in the last week.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.documents.get",
+      "name": "Get a document",
+      "summary": "One Parliament document and its language versions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/documents/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "A-10-2024-0001"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_documents.list",
+      "name": "List plenary documents",
+      "summary": "Reports and motions for resolutions tabled for plenary, by year and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-documents",
+      "params": {
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_documents.get",
+      "name": "Get a plenary document",
+      "summary": "One plenary document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-documents/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "A-10-2024-0001"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_documents.feed",
+      "name": "Feed of changed plenary documents",
+      "summary": "Plenary documents published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-documents/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.parliamentary_questions.list",
+      "name": "List parliamentary questions",
+      "summary": "Written and oral questions and interpellations, by year and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/parliamentary-questions",
+      "params": {
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Question types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.parliamentary_questions.get",
+      "name": "Get a parliamentary question",
+      "summary": "One question document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/parliamentary-questions/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "E-10-2024-001357"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.parliamentary_questions.feed",
+      "name": "Feed of changed questions",
+      "summary": "Questions published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/parliamentary-questions/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_session_documents.list",
+      "name": "List plenary session documents",
+      "summary": "Agendas, verbatim reports, minutes, attendance lists and vote results of plenary sessions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-session-documents",
+      "params": {
+        "part_session_date": {
+          "in": "query",
+          "type": "string",
+          "description": "First day of a plenary part-session, YYYY-MM-DD, comma-separated.",
+          "wire_name": "part-session-date"
+        },
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_session_documents.get",
+      "name": "Get a plenary session document",
+      "summary": "One plenary session document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-session-documents/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "CRE-10-2024-07-16"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_session_documents.feed",
+      "name": "Feed of changed session documents",
+      "summary": "Plenary session documents published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-session-documents/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.plenary_session_documents_items.list",
+      "name": "Search plenary session document items",
+      "summary": "Items inside session documents (agenda points, votes, debates), searchable by text, title, date and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/plenary-session-documents-items",
+      "params": {
+        "related_work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Related document types, comma-separated.",
+          "wire_name": "related-work-type"
+        },
+        "subdivision_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Subdivision types, comma-separated (ITM item, OTH other).",
+          "wire_name": "subdivision-type"
+        },
+        "related_activity_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Related activity types, comma-separated.",
+          "wire_name": "related-activity-type"
+        },
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "sitting_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Plenary sitting date, or the start of a range with sitting-date-end, YYYY-MM-DD.",
+          "wire_name": "sitting-date"
+        },
+        "sitting_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the sitting-date range, YYYY-MM-DD.",
+          "wire_name": "sitting-date-end"
+        },
+        "parent_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Only items of this parent entity (e.g. GMTG-PL-2022-06-22).",
+          "wire_name": "parent-id"
+        },
+        "doc_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Document ids, comma-separated.",
+          "wire_name": "doc-id"
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the content."
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the title."
+        },
+        "search_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the free-text search, ISO 639-1 (default en).",
+          "wire_name": "search-language"
+        },
+        "include_output": {
+          "in": "query",
+          "type": "string",
+          "description": "xml_fragment to include the text as XML.",
+          "wire_name": "include-output"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only resources in these languages, ISO 639-1, comma-separated."
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field:order, e.g. sitting-date:desc (fields: sitting-date, number, numbering, video-start-time, search-score).",
+          "wire_name": "sort-by"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.adopted_texts.list",
+      "name": "Search adopted texts",
+      "summary": "Texts adopted by the Parliament, searchable by year, text, title, sitting date and related procedure.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/adopted-texts",
+      "params": {
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "doc_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Document ids, comma-separated.",
+          "wire_name": "doc-id"
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the content."
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the title."
+        },
+        "search_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the free-text search, ISO 639-1 (default en).",
+          "wire_name": "search-language"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only resources in these languages, ISO 639-1, comma-separated."
+        },
+        "view": {
+          "in": "query",
+          "type": "string",
+          "description": "Response view (default list)."
+        },
+        "sort_by": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort as field:order, e.g. sitting-date:desc (fields: sitting-date, number, numbering, video-start-time, search-score).",
+          "wire_name": "sort-by"
+        },
+        "sitting_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Plenary sitting date, or the start of a range with sitting-date-end, YYYY-MM-DD.",
+          "wire_name": "sitting-date"
+        },
+        "sitting_date_end": {
+          "in": "query",
+          "type": "string",
+          "description": "End of the sitting-date range, YYYY-MM-DD.",
+          "wire_name": "sitting-date-end"
+        },
+        "related_process_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Related procedure ids, comma-separated (e.g. 2018-0218).",
+          "wire_name": "related-process-id"
+        },
+        "related_process_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Related procedure types, comma-separated.",
+          "wire_name": "related-process-type"
+        },
+        "related_doc_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Related document ids, comma-separated.",
+          "wire_name": "related-doc-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.adopted_texts.get",
+      "name": "Get an adopted text",
+      "summary": "One adopted text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/adopted-texts/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "TA-10-2025-0328"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the resource, ISO 639-1 (or mul); all languages when omitted.",
+          "enum": [
+            "bg",
+            "es",
+            "cs",
+            "da",
+            "de",
+            "et",
+            "el",
+            "en",
+            "fr",
+            "ga",
+            "hr",
+            "it",
+            "lv",
+            "lt",
+            "hu",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "fi",
+            "sv",
+            "mul"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.adopted_texts.feed",
+      "name": "Feed of changed adopted texts",
+      "summary": "Adopted texts published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/adopted-texts/feed",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.committee_documents.list",
+      "name": "List committee documents",
+      "summary": "Committee reports, opinions and provisional agreements, by committee, term and type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-documents",
+      "params": {
+        "committee": {
+          "in": "query",
+          "type": "string",
+          "description": "Committee codes, comma-separated (e.g. AFET, ENVI)."
+        },
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Committee document types, comma-separated.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.committee_documents.get",
+      "name": "Get a committee document",
+      "summary": "One committee document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-documents/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "AFCO-AD-592152"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.committee_documents.feed",
+      "name": "Feed of changed committee documents",
+      "summary": "Committee documents published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/committee-documents/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps_declarations.list",
+      "name": "Search MEP declarations",
+      "summary": "MEPs' declarations of interests and conflicts, by person, year, term, role or text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps-declarations",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Declaration type.",
+          "wire_name": "work-type"
+        },
+        "doc_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Document ids, comma-separated.",
+          "wire_name": "doc-id"
+        },
+        "year": {
+          "in": "query",
+          "type": "string",
+          "description": "Years, YYYY, comma-separated."
+        },
+        "parliamentary_term": {
+          "in": "query",
+          "type": "string",
+          "description": "Parliamentary term number(s), comma-separated (10 is the 2024-2029 term).",
+          "wire_name": "parliamentary-term"
+        },
+        "person_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Person (MEP) ids, comma-separated.",
+          "wire_name": "person-id"
+        },
+        "dossier_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Dossier ids, comma-separated.",
+          "wire_name": "dossier-id"
+        },
+        "provider_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Provider ids, comma-separated.",
+          "wire_name": "provider-id"
+        },
+        "body_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Corporate body ids, comma-separated.",
+          "wire_name": "body-id"
+        },
+        "capacity_role": {
+          "in": "query",
+          "type": "string",
+          "description": "Roles, comma-separated.",
+          "wire_name": "capacity-role"
+        },
+        "related_process_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Related procedure ids, comma-separated (e.g. 2018-0218).",
+          "wire_name": "related-process-id"
+        },
+        "related_process_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Related procedure types, comma-separated.",
+          "wire_name": "related-process-type"
+        },
+        "filter_output": {
+          "in": "query",
+          "type": "string",
+          "description": "Content filter, comma-separated.",
+          "wire_name": "filter-output"
+        },
+        "text": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the content."
+        },
+        "title": {
+          "in": "query",
+          "type": "string",
+          "description": "Free-text search in the title."
+        },
+        "search_language": {
+          "in": "query",
+          "type": "string",
+          "description": "Language of the free-text search, ISO 639-1 (default en).",
+          "wire_name": "search-language"
+        },
+        "language": {
+          "in": "query",
+          "type": "string",
+          "description": "Only resources in these languages, ISO 639-1, comma-separated."
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps_declarations.get",
+      "name": "Get an MEP declaration",
+      "summary": "One declaration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps-declarations/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "example": "DCI-197491-2024-07-19-123456",
+          "wire_name": "doc-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.meps_declarations.feed",
+      "name": "Feed of changed MEP declarations",
+      "summary": "Declarations published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meps-declarations/feed",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Declaration type.",
+          "wire_name": "work-type"
+        },
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.external_documents.list",
+      "name": "List external documents",
+      "summary": "Documents from outside the Parliament, such as follow-up to its acts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/external-documents",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document type.",
+          "wire_name": "work-type"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.external_documents.get",
+      "name": "Get an external document",
+      "summary": "One external document.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/external-documents/{doc-id}",
+      "params": {
+        "doc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Document identifier.",
+          "wire_name": "doc-id",
+          "example": "SP-2026-11-13-TA-10-2026-0259"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.external_documents.feed",
+      "name": "Feed of changed external documents",
+      "summary": "External documents published or updated in a timeframe.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/external-documents/feed",
+      "params": {
+        "work_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Document type.",
+          "wire_name": "work-type"
+        },
+        "timeframe": {
+          "in": "query",
+          "type": "string",
+          "description": "Feed window (default one-week); custom uses start-date.",
+          "enum": [
+            "today",
+            "one-day",
+            "one-week",
+            "one-month",
+            "custom"
+          ]
+        },
+        "start_date": {
+          "in": "query",
+          "type": "string",
+          "description": "Start date, YYYY-MM-DD.",
+          "wire_name": "start-date"
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.controlled_vocabularies.list",
+      "name": "List controlled vocabularies",
+      "summary": "The Parliament's code lists (document types, activities, procedure types...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/controlled-vocabularies",
+      "params": {
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to skip."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Items to return (default 50)."
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.controlled_vocabularies.feed",
+      "name": "Feed of changed vocabularies",
+      "summary": "Vocabularies published or updated in the last month.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/controlled-vocabularies/feed",
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    },
+    {
+      "id": "europarl.controlled_vocabularies.get",
+      "name": "Get a controlled vocabulary",
+      "summary": "One code list, e.g. ep-document-types, with every concept.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/controlled-vocabularies/{voc-id}",
+      "params": {
+        "voc_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Vocabulary identifier.",
+          "example": "ep-document-types",
+          "wire_name": "voc-id"
+        },
+        "format": {
+          "in": "query",
+          "type": "string",
+          "description": "Response format (default JSON-LD).",
+          "enum": [
+            "application/ld+json",
+            "application/rdf+xml",
+            "text/turtle"
+          ]
+        }
+      },
+      "docs_url": "https://data.europarl.europa.eu/en/developer-corner/opendata-api",
+      "verified": {
+        "docs": "https://data.europarl.europa.eu/en/developer-corner/opendata-api"
+      }
+    }
+  ]
+}

@@ -1,0 +1,388 @@
+{
+  "vendor": "surfe",
+  "name": "Surfe",
+  "category": "enrichment",
+  "summary": "Search people and companies, find emails and mobile numbers, enrich company domains, and read leadership changes.",
+  "docs_url": "https://developers.surfe.com/",
+  "pricing_url": "https://www.surfe.com/pricing/",
+  "base_url": "https://api.surfe.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "SURFE_API_KEY"
+        ],
+        "description": "A Surfe API key (Surfe dashboard > API Settings; one per user). Sent as a Bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Rate limit: 10 requests per second per user, bursts to 20; over it returns 429.",
+    "Enrichments are async jobs: start, then poll the matching get call. Credits are charged on results found, not on the call.",
+    "Creating or updating an ICP is a write and is not in this entry."
+  ],
+  "sources": [
+    "https://developers.surfe.com/",
+    "https://developers.surfe.com/api-key",
+    "https://developers.surfe.com/credits-and-quotas",
+    "https://developers.surfe.com/rate-limits"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "surfe.people.search",
+      "name": "Search people",
+      "summary": "People matching company and person filters: name, title, seniority, department, country, LinkedIn URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/people/search",
+      "params": {
+        "companies": {
+          "in": "body",
+          "type": "object",
+          "description": "Company filters: countries, domains, domainsExcluded, names, industries, industriesExcluded, keywords, keywordsExcluded, employeeCount and revenue {from,to}, yearFounded, departmentSizes, localities, naicsCodes, technologies, technologyCategories (each with an Excluded form)."
+        },
+        "people": {
+          "in": "body",
+          "type": "object",
+          "description": "People filters: jobTitles (acronym and semantic matching), exactJobTitles, seniorities, departments, departmentClassifications, countries, countriesExcluded, states, previousCompanyDomains, jobChangePeriodInDays.",
+          "example": {
+            "jobTitles": [
+              "CEO",
+              "CTO"
+            ]
+          }
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, 1-200, default 10."
+        },
+        "pageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "nextPageToken from the previous response; the first page's filters are reused."
+        },
+        "peoplePerCompany": {
+          "in": "body",
+          "type": "integer",
+          "description": "Max people per company, 1-40, when searching by domain or name only."
+        },
+        "organizationIDMappings": {
+          "in": "body",
+          "type": "object",
+          "description": "Map of company domain to your own id, returned as externalID."
+        }
+      },
+      "notes": [
+        "Search credits: ceil(results returned / 10) per call, and results count against the people search quota. Request multiples of 10.",
+        "Filter values for seniorities, departments, industries and technologies must come from people.filters or the published value lists; unknown values return 400. A read over POST."
+      ],
+      "job": "people.search",
+      "docs_url": "https://developers.surfe.com/public-009-search-people-v2",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-009-search-people-v2"
+      }
+    },
+    {
+      "id": "surfe.people.enrich_start",
+      "name": "Start a people enrichment",
+      "summary": "Starts an async job finding emails, mobiles, job history and LinkedIn data for up to 10,000 people.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/people/enrich",
+      "params": {
+        "people": {
+          "in": "body",
+          "type": "array",
+          "description": "People, each with linkedinUrl, or firstName + lastName + companyName or companyDomain; optional externalID.",
+          "required": true
+        },
+        "include": {
+          "in": "body",
+          "type": "object",
+          "description": "Fields to enrich, at least one: email, mobile, jobHistory, linkedInUrl (booleans).",
+          "required": true,
+          "example": {
+            "email": true
+          }
+        },
+        "enrichmentOptions": {
+          "in": "body",
+          "type": "object",
+          "description": "acceptedEmailType (professional or personal), skipMobileEnrichmentIfNoEmailFound, timeoutSeconds."
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 email credit per email found (2 per personal email), 1 mobile credit per mobile found; landlines are free. The job is refused when quota or credits fall short.",
+        "Poll people.enrich_get with the returned enrichmentID about once a second until the status is not IN_PROGRESS. The webhook notification input is not in this entry."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://developers.surfe.com/public-015-create-people-bulk-enrichment",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-015-create-people-bulk-enrichment"
+      }
+    },
+    {
+      "id": "surfe.people.enrich_get",
+      "name": "Get a people enrichment",
+      "summary": "Progress and, once done, results of a people enrichment or find-by-email job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/people/enrich/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Enrichment id from people.enrich_start or people.find_by_email.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Phones are E.164; each number carries lineType when known."
+      ],
+      "docs_url": "https://developers.surfe.com/public-016-get-bulk-enrichment",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-016-get-bulk-enrichment"
+      }
+    },
+    {
+      "id": "surfe.people.find_by_email",
+      "name": "Find people by email",
+      "summary": "Starts an async lookup of name, company, title, country and LinkedIn URL from email addresses.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/people/find-by-email",
+      "params": {
+        "people": {
+          "in": "body",
+          "type": "array",
+          "description": "People to look up, each {email, externalID}.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed job: 10 search credits per LinkedIn URL found. Poll people.enrich_get with the returned id; each result has found true or false.",
+        "The webhook notification input is not in this entry."
+      ],
+      "job": "people.reverse_email",
+      "docs_url": "https://developers.surfe.com/public-018-v2-people-find-by-email-post",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-018-v2-people-find-by-email-post"
+      }
+    },
+    {
+      "id": "surfe.people.filters",
+      "name": "Get search filter values",
+      "summary": "Pre-defined values accepted by the search filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/people/search/filters",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://developers.surfe.com/public-008-people-filters",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-008-people-filters"
+      }
+    },
+    {
+      "id": "surfe.companies.search",
+      "name": "Search companies",
+      "summary": "Companies matching firmographic, funding, hiring, leadership-change and technology filters.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/companies/search",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "Filters: countries, domains, domainsExcluded, names, industries, industriesExcluded, keywords, keywordsExcluded, employeeCount and revenue {from,to}, yearFounded, departmentSizes, localities, naicsCodes, technologies, technologyCategories (each with an Excluded form), funding {fundedSince, minTotalRaised, maxTotalRaised, minRounds}, hiring {departments, minActivePostings}, leadershipChange {changedSince, types}.",
+          "required": true,
+          "example": {
+            "industries": [
+              "Software"
+            ],
+            "countries": [
+              "fr"
+            ]
+          }
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Results per page, 1-200, default 10."
+        },
+        "pageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token from the previous response; the first page's filters are reused."
+        }
+      },
+      "notes": [
+        "Search credits: ceil(results returned / 10) per call; counts against the company look-alikes quota. A read over POST."
+      ],
+      "job": "companies.search",
+      "docs_url": "https://developers.surfe.com/public-011-search-companies",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-011-search-companies"
+      }
+    },
+    {
+      "id": "surfe.companies.enrich_start",
+      "name": "Start a company enrichment",
+      "summary": "Starts an async job enriching up to 500 company domains with revenue, industry, size and more.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/companies/enrich",
+      "params": {
+        "companies": {
+          "in": "body",
+          "type": "array",
+          "description": "Companies, each {domain, externalID}; max 500.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed job: 1 credit per company enriched with both annualRevenue and industry, charged as each completes.",
+        "Poll companies.enrich_get with the returned id. The webhook notification input is not in this entry."
+      ],
+      "job": "companies.enrich",
+      "docs_url": "https://developers.surfe.com/public-013-create-companies-enrichment",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-013-create-companies-enrichment"
+      }
+    },
+    {
+      "id": "surfe.companies.enrich_get",
+      "name": "Get a company enrichment",
+      "summary": "Results of a company enrichment job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/companies/enrich/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "description": "Enrichment id from companies.enrich_start.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Poll about once a second until the status is not IN_PROGRESS."
+      ],
+      "docs_url": "https://developers.surfe.com/public-014-get-bulk-enrichment-organizations",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-014-get-bulk-enrichment-organizations"
+      }
+    },
+    {
+      "id": "surfe.companies.leadership_changes",
+      "name": "Get a company's leadership changes",
+      "summary": "Director-level and above hires, promotions and departures at a company, newest month first.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/companies/signals/leadership-change",
+      "params": {
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "companyDomain, and optionally leadershipChange {changedSince (YYYY-MM-DD), types: new_hire, promotion, departure}.",
+          "required": true
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Changes per page, 1-200, default 10."
+        },
+        "pageToken": {
+          "in": "body",
+          "type": "string",
+          "description": "Token from the previous response; send the same filters."
+        }
+      },
+      "notes": [
+        "1 search credit per 10 changes returned. A read over POST."
+      ],
+      "job": "companies.signals",
+      "docs_url": "https://developers.surfe.com/public-023-get-company-leadership-changes",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-023-get-company-leadership-changes"
+      }
+    },
+    {
+      "id": "surfe.recommendations.fetch",
+      "name": "Fetch ICP recommendations",
+      "summary": "Companies and contacts matching a saved Ideal Customer Profile, with why each was recommended.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/recommendations/fetch",
+      "params": {
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Range of results {from, to}.",
+          "required": true,
+          "example": {
+            "from": 0,
+            "to": 10
+          }
+        },
+        "externalUserId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your user id whose ICP to use; defaults to the authenticated user."
+        }
+      },
+      "notes": [
+        "Billed monthly per unique company fetched. Needs an ICP created in Surfe first. Refreshed daily; companies shown on one day do not return on later days. A read over POST."
+      ],
+      "docs_url": "https://developers.surfe.com/public-020-v2-recommendations-fetch-post",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-020-v2-recommendations-fetch-post"
+      }
+    },
+    {
+      "id": "surfe.recommendations.icp",
+      "name": "Get ICP filters",
+      "summary": "Saved Ideal Customer Profiles for the current or an external user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/recommendations/icp",
+      "params": {
+        "externalUserId": {
+          "in": "query",
+          "type": "string",
+          "description": "External user id."
+        }
+      },
+      "docs_url": "https://developers.surfe.com/public-021-v2-recommendations-icp-get",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-021-v2-recommendations-icp-get"
+      }
+    },
+    {
+      "id": "surfe.credits.get",
+      "name": "Get credits",
+      "summary": "Remaining email, mobile and search credits.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/credits",
+      "notes": [
+        "Free."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://developers.surfe.com/public-017-get-credits",
+      "verified": {
+        "docs": "https://developers.surfe.com/public-017-get-credits"
+      }
+    }
+  ]
+}

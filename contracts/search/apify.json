@@ -75,7 +75,9 @@
     }
   },
   "not_mapped": [
-    "effort"
+    "effort",
+    "index",
+    "safe_search"
   ],
   "source": [
     "https://apify.com/apify/web-search",

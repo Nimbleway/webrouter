@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, get_args
 
 from web_router._chains import chain as _chain
+from web_router.constants_search import MCP_MAX_AGE_PROPERTY, MCP_SAFE_SEARCH_PROPERTY
 from web_router.types_answer import Recency
 
 __all__ = [
@@ -41,7 +42,7 @@ ANSWER_MARKER = "[{number}]"
 
 MSG_ANSWER_NO_DEFAULT = (
     "answer() has no backend to use: the router's default ({default!r}) does not serve it, and {count} answer "
-    "backends are configured. Name one with provider=, or provider='auto' to try them in ranked order: {available}."
+    "backends are configured. Name one with vendor=, or vendor='auto' to try them in ranked order: {available}."
 )
 """Raised as :class:`~web_router.exceptions.ProviderNotFoundError` when no answer backend could be chosen.
 
@@ -88,13 +89,15 @@ MCP_ANSWER_PROPERTIES: dict[str, dict[str, Any]] = {
         "enum": list(get_args(Recency)),
         "description": "Only sources dated within this.",
     },
+    "safe_search": MCP_SAFE_SEARCH_PROPERTY,
+    "max_age": MCP_MAX_AGE_PROPERTY,
     # This layer's own, never sent to the library: how much of the sources to show.
     **MCP_ANSWER_SHAPING_PROPERTIES,
 }
 
 MCP_DESC_ANSWER = (
     "Answer one closed question in a sentence or two: the backend searches and writes the answer, with "
-    "the sources it cites, each by its marker (e.g. '[2]'). A few seconds. Unset, `provider` tries the "
+    "the sources it cites, each by its marker (e.g. '[2]'). A few seconds. Unset, `vendor` tries the "
     "configured backends in ranked order, and each one tried bills. Unedited: check it against the sources "
     "when it matters. `search` returns the pages themselves."
 )

@@ -42,6 +42,7 @@ DataApiCredentials = CredentialSource | Mapping[str, Mapping[str, str]] | None
 class _VendorLookup(VendorLookupMethods):
     """What both routers share: the catalog lookups, and the caller built on first use."""
 
+    use_environment: bool
     _vendor_credentials: DataApiCredentials
     _vendor_caller: VendorCaller | None
     _vendor_lock: threading.Lock
@@ -58,22 +59,21 @@ class _VendorLookup(VendorLookupMethods):
                     from web_router.vendors.caller import VendorCaller
                 except ImportError as exc:  # httpx is the vendors extra
                     raise ProviderNotInstalledError("vendors", EXTRA_VENDORS) from exc
-                self._vendor_caller = VendorCaller(self._vendor_credentials)
+                self._vendor_caller = VendorCaller(self._vendor_credentials, use_environment=self.use_environment)
             return self._vendor_caller
 
     def keeping_vendor_credentials_of(self, previous: _VendorLookup) -> Self:
         """This router, given ``previous``'s ``data_api_credentials=`` when it was built without any.
 
-        For a router rebuilt from the environment after a ``.env`` load: vendor keys an embedder passed in code are
-        not in the environment, so the rebuilt router would otherwise lose them.
+        For a router rebuilt after a ``.env`` load, which would otherwise lose the vendor keys passed to it in code.
         """
         if self._vendor_credentials is None and previous._vendor_credentials is not None:
             self._init_vendors(previous._vendor_credentials)
         return self
 
     def vendor_credential_source(self) -> CredentialSource:
-        """Where this router reads data API credentials: ``data_api_credentials=`` first, then the environment."""
-        return credential_source(self._vendor_credentials)
+        """Where this router reads data API credentials: ``data_api_credentials=``, then the environment unless off."""
+        return credential_source(self._vendor_credentials, use_environment=self.use_environment)
 
     def data_apis(self, *, category: str | None = None, configured: bool | None = None) -> list[VendorSummary]:
         """Every data API in the catalog, by name, with whether this router holds its credentials.
@@ -109,7 +109,8 @@ class _VendorLookup(VendorLookupMethods):
     ) -> list[VendorEndpoint]:
         """Endpoints matching ``query``'s words, best first -- "google ads spend by campaign", say.
 
-        ``kind='read'`` leaves out every endpoint that changes data.
+        ``kind='read'`` leaves out every endpoint that changes data. ``limit`` is the most to return, a whole
+        number of 1 or more: 20 when unset, and anything else raises :class:`~web_router.InvalidParameterError`.
         """
         return get_catalog().find(
             query, vendor=vendor, category=category, kind=kind, limit=VENDOR_FIND_LIMIT if limit is None else limit

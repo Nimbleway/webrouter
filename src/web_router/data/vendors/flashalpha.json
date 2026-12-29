@@ -1,0 +1,1152 @@
+{
+  "vendor": "flashalpha",
+  "name": "FlashAlpha",
+  "category": "finance",
+  "summary": "Options analytics for US equities, ETFs, indexes and CME futures: dealer gamma/delta/vanna/charm exposure and key levels, 0DTE, max pain, volatility surfaces and VRP, unusual flow and the trade tape, strategy signals, earnings analytics, pricing tools and a screener, live or as point-in-time history.",
+  "docs_url": "https://flashalpha.com/docs",
+  "pricing_url": "https://flashalpha.com/pricing",
+  "base_url": "https://lab.flashalpha.com",
+  "hosts": {
+    "historical": "https://historical.flashalpha.com"
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "FLASHALPHA_API_KEY"
+        ],
+        "description": "A FlashAlpha API key (flashalpha.com/profile; free plan available). Sent in the X-Api-Key header; works on both the live and historical hosts."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Daily request quotas, not credits: Free 5, Basic 250, Growth 2,500, Alpha unlimited; the quota resets at 00:00 UTC. A 429 means stop until then; a 403 means the plan does not cover the call or symbol.",
+    "Symbol rules sit on top of each call's plan: ETFs and indexes need Basic, CME futures (ES=F, URL-encoded ES%3DF) and 0DTE need Growth; Free covers about 250 tracked stocks (see universe).",
+    "Historical replay endpoints run on historical.flashalpha.com and need the Alpha plan."
+  ],
+  "sources": [
+    "https://flashalpha.com/docs",
+    "https://flashalpha.com/docs/api",
+    "https://flashalpha.com/docs/openapi.json",
+    "https://flashalpha.com/docs/historical-api",
+    "https://flashalpha.com/docs/historical.openapi.json",
+    "https://flashalpha.com/docs/lab-api-account",
+    "https://flashalpha.com/docs/lab-api-health"
+  ],
+  "endpoints": [
+    {
+      "id": "flashalpha.stockquote.get",
+      "name": "Stock quote",
+      "summary": "Latest bid, ask and midpoint for a stock or ETF.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/stockquote/{ticker}",
+      "params": {
+        "ticker": {
+          "in": "path",
+          "required": true,
+          "description": "Symbol, for example SPY or AAPL.",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.optionquote.get",
+      "name": "Option quotes with Greeks",
+      "summary": "Option quotes with BSM Greeks, open interest and volume.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/optionquote/{ticker}",
+      "params": {
+        "ticker": {
+          "in": "path",
+          "required": true,
+          "description": "Symbol, for example SPY or AAPL.",
+          "example": "SPY"
+        },
+        "expiry": {
+          "in": "query",
+          "description": "Expiration date (yyyy-MM-dd)"
+        },
+        "strike": {
+          "in": "query",
+          "type": "number",
+          "description": "Strike price."
+        },
+        "type": {
+          "in": "query",
+          "description": "C / Call or P / Put"
+        },
+        "product": {
+          "in": "query",
+          "description": "CME product code for futures roots, for example EW3 or OG. Pass the root itself (ES for ES=F) for the standard series."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.surface.get",
+      "name": "Volatility surface grid",
+      "summary": "Implied volatility surface grid (tenor by moneyness) built from SVI fits for a symbol.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/surface/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Public and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.surface.svi",
+      "name": "SVI parameters per expiry",
+      "summary": "Live SVI-fitted parameters (a, b, rho, m, sigma) per expiry slice, with ATM total variance and ATM IV, for clients that rebuild the surface themselves.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/surface/svi/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.stock.summary",
+      "name": "Stock summary",
+      "summary": "Price, ATM IV, realized vol, VRP, 25-delta skew, IV term structure, options volume and OI, exposure (GEX, DEX, VEX, CHEX, gamma flip, walls, max pain, hedging estimates, 0DTE share) and macro context...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/stock/{symbol}/summary",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.gex",
+      "name": "Gamma exposure by strike",
+      "summary": "Gamma exposure (GEX) by strike with open interest, volume and day-over-day OI changes, plus net GEX and the gamma flip.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/gex/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Filter to single expiry (yyyy-MM-dd)"
+        },
+        "min_oi": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum open interest threshold."
+        }
+      },
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.dex",
+      "name": "Delta exposure by strike",
+      "summary": "Delta exposure (DEX) by strike and net DEX in dollars of delta notional.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/dex/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Filter to single expiry (yyyy-MM-dd)"
+        }
+      },
+      "notes": [
+        "Plan: Basic and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.vex",
+      "name": "Vanna exposure by strike",
+      "summary": "Vanna exposure (VEX) by strike: how dealer delta changes with implied volatility.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/vex/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Filter to single expiry (yyyy-MM-dd)"
+        }
+      },
+      "notes": [
+        "Plan: Basic and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.chex",
+      "name": "Charm exposure by strike",
+      "summary": "Charm exposure (CHEX) by strike: how dealer delta drifts with the passage of time.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/chex/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Filter to single expiry (yyyy-MM-dd)"
+        }
+      },
+      "notes": [
+        "Plan: Basic and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.summary",
+      "name": "Exposure summary",
+      "summary": "Net GEX, DEX, VEX and CHEX, gamma regime, written interpretation, dealer hedging estimates for 1% spot moves and the 0DTE contribution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/summary/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.levels",
+      "name": "Key levels",
+      "summary": "Gamma flip, call wall, put wall, max gamma strikes, highest OI strike and the 0DTE magnet.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/levels/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.narrative",
+      "name": "Exposure narrative",
+      "summary": "A written read of current positioning: day-over-day changes, key levels, notable OI changes, vanna and charm, and outlook, with the structured data behind each section.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/narrative/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.zero_dte",
+      "name": "0DTE analytics",
+      "summary": "Same-day expiry analytics: gamma regime and distance to flip, expected move, pin risk with sub-scores, dealer hedging at several spot moves, theta decay, vol context and per-strike exposure near spot.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/zero-dte/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "strike_range": {
+          "in": "query",
+          "type": "number",
+          "description": "Fraction of spot to include in strikes array (0.001-0.10). Aggregates always use full chain."
+        },
+        "expiry": {
+          "in": "query",
+          "description": "Target expiry (yyyy-MM-dd). Selects 1DTE / 2DTE / any expiry via the same 0DTE selector; omit for today's same-day expiry. 400 invalid_expiry if malformed."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.sheet",
+      "name": "Exposure sheet",
+      "summary": "One per-strike table that joins GEX, DEX, VEX, CHEX and delta-adjusted gamma, with chain totals, the line-in-the-sand strike, gamma peaks and OPEX flags.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/sheet/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Single-expiry filter (yyyy-MM-dd). Triggers is_opex / is_triple_witching flags."
+        },
+        "min_oi": {
+          "in": "query",
+          "type": "integer",
+          "description": "Drops strikes whose call_oi + put_oi < min_oi."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.term_structure",
+      "name": "Exposure term structure",
+      "summary": "GEX, DEX, VEX and CHEX grouped by days-to-expiry bucket and by expiry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/term-structure/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.expiry_impact",
+      "name": "Expiry impact",
+      "summary": "How much of today's SPY or QQQ gamma concentration depends on one expiry: the same inputs with that expiry excluded.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/expiry-impact/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiry": {
+          "in": "query",
+          "description": "yyyy-MM-dd; must be one of available_expiries."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "1-20. Rows in impact.largest_gross_reductions and impact.strongest_remaining_concentrations. Totals and strikes[] always use the full eligible chain."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.strike_dependency",
+      "name": "Strike dependency",
+      "summary": "Attributes the gamma at one exact SPY or QQQ strike to its expiries.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/strike-dependency/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "strike": {
+          "in": "query",
+          "description": "Exact listed strike, positive. The request is never snapped to a nearby strike."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.basket",
+      "name": "Exposure basket",
+      "summary": "Weighted aggregate of GEX, DEX, VEX and CHEX across up to 50 symbols you supply.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/basket",
+      "params": {
+        "symbols": {
+          "in": "query",
+          "required": true,
+          "description": "Comma-separated symbols. Max 50, duplicates de-duped."
+        },
+        "weights": {
+          "in": "query",
+          "description": "Comma-separated; same length as symbols. Defaults to equal weight. Negative values rejected; sum-zero rejected."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.exposure.oi_diff",
+      "name": "Open interest changes",
+      "summary": "Day-over-day open interest changes per contract, the largest changes by size, and call and put totals.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/exposure/oi-diff/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "topN": {
+          "in": "query",
+          "type": "integer",
+          "description": "Clamped to [1, 100]."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.maxpain.get",
+      "name": "Max pain",
+      "summary": "Max pain strike, pain curve, OI by strike, dealer alignment (gamma flip and walls), expected move, pin probability and a per-expiry breakdown.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/maxpain/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiration": {
+          "in": "query",
+          "description": "Filter to a single expiry (yyyy-MM-dd). Omit for full-chain analysis with multi-expiry breakdown."
+        }
+      },
+      "notes": [
+        "Plan: Basic and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.volatility.get",
+      "name": "Volatility analysis",
+      "summary": "Realized vol, ATM IV, IV-RV spreads, skew profiles, term structure, GEX and theta by DTE, put/call profile and OI concentration.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/volatility/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.adv_volatility.get",
+      "name": "Advanced volatility",
+      "summary": "SVI parameters and forward prices per expiry, total variance surface, butterfly and calendar arbitrage flags, Greeks surfaces (vanna, charm, volga, speed) and variance swap fair values.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/adv_volatility/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.expected_move.get",
+      "name": "Expected move",
+      "summary": "Straddle-implied expected move per expiry, derived from ATM implied volatility.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/expected-move/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "expiry": {
+          "in": "query",
+          "description": "Restrict the result to a single expiry, YYYY-MM-DD. Omit to receive every upcoming expiry."
+        }
+      },
+      "notes": [
+        "Plan: Basic and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.liquidity.get",
+      "name": "Chain liquidity",
+      "summary": "Execution score (0-100) per expiry with ATM spread, OI-weighted spread and ATM depth, plus a chain-level score and the best and worst expiry.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/liquidity/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.volatility.skew_term",
+      "name": "Skew term structure",
+      "summary": "Per expiry: ATM IV, 25-delta and 10-delta wing IVs, 25-delta skew, risk reversal, butterfly and tail convexity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/volatility/skew-term/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.volatility.spot_vol_correlation",
+      "name": "Spot-vol correlation",
+      "summary": "Correlation between daily spot returns and changes in ATM implied vol over 20-day and 60-day windows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/volatility/spot-vol-correlation/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.volatility.realized",
+      "name": "Realized volatility estimators",
+      "summary": "Range-based realized volatility (Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang) over 10, 20 and 30-day windows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/volatility/realized/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.volatility.forecast",
+      "name": "Volatility forecasts",
+      "summary": "Conditional volatility forecasts from daily history: EWMA, HAR-RV, GARCH(1,1) and further realized-measure models.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/volatility/forecast/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "dist": {
+          "in": "query",
+          "description": "GARCH innovation distribution: student_t (default) or gaussian",
+          "enum": [
+            "student_t",
+            "gaussian"
+          ]
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.vrp.get",
+      "name": "Volatility risk premium",
+      "summary": "VRP dashboard: IV minus realized vol across windows, z-score and percentile, variance and convexity premium, directional VRP, term VRP, gamma and vanna-conditioned regime, strategy scores, dealer...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/vrp/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "date": {
+          "in": "query",
+          "description": "Optional historical date (yyyy-MM-dd). When supplied, returns the persisted VRP snapshot for that date instead of the live dashboard; 404 if no snapshot exists for that date."
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.vrp.history",
+      "name": "VRP history",
+      "summary": "Daily VRP time series (spot, ATM IV, realized vol windows, VRP, straddle and 1-day expected move) for charting and backtests.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/vrp/{symbol}/history",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Lookback in days, 1-365."
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.calendar",
+      "name": "Earnings calendar",
+      "summary": "Upcoming earnings over a forward window, optionally filtered by symbol and minimum importance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/calendar",
+      "params": {
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forward window in days. Clamped to 1-90."
+        },
+        "symbols": {
+          "in": "query",
+          "description": "Comma-separated list of symbols to filter to (case-insensitive, e.g. AAPL,MSFT). Omit for the full calendar."
+        },
+        "importance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Minimum importance rating; only events with importance >= this value are returned."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.expected_move",
+      "name": "Earnings expected move",
+      "summary": "The next event's implied move split into the earnings jump and normal drift, from the pre and post-event term structure.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/expected-move/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.history",
+      "name": "Earnings history",
+      "summary": "Past events with EPS and revenue surprises, implied against actual moves, and realized IV crush.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/history/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of most-recent reported events to return. Clamped to 1-40."
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.iv_crush",
+      "name": "Earnings IV crush",
+      "summary": "Expected IV crush for the next event and the symbol's historical crush distribution.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/iv-crush/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.vrp",
+      "name": "Earnings VRP",
+      "summary": "The event-implied move against the symbol's history of actual moves, with a richness read and surprise reactions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/vrp/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.dealer_positioning",
+      "name": "Earnings dealer positioning",
+      "summary": "Dealer exposure around the event: levels on event-week expiries, GEX before, during and after the event, charm into the event and top strikes.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/dealer-positioning/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.strategies",
+      "name": "Earnings strategy scores",
+      "summary": "Suitability scores (0-100) for common earnings structures, from implied move, VRP, expected crush, liquidity and gamma regime.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/strategies/{symbol}",
+      "params": {
+        "symbol": {
+          "in": "path",
+          "required": true,
+          "description": "Underlying symbol, for example SPY, AAPL, SPX or ES=F (CME futures use the =F suffix, URL-encoded as ES%3DF).",
+          "example": "SPY"
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.earnings.screener",
+      "name": "Earnings screener",
+      "summary": "Upcoming earnings sorted by VRP richness, implied move, historical IV crush or importance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/earnings/screener",
+      "params": {
+        "sort": {
+          "in": "query",
+          "description": "Ranking: vrp_richest (highest premium ratio), cheapest_move (lowest implied move), highest_crush (highest median IV crush), or importance. Unrecognized values fall back to vrp_richest.",
+          "enum": [
+            "vrp_richest",
+            "cheapest_move",
+            "highest_crush",
+            "importance"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Max rows returned. Clamped to 1-300."
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "Forward window in days. Clamped to 1-60."
+        },
+        "min_importance": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only include events with importance >= this value."
+        }
+      },
+      "notes": [
+        "Plan: Alpha and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.screener.run",
+      "name": "Run a screen",
+      "summary": "Screens the live universe with a filter tree, computed formula fields, multi-key sort, field selection and paging.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/screener",
+      "params": {
+        "universe": {
+          "in": "body",
+          "type": "object",
+          "description": "Defaults to every loaded symbol."
+        },
+        "filters": {
+          "in": "body",
+          "type": "object",
+          "description": "A branch node has op and conditions. A leaf has field or formula, plus operator and value."
+        },
+        "sort": {
+          "in": "body",
+          "type": "array",
+          "description": "Sort keys, applied in order."
+        },
+        "select": {
+          "in": "body",
+          "type": "array",
+          "description": "Fields to return in each row. Omit for the full row."
+        },
+        "formulas": {
+          "in": "body",
+          "type": "array",
+          "description": "Computed fields, each an object with alias and expression (e.g. atm_iv - rv_20d), usable in filters, sort and select."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page size."
+        },
+        "offset": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page offset."
+        }
+      },
+      "notes": [
+        "A read over POST: it computes from the legs or filters sent and changes nothing.",
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.screener.fields",
+      "name": "Screener fields",
+      "summary": "Every field you can use in screener filters, sort, select and formulas, with its type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/screener/fields",
+      "notes": [
+        "Plan: Growth and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.tickers.get",
+      "name": "Stock tickers",
+      "summary": "All stock tickers the API knows.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/tickers",
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    },
+    {
+      "id": "flashalpha.symbols.get",
+      "name": "Active symbols",
+      "summary": "Symbols that have been queried recently and have live data loaded.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/symbols",
+      "notes": [
+        "Plan: Free and above."
+      ],
+      "docs_url": "https://flashalpha.com/docs/api",
+      "verified": {
+        "docs": "https://flashalpha.com/docs/api"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

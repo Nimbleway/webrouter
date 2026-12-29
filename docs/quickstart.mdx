@@ -1,10 +1,10 @@
 ---
 title: "Quickstart"
-description: "Install WebRouter and make your first calls: search and extract with no key, then name a provider. Plus extras and installing from source."
+description: "Install WebRouter and make your first calls: search and extract with no key, then name a vendor. Plus extras and installing from source."
 icon: "rocket"
 ---
 
-This page takes you from install to a working search and extract in four steps. No key is needed to start: the default provider uses the backends that offer an anonymous tier.
+This page takes you from install to a working search and extract in four steps. No key is needed to start: the default, `auto`, uses the backends that offer an anonymous tier.
 
 <Steps>
   <Step title="Install">
@@ -34,7 +34,7 @@ This page takes you from install to a working search and extract in four steps. 
     for result in response.results:
         print(result.title, result.url)
 
-    print(response.provider)  # which backend actually answered
+    print(response.vendor)  # which backend actually answered
     ```
 
     `with` closes the router's connections when the block ends, and `timeout` caps how many seconds the call waits.
@@ -48,8 +48,21 @@ This page takes you from install to a working search and extract in four steps. 
     What is Retrieval-Augmented Generation (RAG)? | Google Cloud https://cloud.google.com/use-cases/retrieval-augmented-generation
     tavily
     ```
-    Run with no keys set. Results and the answering provider vary from run to run.
+    Run with no keys set. Results and the answering vendor vary from run to run.
     </Accordion>
+
+    With no keys set, `auto` tries the [free backends](/providers#working-with-no-credentials) in this order. An option such as `country` can leave some out:
+
+    - `search`: Nimble, Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable
+    - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, then Keenable
+
+    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. To see what `auto` went through, read the experimental [decision record](/smart-routing#the-decision-record):
+
+    ```python
+    print([attempt.id for attempt in response.decision.attempts])  # e.g. ['search:nimble', 'search:tavily']
+    ```
+
+    The `timeout` above turns the record on. On a call without one, pass `budget=Budget()` (`from web_router import Budget`), which sets no cap.
   </Step>
   <Step title="Read the pages you found">
     ```python
@@ -62,29 +75,29 @@ This page takes you from install to a working search and extract in four steps. 
 
     Under a `timeout`, the pages that came back in time are in `pages.documents` and the rest in `pages.failures`.
   </Step>
-  <Step title="Name a provider">
-    Once you have a key for one, name it. `Provider` is an enum of the built-in backends, so your editor completes it and a typo is caught where you type it.
+  <Step title="Name a vendor">
+    Once you have a key for one, name it. `VendorName` is an enum of the built-in backends, so your editor completes it and a typo is caught where you type it.
 
     ```python
-    from web_router import Provider, WebRouter
+    from web_router import VendorName, WebRouter
 
-    with WebRouter(Provider.NIMBLE) as router:  # reads NIMBLE_API_KEY from the environment
+    with WebRouter(VendorName.NIMBLE) as router:  # reads NIMBLE_API_KEY from the environment
         response = router.search("who founded nimbleway", max_results=5, country="US")
-        router.search("...", provider=Provider.BRAVE)  # per-call override
+        router.search("...", vendor=VendorName.BRAVE)  # per-call override
     ```
 
-    A backend that does not map an option you set, such as `country`, raises `UnsupportedParameterError` rather than quietly running the search unfiltered. See [Providers](/providers) for which keys unlock which backends.
+    A backend that does not map an option you set, such as `country`, raises `UnsupportedParameterError` rather than quietly running the search unfiltered. See [Vendors](/providers) for which keys unlock which backends.
   </Step>
 </Steps>
 
 <Accordion title="Async">
 ```python
 import asyncio
-from web_router import AsyncWebRouter, Provider
+from web_router import AsyncWebRouter, VendorName
 
 
 async def main():
-    async with AsyncWebRouter(Provider.NIMBLE) as router:
+    async with AsyncWebRouter(VendorName.NIMBLE) as router:
         response = await router.search("latest nvidia earnings", max_results=3)
         pages = await router.extract(response.urls, format="markdown")
         print(pages.urls)
@@ -98,18 +111,19 @@ Serving requests? [Running in production](/production) covers timeouts, one shar
 
 ## Install options
 
-The base install carries every search, extract, research and answer provider except AWS AgentCore, which needs `aws`, so choosing between them stays a runtime decision. Extras add the rest, named after what they enable; name several, or `all`.
+The base install carries every search, extract, research and answer vendor except AWS AgentCore, which needs `aws`, so choosing between them stays a runtime decision. Document parsing with LiteParse needs `extract`, and Obscura, YouTube captions and Lightpanda need their own program on your machine. Extras add the rest, named after what they enable; name several, or `all`.
 
 | Extra | Installs |
 | --- | --- |
-| `search`, `extract`, `research`, `answer`, `remote`, `vendors` | Nothing more: what they need is in the base install. Kept so older install lines still work |
+| `extract` | LiteParse, so `extract` parses PDF and Office documents locally, with no key |
+| `search`, `research`, `answer`, `remote`, `vendors` | Nothing more: what they need is in the base install. Kept so older install lines still work |
 | `browser` | Playwright, so a browser handle can drive the page |
 | `mcp` | The MCP server, which exposes the methods as tools, the `browser_*` ones included |
 | `evals` | The OpenAI and Anthropic SDKs behind the built-in judges of `evaluate()` |
 | `evals-litellm` | `evals` and LiteLLM, for a judge on any model LiteLLM reaches (`LiteLLMJudge`) |
 | `langchain` | `langchain-core` for the LangChain tools |
 | `aws` | `botocore`, for AWS AgentCore Web Search |
-| `all` | The MCP server, `browser` and `aws`. Not `evals` or `langchain`: add those by name, as in `webrouter[all,evals]` |
+| `all` | The MCP server, `browser`, `extract` and `aws`. Not `evals` or `langchain`: add those by name, as in `webrouter[all,evals]` |
 
 `open_browser` needs no Playwright: a vendor session opens over httpx, which the base install carries, and `local` needs only the standard library and a Chrome or Chromium.
 
@@ -136,7 +150,7 @@ clone is the whole update.
 ## Runnable examples
 
 [`examples/`](https://github.com/Nimbleway/webrouter/blob/main/examples/README.md) has a script per topic (routing, every error
-and its fix, depth measured across backends, adding your own provider), and
+and its fix, depth measured across backends, adding your own vendor), and
 **most need no credentials**, routing through the keyless backends;
 [`browser_session.py`](https://github.com/Nimbleway/webrouter/blob/main/examples/browser_session.py) drives a local Chromium
 with none. [`main.py`](https://github.com/Nimbleway/webrouter/blob/main/examples/main.py) is a guided tour of search and extract

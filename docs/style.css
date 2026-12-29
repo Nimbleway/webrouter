@@ -40,7 +40,7 @@ html.dark .mdx-content table :is(th,td):first-child,
 html.dark .mdx-content table :is(th,td):first-child::before{background-color:rgb(var(--background-dark))}
 .mdx-content table :is(th,td):first-child::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:var(--page-padding,0px)}
 
-/* Web Catalog page (snippets/data-api-gallery.jsx): search, category filter, one row per data API */
+/* Data Catalog page (snippets/data-api-gallery.jsx): search, category filter, one row per data API */
 .dag{margin-top:1.25rem}
 .dag-controls{display:flex;gap:.6rem;flex-wrap:wrap}
 .dag-search{flex:1 1 18rem;min-width:0;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgba(32,44,38,.2);background:transparent;font:inherit;color:inherit}

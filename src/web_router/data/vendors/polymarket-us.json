@@ -1,0 +1,1377 @@
+{
+  "vendor": "polymarket-us",
+  "name": "Polymarket US",
+  "category": "finance",
+  "summary": "Keyless public market data from Polymarket US, the CFTC-regulated US prediction exchange: events, markets, order books, price history, settlements, series, sports, tags and search.",
+  "docs_url": "https://docs.polymarket.us/api-reference/introduction",
+  "base_url": "https://gateway.polymarket.us",
+  "notes": [
+    "A separate exchange from global Polymarket, with its own markets and slugs.",
+    "Public endpoints need no key. 429 past 25 requests a second per IP; back off and retry.",
+    "Orders, portfolio, balances, RFQs and incentive earnings need signed API-key requests and are not in this entry."
+  ],
+  "sources": [
+    "https://docs.polymarket.us/llms.txt",
+    "https://docs.polymarket.us/api-reference/introduction",
+    "https://docs.polymarket.us/api-reference/rate-limits",
+    "https://docs.polymarket.us/api-reference/asset-prices/get-a-bucketed-ohlc-price-series-for-one-or-more-assets",
+    "https://docs.polymarket.us/api-reference/events/get-event-by-id",
+    "https://docs.polymarket.us/api-reference/events/get-event-by-slug",
+    "https://docs.polymarket.us/api-reference/events/get-events",
+    "https://docs.polymarket.us/api-reference/markets/get-market-bbo",
+    "https://docs.polymarket.us/api-reference/markets/get-market-book",
+    "https://docs.polymarket.us/api-reference/markets/get-market-by-id",
+    "https://docs.polymarket.us/api-reference/markets/get-market-by-slug",
+    "https://docs.polymarket.us/api-reference/markets/get-market-settlement",
+    "https://docs.polymarket.us/api-reference/markets/get-markets",
+    "https://docs.polymarket.us/api-reference/partners/get-event-by-partner-external-id",
+    "https://docs.polymarket.us/api-reference/price-history/get-price-history",
+    "https://docs.polymarket.us/api-reference/search/search",
+    "https://docs.polymarket.us/api-reference/series/get-series",
+    "https://docs.polymarket.us/api-reference/series/get-series-by-id",
+    "https://docs.polymarket.us/api-reference/sports/get-all-leagues",
+    "https://docs.polymarket.us/api-reference/sports/get-all-sports",
+    "https://docs.polymarket.us/api-reference/sports/get-events-by-league-slug",
+    "https://docs.polymarket.us/api-reference/sports/get-events-by-sport-slug",
+    "https://docs.polymarket.us/api-reference/sports/get-league-by-slug",
+    "https://docs.polymarket.us/api-reference/sports/get-sport-by-slug",
+    "https://docs.polymarket.us/api-reference/sports/get-sports",
+    "https://docs.polymarket.us/api-reference/sports/get-sports-events",
+    "https://docs.polymarket.us/api-reference/sports/get-sports-players",
+    "https://docs.polymarket.us/api-reference/sports/get-sports-teams",
+    "https://docs.polymarket.us/api-reference/sports/get-sports-teams-for-provider",
+    "https://docs.polymarket.us/api-reference/tags/get-events-for-a-tag",
+    "https://docs.polymarket.us/api-reference/tags/get-tag-by-id",
+    "https://docs.polymarket.us/api-reference/tags/get-tag-by-slug",
+    "https://docs.polymarket.us/api-reference/tags/get-tags"
+  ],
+  "endpoints": [
+    {
+      "id": "polymarket-us.events.list",
+      "name": "List events",
+      "summary": "Events (questions grouping markets) with filters on status, dates, tags, series, volume and liquidity.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of events to return"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of events to skip for pagination"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Fields to order results by. Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Order direction (asc or desc)"
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by event IDs. Repeated key."
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by event slugs. Repeated key."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by archived status"
+        },
+        "active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by active status"
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by closed status"
+        },
+        "liquidityMin": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum liquidity filter"
+        },
+        "liquidityMax": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum liquidity filter"
+        },
+        "volumeMin": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum volume filter"
+        },
+        "volumeMax": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum volume filter"
+        },
+        "startDateMin": {
+          "in": "query",
+          "description": "Minimum start date filter"
+        },
+        "startDateMax": {
+          "in": "query",
+          "description": "Maximum start date filter"
+        },
+        "endDateMin": {
+          "in": "query",
+          "description": "Minimum end date filter"
+        },
+        "endDateMax": {
+          "in": "query",
+          "description": "Maximum end date filter"
+        },
+        "relatedTags": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include related tags"
+        },
+        "tagSlug": {
+          "in": "query",
+          "description": "Filter by tag slug"
+        },
+        "userId": {
+          "in": "query",
+          "description": "Filter by user ID"
+        },
+        "featured": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by featured status"
+        },
+        "seriesId": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by series IDs. Repeated key."
+        },
+        "eventDate": {
+          "in": "query",
+          "description": "Filter by event date"
+        },
+        "startTimeMin": {
+          "in": "query",
+          "description": "Minimum start time filter"
+        },
+        "startTimeMax": {
+          "in": "query",
+          "description": "Maximum start time filter"
+        },
+        "excludeTagId": {
+          "in": "query",
+          "type": "array",
+          "description": "Tag IDs to exclude. Repeated key."
+        },
+        "featuredOrder": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Order by featured position"
+        },
+        "includeTemplate": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include template events"
+        },
+        "recurrence": {
+          "in": "query",
+          "description": "Filter by recurrence type"
+        },
+        "gameId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter by game ID"
+        },
+        "rescheduledFromGameId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter by rescheduled from game ID"
+        },
+        "period": {
+          "in": "query",
+          "description": "Filter by event period"
+        },
+        "finishedTimestampMin": {
+          "in": "query",
+          "description": "Minimum finished timestamp filter"
+        },
+        "finishedTimestampMax": {
+          "in": "query",
+          "description": "Maximum finished timestamp filter"
+        },
+        "ended": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by ended status"
+        },
+        "sportradarGameId": {
+          "in": "query",
+          "description": "Filter by Sportradar game ID"
+        },
+        "excludeSeriesId": {
+          "in": "query",
+          "type": "array",
+          "description": "Series IDs to exclude. Repeated key."
+        },
+        "categories": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by categories. Repeated key."
+        },
+        "marketTypes": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by market types. Repeated key."
+        },
+        "live": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by live status"
+        },
+        "excludeEventId": {
+          "in": "query",
+          "type": "array",
+          "description": "Event IDs to exclude. Repeated key."
+        },
+        "includeHidden": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include hidden events (default: false)"
+        },
+        "tagIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by tag IDs. Repeated key."
+        },
+        "sportsMarketTypes": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by fine-grained sports_market_type (e.g. moneyline, drawable_outcome, soccer_game_to_advance). Repeated key."
+        },
+        "includeComboMarketCounts": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include derived event-level combo market counts"
+        },
+        "teamId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter to events the team participates in"
+        },
+        "tagSlugsAll": {
+          "in": "query",
+          "type": "array",
+          "description": "Events must carry every one of these tag slugs (AND). Contrast tag_slug (single) and tag_ids (OR). Repeated key."
+        },
+        "includePopularPlayerProps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the synthetic Popular section in Player Props market groups"
+        }
+      },
+      "job": "prediction.events.list",
+      "docs_url": "https://docs.polymarket.us/api-reference/events/get-events",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/events/get-events"
+      }
+    },
+    {
+      "id": "polymarket-us.events.get",
+      "name": "Get an event by id",
+      "summary": "One event with its markets, optionally grouped.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Event ID",
+          "example": 29
+        },
+        "groups": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include structured market groups in the response"
+        },
+        "comboEnabledOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When true, return only combo-enabled markets for the event"
+        },
+        "includePopularPlayerProps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the synthetic Popular section in Player Props market groups"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/events/get-event-by-id",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/events/get-event-by-id"
+      }
+    },
+    {
+      "id": "polymarket-us.events.get_by_slug",
+      "name": "Get an event by slug",
+      "summary": "One event with its markets, by slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/events/slug/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Event slug",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        },
+        "groups": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include structured market groups in the response"
+        },
+        "comboEnabledOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "When true, return only combo-enabled markets for the event"
+        },
+        "includePopularPlayerProps": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include the synthetic Popular section in Player Props market groups"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/events/get-event-by-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/events/get-event-by-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.events.get_by_partner_id",
+      "name": "Get an event by partner id",
+      "summary": "Resolves a data partner's event id (e.g. an OpticOdds fixture) to the event and its mapped market sides.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/partners/{partnerKey}/events/{externalId}",
+      "params": {
+        "partnerKey": {
+          "in": "path",
+          "required": true,
+          "description": "Partner slug (e.g. opticodds)",
+          "example": "opticodds"
+        },
+        "externalId": {
+          "in": "path",
+          "required": true,
+          "description": "Partner external event ID (e.g. OpticOdds fixture ID)"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/partners/get-event-by-partner-external-id",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/partners/get-event-by-partner-external-id"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.list",
+      "name": "List markets",
+      "summary": "Markets with filters on status, volume, dates, categories, tags and sports market type.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/markets",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page size"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page offset"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Order by fields. Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Order direction"
+        },
+        "id": {
+          "in": "query",
+          "type": "array",
+          "description": "Market IDs. Repeated key."
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "Market slugs. Repeated key."
+        },
+        "archived": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether market is archived"
+        },
+        "active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether market is active"
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether market is closed"
+        },
+        "volumeNumMin": {
+          "in": "query",
+          "type": "number",
+          "description": "Minimum volume number"
+        },
+        "volumeNumMax": {
+          "in": "query",
+          "type": "number",
+          "description": "Maximum volume number"
+        },
+        "startDateMin": {
+          "in": "query",
+          "description": "Minimum start date"
+        },
+        "startDateMax": {
+          "in": "query",
+          "description": "Maximum start date"
+        },
+        "endDateMin": {
+          "in": "query",
+          "description": "Minimum end date"
+        },
+        "endDateMax": {
+          "in": "query",
+          "description": "Maximum end date"
+        },
+        "relatedTags": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether related tags are enabled"
+        },
+        "gameId": {
+          "in": "query",
+          "description": "Game ID"
+        },
+        "sportsMarketTypes": {
+          "in": "query",
+          "type": "array",
+          "description": "Sports market types. Repeated key.",
+          "enum": [
+            "SPORTS_MARKET_TYPE_MONEYLINE",
+            "SPORTS_MARKET_TYPE_SPREAD",
+            "SPORTS_MARKET_TYPE_TOTAL",
+            "SPORTS_MARKET_TYPE_PROP",
+            "SPORTS_MARKET_TYPE_FUTURE",
+            "SPORTS_MARKET_TYPE_DRAWABLE_OUTCOME"
+          ]
+        },
+        "includeTag": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether to include tag"
+        },
+        "categories": {
+          "in": "query",
+          "type": "array",
+          "description": "Categories. Repeated key."
+        },
+        "marketTypes": {
+          "in": "query",
+          "type": "array",
+          "description": "Market types. Repeated key."
+        },
+        "includeHidden": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Include hidden markets (default: false)"
+        },
+        "tagIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Tag IDs. Repeated key."
+        }
+      },
+      "job": "prediction.markets.list",
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-markets",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-markets"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.get",
+      "name": "Get a market by id",
+      "summary": "One market's details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/id/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Market ID",
+          "example": 28
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-market-by-id",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-market-by-id"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.get_by_slug",
+      "name": "Get a market by slug",
+      "summary": "One market's details, by slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/market/slug/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Market slug",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-market-by-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-market-by-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.book",
+      "name": "Get a market's order book",
+      "summary": "Current order book and stats for a market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/markets/{slug}/book",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Market slug",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        }
+      },
+      "job": "prediction.orderbook",
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-market-book",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-market-book"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.bbo",
+      "name": "Get a market's best bid and offer",
+      "summary": "Best bid/offer and stats for a market, in a light format.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/markets/{slug}/bbo",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Market slug",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-market-bbo",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-market-bbo"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.settlement",
+      "name": "Get a market's settlement",
+      "summary": "The settlement price of a market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/markets/{slug}/settlement",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Market slug",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/markets/get-market-settlement",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/markets/get-market-settlement"
+      }
+    },
+    {
+      "id": "polymarket-us.markets.price_history",
+      "name": "Get price history",
+      "summary": "Book-derived Yes and No prices over time for one market.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/price-history",
+      "params": {
+        "symbol": {
+          "in": "query",
+          "required": true,
+          "description": "Market slug.",
+          "example": "aec-nfl-phi-gb-2025-11-10"
+        },
+        "fixedInterval": {
+          "in": "query",
+          "description": "Fixed history window. Do not combine with timestamp parameters.",
+          "enum": [
+            "INTERVAL_ALL",
+            "INTERVAL_1M",
+            "INTERVAL_1W",
+            "INTERVAL_1D",
+            "INTERVAL_6H",
+            "INTERVAL_1H",
+            "INTERVAL_LIVE"
+          ]
+        },
+        "timestamp_startTimestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Custom range start in Unix seconds. Requires timestamp.endTimestamp and cannot be combined with fixedInterval.",
+          "wire_name": "timestamp.startTimestamp"
+        },
+        "timestamp_endTimestamp": {
+          "in": "query",
+          "type": "integer",
+          "description": "Custom range end in Unix seconds. Requires timestamp.startTimestamp and cannot be combined with fixedInterval.",
+          "wire_name": "timestamp.endTimestamp"
+        },
+        "fidelity": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Fidelity in minutes. Use the documented value for the selected fixed interval, or 1 for a timestamp range."
+        }
+      },
+      "job": "prediction.price_history",
+      "docs_url": "https://docs.polymarket.us/api-reference/price-history/get-price-history",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/price-history/get-price-history"
+      }
+    },
+    {
+      "id": "polymarket-us.asset_prices.history",
+      "name": "Get reference asset OHLC",
+      "summary": "OHLC candles of the reference prices (crypto, metals, oil and gas, equity indices) that price markets settle on.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/asset-prices/history",
+      "params": {
+        "assets": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Assets in canonical <class>:<symbol> form, e.g. crypto:btc, commodity:gold, commodity:silver, commodity:wti, commodity:natgas or equity:usa500. Repeat the query parameter to. Repeated key.",
+          "example": [
+            "crypto:btc"
+          ]
+        },
+        "from": {
+          "in": "query",
+          "required": true,
+          "description": "Unix-seconds start of the window. Required. Aligned down to the bucket, and raised when the window would exceed 3600 candles; the effective start is echoed in AssetPriceSeries.from."
+        },
+        "to": {
+          "in": "query",
+          "description": "Unix-seconds end of the window. 0 or a future value means now. The in-progress bucket is included. A past value is aligned up to 10 s for sub-minute buckets, or to one bucket otherwise; the effective"
+        },
+        "bucket": {
+          "in": "query",
+          "required": true,
+          "description": "Candle width. Required; ASSET_PRICE_BUCKET_UNSPECIFIED is rejected.",
+          "example": "ASSET_PRICE_BUCKET_1H",
+          "enum": [
+            "ASSET_PRICE_BUCKET_1S",
+            "ASSET_PRICE_BUCKET_5S",
+            "ASSET_PRICE_BUCKET_15S",
+            "ASSET_PRICE_BUCKET_1M",
+            "ASSET_PRICE_BUCKET_5M",
+            "ASSET_PRICE_BUCKET_15M",
+            "ASSET_PRICE_BUCKET_1H",
+            "ASSET_PRICE_BUCKET_1D"
+          ]
+        }
+      },
+      "notes": [
+        "from and bucket are required; empty buckets are gap-filled with the previous close and tick_count 0."
+      ],
+      "docs_url": "https://docs.polymarket.us/api-reference/asset-prices/get-a-bucketed-ohlc-price-series-for-one-or-more-assets",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/asset-prices/get-a-bucketed-ohlc-price-series-for-one-or-more-assets"
+      }
+    },
+    {
+      "id": "polymarket-us.series.list",
+      "name": "List series",
+      "summary": "Series of recurring events (e.g. a league season).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/series",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Pagination order. Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Pagination order direction"
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "Series slug. Repeated key."
+        },
+        "active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Whether series is active"
+        },
+        "recurrence": {
+          "in": "query",
+          "description": "Series recurrence pattern"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/series/get-series",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/series/get-series"
+      }
+    },
+    {
+      "id": "polymarket-us.series.get",
+      "name": "Get a series",
+      "summary": "One series by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/series/id/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Series ID",
+          "example": 29
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/series/get-series-by-id",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/series/get-series-by-id"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.list",
+      "name": "List sports",
+      "summary": "All sports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sports",
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-all-sports",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-all-sports"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.get",
+      "name": "Get a sport",
+      "summary": "One sport with its leagues.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sports/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Sport slug",
+          "example": "basketball"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-sport-by-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-sport-by-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.events",
+      "name": "List a sport's events",
+      "summary": "Events across a sport's leagues' active series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/sports/{slug}/events",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Sport slug (e.g., 'football', 'basketball')",
+          "example": "basketball"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "excludeEventId": {
+          "in": "query",
+          "type": "array",
+          "description": "Event IDs to exclude. Repeated key."
+        },
+        "type": {
+          "in": "query",
+          "description": "Type: sport (default) or futures"
+        },
+        "section": {
+          "in": "query",
+          "description": "Section: general (default) or trending"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-events-by-sport-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-events-by-sport-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.leagues.list",
+      "name": "List leagues",
+      "summary": "Leagues, up to 50 per page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/leagues",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit (max 50, default 50)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset (default 0)"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-all-leagues",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-all-leagues"
+      }
+    },
+    {
+      "id": "polymarket-us.leagues.get",
+      "name": "Get a league",
+      "summary": "One league by slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/leagues/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "League slug",
+          "example": "nba"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-league-by-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-league-by-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.leagues.events",
+      "name": "List a league's events",
+      "summary": "Events of a league's active series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/leagues/{slug}/events",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "League slug (e.g., 'nfl', 'nba')",
+          "example": "nba"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "excludeEventId": {
+          "in": "query",
+          "type": "array",
+          "description": "Event IDs to exclude. Repeated key."
+        },
+        "type": {
+          "in": "query",
+          "description": "Type: sport (default) or futures"
+        },
+        "section": {
+          "in": "query",
+          "description": "Section: general (default) or trending"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-events-by-league-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-events-by-league-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.series_events",
+      "name": "List a sport series' events",
+      "summary": "Event sections (trending, live, sport) for a sport series.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/sports/{seriesId}/events",
+      "params": {
+        "seriesId": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Series ID (path)"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "excludeEventId": {
+          "in": "query",
+          "type": "array",
+          "description": "Event IDs to exclude. Repeated key."
+        },
+        "type": {
+          "in": "query",
+          "description": "Type: sport (default) or futures"
+        },
+        "section": {
+          "in": "query",
+          "description": "Section: general (default) or trending"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-sports-events",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-sports-events"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.players",
+      "name": "List players",
+      "summary": "Sports players, filterable by name, abbreviation, id, team or provider reference.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/sports/players",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of players to return"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of players to skip for pagination"
+        },
+        "filters_abbreviation": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by abbreviation. Repeated key.",
+          "wire_name": "filters.abbreviation"
+        },
+        "filters_name": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by name. Repeated key.",
+          "wire_name": "filters.name"
+        },
+        "filters_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by player id. Repeated key.",
+          "wire_name": "filters.id"
+        },
+        "filters_teamId": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by team id. Repeated key.",
+          "wire_name": "filters.teamId"
+        },
+        "filters_provider": {
+          "in": "query",
+          "description": "Filter by data provider; combine with provider_player_id",
+          "enum": [
+            "PROVIDER_SPORTSDATAIO",
+            "PROVIDER_SPORTRADAR",
+            "PROVIDER_OPTICODDS",
+            "PROVIDER_PANDASCORE",
+            "PROVIDER_INFRONT",
+            "PROVIDER_ENETPULSE",
+            "PROVIDER_UFC",
+            "PROVIDER_ODDSPAPI",
+            "PROVIDER_BETER",
+            "PROVIDER_CHAMPION_DATA"
+          ],
+          "wire_name": "filters.provider"
+        },
+        "filters_providerPlayerId": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by provider player id; requires provider. Repeated key.",
+          "wire_name": "filters.providerPlayerId"
+        },
+        "filters_league": {
+          "in": "query",
+          "description": "Restrict to players on teams in this league; only honored with a provider filter",
+          "wire_name": "filters.league"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-sports-players",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-sports-players"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.teams",
+      "name": "List teams",
+      "summary": "Sports teams, filterable by league, name, abbreviation or id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/sports/teams",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of teams to return"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of teams to skip for pagination"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Order by field. Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Order direction"
+        },
+        "filters_league": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by league. Repeated key.",
+          "wire_name": "filters.league"
+        },
+        "filters_name": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by name. Repeated key.",
+          "wire_name": "filters.name"
+        },
+        "filters_abbreviation": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by abbreviation. Repeated key.",
+          "wire_name": "filters.abbreviation"
+        },
+        "filters_id": {
+          "in": "query",
+          "type": "array",
+          "description": "Team ids. Repeated key.",
+          "wire_name": "filters.id"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-sports-teams",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-sports-teams"
+      }
+    },
+    {
+      "id": "polymarket-us.sports.teams_by_provider",
+      "name": "List teams for a data provider",
+      "summary": "Teams as mapped for one sports data provider.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/sports/teams/provider",
+      "params": {
+        "teamIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Team IDs. Repeated key."
+        },
+        "provider": {
+          "in": "query",
+          "description": "The data provider",
+          "enum": [
+            "PROVIDER_SPORTSDATAIO",
+            "PROVIDER_SPORTRADAR",
+            "PROVIDER_OPTICODDS",
+            "PROVIDER_PANDASCORE",
+            "PROVIDER_INFRONT",
+            "PROVIDER_ENETPULSE",
+            "PROVIDER_UFC"
+          ]
+        },
+        "league": {
+          "in": "query",
+          "description": "The league of the teams"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/sports/get-sports-teams-for-provider",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/sports/get-sports-teams-for-provider"
+      }
+    },
+    {
+      "id": "polymarket-us.tags.list",
+      "name": "List tags",
+      "summary": "Ranked tags, filterable by slug, id, parent or label text.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/tags",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination limit"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Pagination offset"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Pagination order. Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Pagination order direction"
+        },
+        "slug": {
+          "in": "query",
+          "type": "array",
+          "description": "Tag slug to filter by. Repeated key."
+        },
+        "ids": {
+          "in": "query",
+          "type": "array",
+          "description": "List of tag IDs to filter by. Repeated key."
+        },
+        "parentId": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter by parent tag ID. Ignored if parent_slug is provided."
+        },
+        "parentSlug": {
+          "in": "query",
+          "description": "Filter by parent tag slug. Takes priority over parent_id if both are provided."
+        },
+        "query": {
+          "in": "query",
+          "description": "Case-insensitive substring match on tag label."
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/tags/get-tags",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/tags/get-tags"
+      }
+    },
+    {
+      "id": "polymarket-us.tags.get",
+      "name": "Get a tag by id",
+      "summary": "One tag by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/tags/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "Tag ID to retrieve",
+          "example": 30
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/tags/get-tag-by-id",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/tags/get-tag-by-id"
+      }
+    },
+    {
+      "id": "polymarket-us.tags.get_by_slug",
+      "name": "Get a tag by slug",
+      "summary": "One tag by slug.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/tags/slug/{slug}",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Tag slug to retrieve",
+          "example": "politics"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/tags/get-tag-by-slug",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/tags/get-tag-by-slug"
+      }
+    },
+    {
+      "id": "polymarket-us.tags.events",
+      "name": "List a tag's events",
+      "summary": "Events under a tag, by volume by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/tags/{slug}/events",
+      "params": {
+        "slug": {
+          "in": "path",
+          "required": true,
+          "description": "Tag slug",
+          "example": "politics"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum number of events to return"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of events to skip for pagination"
+        },
+        "orderBy": {
+          "in": "query",
+          "type": "array",
+          "description": "Fields to order results by (default: volume). Repeated key."
+        },
+        "orderDirection": {
+          "in": "query",
+          "description": "Order direction (default: desc)"
+        },
+        "active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by active status (default: true)"
+        },
+        "closed": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter by closed status (default: false)"
+        }
+      },
+      "docs_url": "https://docs.polymarket.us/api-reference/tags/get-events-for-a-tag",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/tags/get-events-for-a-tag"
+      }
+    },
+    {
+      "id": "polymarket-us.search.query",
+      "name": "Search events and markets",
+      "summary": "Full-text search across events and markets.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "query": {
+          "in": "query",
+          "description": "The query to search for",
+          "example": "election"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "The maximum number of results to return"
+        },
+        "seriesIds": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by series IDs. Repeated key."
+        },
+        "marketType": {
+          "in": "query",
+          "type": "array",
+          "description": "Filter by market types. Repeated key."
+        },
+        "startTimeMin": {
+          "in": "query",
+          "description": "Minimum start time filter"
+        },
+        "startTimeMax": {
+          "in": "query",
+          "description": "Maximum start time filter"
+        },
+        "closedTimeMin": {
+          "in": "query",
+          "description": "Minimum closed time filter"
+        },
+        "closedTimeMax": {
+          "in": "query",
+          "description": "Maximum closed time filter"
+        },
+        "status": {
+          "in": "query",
+          "description": "Filter by status"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page number for pagination"
+        },
+        "comboEnabledOnly": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Only return events with at least one combo-enabled market"
+        }
+      },
+      "job": "prediction.search",
+      "docs_url": "https://docs.polymarket.us/api-reference/search/search",
+      "verified": {
+        "docs": "https://docs.polymarket.us/api-reference/search/search"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

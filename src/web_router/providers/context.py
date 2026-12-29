@@ -9,18 +9,25 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+import httpx
+
 from web_router.constants import ENV_CONTEXT_DEV_API_KEY, PROVIDER_CONTEXT
 from web_router.constants_context import (
     CONTEXT_API_KEY_PREFIX,
     CONTEXT_BASE_URL,
+    CONTEXT_HEADER_NAME,
+    CONTEXT_HEADER_VALUE,
     CONTEXT_HIGHLIGHTS_NOT_REQUESTED,
     CONTEXT_HIGHLIGHTS_SUCCESS,
     CONTEXT_MAX_RESULTS,
     CONTEXT_SEARCH_PATH,
     MSG_CONTEXT_FAILED,
+    MSG_CONTEXT_HEADERS,
     MSG_CONTEXT_HTTP_FAILED,
+    MSG_CONTEXT_REDIRECTS,
 )
-from web_router.exceptions import ProviderError
+from web_router.exceptions import ConfigurationError, ProviderError
+from web_router.providers._cost import _sends_auth_header, keyless_cost
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._utils import build_payload
 from web_router.snippet import as_snippet
@@ -38,12 +45,53 @@ class ContextProvider(HttpSearchProvider):
     env_api_key: ClassVar[str] = ENV_CONTEXT_DEV_API_KEY
     api_key_prefix: ClassVar[str] = CONTEXT_API_KEY_PREFIX
 
+    def __init__(self, *, allow_keyless: bool = False, **kwargs: Any) -> None:
+        """Configure Context's keyed search or an explicit basic personal session.
+
+        Args:
+            allow_keyless: Try basic search without a credential for a personal
+                session. Rate-limited, with descriptions instead of Highlights.
+                Off by default; production traffic needs a key. An available key
+                always wins, and a failed authenticated call never downgrades.
+            **kwargs: Forwarded to the HTTP base class. Redirects are refused.
+        """
+        if kwargs.get("follow_redirects"):
+            raise ConfigurationError(MSG_CONTEXT_REDIRECTS)
+        self._allow_keyless = allow_keyless
+        super().__init__(**kwargs)
+        headers_error: ConfigurationError | None = None
+        try:
+            headers = httpx.Headers(self._client_kwargs["headers"])
+            self._client_kwargs["headers"] = headers
+            if not all(
+                CONTEXT_HEADER_NAME.fullmatch(name) and CONTEXT_HEADER_VALUE.fullmatch(value)
+                for name, value in headers.raw
+            ):
+                headers_error = ConfigurationError(MSG_CONTEXT_HEADERS)
+        except Exception:
+            headers_error = ConfigurationError(MSG_CONTEXT_HEADERS)
+        if headers_error is not None:
+            raise headers_error
+
+    @property
+    def holds_credential(self) -> bool:
+        """Whether this client's fixed HTTP settings authenticate, regardless of later environment changes."""
+        return bool(self.api_key) or _sends_auth_header(self)
+
+    def _resolve_key(self, api_key: str | None) -> str | None:
+        try:
+            return super()._resolve_key(api_key)
+        except ConfigurationError:
+            if not self._allow_keyless:
+                raise
+            return None
+
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         return build_payload(
             request,
             query=request.query,
             numResults=min(request.max_results, CONTEXT_MAX_RESULTS) if request.max_results else None,
-            highlightsOptions={"enabled": True},
+            highlightsOptions={"enabled": True} if self.holds_credential else None,
         )
 
     def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
@@ -56,6 +104,7 @@ class ContextProvider(HttpSearchProvider):
             results=[self._result(hit) for hit in hits],
             request_id=payload.get("request_id"),
             raw=payload,
+            **keyless_cost(self),
         )
 
     @staticmethod

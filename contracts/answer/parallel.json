@@ -30,7 +30,8 @@
     "exclude_domains",
     "include_domains",
     "locale",
-    "recency"
+    "recency",
+    "safe_search"
   ],
   "source": [
     "https://docs.parallel.ai/api-reference/chat-api-beta/chat-completions.md"

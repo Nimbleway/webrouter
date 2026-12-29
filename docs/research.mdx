@@ -67,7 +67,7 @@ the package:
 A backend with fewer tiers maps more than one level onto the same setting rather
 than inventing a distinction it does not have. Nimble's own `max` is not open yet, so `max` sends its deepest tier,
 `x-high`. Parallel's `base` has no normalized level of its own and is reachable through
-`provider_options`, as is You.com's `frontier`.
+`vendor_options`, as is You.com's `frontier`.
 
 Parallel and Perplexity both *require* an effort (Perplexity calls it a preset),
 so leaving it unset sends `medium` rather than omitting the field, the same deliberate exception to
@@ -83,7 +83,7 @@ handler, a UI, an MCP server. `submit_research()` hands back the job instead:
 job = router.submit_research("...", effort="high")
 
 job.job_id  # the backend's own id for the run
-job.status()  # where it is now, without blocking
+job.status()  # where it is now, without waiting for the run
 job.result(timeout=30)  # block for a while; raises ResearchTimeoutError if it is not done
 ```
 
@@ -96,6 +96,34 @@ returns `False` where it does not rather than pretending.
 The async router is the same call with `await`, which is what makes several
 research runs at once reasonable there and not on the sync one.
 
+## Coming back to a run later
+
+A process that restarts, or a worker that takes over, does not have the job
+object any more, only the job id it kept. `reattach_research()` picks the run
+back up from that id without starting it again. Build a router with the same
+credentials for the backend that accepted it. Pass the arguments the run was
+submitted with, since reading its answer may need them.
+
+```python
+job = router.reattach_research(job_id, "...", vendor="parallel", effort="high")
+
+job.status()  # asked once already: reattaching polls where the run is
+job.result(timeout=30)  # or job.cancel()
+```
+
+Where the id is kept is up to you; the library stores none of it. A backend that
+cannot look a run up by its id raises `ReattachUnsupportedError` before any
+request, so nothing is started or billed. `auto` is one: its job ids are held by
+the router that started them. An `auto` job id is the chain entry that ran the
+job (with its mode, if the chain pins one), a `:`, then that backend's own id:
+reattach on that entry with that id. The arguments are checked as
+`submit_research()` checks them, so one the backend does not take raises before
+any request. A reattached job's answer carries no `decision` and is not written
+to a spend log or charged to a budget: the run was paid for when it started.
+Each job backend says in `reattachment()` whether it offers `lookup`: a run is
+polled and cancelled by id, which `reattach_research()` needs. A backend that
+answers inside the request that starts the run offers nothing.
+
 ## What comes back
 
 ```python
@@ -103,7 +131,7 @@ response.answer  # prose, when the run produced prose
 response.structured  # the object, when a schema was asked for
 response.citations  # what the answer rests on
 response.outcome  # 'complete', or 'partial' when the backend said it stopped early
-response.provider  # who actually answered -- never 'auto'
+response.vendor  # who actually answered -- never 'auto'
 response.raw  # every untouched payload the run took
 ```
 
@@ -125,7 +153,7 @@ marker in `field`, and the paragraphs or list items that cite it in
 Every response says how long the call took and what it cost, with no budget set:
 
 ```python
-response.provider  # who answered
+response.vendor  # who answered
 response.elapsed_s  # wall-clock seconds, the whole wait and every backend tried included
 response.cost_usd  # what that backend charged for the run, in US dollars, or None
 response.cost_source  # 'reported' or 'estimated'

@@ -35,7 +35,9 @@ from web_router.constants_tavily import (
 )
 from web_router.providers._cost import keyless_cost
 from web_router.providers._http import HttpSearchProvider
+from web_router.providers._index import IndexedSearchProvider, index_fields
 from web_router.providers._language import language_code
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import lite_body
 from web_router.providers._utils import best_text, build_payload, mapped
 from web_router.providers.tavily_extract import TavilyExtractProvider as TavilyExtractProvider
@@ -50,8 +52,11 @@ from web_router.types import (
 _MAPPED_RESULT_FIELDS = frozenset({"url", "title", "content", "raw_content", "score", "published_date"})
 
 
-def search_fields(request: SearchRequest, *, timeout: float | None = None, modes: Any = None) -> dict[str, Any]:
-    """Tavily's search fields for ``request``: its REST body's fields, and the call's ``timeout``."""
+def search_fields(
+    request: SearchRequest, *, timeout: float | None = None, modes: Any = None, route: str = PROVIDER_TAVILY
+) -> dict[str, Any]:
+    """Tavily's search fields for ``request``: its REST body's fields, and the call's ``timeout``; ``safe_search``
+    only where ``route`` maps it."""
     depth = mapped(TAVILY_PARAMS_BY_DEPTH, request.search_depth)
     return build_payload(
         request,
@@ -64,12 +69,14 @@ def search_fields(request: SearchRequest, *, timeout: float | None = None, modes
         language=language_code(request.locale) if request.locale else None,
         time_range=mapped(TAVILY_TIME_RANGE, request.recency),
         **(depth or {}),
+        **index_fields(PROVIDER_TAVILY, request),
         **(TAVILY_LANGUAGE_FILTER if request.locale else {}),
         **(TAVILY_RECENCY_FILTER if request.recency else {}),
+        **safe_search_fields(route, request),
     )
 
 
-class TavilyProvider(TavilyHttp, HttpSearchProvider):
+class TavilyProvider(TavilyHttp, IndexedSearchProvider, HttpSearchProvider):
     """Routes searches to the Tavily Search API.
 
     Built with ``api_key`` (else ``TAVILY_API_KEY``), ``api_base_url``,
@@ -82,7 +89,7 @@ class TavilyProvider(TavilyHttp, HttpSearchProvider):
 
     name: ClassVar[str] = PROVIDER_TAVILY
     tiers = TAVILY_TIERS
-    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS
+    supported_parameters: ClassVar[frozenset[str]] = TAVILY_SEARCH_PARAMETERS | {"index"}
     refusal_reasons: ClassVar[dict[str, str]] = {"country": MSG_TAVILY_COUNTRY}
     search_path: ClassVar[str] = TAVILY_SEARCH_PATH
     default_timeout: ClassVar[float] = TAVILY_SEARCH_TIMEOUT
@@ -103,15 +110,19 @@ class TavilyProvider(TavilyHttp, HttpSearchProvider):
         """Translate a normalized request into Tavily's search fields."""
         return clamped_timeout(search_fields(request, timeout=self._timeout, modes=self), TAVILY_SEARCH_TIMEOUT)
 
-    def _to_response(self, request: SearchRequest, payload: dict[str, Any]) -> SearchResponse:
+    def _to_response(self, request: SearchRequest, payload: object) -> SearchResponse:
+        raw = payload if isinstance(payload, dict) else None
+        rows = raw.get("results") if raw is not None else None
         results = []
-        for item in payload.get("results") or []:
+        for item in rows if isinstance(rows, list) else ():
+            if not isinstance(item, dict):
+                continue
             # Tavily's `content` is the matched snippet, up to three chunks at
             # `basic`; the full page, when asked for, arrives as `raw_content`.
             snippet = item.get("content") or ""
             results.append(
                 SearchResult(
-                    url=item.get("url", ""),
+                    url=item.get("url") or "",
                     title=item.get("title") or "",
                     description=as_snippet(snippet),
                     content=lite_body(best_text(item.get("raw_content"), snippet), request.search_depth),
@@ -125,8 +136,8 @@ class TavilyProvider(TavilyHttp, HttpSearchProvider):
             provider=self.name,
             query=request.query,
             results=results,
-            answer=payload.get("answer"),
-            request_id=payload.get("request_id"),
-            raw=payload,
+            answer=raw.get("answer") if raw is not None else None,
+            request_id=raw.get("request_id") if raw is not None else None,
+            raw=raw,
             **keyless_cost(self),
         )

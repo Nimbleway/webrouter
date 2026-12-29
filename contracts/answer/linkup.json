@@ -64,7 +64,8 @@
   },
   "not_mapped": [
     "country",
-    "locale"
+    "locale",
+    "safe_search"
   ],
   "offers": [
     "linkup-flash",

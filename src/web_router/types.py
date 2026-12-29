@@ -19,6 +19,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from web_router.types_cache_info import CacheInfoField
 from web_router.types_citation import Citation as Citation
 from web_router.types_cost import CostSourceField, CostUsd, ElapsedSeconds
 from web_router.types_data_api import DATA_API_SITE_DESCRIPTION, DATA_APIS_DESCRIPTION, DataApiMatch
@@ -27,40 +28,36 @@ from web_router.types_decision import DecisionAttempt as DecisionAttempt
 from web_router.types_decision import DecisionHop as DecisionHop
 from web_router.types_decision import DecisionRecord as DecisionRecord
 from web_router.types_errors import ExtractFailure as ExtractFailure
+from web_router.types_job import JobState as JobState
+from web_router.types_job import ResearchOutcome as ResearchOutcome
+from web_router.types_job import ResearchState as ResearchState
 from web_router.types_options import (
     EXTRACT_PROFILE_DESCRIPTION,
     MAX_RESULTS_DESCRIPTION,
     RECENCY_DESCRIPTION,
     SEARCH_DEPTH_DESCRIPTION,
     SEARCH_EFFORT_DESCRIPTION,
+    SEARCH_INDEX_DESCRIPTION,
+    SERVED_ANYWHERE,
+    SERVED_INDEX_DESCRIPTION,
     NonBlankText,
+    SafeSearchOption,
+    SafeSearchServed,
 )
+from web_router.types_options import ExtractFormat as ExtractFormat
 from web_router.types_options import Recency as Recency
 from web_router.types_options import ResearchEffort as ResearchEffort
 from web_router.types_options import SearchDepth as SearchDepth
+from web_router.types_options import SearchIndex as SearchIndex
 from web_router.types_page import PageFormat as PageFormat
 from web_router.types_page import PageLoadState as PageLoadState
 from web_router.types_page import PageSnapshot as PageSnapshot
 from web_router.types_page import PageState as PageState
 from web_router.types_page import Screenshot as Screenshot
+from web_router.types_page import Viewport as Viewport
 from web_router.types_provider import Provider as Provider
-
-ExtractFormat = Literal["markdown", "html", "text"]
-"""Which representation of a page to return.
-
-- ``markdown``: the page as markdown -- structure kept, markup dropped.
-- ``html``: the page's HTML, as the backend fetched it.
-- ``text``: the visible text, with no markup at all.
-
-Backends do not all offer all three: one that cannot produce the format you asked for raises
-:class:`~web_router.exceptions.UnsupportedFormatError` rather than returning a different one under the same name.
-See the format table at https://docs.webrouter.net/extract#formats
-"""
-
-
-def provider_name(provider: str | Provider) -> str:
-    """Normalize a provider argument to the plain lowercase name used for lookup."""
-    return str(provider).lower()
+from web_router.types_provider import provider_name as provider_name
+from web_router.types_vendor import NamesVendor
 
 
 class NormalizedRequest(BaseModel):
@@ -92,8 +89,9 @@ class NormalizedRequest(BaseModel):
         return frozenset(cls.model_fields) - cls.always_sent
 
     def specified_parameters(self) -> set[str]:
-        """Names of the optional parameters this request actually sets."""
-        return {name for name in self.normalized_parameters() if getattr(self, name) is not None}
+        """Names of the optional parameters this request actually sets: to a value some backend may not serve."""
+        names = self.normalized_parameters()
+        return {name for name in names if getattr(self, name) not in (None, SERVED_ANYWHERE.get(name))}
 
 
 class SearchRequest(NormalizedRequest):
@@ -113,6 +111,8 @@ class SearchRequest(NormalizedRequest):
     locale: str | None = Field(default=None, description="Language code, e.g. 'en'.")
     recency: Recency | None = Field(default=None, description=RECENCY_DESCRIPTION)
     effort: ResearchEffort | None = Field(default=None, description=SEARCH_EFFORT_DESCRIPTION)
+    index: SearchIndex | None = Field(default=None, description=SEARCH_INDEX_DESCRIPTION)
+    safe_search: SafeSearchOption = None
     mode: str | None = Field(default=None, description="The vendor mode a pinned id set, e.g. 'exa-instant+lite'.")
 
 
@@ -182,7 +182,7 @@ class SearchResult(BaseModel):
     )
 
 
-class SearchResponse(BaseModel):
+class SearchResponse(NamesVendor, BaseModel):
     """The result of one search, tagged with the provider that served it."""
 
     # Unknown keys are a provider bug: the untouched payload belongs in `raw`.
@@ -192,16 +192,23 @@ class SearchResponse(BaseModel):
     query: str
     results: list[SearchResult] = Field(default_factory=list)
     answer: str | None = Field(default=None, description="Synthesized answer, when the provider returned one.")
+    index: SearchIndex | None = Field(default=None, description=SERVED_INDEX_DESCRIPTION)
     request_id: str | None = None
     raw: dict[str, Any] | None = Field(default=None, description="The provider's untouched response payload.")
     decision: DecisionRecord | None = Field(default=None, description=DECISION_DESCRIPTION)
     elapsed_s: ElapsedSeconds = None
     cost_usd: CostUsd = None
     cost_source: CostSourceField = None
+    safe_search: SafeSearchServed = None
     data_apis: list[DataApiMatch] = Field(default_factory=list, description=DATA_APIS_DESCRIPTION)
+    cache: CacheInfoField = None
 
     def __len__(self) -> int:
         return len(self.results)
+
+    def _served(self, provider: str, request: SearchRequest) -> SearchResponse:
+        """This answer naming the request's index, when ``provider`` itself gave it: a chain's keeps its member's."""
+        return self.model_copy(update={"index": request.index}) if request.index and self.provider == provider else self
 
     @property
     def urls(self) -> list[str]:
@@ -235,9 +242,10 @@ class ExtractedDocument(BaseModel):
         default_factory=dict, description="Provider-specific fields with no normalized equivalent."
     )
     data_apis: list[DataApiMatch] = Field(default_factory=list, description=DATA_API_SITE_DESCRIPTION)
+    cache: CacheInfoField = None
 
 
-class ExtractResponse(BaseModel):
+class ExtractResponse(NamesVendor, BaseModel):
     """The result of one extract call, tagged with the provider that served it.
 
     Extracting several URLs can partly succeed: what came back is in :attr:`documents`, and every URL that
@@ -290,24 +298,6 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-JobState = Literal["queued", "running", "completed", "failed", "cancelled"]
-"""Where a job -- work the backend carries on with after the call that started it -- currently is.
-
-``queued`` and ``running`` are the two non-terminal states; a job in any of the other three will not change again. Every
-method that is a job shares it, so what "finished" means cannot drift from one method to the next.
-"""
-
-ResearchState = JobState
-"""Where a research run currently is: research is a job, so this is :data:`JobState`."""
-
-ResearchOutcome = Literal["complete", "partial"]
-"""Whether a finished run answered the whole question or stopped early.
-
-``partial`` only when the backend itself said so -- an exhausted budget, a truncated generation. A run that simply
-found little is ``complete``: it finished the work it was asked to do.
-"""
-
-
 class ResearchRequest(NormalizedRequest):
     """A normalized research request.
 
@@ -339,7 +329,7 @@ RESEARCH_PARAMETERS: frozenset[str] = ResearchRequest.normalized_parameters()
 """Every optional parameter a research provider may declare support for."""
 
 
-class ResearchResponse(BaseModel):
+class ResearchResponse(NamesVendor, BaseModel):
     """The result of one research run, tagged with the provider that served it.
 
     A run answers in prose, in structure, or in both: :attr:`answer` holds the
@@ -388,7 +378,7 @@ class ResearchProgress(BaseModel):
     state: ResearchState
     response: ResearchResponse | None = Field(
         default=None,
-        description="The answer. Set exactly when `state` is 'completed'.",
+        description="The answer. Set when `state` is 'completed', unless policy hooks have not passed it.",
     )
     detail: str | None = Field(
         default=None,
@@ -425,15 +415,6 @@ rather than serving another one under its name.
 """
 
 
-class Viewport(BaseModel):
-    """The size of the page a session renders, in CSS pixels."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    width: Annotated[int, Field(ge=1, description="Width in pixels.")]
-    height: Annotated[int, Field(ge=1, description="Height in pixels.")]
-
-
 class BrowserRequest(NormalizedRequest):
     """A normalized request for a browser session.
 
@@ -451,7 +432,7 @@ class BrowserRequest(NormalizedRequest):
         description="ISO 3166-1 alpha-2 code of the country the session's traffic exits from, in either case.",
     )
     stealth: StealthLevel | None = Field(default=None, description="How hard the backend hides the automation.")
-    solve_captchas: bool | None = Field(default=None, description="Ask the backend to solve CAPTCHAs it meets.")
+    solve_captchas: bool | None = Field(default=None, description="Solve CAPTCHAs; `local`: named sites only.")
     profile: str | None = Field(default=None, description="The backend's id for a saved profile to start from.")
     persist_profile: bool | None = Field(
         default=None,
@@ -520,7 +501,7 @@ BrowserFieldRow = FieldPath | Mapping[Any, Mapping[FieldPath, Any]] | BrowserFie
 """One option's row in a browser provider's field table: a path, a lookup, or a :class:`BrowserField`."""
 
 
-class BrowserSession(BaseModel):
+class BrowserSession(NamesVendor, BaseModel):
     """One open browser session, as the backend described it.
 
     :attr:`cdp_url` is a credential -- whoever holds it drives the browser, and
@@ -632,7 +613,7 @@ class BrowseStep(BaseModel):
     )
 
 
-class BrowseResponse(BaseModel):
+class BrowseResponse(NamesVendor, BaseModel):
     """The result of one browse task, tagged with the provider that served it.
 
     Like a research run, a task answers in prose, in structure, or both:

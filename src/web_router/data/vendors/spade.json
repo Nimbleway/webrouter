@@ -1,0 +1,936 @@
+{
+  "vendor": "spade",
+  "name": "Spade",
+  "category": "finance",
+  "summary": "Enrich card, transfer and other financial transactions with the merchant, category, location and recurrence behind them.",
+  "docs_url": "https://docs.spade.com/reference/introduction",
+  "base_url": "https://{spade_host}",
+  "settings": {
+    "spade_host": {
+      "env": [
+        "SPADE_HOST"
+      ],
+      "default": "east.api.spade.com",
+      "choices": [
+        "east.api.spade.com",
+        "west.api.spade.com",
+        "east.sandbox.spade.com",
+        "west.sandbox.spade.com"
+      ],
+      "description": "Spade environment: production or sandbox, east or west coast. Each has its own API key."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "SPADE_API_KEY"
+        ],
+        "description": "A Spade API key for the chosen environment (from your Spade representative). Sent in the X-Api-Key header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-Api-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "API keys are issued by Spade sales; sandbox and production keys differ and do not share recurrence or custom categories.",
+    "Enrichment is billed per transaction under your contract; the enrich calls are reads over POST.",
+    "Registering triggers, custom categories and personalizations, and feedback reports (incorrect enrichment, chargebacks, declines, refunds, fraud) are writes and are not in this entry."
+  ],
+  "sources": [
+    "https://docs.spade.com/reference/introduction",
+    "https://docs.spade.com/reference/integrate-with-spades-api",
+    "https://docs.spade.com/reference/batch-enrichment-guide"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "spade.cards.enrich",
+      "name": "Enrich a card transaction",
+      "summary": "Merchant, category, location, logo and recurrence for one card transaction.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/cards/enrich",
+      "params": {
+        "merchantName": {
+          "in": "body",
+          "type": "string",
+          "description": "Raw, unmodified merchant name as received, asterisks and store numbers included.",
+          "example": "STARBUCKS STORE 12345"
+        },
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the user; used for recurrence flagging and user-level categories.",
+          "required": true,
+          "example": "user-123"
+        },
+        "transactionId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your id for this transaction."
+        },
+        "organizationId": {
+          "in": "body",
+          "type": "string",
+          "description": "Organization the transaction is enriched for, when enriching for other organizations; required with billingProfile resell."
+        },
+        "programId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your program id; scopes program-level triggers."
+        },
+        "cardId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the card."
+        },
+        "cardFirstSix": {
+          "in": "body",
+          "type": "string",
+          "description": "First six digits of the card number."
+        },
+        "cardLastFour": {
+          "in": "body",
+          "type": "string",
+          "description": "Last four digits of the card number."
+        },
+        "acquirerId": {
+          "in": "body",
+          "type": "string",
+          "description": "Card acceptor / merchant id from ISO 8583 field 42."
+        },
+        "amount": {
+          "in": "body",
+          "type": "number",
+          "description": "Transaction value in the currency; negative is incoming money.",
+          "required": true,
+          "example": 4.5
+        },
+        "currencyCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Currency code.",
+          "required": true,
+          "example": "USD"
+        },
+        "occurredAt": {
+          "in": "body",
+          "type": "string",
+          "description": "When the transaction occurred, ISO 8601.",
+          "required": true,
+          "example": "2026-12-01T15:30:00Z"
+        },
+        "categoryCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Merchant category code (MCC).",
+          "required": true,
+          "example": "5814"
+        },
+        "categoryType": {
+          "in": "body",
+          "type": "string",
+          "description": "Category system of categoryCode; defaults to MCC. Do not send null or empty.",
+          "enum": [
+            "MCC"
+          ]
+        },
+        "location": {
+          "in": "body",
+          "type": "object",
+          "description": "Merchant location as received: address, city, region (two-letter or ANSI), country (three-letter), postalCode, latitude, longitude.",
+          "required": true,
+          "example": {
+            "city": "Seattle",
+            "region": "WA",
+            "country": "USA",
+            "postalCode": "98101"
+          }
+        },
+        "billingProfile": {
+          "in": "body",
+          "type": "string",
+          "description": "Billing profile; resell needs organizationId.",
+          "enum": [
+            "standard",
+            "resell"
+          ]
+        },
+        "customAttributes": {
+          "in": "body",
+          "type": "object",
+          "description": "Attributes echoed back in the response; no PII."
+        }
+      },
+      "notes": [
+        "Metered: each enriched transaction is billed under your Spade contract. A read over POST.",
+        "Send fields unaltered as your issuer sends them; more fields give better matches."
+      ],
+      "job": "transactions.enrich",
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-card-transaction",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-card-transaction"
+      }
+    },
+    {
+      "id": "spade.cards.enrich_de43",
+      "name": "Enrich a card transaction from DE43",
+      "summary": "Card enrichment where a raw DE43 message takes precedence over the parsed fields.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/cards/enrich/parse",
+      "params": {
+        "merchantName": {
+          "in": "body",
+          "type": "string",
+          "description": "Raw, unmodified merchant name as received, asterisks and store numbers included.",
+          "example": "STARBUCKS STORE 12345"
+        },
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the user; used for recurrence flagging and user-level categories.",
+          "required": true,
+          "example": "user-123"
+        },
+        "transactionId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your id for this transaction."
+        },
+        "organizationId": {
+          "in": "body",
+          "type": "string",
+          "description": "Organization the transaction is enriched for, when enriching for other organizations; required with billingProfile resell."
+        },
+        "programId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your program id; scopes program-level triggers."
+        },
+        "cardId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the card."
+        },
+        "cardFirstSix": {
+          "in": "body",
+          "type": "string",
+          "description": "First six digits of the card number."
+        },
+        "cardLastFour": {
+          "in": "body",
+          "type": "string",
+          "description": "Last four digits of the card number."
+        },
+        "acquirerId": {
+          "in": "body",
+          "type": "string",
+          "description": "Card acceptor / merchant id from ISO 8583 field 42."
+        },
+        "amount": {
+          "in": "body",
+          "type": "number",
+          "description": "Transaction value in the currency; negative is incoming money.",
+          "required": true,
+          "example": 4.5
+        },
+        "currencyCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Currency code.",
+          "required": true,
+          "example": "USD"
+        },
+        "occurredAt": {
+          "in": "body",
+          "type": "string",
+          "description": "When the transaction occurred, ISO 8601.",
+          "required": true,
+          "example": "2026-12-01T15:30:00Z"
+        },
+        "categoryCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Merchant category code (MCC).",
+          "required": true,
+          "example": "5814"
+        },
+        "categoryType": {
+          "in": "body",
+          "type": "string",
+          "description": "Category system of categoryCode; defaults to MCC. Do not send null or empty.",
+          "enum": [
+            "MCC"
+          ]
+        },
+        "location": {
+          "in": "body",
+          "type": "object",
+          "description": "Merchant location as received: address, city, region (two-letter or ANSI), country (three-letter), postalCode, latitude, longitude.",
+          "required": true,
+          "example": {
+            "city": "Seattle",
+            "region": "WA",
+            "country": "USA",
+            "postalCode": "98101"
+          }
+        },
+        "billingProfile": {
+          "in": "body",
+          "type": "string",
+          "description": "Billing profile; resell needs organizationId.",
+          "enum": [
+            "standard",
+            "resell"
+          ]
+        },
+        "customAttributes": {
+          "in": "body",
+          "type": "object",
+          "description": "Attributes echoed back in the response; no PII."
+        },
+        "de43": {
+          "in": "body",
+          "type": "string",
+          "description": "Unedited DE43 (card acceptor name/location) message; parsed values override merchantName, city and region."
+        }
+      },
+      "notes": [
+        "Metered: each enriched transaction is billed under your Spade contract. A read over POST.",
+        "Send fields unaltered as your issuer sends them; more fields give better matches."
+      ],
+      "job": "transactions.enrich",
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-card-transaction-with-an-unparsed-de43",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-card-transaction-with-an-unparsed-de43"
+      }
+    },
+    {
+      "id": "spade.cards.batch_enrich",
+      "name": "Enrich a batch of card transactions",
+      "summary": "Submit up to 50,000 card transactions for enrichment.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/batches/transactions/cards/enrich",
+      "params": {
+        "synchronous": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns results inline (a capped microbatch) instead of a batchId."
+        },
+        "transactions": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 50,000 card transactions, each with a unique transactionId and the single-call fields.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed batch job; poll batches.status, then read batches.results with the returned batchId. Batch submissions are rate limited per rolling 12 hours.",
+        "A read over POST. The completion callback input is not in this entry."
+      ],
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-batch-of-card-transactions",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-batch-of-card-transactions"
+      }
+    },
+    {
+      "id": "spade.cards.batch_enrich_de43",
+      "name": "Enrich a batch of card transactions from DE43",
+      "summary": "Batch card enrichment where each transaction's DE43 takes precedence.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/batches/transactions/cards/enrich/parse",
+      "params": {
+        "synchronous": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns results inline (a capped microbatch) instead of a batchId."
+        },
+        "transactions": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 50,000 card transactions with de43, each with a unique transactionId and the single-call fields.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed batch job; poll batches.status, then read batches.results with the returned batchId. Batch submissions are rate limited per rolling 12 hours.",
+        "A read over POST. The completion callback input is not in this entry."
+      ],
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-batch-of-card-transactions-with-de43-data",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/enrich-a-batch-of-card-transactions-with-de43-data"
+      }
+    },
+    {
+      "id": "spade.transfers.enrich",
+      "name": "Enrich a transfer",
+      "summary": "Counterparty and category for an ACH, wire, check or ATM transfer.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/transfers/enrich",
+      "params": {
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the user; used for recurrence flagging and user-level categories.",
+          "required": true,
+          "example": "user-123"
+        },
+        "transactionId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your id for this transaction."
+        },
+        "organizationId": {
+          "in": "body",
+          "type": "string",
+          "description": "Organization the transaction is enriched for, when enriching for other organizations; required with billingProfile resell."
+        },
+        "accountId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the account (not the account number)."
+        },
+        "transactionType": {
+          "in": "body",
+          "type": "string",
+          "description": "Transfer type, e.g. ACH_DEPOSIT, ACH_WITHDRAWAL, ATM, CHECK_DEPOSIT, INTERNATIONAL_WIRE_INCOMING.",
+          "required": true,
+          "example": "ACH_WITHDRAWAL"
+        },
+        "transactionTypeDescription": {
+          "in": "body",
+          "type": "string",
+          "description": "Human-readable description when transactionType is a numeric code."
+        },
+        "description": {
+          "in": "body",
+          "type": "string",
+          "description": "Full transaction description as received.",
+          "required": true,
+          "example": "NETFLIX.COM DEBIT"
+        },
+        "alternateDescription": {
+          "in": "body",
+          "type": "string",
+          "description": "Alternate description, if your system has one."
+        },
+        "memo": {
+          "in": "body",
+          "type": "string",
+          "description": "Transaction memo, if your system has one."
+        },
+        "amount": {
+          "in": "body",
+          "type": "number",
+          "description": "Transaction value in the currency; negative is incoming money.",
+          "required": true,
+          "example": 4.5
+        },
+        "currencyCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Currency code.",
+          "required": true,
+          "example": "USD"
+        },
+        "occurredAt": {
+          "in": "body",
+          "type": "string",
+          "description": "When the transaction occurred, ISO 8601.",
+          "required": true,
+          "example": "2026-12-01T15:30:00Z"
+        },
+        "direction": {
+          "in": "body",
+          "type": "string",
+          "description": "Direction; overrides the one inferred from amount.",
+          "enum": [
+            "CREDIT",
+            "DEBIT"
+          ]
+        },
+        "billingProfile": {
+          "in": "body",
+          "type": "string",
+          "description": "Billing profile; resell needs organizationId.",
+          "enum": [
+            "standard",
+            "resell"
+          ]
+        },
+        "customAttributes": {
+          "in": "body",
+          "type": "object",
+          "description": "Attributes echoed back in the response; no PII."
+        }
+      },
+      "notes": [
+        "Transfer enrichment is private: access is enabled by Spade on request.",
+        "Metered: each enriched transaction is billed under your Spade contract. A read over POST.",
+        "Send fields unaltered as your issuer sends them; more fields give better matches."
+      ],
+      "job": "transactions.enrich",
+      "docs_url": "https://docs.spade.com/api-reference/transfer-enrichment/enrich-a-transfer-transaction",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/transfer-enrichment/enrich-a-transfer-transaction"
+      }
+    },
+    {
+      "id": "spade.transfers.batch_enrich",
+      "name": "Enrich a batch of transfers",
+      "summary": "Submit up to 50,000 transfers for enrichment.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/batches/transactions/transfers/enrich",
+      "params": {
+        "synchronous": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns results inline (a capped microbatch) instead of a batchId."
+        },
+        "transactions": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 50,000 transfers, each with a unique transactionId and the single-call fields.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed batch job; poll batches.status, then read batches.results with the returned batchId. Batch submissions are rate limited per rolling 12 hours.",
+        "A read over POST. The completion callback input is not in this entry."
+      ],
+      "docs_url": "https://docs.spade.com/api-reference/transfer-enrichment/enrich-a-batch-of-transfers",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/transfer-enrichment/enrich-a-batch-of-transfers"
+      }
+    },
+    {
+      "id": "spade.universal.enrich",
+      "name": "Enrich any transaction",
+      "summary": "Enrichment for any transaction type from its description: aggregator, card or transfer.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transactions/universal/enrich",
+      "params": {
+        "userId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the user; used for recurrence flagging and user-level categories.",
+          "required": true,
+          "example": "user-123"
+        },
+        "transactionId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your id for this transaction."
+        },
+        "organizationId": {
+          "in": "body",
+          "type": "string",
+          "description": "Organization the transaction is enriched for, when enriching for other organizations; required with billingProfile resell."
+        },
+        "accountId": {
+          "in": "body",
+          "type": "string",
+          "description": "Your anonymous id for the account (not the account number)."
+        },
+        "description": {
+          "in": "body",
+          "type": "string",
+          "description": "Full transaction description as received.",
+          "required": true,
+          "example": "SQ *BLUE BOTTLE COFFEE OAKLAND CA"
+        },
+        "amount": {
+          "in": "body",
+          "type": "number",
+          "description": "Transaction value in the currency; negative is incoming money.",
+          "required": true,
+          "example": 4.5
+        },
+        "currencyCode": {
+          "in": "body",
+          "type": "string",
+          "description": "Currency code.",
+          "required": true,
+          "example": "USD"
+        },
+        "occurredAt": {
+          "in": "body",
+          "type": "string",
+          "description": "When the transaction occurred, ISO 8601.",
+          "required": true,
+          "example": "2026-12-01T15:30:00Z"
+        },
+        "direction": {
+          "in": "body",
+          "type": "string",
+          "description": "Direction; overrides the one inferred from amount.",
+          "enum": [
+            "CREDIT",
+            "DEBIT"
+          ]
+        },
+        "billingProfile": {
+          "in": "body",
+          "type": "string",
+          "description": "Billing profile; resell needs organizationId.",
+          "enum": [
+            "standard",
+            "resell"
+          ]
+        },
+        "customAttributes": {
+          "in": "body",
+          "type": "object",
+          "description": "Attributes echoed back in the response; no PII."
+        }
+      },
+      "notes": [
+        "Metered: each enriched transaction is billed under your Spade contract. A read over POST.",
+        "Send fields unaltered as your issuer sends them; more fields give better matches."
+      ],
+      "job": "transactions.enrich",
+      "docs_url": "https://docs.spade.com/api-reference/universal-enrichment/enrich-a-universal-transaction",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/universal-enrichment/enrich-a-universal-transaction"
+      }
+    },
+    {
+      "id": "spade.universal.batch_enrich",
+      "name": "Enrich a batch of universal transactions",
+      "summary": "Submit up to 50,000 transactions of any type for enrichment.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/batches/transactions/universal/enrich",
+      "params": {
+        "synchronous": {
+          "in": "query",
+          "type": "boolean",
+          "description": "true returns results inline (a capped microbatch) instead of a batchId."
+        },
+        "transactions": {
+          "in": "body",
+          "type": "array",
+          "description": "Up to 50,000 transactions, each with a unique transactionId and the single-call fields.",
+          "required": true
+        }
+      },
+      "notes": [
+        "Starts a billed batch job; poll batches.status, then read batches.results with the returned batchId. Batch submissions are rate limited per rolling 12 hours.",
+        "A read over POST. The completion callback input is not in this entry."
+      ],
+      "docs_url": "https://docs.spade.com/api-reference/universal-enrichment/enrich-a-batch-of-universal-transactions",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/universal-enrichment/enrich-a-batch-of-universal-transactions"
+      }
+    },
+    {
+      "id": "spade.batches.status",
+      "name": "Get a batch job's status",
+      "summary": "Status of a card, transfer or universal batch enrichment job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batchId}",
+      "params": {
+        "batchId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "batchId returned when the batch was submitted (card, transfer or universal)."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/get-the-status-of-a-batch-card-enrichment-job",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/get-the-status-of-a-batch-card-enrichment-job"
+      }
+    },
+    {
+      "id": "spade.batches.results",
+      "name": "Get a batch job's results",
+      "summary": "Enriched transactions of a finished card, transfer or universal batch job.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/batches/{batchId}/results",
+      "params": {
+        "batchId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "batchId returned when the batch was submitted (card, transfer or universal)."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/card-enrichment/get-the-results-of-a-batch-card-enrichment-job",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/card-enrichment/get-the-results-of-a-batch-card-enrichment-job"
+      }
+    },
+    {
+      "id": "spade.merchant_triggers.account",
+      "name": "Get account-level merchant trigger status",
+      "summary": "Status and version of the latest merchant registration for the whole account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/merchant-action-triggers",
+      "docs_url": "https://docs.spade.com/api-reference/merchant-action-triggers/get-account-level-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/merchant-action-triggers/get-account-level-trigger-status"
+      }
+    },
+    {
+      "id": "spade.merchant_triggers.program",
+      "name": "Get program-level merchant trigger status",
+      "summary": "Status and version of the latest merchant registration for a program.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/programs/{programId}/merchant-action-triggers",
+      "params": {
+        "programId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your program id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/merchant-action-triggers/get-program-level-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/merchant-action-triggers/get-program-level-trigger-status"
+      }
+    },
+    {
+      "id": "spade.merchant_triggers.user",
+      "name": "Get user-level merchant trigger status",
+      "summary": "Status and version of the latest merchant registration for a user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/merchant-action-triggers",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your user id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/merchant-action-triggers/get-user-level-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/merchant-action-triggers/get-user-level-trigger-status"
+      }
+    },
+    {
+      "id": "spade.merchant_triggers.card",
+      "name": "Get card-level merchant trigger status",
+      "summary": "Status and version of the latest merchant registration for one card.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/cards/{cardId}/merchant-action-triggers",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your user id."
+        },
+        "cardId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your card id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/merchant-action-triggers/get-card-level-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/merchant-action-triggers/get-card-level-trigger-status"
+      }
+    },
+    {
+      "id": "spade.category_triggers.account",
+      "name": "Get account-level category trigger status",
+      "summary": "Status and version of the latest category registration for the whole account.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/category-action-triggers",
+      "docs_url": "https://docs.spade.com/api-reference/category-action-triggers/get-account-level-category-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-action-triggers/get-account-level-category-trigger-status"
+      }
+    },
+    {
+      "id": "spade.category_triggers.program",
+      "name": "Get program-level category trigger status",
+      "summary": "Status and version of the latest category registration for a program.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/programs/{programId}/category-action-triggers",
+      "params": {
+        "programId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your program id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-action-triggers/get-program-level-category-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-action-triggers/get-program-level-category-trigger-status"
+      }
+    },
+    {
+      "id": "spade.category_triggers.user",
+      "name": "Get user-level category trigger status",
+      "summary": "Status and version of the latest category registration for a user.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/category-action-triggers",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your user id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-action-triggers/get-user-level-category-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-action-triggers/get-user-level-category-trigger-status"
+      }
+    },
+    {
+      "id": "spade.category_triggers.card",
+      "name": "Get card-level category trigger status",
+      "summary": "Status and version of the latest category registration for one card.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/cards/{cardId}/category-action-triggers",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your user id."
+        },
+        "cardId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Your card id."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-action-triggers/get-card-level-category-trigger-status",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-action-triggers/get-card-level-category-trigger-status"
+      }
+    },
+    {
+      "id": "spade.categories.list",
+      "name": "List categories",
+      "summary": "Spade's default categories plus your custom integration-level ones.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "include": {
+          "in": "query",
+          "type": "string",
+          "description": "Which to include: default, custom, or default,custom.",
+          "enum": [
+            "default",
+            "custom",
+            "default,custom"
+          ]
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-personalization/get-all-default-and-custom-integration-level-categories",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-personalization/get-all-default-and-custom-integration-level-categories"
+      }
+    },
+    {
+      "id": "spade.categories.counterparty_personalizations",
+      "name": "List counterparty category personalizations",
+      "summary": "Integration-level category overrides you assigned to counterparties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/counterparty-category-personalizations",
+      "docs_url": "https://docs.spade.com/api-reference/category-personalization/get-all-integration-level-counterparty-category-personalizations",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-personalization/get-all-integration-level-counterparty-category-personalizations"
+      }
+    },
+    {
+      "id": "spade.categories.user_list",
+      "name": "List a user's custom categories",
+      "summary": "Custom categories a user has created.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/categories",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The user's userId."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-personalization/get-categories",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-personalization/get-categories"
+      }
+    },
+    {
+      "id": "spade.categories.user_counterparty_personalizations",
+      "name": "List a user's counterparty category personalizations",
+      "summary": "User-level category overrides assigned to counterparties.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/users/{userId}/counterparty-category-personalizations",
+      "params": {
+        "userId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The user's userId."
+        }
+      },
+      "docs_url": "https://docs.spade.com/api-reference/category-personalization/get-all-user-level-counterparty-category-personalizations",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/category-personalization/get-all-user-level-counterparty-category-personalizations"
+      }
+    },
+    {
+      "id": "spade.merchants.search",
+      "name": "Search merchants",
+      "summary": "Up to five merchants matching a name, with logo, website and category hierarchy.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/corporations",
+      "params": {
+        "name": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Merchant name to find.",
+          "example": "Starbucks"
+        }
+      },
+      "notes": [
+        "Not enabled by default: Spade turns it on per account."
+      ],
+      "job": "companies.search",
+      "docs_url": "https://docs.spade.com/api-reference/merchant-search/search-for-merchants",
+      "verified": {
+        "docs": "https://docs.spade.com/api-reference/merchant-search/search-for-merchants"
+      }
+    }
+  ]
+}

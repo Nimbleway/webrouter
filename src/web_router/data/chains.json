@@ -39,7 +39,10 @@
       "specstream",
       "firecrawl",
       "apify",
-      "context"
+      "context",
+      "jina",
+      "oxylabs",
+      "diffbot"
     ],
     "unmeasured": [
       "keenable",
@@ -55,7 +58,10 @@
       "specstream",
       "firecrawl",
       "apify",
-      "context"
+      "context",
+      "jina",
+      "oxylabs",
+      "diffbot"
     ],
     "too_few_questions": [],
     "no_row_served": [],

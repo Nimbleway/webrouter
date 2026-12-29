@@ -4,27 +4,14 @@
 call :meth:`WebRouter.search` or :meth:`WebRouter.extract`; swapping backends is a one-word change at construction,
 or a per-call ``provider=`` override.
 
-A name does not imply every method: most search backends do not extract, and some extract backends do not search.
-Each method resolves the name against its own registry, so asking one for a backend that only serves another
-reports it as unknown and lists the ones that method does serve.
+A name does not imply every method: each resolves it against its own registry, so asking one for a backend that
+only serves another reports it as unknown and lists the ones that method does serve.
 
-:meth:`WebRouter.live_data` runs one of a vendor's ready-made scrapers for one
-site and returns structured records fetched for this call;
-:meth:`WebRouter.live_data_sources` and :meth:`WebRouter.live_data_source`
-list and describe the catalogue (``client_live_data.py``).
-
-:meth:`WebRouter.research` behaves differently (:meth:`WebRouter.answer`, one cited answer, does not): an agentic
-run takes minutes rather than milliseconds, so it waits for the answer -- or hands back a
-:class:`~web_router.ResearchJob` through :meth:`WebRouter.submit_research` when you would rather not sit on it.
-:meth:`WebRouter.browse` and :meth:`WebRouter.submit_browse` are the same shape with a hosted browser agent in
-place of a search index.
+:meth:`WebRouter.research` and :meth:`WebRouter.browse` take minutes rather than milliseconds, so each waits for the
+answer, or hands back a job through its ``submit_`` twin; :meth:`WebRouter.reattach_research` picks one back up.
 
 :meth:`WebRouter.open_browser` returns no answer but a handle on a cloud browser the caller drives over CDP; the
 router releases every handle still open when it is closed.
-
-:meth:`WebRouter.benchmark` is not a method of its own kind but a consumer of :meth:`WebRouter.search`: the same
-query fanned out across several backends, each row measured around the public call, so what is compared is what a
-caller gets. :meth:`WebRouter.benchmark_extract` is the same consumer of :meth:`WebRouter.extract`.
 """
 
 from __future__ import annotations
@@ -33,34 +20,37 @@ import threading
 from collections.abc import Collection, Mapping, Sequence
 from contextlib import AsyncExitStack, ExitStack
 from types import TracebackType
-from typing import Any, Literal
+from typing import Any
+
+from typing_extensions import Unpack
 
 from web_router._benchmark import Stragglers
 from web_router._environment import environment
 from web_router.client_answer import AsyncAnswer, SyncAnswer
 from web_router.client_benchmark import AsyncBenchmark, SyncBenchmark
+from web_router.client_browser import AsyncBrowser, SyncBrowser
 from web_router.client_budget import AsyncBudget, SyncBudget
+from web_router.client_cache import FROM_ENVIRONMENT, CacheArg, RouterCache
 from web_router.client_config import config_for
 from web_router.client_core import AsyncCore, SyncCore
 from web_router.client_handles import _HandleT, _HandleTracking
 from web_router.client_live_data import AsyncLiveData, SyncLiveData
+from web_router.client_names import CallNames, call_names
 from web_router.client_plan import AsyncPlan, SyncPlan
+from web_router.client_reattach import AsyncReattach, SyncReattach
 from web_router.client_requests import JsonSchema as JsonSchema
-from web_router.client_requests import (
-    async_client_holders,
-    build_browse_request,
-    build_browser_request,
-    build_research_request,
-)
+from web_router.client_requests import async_client_holders, build_browse_request
+from web_router.client_research import AsyncResearch, SyncResearch
 from web_router.client_search import AsyncSearch, SyncSearch
 from web_router.client_vendors import AsyncVendors, DataApiCredentials, SyncVendors, VendorCredentials, _VendorLookup
 from web_router.client_vendors_compat import renamed_credentials
 from web_router.client_warmup import AsyncWarmup, SyncWarmup
-from web_router.constants import BROWSE_TIMEOUT, DEFAULT_PROVIDER, MSG_SYNC_ROUTER_ASYNC_CLIENT, RESEARCH_TIMEOUT
+from web_router.constants import BROWSE_TIMEOUT, DEFAULT_PROVIDER, MSG_SYNC_ROUTER_ASYNC_CLIENT
 from web_router.exceptions import ConfigurationError
+from web_router.hooks import PolicyHook
 from web_router.provider_ids import check_provider_id
 from web_router.providers._pinning import backend_of
-from web_router.providers._runtime import Runtime
+from web_router.providers._runtime import HopTimeout, Runtime
 from web_router.providers.answer import AnswerProvider
 from web_router.providers.base import (
     AsyncBrowserHandle,
@@ -70,7 +60,6 @@ from web_router.providers.base import (
     BrowserProvider,
     ExtractProvider,
     LiveDataProvider,
-    ResearchJob,
     ResearchProvider,
     SearchProvider,
     _BaseProvider,
@@ -89,15 +78,12 @@ from web_router.routing.url_policy import UrlPolicy
 from web_router.types import (
     BrowseResponse,
     Provider,
-    ResearchEffort,
-    ResearchResponse,
-    StealthLevel,
-    Viewport,
     provider_name,
 )
+from web_router.types_vendor import VendorNames, vendor_names
 
 
-class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
+class _BaseRouter(RouterSetup, RouterCache, _VendorLookup, _HandleTracking[_HandleT]):
     """Provider resolution and caching shared by the sync and async routers.
 
     Generic only in the browser handle each one hands out: the one thing the two routers hold for a caller.
@@ -114,13 +100,16 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         route_modes: bool | None = None,
         fail_on_router_error: bool = False,
         url_policy: UrlPolicy | None = None,
-        hooks: Sequence[object] = (),
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
-        hop_timeout: float | Literal[False] | None = None,
+        hop_timeout: HopTimeout = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
+        cache: CacheArg = FROM_ENVIRONMENT,
+        hooks: Sequence[PolicyHook] = (),
+        gateway_url: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         """
         Args:
@@ -129,16 +118,24 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
             use_environment: ``False`` takes backend keys/settings only from code; keyless members stay keyless.
             router, route_tools, fail_on_router_error: An experimental router ordering ``auto``, its tools
                 (the router's own, else all five), and whether its failure raises. Unset, ``plan()``/``run()`` search.
-                ``"data-driven"`` names the built-in table router; other registered names use ``router_config``.
+                ``"data-driven"`` names the data-driven router; other registered names use ``router_config``.
                 Named routers close with this one (:mod:`web_router.routing.registry`).
                 ``route_modes=True`` adds vendor modes (default: router's, else off); ``url_policy="public_only"``
                 refuses private hosts in plan/router URLs (experimental).
             data_api_credentials: for :meth:`call_data_api`, read before the environment; once ``vendor_credentials``.
             max_concurrency: Concurrent search/extract/answer vendor calls (per async loop); ``None`` caps nothing.
                 Waiting uses the call's ``timeout`` -- see :mod:`web_router.providers._runtime`.
-            hooks: Run around every routed call to refuse it or filter its response (:mod:`web_router.hooks`).
-            hop_timeout, timeout_cooldown: Hop cap (half time left; ``False`` for none) and repeated-timeout cooldown.
+            hop_timeout, timeout_cooldown: Hop cap, or one per method (half time left; ``False``: none); its cooldown.
+            cache: An opt-in response cache, which keeps query and page text: a store, a ``Cache``, ``"memory"`` or
+                a file path; unset, ``WEB_ROUTER_CACHE``; ``None`` for none (:mod:`web_router.client_cache`).
+            hooks: Policy hooks every call runs through, in order (:mod:`web_router.hooks`); none by default.
+            gateway_url, api_key: Send the calls to this WebRouter Gateway instead (:mod:`web_router.client_gateway`).
         """
+        if gateway_url is not None or api_key is not None:
+            from web_router.client_gateway import enter_gateway_mode  # it subclasses the routers below
+
+            enter_gateway_mode(self, {**locals(), "hooks": tuple(hooks) or ()})  # an empty list holds no hook
+            return
         self.use_environment, self._hooks = use_environment, tuple(hooks)
         self._runtime = Runtime.capped(max_concurrency, hop_timeout, timeout_cooldown)
         self._init_vendors(renamed_credentials(data_api_credentials, vendor_credentials))
@@ -170,7 +167,8 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         # Rows the sync benchmark() gave up on whose calls still run; close() waits for them, never shutting one.
         self._stragglers = Stragglers()
         with environment(use_environment):  # a router named here reads its key now, as it is built
-            self._attach_router(router, route_tools, fail_on_router_error, url_policy, router_config, route_modes)
+            routing = (router, route_tools, fail_on_router_error, url_policy, router_config, route_modes)
+            self._init_cache(cache, then=lambda: self._attach_router(*routing))
 
     def _config_for(self, key: str) -> dict[str, Any]:
         """Constructor kwargs for one backend: see :func:`~web_router.client_config.config_for`."""
@@ -196,6 +194,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The extract counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, ExtractProvider):
             return name
+
         key = provider_name(name) if name is not None else backend_of(self.default_provider)  # a pin: its backend
         with self._providers_lock, environment(self.use_environment):
             if key not in self._extract_instances:
@@ -206,6 +205,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The research counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, ResearchProvider):
             return name
+
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._research_instances:
@@ -216,6 +216,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The browser counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, BrowserProvider):
             return name
+
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._browser_instances:
@@ -226,6 +227,7 @@ class _BaseRouter(RouterSetup, _VendorLookup, _HandleTracking[_HandleT]):
         """The browse counterpart of :meth:`get_provider`, with the same caching and ownership rules."""
         if isinstance(name, BrowseProvider):
             return name
+
         key = provider_name(name) if name is not None else backend_of(self.default_provider)
         with self._providers_lock, environment(self.use_environment):
             if key not in self._browse_instances:
@@ -251,13 +253,16 @@ class WebRouter(
     _BaseRouter[BrowserHandle],
     SyncSearch,
     SyncCore,
+    SyncBrowser,
     SyncWarmup,
     SyncAnswer,
     SyncLiveData,
     SyncBenchmark,
     SyncPlan,
+    SyncResearch,
     SyncBudget,
     SyncVendors,
+    SyncReattach,
 ):
     """Synchronous router.
 
@@ -282,13 +287,16 @@ class WebRouter(
         route_modes: bool | None = None,
         fail_on_router_error: bool = False,
         url_policy: UrlPolicy | None = None,
-        hooks: Sequence[object] = (),
         data_api_credentials: DataApiCredentials = None,
         vendor_credentials: VendorCredentials = None,
         max_concurrency: int | None = None,
-        hop_timeout: float | Literal[False] | None = None,
+        hop_timeout: HopTimeout = None,
         timeout_cooldown: bool = True,
         use_environment: bool = True,
+        cache: CacheArg = FROM_ENVIRONMENT,
+        hooks: Sequence[PolicyHook] = (),
+        gateway_url: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         """
         Raises:
@@ -304,89 +312,21 @@ class WebRouter(
             route_modes=route_modes,
             fail_on_router_error=fail_on_router_error,
             url_policy=url_policy,
-            hooks=hooks,
             data_api_credentials=renamed_credentials(data_api_credentials, vendor_credentials),
             max_concurrency=max_concurrency,
             hop_timeout=hop_timeout,
             timeout_cooldown=timeout_cooldown,
             use_environment=use_environment,
+            cache=cache,
+            hooks=hooks,
+            gateway_url=gateway_url,
+            api_key=api_key,
         )
         async_only = sorted(async_client_holders(self._config))
         if async_only:
             self._close_refused_router()  # built by name above, and this router is never returned to close it
+            self._discard_cache()
             raise ConfigurationError(MSG_SYNC_ROUTER_ASYNC_CLIENT.format(names=", ".join(map(repr, async_only))))
-
-    def research(
-        self,
-        query: str,
-        *,
-        provider: str | Provider | ResearchProvider | None = None,
-        output_schema: JsonSchema | None = None,
-        records: list[dict[str, Any]] | None = None,
-        effort: ResearchEffort | None = None,
-        include_domains: list[str] | None = None,
-        exclude_domains: list[str] | None = None,
-        timeout: float | None = RESEARCH_TIMEOUT,
-        provider_options: dict[str, Any] | None = None,
-        budget: Budget | None = None,
-    ) -> ResearchResponse:
-        """Research a question through ``provider`` (or the router's default), and wait.
-
-        Unlike :meth:`search`, this is a job: the backend reasons over several
-        turns and answers in minutes rather than milliseconds. It blocks until
-        it has an answer, so do not call it on a request thread -- use
-        :meth:`submit_research` there and poll the job.
-
-        Passing ``output_schema`` asks for a structured answer instead of prose,
-        as JSON Schema or as the pydantic model to take one from. Adding
-        ``records`` on top of it enriches rows you already hold, one filled-in
-        object per row.
-
-        Args:
-            timeout: Seconds to wait. ``None`` waits as long as the run takes.
-                Running out raises :class:`~web_router.ResearchTimeoutError` and
-                leaves the run going rather than cancelling it.
-        """
-        request = build_research_request(
-            query,
-            output_schema=output_schema,
-            records=records,
-            effort=effort,
-            include_domains=include_domains,
-            exclude_domains=exclude_domains,
-            provider_options=provider_options,
-        )
-        chain = self.get_research_provider(provider)
-        return self._routed(chain, request, budget, lambda r: chain.research(r, timeout=timeout))
-
-    def submit_research(
-        self,
-        query: str,
-        *,
-        provider: str | Provider | ResearchProvider | None = None,
-        output_schema: JsonSchema | None = None,
-        records: list[dict[str, Any]] | None = None,
-        effort: ResearchEffort | None = None,
-        include_domains: list[str] | None = None,
-        exclude_domains: list[str] | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> ResearchJob:
-        """Start a research run and hand back the job, without waiting for it.
-
-        The same call as :meth:`research` up to the point the backend accepts the run. What comes back
-        polls with :meth:`~web_router.ResearchJob.status` and blocks with :meth:`~web_router.ResearchJob.result`,
-        so a caller with something else to do can go and do it.
-        """
-        request = build_research_request(
-            query,
-            output_schema=output_schema,
-            records=records,
-            effort=effort,
-            include_domains=include_domains,
-            exclude_domains=exclude_domains,
-            provider_options=provider_options,
-        )
-        return submitted("research", self.get_research_provider(provider), request, self)
 
     def browse(
         self,
@@ -400,13 +340,12 @@ class WebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
+        **names: Unpack[CallNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and wait.
 
-        A job, like :meth:`research`: the vendor's agent drives one of its own
-        browsers through the task and answers in minutes. It blocks until it
-        has an answer -- use :meth:`submit_browse` where that would hold a
-        request thread.
+        A job, like :meth:`research`: the vendor's agent drives one of its own browsers through the task and answers
+        in minutes. It blocks until then -- use :meth:`submit_browse` where that would hold a request thread.
 
         Args:
             start_url: The page to start on. A backend that cannot find a first
@@ -418,6 +357,7 @@ class WebRouter(
                 Running out raises :class:`~web_router.BrowseTimeoutError` and
                 leaves the task going rather than cancelling it.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -427,7 +367,7 @@ class WebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout))
+        return self._routed(chain, request, budget, lambda r: chain.browse(r, timeout=timeout), goal)
 
     def submit_browse(
         self,
@@ -439,13 +379,14 @@ class WebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without waiting for it.
 
-        The same call as :meth:`browse` up to the point the backend accepts the
-        task; the job polls with :meth:`~web_router.BrowseJob.status` and blocks
-        with :meth:`~web_router.BrowseJob.result`.
+        The same call as :meth:`browse` up to the point the backend accepts the task; the job polls with
+        :meth:`~web_router.BrowseJob.status` and blocks with :meth:`~web_router.BrowseJob.result`.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -456,76 +397,21 @@ class WebRouter(
         )
         return submitted("browse", self.get_browse_provider(provider), request, self)
 
-    def open_browser(
-        self,
-        provider: str | Provider | BrowserProvider | None = None,
-        *,
-        proxy_country: str | None = None,
-        stealth: StealthLevel | None = None,
-        solve_captchas: bool | None = None,
-        profile: str | None = None,
-        persist_profile: bool | None = None,
-        timeout: float | None = None,
-        idle_timeout: float | None = None,
-        viewport: Viewport | None = None,
-        headless: bool | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> BrowserHandle:
-        """Open a browser session through ``provider`` (or the router's default).
-
-        Returns a handle rather than an answer: connect Playwright, browser-use
-        or Stagehand to :attr:`~web_router.BrowserHandle.cdp_url` and drive it.
-        Use the handle as a context manager so the session is released however
-        the block ends -- it is billed until it is::
-
-            with router.open_browser(timeout=300) as browser:
-                page = playwright.chromium.connect_over_cdp(browser.cdp_url)
-
-        Args:
-            stealth: How hard the backend hides the automation: ``"off"``,
-                ``"low"`` or ``"high"`` -- see :data:`~web_router.StealthLevel`.
-                Unset keeps the backend's own default. A backend without the
-                level raises :class:`~web_router.UnsupportedParameterError`
-                rather than serving another one, and one that serves it only
-                beside another option raises
-                :class:`~web_router.MissingParameterError` when that one is unset.
-            timeout: Seconds the session may live. Left unset, a backend that
-                maps a lifetime limit is sent
-                :data:`~web_router.constants.BROWSER_TIMEOUT` rather than its
-                own default, which on some is hours. The only way past that
-                default is to pass a larger ``timeout`` explicitly.
-        """
-        request = build_browser_request(
-            proxy_country=proxy_country,
-            stealth=stealth,
-            solve_captchas=solve_captchas,
-            profile=profile,
-            persist_profile=persist_profile,
-            timeout=timeout,
-            idle_timeout=idle_timeout,
-            viewport=viewport,
-            headless=headless,
-            provider_options=provider_options,
-        )
-        return self._track(self.get_browser_provider(provider).open(request))
-
     def close(self) -> None:
         """Release every browser session still open, then close every provider, and the router, built here.
 
-        A provider passed in already constructed is the caller's to close; this
-        router never cached it and must not shut its client down. Sessions are
-        released whichever provider opened them, since this router opened them.
-        A session whose release fails stays tracked, so calling this again
-        retries it. A call a benchmark timed out on may still be running on
-        its thread; it is waited for first -- bounded by that provider's own
-        HTTP timeout -- so no client is closed under a live call.
+        A provider passed in already constructed is the caller's to close; this router never cached it and must not
+        shut its client down. Sessions are released whichever provider opened them, since this router opened them.
+        A session whose release fails stays tracked, so calling this again retries it. A call a benchmark timed out
+        on may still be running on its thread; it is waited for first -- bounded by that provider's own HTTP
+        timeout -- so no client is closed under a live call.
         """
         self._stragglers.join()
         with ExitStack() as stack:
-            # Callbacks run last-in, first-out: the providers are pushed first
-            # so they close after the releases, which need their clients. A
-            # release that fails does not stop the rest.
+            # Callbacks run last-in, first-out: the providers are pushed first so they close after the releases,
+            # which need their clients. A release that fails does not stop the rest.
             stack.callback(self._close_router)
+            stack.callback(self._close_cache)
             stack.callback(self._close_vendors)
             for instance in self._all_instances():
                 stack.callback(instance.close)
@@ -552,13 +438,16 @@ class AsyncWebRouter(
     _BaseRouter[AsyncBrowserHandle],
     AsyncSearch,
     AsyncCore,
+    AsyncBrowser,
     AsyncWarmup,
     AsyncAnswer,
     AsyncLiveData,
     AsyncBenchmark,
     AsyncPlan,
+    AsyncResearch,
     AsyncBudget,
     AsyncVendors,
+    AsyncReattach,
 ):
     """Asynchronous router.
 
@@ -566,65 +455,6 @@ class AsyncWebRouter(
         >>> async with AsyncWebRouter("nimble") as router:
         ...     response = await router.search("latest nvidia earnings")
     """
-
-    async def research(
-        self,
-        query: str,
-        *,
-        provider: str | Provider | ResearchProvider | None = None,
-        output_schema: JsonSchema | None = None,
-        records: list[dict[str, Any]] | None = None,
-        effort: ResearchEffort | None = None,
-        include_domains: list[str] | None = None,
-        exclude_domains: list[str] | None = None,
-        timeout: float | None = RESEARCH_TIMEOUT,
-        provider_options: dict[str, Any] | None = None,
-        budget: Budget | None = None,
-    ) -> ResearchResponse:
-        """Research a question through ``provider`` (or the router's default), and await it.
-
-        As on the sync router, except that waiting gives the event loop back
-        rather than holding a thread -- which is what makes running several
-        research questions at once reasonable here and not there.
-        """
-        request = build_research_request(
-            query,
-            output_schema=output_schema,
-            records=records,
-            effort=effort,
-            include_domains=include_domains,
-            exclude_domains=exclude_domains,
-            provider_options=provider_options,
-        )
-        chain = self.get_research_provider(provider)
-        return await self._arouted(chain, request, budget, lambda r: chain.aresearch(r, timeout=timeout))
-
-    async def submit_research(
-        self,
-        query: str,
-        *,
-        provider: str | Provider | ResearchProvider | None = None,
-        output_schema: JsonSchema | None = None,
-        records: list[dict[str, Any]] | None = None,
-        effort: ResearchEffort | None = None,
-        include_domains: list[str] | None = None,
-        exclude_domains: list[str] | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> ResearchJob:
-        """Start a research run and hand back the job, without awaiting it.
-
-        Await :meth:`~web_router.ResearchJob.aresult` when you want the answer.
-        """
-        request = build_research_request(
-            query,
-            output_schema=output_schema,
-            records=records,
-            effort=effort,
-            include_domains=include_domains,
-            exclude_domains=exclude_domains,
-            provider_options=provider_options,
-        )
-        return await asubmitted("research", self.get_research_provider(provider), request, self)
 
     async def browse(
         self,
@@ -638,11 +468,13 @@ class AsyncWebRouter(
         timeout: float | None = BROWSE_TIMEOUT,
         provider_options: dict[str, Any] | None = None,
         budget: Budget | None = None,
+        **names: Unpack[CallNames[BrowseProvider]],
     ) -> BrowseResponse:
         """Hand a task to a hosted browser agent through ``provider`` (or the router's default), and await it.
 
         As on the sync router, except that waiting gives the event loop back.
         """
+        provider, provider_options, goal = call_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -652,7 +484,7 @@ class AsyncWebRouter(
             provider_options=provider_options,
         )
         chain = self.get_browse_provider(provider)
-        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout))
+        return await self._arouted(chain, request, budget, lambda r: chain.abrowse(r, timeout=timeout), goal)
 
     async def submit_browse(
         self,
@@ -664,11 +496,13 @@ class AsyncWebRouter(
         max_steps: int | None = None,
         allowed_domains: list[str] | None = None,
         provider_options: dict[str, Any] | None = None,
+        **names: Unpack[VendorNames[BrowseProvider]],
     ) -> BrowseJob:
         """Start a browse task and hand back the job, without awaiting it.
 
         Await :meth:`~web_router.BrowseJob.aresult` when you want the answer.
         """
+        provider, provider_options = vendor_names(provider, provider_options, names)
         request = build_browse_request(
             task,
             start_url=start_url,
@@ -679,47 +513,6 @@ class AsyncWebRouter(
         )
         return await asubmitted("browse", self.get_browse_provider(provider), request, self)
 
-    async def open_browser(
-        self,
-        provider: str | Provider | BrowserProvider | None = None,
-        *,
-        proxy_country: str | None = None,
-        stealth: StealthLevel | None = None,
-        solve_captchas: bool | None = None,
-        profile: str | None = None,
-        persist_profile: bool | None = None,
-        timeout: float | None = None,
-        idle_timeout: float | None = None,
-        viewport: Viewport | None = None,
-        headless: bool | None = None,
-        provider_options: dict[str, Any] | None = None,
-    ) -> AsyncBrowserHandle:
-        """Open a browser session through ``provider`` (or the router's default).
-
-        Awaited for the handle, like :meth:`submit_research` is for its job,
-        and the handle is then an async context manager::
-
-            async with await router.open_browser() as browser:
-                page = await playwright.chromium.connect_over_cdp(browser.cdp_url)
-
-        ``stealth`` takes the same levels, and ``timeout`` defaults, as on the
-        sync router; again the only way past that default is to pass a larger
-        one explicitly.
-        """
-        request = build_browser_request(
-            proxy_country=proxy_country,
-            stealth=stealth,
-            solve_captchas=solve_captchas,
-            profile=profile,
-            persist_profile=persist_profile,
-            timeout=timeout,
-            idle_timeout=idle_timeout,
-            viewport=viewport,
-            headless=headless,
-            provider_options=provider_options,
-        )
-        return self._track(await self.get_browser_provider(provider).aopen(request))
-
     async def aclose(self) -> None:
         """Release every browser session still open, then close every provider, and the router, built here.
 
@@ -727,8 +520,8 @@ class AsyncWebRouter(
         """
         async with AsyncExitStack() as stack:
             stack.push_async_callback(self._aclose_router)
+            stack.push_async_callback(self._aclose_cache)
             stack.push_async_callback(self._aclose_vendors)
-
             for instance in self._all_instances():
                 stack.push_async_callback(instance.aclose)
             for handle in self._open_handles():

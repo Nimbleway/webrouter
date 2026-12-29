@@ -1,0 +1,493 @@
+{
+  "vendor": "metalpriceapi",
+  "name": "MetalpriceAPI",
+  "category": "finance",
+  "summary": "Live and historical precious-metal and currency rates: latest, by date, hourly, OHLC, time series, change, conversion and gold by karat.",
+  "docs_url": "https://metalpriceapi.com/documentation",
+  "pricing_url": "https://metalpriceapi.com/pricing",
+  "base_url": "https://{host}/v1",
+  "settings": {
+    "host": {
+      "env": [
+        "METALPRICEAPI_HOST"
+      ],
+      "default": "api.metalpriceapi.com",
+      "choices": [
+        "api.metalpriceapi.com",
+        "api-eu.metalpriceapi.com"
+      ],
+      "description": "US (default) or EU server."
+    }
+  },
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "METALPRICEAPI_API_KEY"
+        ],
+        "description": "A MetalpriceAPI key (metalpriceapi.com dashboard; free plan available). Sent in the X-API-KEY header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-KEY",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Rates are units per 1 base: with base USD, XAU is ounces of gold per dollar; inverse values come as USDXAU-style keys.",
+    "Monthly quota; symbols and usage are free. Live data is delayed by plan: daily on Free, down to 15 s on Business. X-API-CURRENT and X-API-QUOTA report usage."
+  ],
+  "sources": [
+    "https://metalpriceapi.com/documentation"
+  ],
+  "endpoints": [
+    {
+      "id": "metalpriceapi.symbols.list",
+      "name": "List symbols",
+      "summary": "Supported currency and metal codes with names. Free.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/symbols",
+      "docs_url": "https://metalpriceapi.com/documentation#api_symbol",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_symbol"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.latest",
+      "name": "Get latest rates",
+      "summary": "Latest metal and currency rates for a base.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/latest",
+      "params": {
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "currencies": {
+          "in": "query",
+          "description": "Comma-separated currency or metal codes; default all.",
+          "example": "XAU,XAG,EUR"
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        },
+        "math": {
+          "in": "query",
+          "description": "Expression applied to each value, e.g. add(multiply(value,1.1),10)."
+        }
+      },
+      "job": "finance.commodities.latest",
+      "docs_url": "https://metalpriceapi.com/documentation#api_realtime",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_realtime"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.historical",
+      "name": "Get rates on a date",
+      "summary": "Rates for one past date (or yesterday), available from 00:05 GMT the next day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{date}",
+      "params": {
+        "date": {
+          "in": "path",
+          "required": true,
+          "description": "YYYY-MM-DD, or yesterday.",
+          "example": "2024-03-04"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "currencies": {
+          "in": "query",
+          "description": "Comma-separated currency or metal codes; default all.",
+          "example": "XAU,XAG,EUR"
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        }
+      },
+      "job": "finance.commodities.historical",
+      "docs_url": "https://metalpriceapi.com/documentation#api_historical",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_historical"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.hourly",
+      "name": "Get hourly rates",
+      "summary": "Hourly rates for one currency or metal, from 2025-06-19 on.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/hourly",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "One currency or metal code.",
+          "example": "XAU"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "start_date": {
+          "in": "query",
+          "description": "YYYY-MM-DD; default today; not with start/end."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "YYYY-MM-DD; default today."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start, UNIX seconds; not with the date parameters."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "End, UNIX seconds; default the current hour."
+        },
+        "date_type": {
+          "in": "query",
+          "description": "today, yesterday or week; overrides the dates. Paid plans.",
+          "enum": [
+            "today",
+            "yesterday",
+            "week"
+          ]
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        },
+        "math": {
+          "in": "query",
+          "description": "Expression applied to each value. Paid plans."
+        }
+      },
+      "notes": [
+        "Up to 2 days per call on the free plan, 7 on paid plans."
+      ],
+      "docs_url": "https://metalpriceapi.com/documentation#api_hourly",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_hourly"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.minutely",
+      "name": "Get minutely rates",
+      "summary": "Per-minute rates for one currency or metal, UTC, from 2026-04-24 on.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/minutely",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "One currency or metal code.",
+          "example": "XAU"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "start_date": {
+          "in": "query",
+          "description": "YYYY-MM-DD, inclusive; default today."
+        },
+        "end_date": {
+          "in": "query",
+          "description": "YYYY-MM-DD, inclusive; default start_date."
+        },
+        "start": {
+          "in": "query",
+          "type": "integer",
+          "description": "Start, UNIX seconds, inclusive."
+        },
+        "end": {
+          "in": "query",
+          "type": "integer",
+          "description": "End, UNIX seconds, exclusive."
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        }
+      },
+      "notes": [
+        "Enterprise plans only; up to 7 days per call."
+      ],
+      "docs_url": "https://metalpriceapi.com/documentation#api_minutely",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_minutely"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.ohlc",
+      "name": "Get OHLC",
+      "summary": "Open, high, low and close for one pair on a GMT trading day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/ohlc",
+      "params": {
+        "currency": {
+          "in": "query",
+          "required": true,
+          "description": "Quote currency or metal.",
+          "example": "USD"
+        },
+        "date": {
+          "in": "query",
+          "required": true,
+          "description": "YYYY-MM-DD.",
+          "example": "2025-01-28"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base; default USD.",
+          "example": "XAU"
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        },
+        "date_type": {
+          "in": "query",
+          "description": "yesterday, week, month or year; overrides date. Paid plans.",
+          "enum": [
+            "yesterday",
+            "week",
+            "month",
+            "year"
+          ]
+        }
+      },
+      "docs_url": "https://metalpriceapi.com/documentation#api_ohlc",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_ohlc"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.convert",
+      "name": "Convert an amount",
+      "summary": "Converts an amount between currencies or metals, live or at a past date's rate.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/convert",
+      "params": {
+        "to": {
+          "in": "query",
+          "required": true,
+          "description": "Target code.",
+          "example": "XAU"
+        },
+        "amount": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Amount to convert.",
+          "example": 100
+        },
+        "from": {
+          "in": "query",
+          "description": "Source code; default USD.",
+          "example": "USD"
+        },
+        "date": {
+          "in": "query",
+          "description": "YYYY-MM-DD for a historical rate."
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        }
+      },
+      "docs_url": "https://metalpriceapi.com/documentation#api_convert",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_convert"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.timeframe",
+      "name": "Get a time series",
+      "summary": "Daily rates between two dates, up to 365 days.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/timeframe",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "required": true,
+          "description": "YYYY-MM-DD.",
+          "example": "2024-01-01"
+        },
+        "end_date": {
+          "in": "query",
+          "required": true,
+          "description": "YYYY-MM-DD.",
+          "example": "2024-01-31"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "currencies": {
+          "in": "query",
+          "description": "Comma-separated currency or metal codes; default all.",
+          "example": "XAU,XAG,EUR"
+        },
+        "unit": {
+          "in": "query",
+          "description": "Metal unit: troy_oz (default), gram or kilogram. Paid plans.",
+          "enum": [
+            "troy_oz",
+            "gram",
+            "kilogram"
+          ]
+        }
+      },
+      "job": "finance.commodities.timeseries",
+      "docs_url": "https://metalpriceapi.com/documentation#api_timeframe",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_timeframe"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.change",
+      "name": "Get rate change",
+      "summary": "Absolute and percent change of rates between two dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/change",
+      "params": {
+        "start_date": {
+          "in": "query",
+          "required": true,
+          "description": "YYYY-MM-DD.",
+          "example": "2024-01-01"
+        },
+        "end_date": {
+          "in": "query",
+          "required": true,
+          "description": "YYYY-MM-DD.",
+          "example": "2024-01-31"
+        },
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "currencies": {
+          "in": "query",
+          "description": "Comma-separated currency or metal codes; default all.",
+          "example": "XAU,XAG,EUR"
+        },
+        "date_type": {
+          "in": "query",
+          "description": "recent, yesterday, week, month or year; overrides the dates.",
+          "enum": [
+            "recent",
+            "yesterday",
+            "week",
+            "month",
+            "year"
+          ]
+        }
+      },
+      "docs_url": "https://metalpriceapi.com/documentation#api_change",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_change"
+      }
+    },
+    {
+      "id": "metalpriceapi.rates.carat",
+      "name": "Get gold price by karat",
+      "summary": "Gold prices from 24k to 6k, live or on a date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/carat",
+      "params": {
+        "base": {
+          "in": "query",
+          "description": "Base currency; default USD.",
+          "example": "USD"
+        },
+        "currency": {
+          "in": "query",
+          "description": "Metal; default XAU."
+        },
+        "date": {
+          "in": "query",
+          "description": "YYYY-MM-DD; default live."
+        }
+      },
+      "notes": [
+        "Paid plans."
+      ],
+      "docs_url": "https://metalpriceapi.com/documentation#api_carat",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_carat"
+      }
+    },
+    {
+      "id": "metalpriceapi.account.usage",
+      "name": "Get usage",
+      "summary": "Plan and requests used, total and remaining this month. Free.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/usage",
+      "job": "account.usage",
+      "docs_url": "https://metalpriceapi.com/documentation#api_usage",
+      "verified": {
+        "docs": "https://metalpriceapi.com/documentation#api_usage"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

@@ -82,16 +82,16 @@ $220, Growth 100,000 for $500.
 <!-- prices: method=search provider=exa -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| default | `exa` | `type=auto` (the default) | Balances quality and speed | $17 per 1k; estimate is the derived upper bound: Exa states $7 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $12–17 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| default | `exa` | `type=auto` (the default) | Balances quality and speed | $17 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $7 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $12–17 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
 | `exa-highlights` | `exa:exa-highlights` | `contents.highlights` instead of text | Query-relevant highlights instead of page text | $17 per 1k; estimate is the derived upper bound: Exa states $7 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $12–17 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
-| `exa-instant` | `exa:exa-instant` (unverified) | `type=instant` | Fastest | $14 per 1k; estimate is the derived upper bound: Exa states $4 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $9–14 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
-| `exa-lite` | `exa:exa-lite` (unverified) | `type=lite` | Lite search, the type `effort=low` sends | $14 per 1k; estimate is the derived upper bound: Exa states $4 per 1k for its lite type plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $9–14 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-11-24 |
+| `exa-instant` | `exa:exa-instant` (unverified) | `type=instant` | Fastest | $14 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $4 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $9–14 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| `exa-lite` | `exa:exa-lite` (unverified) | `type=lite` | Lite search, the type `effort=low` sends | $14 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $4 per 1k for its lite type plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $9–14 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-11-24 |
 | `exa-lite+fast` | `exa:exa-lite+fast` (unverified) | `type=lite`, at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $14 per 1k; same price as the tier at its default depth: Exa bills text per page, whatever its length; the estimate is the derived upper bound: Exa states $4 per 1k for its lite type plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $9–14 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-11-24 |
-| `exa-fast` | `exa:exa-fast` (unverified) | `type=fast` | Low latency | $17 per 1k; estimate is the derived upper bound: Exa states $7 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $12–17 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
-| `exa-deep-lite` | `exa:exa-deep-lite` (unverified) | `type=deep-lite` | Light research with synthesis, ~4s | $22 per 1k; estimate is the derived upper bound: Exa states $12 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $17–22 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| `exa-fast` | `exa:exa-fast` (unverified) | `type=fast` | Low latency | $17 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $7 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $12–17 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| `exa-deep-lite` | `exa:exa-deep-lite` (unverified) | `type=deep-lite` | Light research with synthesis, ~4s | $22 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $12 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $17–22 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
 | `exa-deep-lite+fast` | `exa:exa-deep-lite+fast` (unverified) | `type=deep-lite`, at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $22 per 1k; same price as the tier at its default depth: Exa bills text per page, whatever its length; the estimate is the derived upper bound: Exa states $12 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $17–22 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-11-24 |
-| `exa-deep` | `exa:exa-deep` (unverified) | `type=deep` | Multi-step research | $22 per 1k; estimate is the derived upper bound: Exa states $12 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $17–22 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
-| `exa-deep-reasoning` | `exa:exa-deep-reasoning` (unverified) | `type=deep-reasoning` | Stronger reasoning | $25 per 1k; estimate is the derived upper bound: Exa states $15 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $20–25 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| `exa-deep` | `exa:exa-deep` (unverified) | `type=deep` | Multi-step research | $22 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $12 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $17–22 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
+| `exa-deep-reasoning` | `exa:exa-deep-reasoning` (unverified) | `type=deep-reasoning` | Stronger reasoning | $25 per 1k; the same at `lite` and `fast` and `deep`; estimate is the derived upper bound: Exa states $15 per 1k plus contents at $1 per 1k pages per content type, and web-router asks for text on 5–10 results, so roughly $20–25 per 1k (derived, not stated by Exa) | [exa.ai](https://exa.ai/pricing) | 2026-10-07 |
 <!-- /prices -->
 
 Contents are billed per page per content type, $1 per 1k each: text, highlights
@@ -105,8 +105,8 @@ highlights at the same rate. Results beyond 10 are +$1 per 1k.
 <!-- prices: method=search provider=perplexity -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| default | `perplexity` | `search_type=web` (the default) | General web search | $5 per 1k | [docs.perplexity.ai](https://docs.perplexity.ai/getting-started/pricing) | 2026-10-07 |
-| `perplexity-fast` | `perplexity:perplexity-fast` (unverified) | `search_type=fast` | Lower latency, lower cost | $1 per 1k | [docs.perplexity.ai](https://docs.perplexity.ai/getting-started/pricing) | 2026-10-07 |
+| default | `perplexity` | `search_type=web` (the default) | General web search | $5 per 1k; the same at `lite` and `fast` | [docs.perplexity.ai](https://docs.perplexity.ai/getting-started/pricing) | 2026-12-24 |
+| `perplexity-fast` | `perplexity:perplexity-fast` (unverified) | `search_type=fast` | Lower latency, lower cost | $1 per 1k; the same at `lite` and `fast` | [docs.perplexity.ai](https://docs.perplexity.ai/getting-started/pricing) | 2026-12-24 |
 <!-- /prices -->
 
 A request with several queries is billed as one request.
@@ -116,7 +116,7 @@ A request with several queries is billed as one request.
 <!-- prices: method=search provider=brave -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| default | `brave` | Search plan | Full web results | $5 per 1k; $5 free credit per month | [brave.com](https://brave.com/search/api/) | 2026-10-07 |
+| default | `brave` | Search plan | Full web results | $5 per 1k; the same at `lite`; $5 free credit per month | [brave.com](https://brave.com/search/api/) | 2026-12-24 |
 | `brave-extra-snippets` | `brave:brave-extra-snippets` (unverified) | `extra_snippets=true` | Up to 5 extra excerpts per result | $5 per 1k; included in the search price | [api-dashboard.search.brave.com](https://api-dashboard.search.brave.com/app/documentation/web-search/query) | 2026-10-07 |
 <!-- /prices -->
 
@@ -128,12 +128,12 @@ The LLM Context endpoint (ranked page chunks for an LLM) has no stated price.
 <!-- prices: method=search provider=parallel -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| default | `parallel` | `mode=fast` on `/v1/search` | What web-router calls: fast pinned, Parallel's replacement for the beta default; latency measured on /v1beta | fast lists $1 per 1k; left unknown until route-eval re-runs on /v1, since a price reorders auto's chain | [docs.parallel.ai](https://docs.parallel.ai/search/modes) | 2026-11-09 |
-| `parallel-turbo` | `parallel:parallel-turbo` (unverified) | `mode=turbo` (v1) | ~200 ms, English and Japanese only | $1 per 1k | [docs.parallel.ai](https://docs.parallel.ai/search/modes) | 2026-11-09 |
-| `parallel-turbo+fast` | `parallel:parallel-turbo+fast` (unverified) | `mode=turbo` (v1), at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $1 per 1k; same price as the tier at its default depth: Parallel's pricing page says excerpt length doesn't affect the price | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-11-24 |
-| `parallel-basic` | `parallel:parallel-basic` (unverified) | `mode=basic` (v1) | Longer snippets, ~1 s | $5 per 1k | [docs.parallel.ai](https://docs.parallel.ai/search/modes) | 2026-11-09 |
-| `parallel-advanced` | `parallel:parallel-advanced` (unverified) | `mode=advanced` (/v1's own default; web-router sends `fast`) | Advanced retrieval, ~3 s | $5 per 1k | [docs.parallel.ai](https://docs.parallel.ai/search/modes) | 2026-11-09 |
-| `parallel-advanced+fast` | `parallel:parallel-advanced+fast` (unverified) | `mode=advanced` (/v1's own default; web-router sends `fast`), at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $5 per 1k; same price as the tier at its default depth: Parallel's pricing page says excerpt length doesn't affect the price | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-11-24 |
+| default | `parallel` | `mode=fast` on `/v1/search` | What web-router calls: fast pinned, Parallel's replacement for the beta default; latency measured on /v1beta | fast lists $1 per 1k; left unknown until route-eval re-runs on /v1, since a price reorders auto's chain | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
+| `parallel-turbo` | `parallel:parallel-turbo` (unverified) | `mode=turbo` (v1) | ~200 ms, English and Japanese only | $1 per 1k; the same at `lite` and `fast`; up to 10 results, then $1 per 1k results | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
+| `parallel-turbo+fast` | `parallel:parallel-turbo+fast` (unverified) | `mode=turbo` (v1), at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $1 per 1k; same price as the tier at its default depth: Parallel's pricing page says excerpt length doesn't affect the price | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
+| `parallel-basic` | `parallel:parallel-basic` (unverified) | `mode=basic` (v1) | Longer snippets, ~1 s | $5 per 1k; the same at `lite` and `fast`; up to 10 results, then $1 per 1k results | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
+| `parallel-advanced` | `parallel:parallel-advanced` (unverified) | `mode=advanced` (/v1's own default; web-router sends `fast`) | Advanced retrieval, ~3 s | $5 per 1k; the same at `lite` and `fast`; up to 10 results, then $1 per 1k results | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
+| `parallel-advanced+fast` | `parallel:parallel-advanced+fast` (unverified) | `mode=advanced` (/v1's own default; web-router sends `fast`), at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $5 per 1k; same price as the tier at its default depth: Parallel's pricing page says excerpt length doesn't affect the price | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-12-24 |
 <!-- /prices -->
 
 web-router calls `/v1/search` with `mode=fast` pinned: unset, `/v1` runs
@@ -199,10 +199,10 @@ capped at 1,000 requests an hour per IP ([rate limits](https://docs.keenable.ai/
 <!-- prices: method=search provider=keenable -->
 | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|
-| default | `keenable` | `mode=pro` (Keenable's default; web-router sends none) | Titles, URLs, a snippet per result | $4 per 1k; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-11-18 |
-| `keenable-realtime` | `keenable:keenable-realtime` | `mode=realtime` | The same, faster; its own SKU, at one credit like the default | $4 per 1k; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-11-18 |
+| default | `keenable` | `mode=pro` (Keenable's default; web-router sends none) | Titles, URLs, a snippet per result | $4 per 1k; the same at `lite` and `fast`; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-12-24 |
+| `keenable-realtime` | `keenable:keenable-realtime` | `mode=realtime` | The same, faster; its own SKU, at one credit like the default | $4 per 1k; the same at `lite` and `fast`; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-12-24 |
 | `keenable-realtime+fast` | `keenable:keenable-realtime+fast` (unverified) | `mode=realtime`, at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $4 per 1k; same price as the tier at its default depth: one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-11-24 |
-| `keenable-pro` | `keenable:keenable-pro` (unverified) | `mode=pro` | The default mode, named outright; one credit like the default | $4 per 1k; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-11-18 |
+| `keenable-pro` | `keenable:keenable-pro` (unverified) | `mode=pro` | The default mode, named outright; one credit like the default | $4 per 1k; the same at `lite` and `fast`; one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-12-24 |
 | `keenable-pro+fast` | `keenable:keenable-pro+fast` (unverified) | `mode=pro`, at the `fast` depth | The same tier with each result's text capped at 3,000 characters | $4 per 1k; same price as the tier at its default depth: one credit per search; 100k requests a month free, then $4 per 1k pay as you go ($1 per 1k on dedicated capacity at 100+ RPS); $10 per 1k paid per request over x402; keyless free at 1,000 an hour per IP | [keenable.ai](https://keenable.ai/pricing) | 2026-11-24 |
 <!-- /prices -->
 
@@ -322,6 +322,40 @@ search through `provider_options` costs the same. Billed to the account that own
 | `apify` | default (Google) | Titles, URLs, a snippet and a date per result; the engine's own search block in `raw` | $1.50 per 1k; per search of one results page, on the Starter plan's Bronze Store tier; $5 per 1k on the Free plan, $1.25 on Silver, $1 on Gold and above; DuckDuckGo through provider_options is charged the same | [apify.com](https://apify.com/apify/web-search) | 2026-11-25 |
 <!-- /prices -->
 
+### Jina
+
+Billed by tokens from one balance shared with Reader ([pricing](https://jina.ai/reader)): each search costs a
+fixed number, from 10,000; reading each result's page adds the tokens it returns. Unlike Reader, search
+needs a key.
+
+<!-- prices: method=search provider=jina -->
+| Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|---|
+| `lite` (default) | `jina`, `jina:lite` | `X-Respond-With: no-content` (the default) | Titles, URLs and descriptions; no page read | billed by tokens; a fixed number of tokens per search, from 10,000, at about $50 per 1B tokens (Standard); 10M free tokens with a new key | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+| `deep` | `jina:deep` | No `X-Respond-With` | The whole page | billed by tokens; each result's page is read, and billed by the tokens it returns on top of the search's own | [jina.ai](https://jina.ai/reader) | 2026-11-24 |
+<!-- /prices -->
+
+### Oxylabs (Web Scraper API)
+
+Per successful result ([pricing](https://oxylabs.io/products/scraper-api/serps)): one parsed Google page of the
+`google_search` source is $1.00 per 1k without JavaScript rendering on the entry plan, less on larger plans.
+
+<!-- prices: method=search provider=oxylabs -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `oxylabs` | `google_search`, parsed | Titles, URLs and Google's snippets | $1 per 1k; Google without JavaScript rendering, $1.00 per 1k on the entry plan and less on larger plans; the estimate takes the top | [oxylabs.io](https://oxylabs.io/products/scraper-api/serps) | 2026-11-24 |
+<!-- /prices -->
+
+### Diffbot
+
+Per query ([Web Search API](https://www.diffbot.com/docs/web-search/)): 1 credit, at the base rate of $1 per 1k credits.
+
+<!-- prices: method=search provider=diffbot -->
+| Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
+|---|---|---|---|---|---|
+| `diffbot` | default | Each search result includes relevance score, highlight chunks, and a publish date if found. | $1 per 1k; 1 credit per query. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/web-search/) | 2026-12-11 |
+<!-- /prices -->
+
 ### AWS AgentCore Web Search
 
 Billed by AWS to the account that owns the gateway: per query, plus the
@@ -396,6 +430,7 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | browserbase | `browserbase-proxies` | `browserbase:browserbase-proxies` (unverified) | `proxies=true` | Fetched through Browserbase's proxies | $4 per 1k; $4 per 1k with proxies against $1 without | [www.browserbase.com](https://www.browserbase.com/pricing) | 2026-11-17 |
 | specstream | default | — | markdown (default) or text | — | $0.80 per 1k; per page read; a page that gives no text is not charged | [specstream.ai](https://specstream.ai/agents.md) | 2026-11-19 |
 | apify | default | — | markdown (default), html or text | — | $1.50 per 1k; per successful fetch through Apify's unblocker, Free and Starter (Bronze) Store tiers; $1.25 on Silver, $1 on Gold and above | [apify.com](https://apify.com/apify/web-fetch) | 2026-11-25 |
+| diffbot | default | — | markdown (`mode=llm`, default) or text | — | $1 per 1k; 1 credit per page. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/credits) | 2026-12-11 |
 <!-- /prices -->
 
 ## Templates (Extract Templates)
@@ -473,6 +508,7 @@ request. Each row is the vendor tier web-router's normalized `effort` maps to
 | linkup | `high` (default) | `L`, 5 to 10 minutes | $1.50 per run; Linkup's own default | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | linkup | `max` | `XL`, 10 to 20 minutes | $2.50 per run | [docs.linkup.so](https://docs.linkup.so/pages/documentation/endpoints/research/overview.md) | 2026-10-07 |
 | you | default | — | no price recorded here yet | — | — |
+| diffbot | default | — | free; limited-time research preview; at most 2 concurrent requests | [www.diffbot.com](https://www.diffbot.com/docs/search-agent/) | 2026-12-22 |
 <!-- /prices -->
 
 **Perplexity has no per-run price.** A run costs its tokens plus each tool call:
@@ -503,6 +539,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 | anchor | $0.05 an hour; plus $0.01 per browser created; proxy $8 per GB (Anchor's proxy), $0.20 per GB own or none; plans Free ($5 credit) to Growth ($2,000/mo); stealth and captcha are plan features. The pricing page's worked example shows $0.09 an hour and no creation fee: recheck before quoting | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-10-07 |
 | kernel | no price recorded here yet | — | — |
 | local | free; the caller's own Chromium | — | — |
+| lightpanda | free; runs on your own machine: an open-source (AGPL-3.0) binary, no account and no per-minute charge | [github.com](https://github.com/lightpanda-io/browser) | 2026-12-20 |
 <!-- /prices -->
 
 ## Browse tasks (hosted browser agents)
@@ -510,6 +547,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 <!-- prices: method=browse -->
 | Backend | Mode | Setup | What web-router sends | What it returns | Estimated price | Source | Checked |
 |---|---|---|---|---|---|---|---|
+| anchor | default | — | Perform Web Task `/v1/tools/perform-web-task` | — | $0.06 per run; $0.01 per browser, plus per AI step by model tier: Light $0.01, Standard $0.05, High Performance $0.10, your own model key $0.01; browser time $0.05 per hour and proxy traffic billed on top. The floor is one browser and one Standard step; a 3-step task on the default agent cost $0.16 on 2026-12-10 | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-10 |
 | browser-use | default | — | legacy v2 `/api/v2/tasks` | — | $0.01 per run; per task, plus per agent step by model: `browser-use-2.0` (the default) $0.006, `gemini-flash-lite-latest` $0.005, `gemini-flash-latest` $0.0075, `o3` $0.03, Claude Sonnet $0.05; browser time $0.02 per hour and residential proxy $5 per GB are billed on top for Cloud | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-10-07 |
 | browser-use | `browser-use-gpt-5.6-luna` | `browser-use:browser-use-gpt-5.6-luna` (unverified) | `llm=gpt-5.6-luna` | The agent on `gpt-5.6-luna` | $0.004 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |
 | browser-use | `browser-use-gemini-flash-lite-latest` | `browser-use:browser-use-gemini-flash-lite-latest` (unverified) | `llm=gemini-flash-lite-latest` | The agent on `gemini-flash-lite-latest` | $0.005 per agent step on the v2 API; the steps a task takes are not known before it runs, and browser time and proxies are billed on top | [docs.browser-use.com](https://docs.browser-use.com/cloud/legacy/agent) | 2026-11-18 |

@@ -15,7 +15,7 @@
             }
           ],
           "default": null,
-          "description": "The most the call may spend, in US dollars, at estimated list prices.\n\nUnder a cost cap, a candidate whose price is unknown is never run.",
+          "description": "The most the call may spend, in US dollars, at estimated list prices.\n\nUnder a cost cap, a candidate whose price is unknown is never run, unless :attr:`unpriced` sets a flat estimate.",
           "title": "Max Cost Usd"
         },
         "time_limit_s": {
@@ -37,10 +37,48 @@
           "description": "Under a time cap, drop the candidates with no measured p90 latency instead of trying them.",
           "title": "Strict",
           "type": "boolean"
+        },
+        "unpriced": {
+          "anyOf": [
+            {
+              "enum": [
+                "deny",
+                "unmetered"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What an attempt with no known price counts as. ``None``: it never runs under a cost cap, and runs with none.\n``\"deny\"``: it never runs. A number: a flat estimate in US dollars, held to the cost cap and counted once per\nattempt, whatever the request holds: an extract of 10 URLs, or a raced one, counts it once. ``\"unmetered\"``: it\nruns with no price assumed, only a cost its response reports recorded, so it is refused beside a cost cap, a\nshared budget's included.",
+          "title": "Unpriced"
         }
       },
       "title": "Budget",
-      "type": "object"
+      "type": "object",
+      "if": {
+        "properties": {
+          "unpriced": {
+            "const": "unmetered"
+          }
+        },
+        "required": [
+          "unpriced"
+        ]
+      },
+      "then": {
+        "properties": {
+          "max_cost_usd": {
+            "type": "null"
+          }
+        }
+      }
     },
     "Candidate": {
       "description": "One (tool, provider) pair, or one of its vendor modes, that could serve the call, with its cost and time.",
@@ -143,7 +181,7 @@
       "type": "array"
     },
     "deadline_s": {
-      "description": "Seconds the router has to answer before the static order is used instead.",
+      "description": "Seconds the router has to answer before the call runs on the static order instead, or by its own goal.",
       "title": "Deadline S",
       "type": "number"
     },
@@ -205,6 +243,25 @@
       "default": null,
       "description": "What the router is asked to prefer among the candidates: ``cheap``, ``fast`` or ``accurate``; ``None`` for no\npreference. A router built with one sets it on the request it asks or sends; it orders, and ``budget`` caps.",
       "title": "Prefer"
+    },
+    "optimize_for": {
+      "anyOf": [
+        {
+          "enum": [
+            "balanced",
+            "cost",
+            "speed",
+            "quality"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The goal to rank this request by: the call's own, else the one the client's router was built with. It wins\nover the goal of the router that receives the request, which applies only when this is ``None``.\nSet, it decides ``prefer``: the same goal by its older value, and ``None`` for ``balanced``.",
+      "title": "Optimize For"
     }
   },
   "required": [
@@ -242,7 +299,8 @@
       "budget": {
         "max_cost_usd": 0.05,
         "time_limit_s": 30.0,
-        "strict": false
+        "strict": false,
+        "unpriced": null
       },
       "pinned_tool": null
     }

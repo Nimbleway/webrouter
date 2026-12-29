@@ -1,16 +1,12 @@
 """The seam in ``auto``'s fallback loops: a per-call order, and a hook before each attempt.
 
-Experimental. Every ``auto`` chain that can be routed -- search, extract,
-answer, research and browse -- passes the members eligible for a request
-through :func:`in_call_order` and asks :func:`admitted` before it tries each
-one, and tells it through :func:`failed` when a member fails. With no
-:class:`CallRoute` in force, as on every call today, the order is the
-configured chain and every member is admitted, so ``auto`` behaves exactly as
-it always has.
+Experimental. Every ``auto`` chain that can be routed -- search, extract, answer, research and browse -- passes the
+members eligible for a request through :func:`in_call_order` and asks :func:`admitted` before it tries each one, and
+tells it through :func:`failed` when a member fails. With no :class:`CallRoute` in force, as on every call today, the
+order is the configured chain and every member is admitted, so ``auto`` behaves exactly as it always has.
 
-A route is held in a context variable, as the per-call deadline is, because it
-belongs to the call and not to the request, and would otherwise have to be
-threaded through every provider between the router and the chain.
+A route is held in a context variable, as the per-call deadline is, because it belongs to the call and not to the
+request, and would otherwise have to be threaded through every provider between the router and the chain.
 """
 
 from __future__ import annotations
@@ -23,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from web_router.constants_errors import MSG_KEY_REFUSED
+from web_router.routing.attempt_hooks import screened
 from web_router.routing.contract import ToolName, candidate_id
 from web_router.routing.entry_names import split_entry
 from web_router.types import NormalizedRequest
@@ -37,13 +34,10 @@ class Attempt:
 
     tool: ToolName
     """The method being called."""
-
     provider: str
     """The member, by registry name."""
-
     request: NormalizedRequest
     """The request the member would be sent: in :attr:`mode`, when it has one."""
-
     mode: str | None = None
     """The vendor mode a router's ``attempts`` named for it; ``None`` for the backend's default."""
 
@@ -80,10 +74,11 @@ class CallRoute:
 
     before_attempt: AttemptHook | None = None
     """Called before each attempt. ``None`` admits every member."""
-
+    could_run: AttemptHook | None = None
+    """Asked ahead of a member's turn, with the call's own request, so it must be quick and hold nothing: a member
+    with only refused ones after it is the last, which ``hop_timeout`` does not cap. ``None`` expects all to run."""
     on_failure: FailureHook | None = None
     """Called when a member fails and the chain moves on. ``None`` notes nothing."""
-
     on_answer: AnswerHook | None = None
     """Called when a member ``auto`` retried a batch's failed URLs on read some of them. ``None`` notes nothing."""
 
@@ -146,9 +141,13 @@ def admitted(tool: ToolName, provider: str, request: NormalizedRequest) -> bool:
 
 
 def admits(attempt: Attempt) -> bool:
-    """Whether the call's hook lets ``auto`` make ``attempt`` next. With no hook, always."""
-    route = _ROUTE.get()
-    return route is None or route.before_attempt is None or route.before_attempt(attempt)
+    """Whether the hooks in force (:mod:`.attempt_hooks`), then the call's, let it make ``attempt``; with none, yes."""
+    return screened(attempt) and route_admits(attempt)
+
+
+def route_admits(attempt: Attempt) -> bool:
+    """Whether the call's own hook lets it make ``attempt``; with no route or no hook, yes."""
+    return (route := _ROUTE.get()) is None or route.before_attempt is None or route.before_attempt(attempt)
 
 
 def refunded(attempt: Attempt) -> None:

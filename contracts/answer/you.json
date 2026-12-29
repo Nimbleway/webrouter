@@ -54,7 +54,8 @@
     }
   },
   "not_mapped": [
-    "locale"
+    "locale",
+    "safe_search"
   ],
   "source": [
     "https://you.com/docs/guides/answer.md"
@@ -80,7 +81,7 @@
     },
     "safesearch": {
       "status": "passthrough",
-      "note": "off, moderate (the default) or strict; no normalized field."
+      "note": "off, moderate (the default) or strict; no normalized field. Not mapped to safe_search: You's search API returned the same results for 'off' and 'strict' on an adult query (live 2026-12-20)."
     }
   }
 }

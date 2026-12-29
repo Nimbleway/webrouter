@@ -1,0 +1,407 @@
+{
+  "vendor": "netapi",
+  "name": "NetAPI",
+  "category": "security",
+  "summary": "Domain and IP data from an index of the registered domains of 1,500+ zones: a domain's nameservers, hosting, registrar and dates, the domains hosted on an IPv4 address, newly registered domains, a compromised domain and IP feed, the NetAPI Top 1M, and zone, registrar and DNS provider statistics.",
+  "docs_url": "https://netapi.com/help/api/",
+  "pricing_url": "https://netapi.com/plans/",
+  "base_url": "https://netapi.com/api-json",
+  "auth": {
+    "credentials": {
+      "api_token": {
+        "env": [
+          "NETAPI_API_TOKEN"
+        ],
+        "required": false,
+        "description": "A NetAPI API token (netapi.com dashboard). Optional for the free methods, where it raises the limits; lookup-domain, lookup-ip and me need one, and a free account's token is enough"
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_token}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Limits are counted per account, or per IP address without a token, and reset at 00:00 UTC; a 429 carries retry_after and a Retry-After header. Without a token: 30 a minute and 1,000 a day for the free methods, 20 a day for the statistics methods, 50 a day for search-new.",
+    "Lookups (lookup-domain, lookup-ip) need a token: 50 a day on a free account, more with a plan. Every request counts once, whatever its size.",
+    "Errors are JSON, {\"error\": {\"code\", \"message\"}}, with the HTTP status: 400 missing or malformed parameter, 401 missing or invalid token, 403 plan needed, 404 nothing known, 429 limit reached, 503 data unavailable for a moment.",
+    "The rankings, the compromised feed and the statistics are published under CC BY 4.0, credit NetAPI."
+  ],
+  "sources": [
+    "https://netapi.com/help/api/",
+    "https://netapi.com/plans/"
+  ],
+  "curated": "2026-12-17",
+  "endpoints": [
+    {
+      "id": "netapi.domain.lookup",
+      "name": "Look up a domain",
+      "summary": "Nameservers and their DNS provider, host name, hosting IP with its country and network (AS), the number of domains on that IP, registration and expiry dates, registrar, the date of the last WHOIS check, whether the domain is in the compromised feed now, and its NetAPI Top 1M rank.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup-domain/",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Registered domain.",
+          "example": "github.com"
+        }
+      },
+      "notes": [
+        "Needs a token (a free account is enough); counts against the daily lookup limit."
+      ],
+      "job": "domain.overview",
+      "credentials": [
+        "api_token"
+      ],
+      "docs_url": "https://netapi.com/help/api/#lookup-domain",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#lookup-domain"
+      }
+    },
+    {
+      "id": "netapi.ip.domains",
+      "name": "List the domains on an IPv4 address",
+      "summary": "The domains hosted on an IPv4 address, most popular first when the address hosts up to 1,000 of them, with each domain's host name, nameservers, registrar, dates, Top 1M rank and compromised flag; for the address its total, network, country and /24.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/lookup-ip/",
+      "params": {
+        "ip": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "IPv4 address.",
+          "example": "107.180.56.148"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Domains per request, 1 to 1000, default 100.",
+          "example": 10
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "Page of limit domains, from 1.",
+          "example": 1
+        }
+      },
+      "notes": [
+        "Needs a token (a free account is enough); one request counts once against the daily lookup limit, whatever its size.",
+        "Only the first 1,000 domains of an address can be read (the first 100 on a free account); page through them with limit and page. IPv4 only."
+      ],
+      "job": "ip.domains",
+      "credentials": [
+        "api_token"
+      ],
+      "docs_url": "https://netapi.com/help/api/#lookup-ip",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#lookup-ip"
+      }
+    },
+    {
+      "id": "netapi.security.check",
+      "name": "Check a domain or IP against the compromised feed",
+      "summary": "Whether a domain is in the current compromised domain list, or an IPv4 address attacked NetAPI's honeypot sensors in the last 48 hours (listed_now), or was listed earlier (listed_ever; an IP within the last 30 days); for a domain also how it got into the list (threat_type) and its registrar.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/compromised-check/",
+      "params": {
+        "value": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Domain name, URL, host name or IP address.",
+          "example": "github.com"
+        }
+      },
+      "notes": [
+        "A host name is matched against its parent domains too."
+      ],
+      "job": "ip.reputation",
+      "docs_url": "https://netapi.com/help/api/#compromised-check",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#compromised-check",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.domains.new.search",
+      "name": "Search newly registered domains",
+      "summary": "Domains added in the last 1 to 7 daily lists whose name contains or starts with a text, newest first: brand monitoring and look-alike checks.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search-new/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Text to look for, 4 or more characters.",
+          "example": "paypal"
+        },
+        "days": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 to 7, default 1 (the latest daily list).",
+          "example": 2
+        },
+        "tld": {
+          "in": "query",
+          "type": "string",
+          "description": "Only one zone, without the dot.",
+          "example": "com"
+        },
+        "match": {
+          "in": "query",
+          "type": "string",
+          "description": "contains (default) or starts.",
+          "example": "contains",
+          "enum": [
+            "contains",
+            "starts"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return; at most 100 without a token.",
+          "example": 10
+        }
+      },
+      "notes": [
+        "Without a token: 6 a minute, 50 a day, 100 rows per answer; a token raises them.",
+        "truncated is true when more matches exist."
+      ],
+      "job": "domain.search",
+      "docs_url": "https://netapi.com/help/api/#search-new",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#search-new",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.domain.rank",
+      "name": "Get a domain's NetAPI Top 1M rank",
+      "summary": "Position of a domain in the daily NetAPI Top 1M and inside its zone.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/domain-rank/",
+      "params": {
+        "domain": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Registered domain.",
+          "example": "github.com"
+        }
+      },
+      "job": "domain.rank",
+      "docs_url": "https://netapi.com/help/api/#domain-rank",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#domain-rank",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.top1m.list",
+      "name": "Read a slice of the NetAPI Top 1M",
+      "summary": "Rows of the daily NetAPI Top 1M ranking of the most popular domains, from a rank onward.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/top-1m/",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return, default 10.",
+          "example": 10
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip.",
+          "example": 0
+        }
+      },
+      "notes": [
+        "The whole list is one CSV file, linked as csv in the answer."
+      ],
+      "job": "domain.rank",
+      "docs_url": "https://netapi.com/help/api/#top-1m",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#top-1m",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.country.top_websites",
+      "name": "List a country's most visited websites",
+      "summary": "The 1,000 websites users in a country visit most, on any zone, with their rank in the country and global_rank in the Top 1M.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/top-websites/",
+      "params": {
+        "country": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Country name or two-letter code.",
+          "example": "de"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to return, default 10.",
+          "example": 10
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Rows to skip; offset + limit at most 1,000.",
+          "example": 0
+        }
+      },
+      "job": "domain.rank",
+      "docs_url": "https://netapi.com/help/api/#top-websites",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#top-websites",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.tld.stats",
+      "name": "Get a domain zone's statistics",
+      "summary": "Registry, active, new and deleted domains, growth over 7 to 365 days, rank by size, the share of compromised domains, presence in the Top 1M, and the zone's policies and description.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/tld-stats/",
+      "params": {
+        "tld": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Zone without the dot.",
+          "example": "io"
+        }
+      },
+      "notes": [
+        "Without a token: 10 a minute, 20 a day (shared with registrar-info and dns-provider-info)."
+      ],
+      "job": "tld.stats",
+      "docs_url": "https://netapi.com/help/api/#tld-stats",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#tld-stats",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.zones.list",
+      "name": "List the domain zones",
+      "summary": "Every zone with its active, new and deleted domains of the day.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/zones/",
+      "params": {
+        "min_domains": {
+          "in": "query",
+          "type": "integer",
+          "description": "Only zones with at least this many active domains.",
+          "example": 5000000
+        },
+        "cctld": {
+          "in": "query",
+          "type": "integer",
+          "description": "1 = country zones only, 0 = the others.",
+          "example": 1,
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "job": "tld.stats",
+      "docs_url": "https://netapi.com/help/api/#zones",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#zones",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.registrar.info",
+      "name": "Get a registrar's statistics",
+      "summary": "Domains under management, rank by size, the share of compromised domains and the registrar's page.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/registrar-info/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Name, brand or IANA id.",
+          "example": "namecheap"
+        }
+      },
+      "notes": [
+        "other_matches lists the other registrars the query fits."
+      ],
+      "job": "domain.registrar",
+      "docs_url": "https://netapi.com/help/api/#registrar-info",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#registrar-info",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.dns_provider.info",
+      "name": "Get a DNS provider's statistics",
+      "summary": "Domains using the provider, its market share and the change of the share over 30 days and a year.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dns-provider-info/",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Alias, name or nameserver root.",
+          "example": "cloudflare"
+        }
+      },
+      "job": "domain.dns",
+      "docs_url": "https://netapi.com/help/api/#dns-provider-info",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#dns-provider-info",
+        "live": "2026-12-17"
+      }
+    },
+    {
+      "id": "netapi.account.me",
+      "name": "Check a token and its limits",
+      "summary": "The account behind the token, its plan and the limits that apply to it.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me/",
+      "params": {},
+      "notes": [
+        "Not counted against any limit."
+      ],
+      "job": "account.validate",
+      "credentials": [
+        "api_token"
+      ],
+      "docs_url": "https://netapi.com/help/api/#me",
+      "verified": {
+        "docs": "https://netapi.com/help/api/#me"
+      }
+    }
+  ]
+}

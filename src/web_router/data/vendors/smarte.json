@@ -1,0 +1,607 @@
+{
+  "vendor": "smarte",
+  "name": "SMARTe",
+  "category": "enrichment",
+  "summary": "B2B contact and company data: person and company enrichment, work emails, mobile numbers, funding and technographics, plus filtered discovery of people and companies.",
+  "docs_url": "https://docs.smarte.pro/docs/enrich-api",
+  "base_url": "https://api.smarte.pro",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "SMARTE_API_KEY"
+        ],
+        "description": "A SMARTe organization API key (from your SMARTe workspace or administrator). Sent in the apikey header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "apikey",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Every call is a POST with a JSON body and is a read.",
+    "Credits are checked before each call and charged only when data is returned; the credits-deducted response header gives the charge.",
+    "Rate limits depend on the contract; 429 means back off and retry.",
+    "Starting tracking, untracking, webhooks, key management and the Agent APIs (which need a per-agent key) are not in this entry."
+  ],
+  "sources": [
+    "https://docs.smarte.pro/llms.txt",
+    "https://docs.smarte.pro/docs/authentication",
+    "https://docs.smarte.pro/docs/credit-usage-and-limits",
+    "https://docs.smarte.pro/docs/credit-usage"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "smarte.discover.company",
+      "name": "Find companies by filter",
+      "summary": "The Company Discover API returns a list of companies that match the filters provided in the request.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/discover/company",
+      "params": {
+        "companyFilters": {
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Company-level search filters.",
+          "example": {
+            "industry": {
+              "include": [
+                "Business Services"
+              ]
+            },
+            "country": {
+              "include": [
+                "United States"
+              ]
+            }
+          }
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination configuration for result sets."
+        },
+        "sortInfo": {
+          "in": "body",
+          "type": "object",
+          "description": "Sorting configuration."
+        },
+        "suppression": {
+          "in": "body",
+          "type": "object",
+          "description": "Suppression list configuration."
+        },
+        "maxRecords": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum total records to return across all pages."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Preview mode is free; records returned in All mode cost credits per record."
+      ],
+      "job": "company.search",
+      "docs_url": "https://docs.smarte.pro/reference/discovercompany",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/discovercompany"
+      }
+    },
+    {
+      "id": "smarte.discover.person",
+      "name": "Find people by filter",
+      "summary": "The Person Discover API returns a list of people that match the filters provided in the request.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/discover/person",
+      "params": {
+        "personFilters": {
+          "in": "body",
+          "type": "object",
+          "description": "Person-level search filters."
+        },
+        "companyFilters": {
+          "in": "body",
+          "type": "object",
+          "description": "Company-level search filters."
+        },
+        "pagination": {
+          "in": "body",
+          "type": "object",
+          "description": "Pagination configuration for result sets."
+        },
+        "sortInfo": {
+          "in": "body",
+          "type": "object",
+          "description": "Sorting configuration."
+        },
+        "suppression": {
+          "in": "body",
+          "type": "object",
+          "description": "Suppression list configuration."
+        },
+        "maxRecords": {
+          "in": "body",
+          "type": "integer",
+          "description": "Maximum total records to return across all pages."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Preview mode is free; records returned in All mode cost credits per record."
+      ],
+      "job": "people.search",
+      "docs_url": "https://docs.smarte.pro/reference/discoverperson",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/discoverperson"
+      }
+    },
+    {
+      "id": "smarte.discover.stats",
+      "name": "Count people and companies",
+      "summary": "The Stats API returns counts and aggregated data for person and company records based on the filters provided.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v2/discover/stats",
+      "params": {
+        "personFilters": {
+          "in": "body",
+          "type": "object",
+          "description": "Person-level search filters."
+        },
+        "companyFilters": {
+          "in": "body",
+          "type": "object",
+          "description": "Company-level search filters."
+        },
+        "suppression": {
+          "in": "body",
+          "type": "object",
+          "description": "Suppression list configuration."
+        },
+        "aggregateBy": {
+          "in": "body",
+          "type": "array",
+          "description": "List of up to 2 fields to aggregate results by. One or more of: companyRegion, companyCountry, industry, globalHeadcount, globalRevenue, workRegion, workCountry, department, seniorityLevel."
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Free."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/discoverstats",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/discoverstats"
+      }
+    },
+    {
+      "id": "smarte.enrich.company",
+      "name": "Enrich a company",
+      "summary": "Enrich company records with firmographics, financials, hierarchy, and geographic attributes.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/company",
+      "params": {
+        "recordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Client-side reference identifier"
+        },
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "Company identifier"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn profile URL"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Give at least one identifier: companyId, companyName, companyWebsite or companyLinkedinUrl.",
+        "Credits are charged only when data is returned."
+      ],
+      "job": "company.enrich",
+      "docs_url": "https://docs.smarte.pro/reference/enrichcompany",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichcompany"
+      }
+    },
+    {
+      "id": "smarte.enrich.email",
+      "name": "Find a work email",
+      "summary": "Retrieve enriched work email data for contacts without returning full contact profiles.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/email",
+      "params": {
+        "recordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Client-side reference identifier"
+        },
+        "experienceId": {
+          "in": "body",
+          "type": "string",
+          "description": "SMARTe identifier of the person"
+        },
+        "firstName": {
+          "in": "body",
+          "type": "string",
+          "description": "First name of the person"
+        },
+        "lastName": {
+          "in": "body",
+          "type": "string",
+          "description": "Last name of the person"
+        },
+        "fullName": {
+          "in": "body",
+          "type": "string",
+          "description": "Full name of the person"
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "Work email of the person"
+        },
+        "jobTitle": {
+          "in": "body",
+          "type": "string",
+          "description": "Current job title of the person"
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Person's LinkedIn profile URL"
+        },
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "SMARTe identifier of the company"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company's LinkedIn profile URL"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Credits are charged only when data is returned."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/enrichemail",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichemail"
+      }
+    },
+    {
+      "id": "smarte.enrich.funding",
+      "name": "Get company funding",
+      "summary": "Retrieve funding and investment data for companies to support prioritization and financial research.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/funding",
+      "params": {
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "Company identifier"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn profile URL"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Credits are charged only when data is returned."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/enrichfunding",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichfunding"
+      }
+    },
+    {
+      "id": "smarte.enrich.mobile",
+      "name": "Find a mobile number",
+      "summary": "Retrieve direct dial and mobile phone numbers for contacts in phone-based workflows.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/mobile",
+      "params": {
+        "recordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Client-side reference identifier"
+        },
+        "experienceId": {
+          "in": "body",
+          "type": "string",
+          "description": "SMARTe identifier of the person"
+        },
+        "firstName": {
+          "in": "body",
+          "type": "string",
+          "description": "First name of the person"
+        },
+        "lastName": {
+          "in": "body",
+          "type": "string",
+          "description": "Last name of the person"
+        },
+        "fullName": {
+          "in": "body",
+          "type": "string",
+          "description": "Full name of the person"
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "Work email of the person"
+        },
+        "jobTitle": {
+          "in": "body",
+          "type": "string",
+          "description": "Current job title of the person"
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Person's LinkedIn profile URL"
+        },
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "SMARTe identifier of the company"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company linkedin profile URL"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Credits are charged only when data is returned."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/enrichmobile",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichmobile"
+      }
+    },
+    {
+      "id": "smarte.enrich.person",
+      "name": "Enrich a person",
+      "summary": "Enrich contacts with professional details, experience history, and associated company context.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/person",
+      "params": {
+        "recordId": {
+          "in": "body",
+          "type": "string",
+          "description": "Client-side reference identifier"
+        },
+        "experienceId": {
+          "in": "body",
+          "type": "string",
+          "description": "Identifier for a specific experience (if applicable)"
+        },
+        "firstName": {
+          "in": "body",
+          "type": "string",
+          "description": "First name of the person"
+        },
+        "lastName": {
+          "in": "body",
+          "type": "string",
+          "description": "Last name of the person"
+        },
+        "fullName": {
+          "in": "body",
+          "type": "string",
+          "description": "Full name of the person"
+        },
+        "email": {
+          "in": "body",
+          "type": "string",
+          "description": "Business email address"
+        },
+        "jobTitle": {
+          "in": "body",
+          "type": "string",
+          "description": "Job title"
+        },
+        "linkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "LinkedIn profile URL"
+        },
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "Company identifier"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn profile URL"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Give at least one identifier: an email, a LinkedIn URL, or a name with a company.",
+        "Credits are charged only when data is returned."
+      ],
+      "job": "people.enrich",
+      "docs_url": "https://docs.smarte.pro/reference/enrichperson",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichperson"
+      }
+    },
+    {
+      "id": "smarte.enrich.technographics",
+      "name": "Get a company tech stack",
+      "summary": "Retrieve company technology stack data for segmentation, targeting, and go-to-market analysis.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v8/enrich/technographics",
+      "params": {
+        "companyId": {
+          "in": "body",
+          "type": "string",
+          "description": "Company identifier"
+        },
+        "companyName": {
+          "in": "body",
+          "type": "string",
+          "description": "Company name"
+        },
+        "companyWebsite": {
+          "in": "body",
+          "type": "string",
+          "description": "Company website"
+        },
+        "companyLinkedinUrl": {
+          "in": "body",
+          "type": "string",
+          "description": "Company LinkedIn profile URL"
+        },
+        "product": {
+          "in": "body",
+          "type": "string",
+          "description": "Product name"
+        },
+        "vendor": {
+          "in": "body",
+          "type": "string",
+          "description": "Vendor name"
+        },
+        "category": {
+          "in": "body",
+          "type": "string",
+          "description": "Product category"
+        }
+      },
+      "notes": [
+        "A read over POST.",
+        "Credits are charged only when data is returned."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/enrichtechnographics",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/enrichtechnographics"
+      }
+    },
+    {
+      "id": "smarte.tracking.list",
+      "name": "List tracked records",
+      "summary": "List the people and companies tracked under the API key.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tracked-entities",
+      "params": {
+        "pageNumber": {
+          "in": "body",
+          "type": "integer",
+          "description": "Page to return."
+        },
+        "pageSize": {
+          "in": "body",
+          "type": "integer",
+          "description": "Records per page."
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/post_v1_tracked_entities",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/post_v1_tracked_entities"
+      }
+    },
+    {
+      "id": "smarte.tracking.get",
+      "name": "Get a tracked record",
+      "summary": "Get the last record delivered for a tracked person or company.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v1/tracked-entities/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "personId (32 hexadecimal characters) or companyId (16 hexadecimal characters) of a tracked record.",
+          "example": "70B8DF4237C54E83B86F9DAAE72F46EB"
+        }
+      },
+      "notes": [
+        "A read over POST."
+      ],
+      "docs_url": "https://docs.smarte.pro/reference/post_v1_tracked_entity",
+      "verified": {
+        "docs": "https://docs.smarte.pro/reference/post_v1_tracked_entity"
+      }
+    }
+  ]
+}

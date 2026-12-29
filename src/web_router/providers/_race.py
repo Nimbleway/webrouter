@@ -13,15 +13,15 @@ from __future__ import annotations
 
 import asyncio
 import queue
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import Future
 
 from web_router.constants import MAX_AGGREGATE_FAILURE
 from web_router.exceptions import DeadlineExceededError, WebRouterError
 from web_router.providers._chain import RECOVERABLE, _exhausted
 from web_router.providers._chain_deadline import _deadline_error
-from web_router.providers._delegated import delegating
 from web_router.providers.base import ExtractProvider
+from web_router.providers.max_members import started
 from web_router.types import ExtractRequest, ExtractResponse
 
 _Runner = tuple[str, ExtractProvider]
@@ -70,11 +70,10 @@ class _AsyncRace:
         self._tasks: dict[asyncio.Task[ExtractResponse], str] = {}
         self.running = 0
 
-    def start(self, runners: list[_Runner], delegated: ExtractRequest) -> list[_Runner]:
+    def start(self, runners: Iterable[_Runner], delegated: ExtractRequest) -> list[_Runner]:
         """Start every runner's call; returns the empty list of runners left to start."""
         for provider_name, member in runners:
-            with delegating():
-                task = asyncio.create_task(member.aextract(delegated))
+            task = started(provider_name, member, delegated)
             self._tasks[task] = provider_name
             self.running += 1
             task.add_done_callback(self._finished_one)

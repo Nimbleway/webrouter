@@ -42,6 +42,8 @@ def test_every_shared_option_but_effort_is_mapped(provider: TavilyProvider) -> N
         "country",
         "locale",
         "recency",
+        "index",
+        "safe_search",
     }
     with pytest.raises(UnsupportedParameterError, match="effort"):
         provider.validate(SearchRequest(query="hi", effort="max"))

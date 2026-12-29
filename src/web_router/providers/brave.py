@@ -42,6 +42,7 @@ from web_router.constants_search import MSG_SITE_DOMAINS
 from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._language import language_tag, off_the_lists
+from web_router.providers._safe_search import safe_search_fields
 from web_router.providers._search_text import lite_body, site_operators, unsited_domains
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.brave_answer import BraveAnswerProvider as BraveAnswerProvider
@@ -68,7 +69,7 @@ class BraveProvider(HttpSearchProvider):
 
     name: ClassVar[str] = PROVIDER_BRAVE
     flags = BRAVE_FLAGS
-    supported_parameters: ClassVar[frozenset[str]] = BRAVE_SEARCH_PARAMETERS
+    supported_parameters: ClassVar[frozenset[str]] = BRAVE_SEARCH_PARAMETERS | {"safe_search"}
     # A description and at most five extra snippets, cut to a snippet for lite: never a body or a page.
     depth_levels: ClassVar[frozenset[SearchDepth]] = frozenset({"lite"})
     refusal_reasons: ClassVar[dict[str, str]] = {
@@ -107,6 +108,7 @@ class BraveProvider(HttpSearchProvider):
             country=request.country.upper() if request.country else None,
             search_lang=language.lower() if language else None,
             freshness=mapped(BRAVE_FRESHNESS, request.recency),
+            **safe_search_fields(self.name, request),
         )
 
     @staticmethod

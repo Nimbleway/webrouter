@@ -5,6 +5,7 @@ Each check has the stdio control beside it: with ``load_env`` turned on, the tex
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -12,9 +13,12 @@ import pytest
 from tests.mcp.conftest import FAKE
 from tests.mcp.http_helpers import initialize
 from web_router.client import AsyncWebRouter
+from web_router.constants import ENV_EXA_API_KEY
 from web_router.constants_mcp_env import ENV_MCP_LOAD_ENV, MCP_LOAD_ENV_LOAD
+from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.http_transport import HttpSettings, build_app
 from web_router.mcp.key_text import env_hint, key_hint, no_backend_hint, server_instructions
+from web_router.mcp.server import build_server
 from web_router.mcp.tools import WebRouterTools
 
 LOAD_ENV = "load_env"
@@ -54,3 +58,16 @@ async def test_an_http_client_is_told_neither(http_switches: None, fake_provider
     assert '"instructions"' in response.text
     assert LOAD_ENV not in response.text
     assert LOCAL_WINDOW not in response.text
+
+
+def test_the_server_built_for_callers_sends_instructions_naming_no_server_variable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in credential_variables():  # only the one key set below, whatever the test machine holds
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(ENV_EXA_API_KEY, FAKE)
+    tools = WebRouterTools(AsyncWebRouter(use_environment=False))
+
+    sent = build_server(tools, remote=True).instructions or ""
+
+    assert sent and not {name for name in credential_variables() if re.search(rf"\b{name}\b", sent)}

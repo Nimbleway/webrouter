@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol, TypeVar, cast, runtime_checkable
 
@@ -266,6 +267,29 @@ def best_text(body: str | None, description: str | None) -> str:
     whichever backend served the query.
     """
     return body or description or ""
+
+
+def nonempty_text(value: Any) -> str | None:
+    """``value`` when it is a non-empty string, else ``None``."""
+    return value if isinstance(value, str) and value else None
+
+
+def structured_answer(answer: str | None) -> dict[str, Any] | list[Any] | None:
+    """A browse agent's answer to a schema, parsed: ``None`` when it is not a JSON object or array.
+
+    An answer that is not JSON is left as prose rather than dropped: the agent
+    was asked for the schema, but only its answer says whether it managed. A
+    bare JSON value (a ``{"type": "string"}`` schema's ``"Paris"``) does not fit
+    ``structured`` either and stays the answer, as the JSON text, quotes included.
+    """
+    if answer is None:
+        return None
+    try:
+        parsed = json.loads(answer)
+    except (json.JSONDecodeError, RecursionError):
+        # Nesting deeper than the parser's recursion limit is not an answer to read as data either.
+        return None
+    return parsed if isinstance(parsed, (dict, list)) else None
 
 
 @runtime_checkable

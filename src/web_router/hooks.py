@@ -1,247 +1,154 @@
-"""Call hooks: caller code that sees a call before a backend is sent anything, and its response after.
+"""Policy hooks: a service that sees each call before it runs, and its response before it is returned.
 
-Experimental. A hook is any object with a ``before_call`` method, an
-``after_call`` method, or both; pass a list as ``WebRouter(hooks=[...])``.
-They run, in list order, on search, extract, answer, research and browse
-called directly, on ``run()``, and on ``submit_research`` / ``submit_browse``
-(``docs/hooks.mdx`` lists what they do not see):
-
-- ``before_call(call)`` runs once the request is ready to send -- after a
-  router or budget set its options -- and before any backend is called. It
-  refuses the call by raising :class:`HookRefusedError`; anything it returns
-  is ignored.
-- ``after_call(call, response)`` runs on the response, after it is written to
-  the spend log. It returns the response to hand on -- the same one, or a copy
-  with results removed -- or ``None`` to keep it, and refuses by raising
-  :class:`HookRefusedError`.
-
-A hook sees :class:`HookedCall`: the method, the query and the URLs, never the
-request model itself. The router does not judge what a hook decides; a hook
-that raises anything else fails the call with that error.
-
-On :class:`~web_router.AsyncWebRouter` a hook's methods may be coroutines, and
-are awaited, a submitted job's ``after_call`` included: ``astatus()`` and
-``aresult()`` await it (:class:`JobGate`). On :class:`~web_router.WebRouter`,
-and on a job's ``status()`` and ``result()``, a hook that returns an awaitable
-is a :class:`~web_router.ConfigurationError`.
+Pass hooks in code, ``WebRouter(hooks=[...])``, or configure them on the MCP server; with none, nothing runs.
+Hooks run in the order given, and either step refuses by raising
+:class:`~web_router.exceptions_policy.PolicyError`. A hook whose service gives no decision raises
+:class:`~web_router.exceptions_policy.PolicyUnavailableError`: the call is refused, unless the hook's ``fail_open``
+is true, when it goes through with a warning.
 """
 
 from __future__ import annotations
 
 import asyncio
-import inspect
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+import logging
+import threading
+from collections.abc import Coroutine, Iterator, Mapping, Sequence
+from concurrent.futures import Future
 from dataclasses import dataclass
-from typing import Any, Protocol, TypeVar, cast
+from typing import Any, Protocol, TypeVar
+from uuid import uuid4
 
 from pydantic import BaseModel
 
-from web_router.exceptions import ConfigurationError, WebRouterError
-from web_router.routing.contract import ToolName
-from web_router.types import BrowseRequest, ExtractRequest, NormalizedRequest
+from web_router._urls import urls_in
+from web_router.constants_policy import LOG_POLICY_FAIL_OPEN, POLICY_EVERY_PAGE_REMOVED
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
+from web_router.types import ExtractResponse
 
-_ResponseT = TypeVar("_ResponseT", bound=BaseModel)
-
-MSG_SYNC_ASYNC_HOOK = (
-    "{hook}.{method} returned an awaitable; coroutine hooks need AsyncWebRouter, and a job's answer needs "
-    "astatus() or aresult()."
-)
-
-
-class HookRefusedError(WebRouterError):
-    """A call hook refused the call or its response; ``reason`` says why, in the hook's words."""
-
-    def __init__(self, reason: str, *, hook: str | None = None) -> None:
-        self.reason = reason
-        self.hook = hook
-        super().__init__(f"refused by {hook}: {reason}" if hook else f"refused: {reason}")
+_ModelT = TypeVar("_ModelT", bound=BaseModel)
+_T = TypeVar("_T")
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class HookedCall:
-    """The call a hook is shown, read from the request that is sent: after a router or budget set its options."""
+class PolicyCall:
+    """One call as a hook sees it: the same object before the call and after it."""
 
-    tool: ToolName
-    """The method: ``search``, ``extract``, ``answer``, ``research`` or ``browse``."""
-    query: str | None
-    """The text the call sends a backend: a search, answer or research query, or a browse task."""
+    id: str
+    method: str
+    """The library method, such as ``search`` or ``extract``, or the MCP tool's name."""
+    data: dict[str, Any]
+    """The request as JSON data, or ``{"tool": ..., "arguments": ...}`` for an MCP tool call."""
     urls: tuple[str, ...]
-    """The URLs the call will fetch or open: an extract's ``urls``, a browse's ``start_url``."""
+    """Every URL written anywhere in ``data``."""
 
 
-def hooked_call(tool: ToolName, request: NormalizedRequest) -> HookedCall:
-    """What hooks are shown of ``request``, about to be sent for ``tool``."""
-    urls: tuple[str, ...] = ()
-    if isinstance(request, ExtractRequest):
-        urls = tuple(request.urls)
-    elif isinstance(request, BrowseRequest) and request.start_url:
-        urls = (request.start_url,)
-    text = getattr(request, "query", None) or getattr(request, "task", None)
-    return HookedCall(tool, text if isinstance(text, str) else None, urls)
-
-
-class CallHook(Protocol):
-    """Either method may be left out."""
-
-    def before_call(self, call: HookedCall) -> Any: ...
-
-    def after_call(self, call: HookedCall, response: Any) -> Any: ...
-
-
-def _name(hook: object) -> str:
-    return getattr(hook, "name", None) or type(hook).__name__
-
-
-def _sync(hook: object, method: str, result: Any) -> Any:
-    if inspect.isawaitable(result):
-        if inspect.iscoroutine(result):
-            result.close()
-        raise ConfigurationError(MSG_SYNC_ASYNC_HOOK.format(hook=_name(hook), method=method))
-    return result
-
-
-def _named(hook: object, error: HookRefusedError) -> HookRefusedError:
-    if error.hook is None:
-        error.hook = _name(hook)
-        error.args = (f"refused by {error.hook}: {error.reason}",)
-    return error
-
-
-def run_before(hooks: Sequence[object], call: HookedCall) -> None:
-    """Run every hook's ``before_call``; the first refusal stops the call."""
-    for hook in hooks:
-        before = getattr(hook, "before_call", None)
-        if before is None:
-            continue
-        try:
-            _sync(hook, "before_call", before(call))
-        except HookRefusedError as error:
-            raise _named(hook, error) from None
-
-
-def run_after(hooks: Sequence[object], call: HookedCall, response: _ResponseT) -> _ResponseT:
-    """Thread ``response`` through every hook's ``after_call``, in order."""
-    for hook in hooks:
-        after = getattr(hook, "after_call", None)
-        if after is None:
-            continue
-        try:
-            replaced = _sync(hook, "after_call", after(call, response))
-        except HookRefusedError as error:
-            raise _named(hook, error) from None
-        response = _kept(hook, response, replaced)
-    return response
-
-
-async def arun_before(hooks: Sequence[object], call: HookedCall) -> None:
-    """:func:`run_before`, awaiting a coroutine hook."""
-    for hook in hooks:
-        before = getattr(hook, "before_call", None)
-        if before is None:
-            continue
-        try:
-            result = before(call)
-            if inspect.isawaitable(result):
-                await result
-        except HookRefusedError as error:
-            raise _named(hook, error) from None
-
-
-async def arun_after(hooks: Sequence[object], call: HookedCall, response: _ResponseT) -> _ResponseT:
-    """:func:`run_after`, awaiting a coroutine hook."""
-    for hook in hooks:
-        after = getattr(hook, "after_call", None)
-        if after is None:
-            continue
-        try:
-            replaced = after(call, response)
-            if inspect.isawaitable(replaced):
-                replaced = await replaced
-        except HookRefusedError as error:
-            raise _named(hook, error) from None
-        response = _kept(hook, response, replaced)
-    return response
-
-
-def _kept(hook: object, response: _ResponseT, replaced: Any) -> _ResponseT:
-    """``replaced`` when a hook handed back a response of the same type; ``response`` for ``None``."""
-    if replaced is None:
-        return response
-    if not isinstance(replaced, type(response)):
-        raise ConfigurationError(
-            f"{_name(hook)}.after_call returned {type(replaced).__name__}; return a {type(response).__name__} or None."
-        )
-    return replaced
-
-
-class _Finished(Protocol):
+class PolicyHook(Protocol):
     @property
-    def response(self) -> Any: ...
+    def fail_open(self) -> bool:
+        """Whether a call the service gave no decision on goes through, with a warning, instead of being refused."""
 
-    def model_copy(self, *, update: dict[str, Any]) -> Any: ...
+    async def before_call(self, call: PolicyCall) -> None:
+        """Raise :class:`~web_router.exceptions_policy.PolicyError` to refuse ``call`` before anything is sent."""
+
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        """``response`` without what the policy removes, ``None`` to keep it whole; raise to refuse all of it."""
 
 
-_ProgressT = TypeVar("_ProgressT", bound=_Finished)
+def policy_call(method: str, data: dict[str, Any], call_id: str | None = None) -> PolicyCall:
+    """A :class:`PolicyCall` for ``data``, with the URLs found in its strings as written; a new id unless given."""
+    text = "\n".join(_strings(data))
+    return PolicyCall(call_id or uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
 
 
-class JobGate:
-    """A submitted job's answer shown to its router's ``after_call`` hooks once, before the job hands it to anyone.
+def _strings(value: Any) -> Iterator[str]:
+    """Every string in ``value``, keys and items included; anything else as ``str`` gives it."""
+    if isinstance(value, Mapping | list | tuple | set):
+        for item in value.items() if isinstance(value, Mapping) else value:
+            yield from _strings(item)
+    else:
+        yield str(value)
 
-    The job passes each progress it polls through here (``Job.gate``). The first that carries the answer runs the
-    hooks; the answer they hand on is what every poll waiting on them gets, and the gate then takes itself off the
-    job, as its ``stamp`` does. A refusal is kept instead: every later poll raises it again without running the hooks
-    a second time, and the job never stores the refused answer. ``astatus()`` and ``aresult()`` await a coroutine
-    hook, and concurrent polls wait for the one running the hooks.
+
+def no_decision(hook: PolicyHook, reason: str) -> None:
+    """Refuse a call ``hook``'s service gave no decision on; with its ``fail_open``, log a warning and go on.
+
+    Raises:
+        PolicyUnavailableError: unless ``hook.fail_open``.
     """
+    if not hook.fail_open:
+        raise PolicyUnavailableError(reason)
+    _LOG.warning(LOG_POLICY_FAIL_OPEN, reason)
 
-    def __init__(self, job: Any, hooks: Sequence[object], call: HookedCall) -> None:
-        self._job, self._hooks, self._call = job, hooks, call
-        self._handed: Any = None
-        self._refusal: HookRefusedError | None = None
-        self._lock = asyncio.Lock()
 
-    def passed(self, progress: _ProgressT) -> _ProgressT:
-        """``progress`` with its answer as the hooks hand it on; as it is while the run has no answer.
-
-        Raises:
-            HookRefusedError: when a hook refused the answer, now or on an earlier poll.
-            ConfigurationError: for a coroutine hook, which only ``astatus()`` / ``aresult()`` can await.
-        """
-        if self._settled(progress):
-            return cast(_ProgressT, self._handed or progress)
-        with self._deciding():
-            return self._handed_on(progress, run_after(self._hooks, self._call, progress.response))
-
-    async def apassed(self, progress: _ProgressT) -> _ProgressT:
-        """:meth:`passed`, awaiting a coroutine hook."""
-        async with self._lock:
-            if self._settled(progress):
-                return cast(_ProgressT, self._handed or progress)
-            with self._deciding():
-                return self._handed_on(progress, await arun_after(self._hooks, self._call, progress.response))
-
-    def _settled(self, progress: _Finished) -> bool:
-        """Whether there is nothing to run: no answer yet, or the hooks already passed one; raise their refusal."""
-        if self._refusal is not None:
-            raise self._refusal
-        return self._handed is not None or progress.response is None
-
-    @contextmanager
-    def _deciding(self) -> Iterator[None]:
+async def abefore(hooks: Sequence[PolicyHook], call: PolicyCall) -> None:
+    """Each hook's :meth:`PolicyHook.before_call`, in order."""
+    for hook in hooks:
         try:
-            yield
-        except HookRefusedError as refusal:
-            self._refusal = refusal
-            raise
-
-    def _handed_on(self, progress: _ProgressT, response: Any) -> _ProgressT:
-        self._handed = progress.model_copy(update={"response": response})
-        self._job.gate = None  # passed once: the job keeps what the hooks handed on, as it does its stamped answer
-        return cast(_ProgressT, self._handed)
+            await hook.before_call(call)
+        except PolicyUnavailableError as exc:
+            no_decision(hook, exc.reason)
 
 
-def gate_job(job: Any, hooks: Sequence[object], tool: ToolName, request: NormalizedRequest) -> None:
-    """Hold ``job``'s answer to ``hooks``' ``after_call`` (:class:`JobGate`); nothing when none of them has one."""
-    if any(getattr(hook, "after_call", None) for hook in hooks):
-        job.gate = JobGate(job, hooks, hooked_call(tool, request))
+async def aafter(hooks: Sequence[PolicyHook], call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+    """``response`` as the hooks leave it, each reading what the one before kept; ``None`` when none removed a thing."""
+    kept = None
+    for hook in hooks:
+        try:
+            changed = await hook.after_call(call, response if kept is None else kept)
+        except PolicyUnavailableError as exc:
+            no_decision(hook, exc.reason)
+            changed = None
+        kept = kept if changed is None else changed
+    return kept
+
+
+async def acheck_request(
+    hooks: Sequence[PolicyHook], method: str, request: dict[str, Any], call_id: str | None = None
+) -> PolicyCall | None:
+    """The hooks' check of a call's request: the call its response is checked under, ``None`` with none."""
+    if not hooks:
+        return None
+    call = policy_call(method, request, call_id)
+    await abefore(hooks, call)
+    return call
+
+
+async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
+    """``response`` as the hooks leave it; without ``raw`` when they removed anything, which ``raw`` may repeat.
+
+    Raises:
+        PolicyError: when a hook refuses the response, or removes every page of an extract.
+    """
+    if call is None:
+        return response
+    data = await aafter(hooks, call, response.model_dump(exclude={"raw"}))
+    if data is None:
+        return response
+    if isinstance(response, ExtractResponse) and response.documents and not data.get("documents"):
+        raise PolicyError(POLICY_EVERY_PAGE_REMOVED)
+    return type(response).model_validate({**data, "raw": None})
+
+
+def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
+    """:func:`acheck_response` from sync code."""
+    return response if call is None else apart(acheck_response(hooks, call, response)).result()
+
+
+def apart(check: Coroutine[Any, Any, _T]) -> Future[_T]:
+    """``check`` started on a thread and a loop of its own, so it ends in a forked process and inside a running loop
+    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit."""
+    done: Future[_T] = Future()
+    done.set_running_or_notify_cancel()
+
+    def run() -> None:
+        try:
+            done.set_result(asyncio.run(check))
+        except BaseException as error:
+            done.set_exception(error)
+
+    threading.Thread(target=run, daemon=True).start()
+    return done
+
+
+__all__ = ["PolicyCall", "PolicyHook", "no_decision", "policy_call"]

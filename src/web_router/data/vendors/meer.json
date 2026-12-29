@@ -1,0 +1,145 @@
+{
+  "vendor": "meer",
+  "name": "Meer",
+  "category": "verification",
+  "summary": "Check whether a phone number is on its country's do-not-call register before calling or texting it.",
+  "docs_url": "https://docs.meerapi.com/api-reference/introduction",
+  "pricing_url": "https://meerapi.com",
+  "base_url": "https://api.meerapi.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "MEER_API_KEY"
+        ],
+        "description": "A Meer API key. Sent as a Bearer token in the Authorization header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Lookups use credits from the billing period's limit; cost varies by country. Usage and period calls are free.",
+    "X-RateLimit-Limit and X-RateLimit-Remaining report the credit limit and what is left; 429 means it is spent until the next period or a top-up."
+  ],
+  "sources": [
+    "https://docs.meerapi.com/guides/quickstart",
+    "https://docs.meerapi.com/api-reference/introduction",
+    "https://docs.meerapi.com/api-reference/openapi.json"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "meer.phone.check_dnc",
+      "name": "Check a number against do-not-call registers",
+      "summary": "Whether a phone number is on its country's do-not-call register.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/check_phone_number",
+      "params": {
+        "phone_number": {
+          "in": "query",
+          "type": "string",
+          "description": "E.164 number with the national leading zero dropped (UK 01000822380 is +441000822380).",
+          "required": true,
+          "example": "+441000822380"
+        },
+        "x_forwarded_host": {
+          "in": "header",
+          "type": "string",
+          "description": "Resellers only, and then required: your end customer's unique id.",
+          "wire_name": "X-Forwarded-Host"
+        }
+      },
+      "notes": [
+        "Billed: credits per lookup vary by country; X-Credit-Cost and the body's cost object report them. Once the period's limit is reached, calls return 429.",
+        "The webhook mode input is not in this entry; the answer comes back directly."
+      ],
+      "job": "phone.dnc",
+      "docs_url": "https://docs.meerapi.com/api-reference/phone-numbers/check-a-phone-number",
+      "verified": {
+        "docs": "https://docs.meerapi.com/api-reference/phone-numbers/check-a-phone-number"
+      }
+    },
+    {
+      "id": "meer.usage.lifetime",
+      "name": "Get lifetime usage",
+      "summary": "Request counts by calendar month and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/usage_stats",
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.meerapi.com/api-reference/usage/get-usage",
+      "verified": {
+        "docs": "https://docs.meerapi.com/api-reference/usage/get-usage"
+      }
+    },
+    {
+      "id": "meer.usage.period",
+      "name": "Get period usage and balance",
+      "summary": "Credit balance and usage for a billing period, latest by default.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2/usage_stats",
+      "params": {
+        "num_billing_periods": {
+          "in": "query",
+          "type": "integer",
+          "description": "Periods to return, newest first, default 1; not with id."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Billing period id from usage.periods; not with paging."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous response."
+        }
+      },
+      "notes": [
+        "Free. The balance trails the latest lookups by a few seconds."
+      ],
+      "job": "account.usage",
+      "docs_url": "https://docs.meerapi.com/api-reference/usage/get-usage-v2",
+      "verified": {
+        "docs": "https://docs.meerapi.com/api-reference/usage/get-usage-v2"
+      }
+    },
+    {
+      "id": "meer.usage.periods",
+      "name": "List billing periods",
+      "summary": "Billing periods, newest first.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/periods",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Periods per page, default 20."
+        },
+        "cursor": {
+          "in": "query",
+          "type": "string",
+          "description": "next_cursor from the previous response."
+        }
+      },
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://docs.meerapi.com/api-reference/usage/list-billing-periods",
+      "verified": {
+        "docs": "https://docs.meerapi.com/api-reference/usage/list-billing-periods"
+      }
+    }
+  ]
+}

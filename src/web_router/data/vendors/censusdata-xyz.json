@@ -1,0 +1,126 @@
+{
+  "vendor": "censusdata-xyz",
+  "name": "CensusData",
+  "category": "government",
+  "summary": "Natural-language questions answered from US Census Bureau tables for states, counties, cities and ZIP codes, plus a variable explorer.",
+  "docs_url": "https://censusdata.xyz/",
+  "base_url": "https://censusdata.xyz",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "CENSUSDATA_XYZ_API_KEY"
+        ],
+        "description": "A free CensusData API key (cd_...), issued by signing in with Google on censusdata.xyz."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-API-Key",
+        "value": "{api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "The query endpoint is a hosted agent: it picks the Census tables, resolves places and years, and writes the summary. Check raw_data before quoting a figure.",
+    "For direct, variable-level Census API calls use the uscensus entry instead."
+  ],
+  "sources": [
+    "https://censusdata.xyz/",
+    "https://censusdata.xyz/openapi.json",
+    "https://censusdata.xyz/skill"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "censusdata-xyz.query",
+      "name": "Ask a Census question",
+      "summary": "A natural-language question answered from live US Census Bureau tables: a summary plus the raw Census records it used.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "q": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "The question, naming indicators, places and years.",
+          "example": "Compare poverty rates in Utah and Idaho."
+        }
+      },
+      "notes": [
+        "The answer carries success, summary (written by the service's AI agent), raw_data (the Census records behind it) and quota. success false means the question was off-topic or unanswerable; read error_details.",
+        "Free tier: a daily query allowance (429 when used up; it resets at midnight UTC)."
+      ],
+      "job": "economics.series",
+      "docs_url": "https://censusdata.xyz/#integrate",
+      "verified": {
+        "docs": "https://censusdata.xyz/openapi.json"
+      }
+    },
+    {
+      "id": "censusdata-xyz.variables.explore",
+      "name": "Explore Census variables by topic",
+      "summary": "Census variables matching a topic keyword, with descriptions and suggested questions.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/explore-variables",
+      "params": {
+        "keyword": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Topic keyword, e.g. veterans, internet, rent or disability.",
+          "example": "veterans"
+        }
+      },
+      "job": "datasets.search",
+      "credentials": [],
+      "docs_url": "https://censusdata.xyz/skill",
+      "verified": {
+        "docs": "https://censusdata.xyz/openapi.json"
+      }
+    },
+    {
+      "id": "censusdata-xyz.variables.list",
+      "name": "List Census variables",
+      "summary": "Variables of the Data Profile (DP), Subject (S) or curated tables, filtered by table or keyword.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/variables-list",
+      "params": {
+        "endpoint": {
+          "in": "query",
+          "type": "string",
+          "description": "Dataset: profile (DP tables, default), subject (S tables) or curated.",
+          "enum": [
+            "profile",
+            "subject",
+            "curated"
+          ]
+        },
+        "category": {
+          "in": "query",
+          "type": "string",
+          "description": "Table id filter, e.g. DP02, S08 or S17."
+        },
+        "search": {
+          "in": "query",
+          "type": "string",
+          "description": "Keyword filter."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Results to return, 1-1000 (default 300)."
+        }
+      },
+      "job": "datasets.list",
+      "docs_url": "https://censusdata.xyz/openapi.json",
+      "verified": {
+        "docs": "https://censusdata.xyz/openapi.json"
+      }
+    }
+  ]
+}

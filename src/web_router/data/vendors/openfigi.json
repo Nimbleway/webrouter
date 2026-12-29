@@ -1,0 +1,379 @@
+{
+  "vendor": "openfigi",
+  "name": "OpenFIGI",
+  "category": "finance",
+  "summary": "Map ISINs, CUSIPs, SEDOLs, tickers and other security identifiers to FIGIs, and search FIGIs by keyword and filters.",
+  "docs_url": "https://www.openfigi.com/api/documentation",
+  "base_url": "https://api.openfigi.com",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "OPENFIGI_API_KEY"
+        ],
+        "required": false,
+        "description": "Optional OpenFIGI API key (openfigi.com > sign up > API key); raises the rate limits. Sent in the X-OPENFIGI-APIKEY header."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "X-OPENFIGI-APIKEY",
+        "value": "{api_key}",
+        "optional": true
+      }
+    ]
+  },
+  "notes": [
+    "Works without a key. Per minute: mapping 25 requests of up to 10 jobs keyless, 250 requests of up to 100 jobs with a key; search and filter 5 requests keyless, 20 with a key. 429 past the request limit.",
+    "Mapping, search and filter are reads sent as POST with a JSON body."
+  ],
+  "sources": [
+    "https://www.openfigi.com/api/documentation",
+    "https://www.openfigi.com/api/overview"
+  ],
+  "endpoints": [
+    {
+      "id": "openfigi.mapping.map",
+      "name": "Map an identifier to FIGIs",
+      "summary": "FIGIs, names, tickers, exchange codes and security types matching one identifier, optionally narrowed by exchange, currency or type.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/mapping",
+      "params": {
+        "idType": {
+          "in": "body",
+          "required": true,
+          "description": "Kind of identifier sent.",
+          "example": "ID_ISIN",
+          "enum": [
+            "ID_ISIN",
+            "ID_BB_UNIQUE",
+            "ID_SEDOL",
+            "ID_COMMON",
+            "ID_WERTPAPIER",
+            "ID_CUSIP",
+            "ID_CINS",
+            "ID_BB",
+            "ID_BB_8_CHR",
+            "ID_TRACE",
+            "ID_ITALY",
+            "ID_EXCH_SYMBOL",
+            "ID_FULL_EXCHANGE_SYMBOL",
+            "COMPOSITE_ID_BB_GLOBAL",
+            "ID_BB_GLOBAL_SHARE_CLASS_LEVEL",
+            "ID_BB_GLOBAL",
+            "ID_BB_SEC_NUM_DES",
+            "TICKER",
+            "BASE_TICKER",
+            "ID_CUSIP_8_CHR",
+            "OCC_SYMBOL",
+            "UNIQUE_ID_FUT_OPT",
+            "OPRA_SYMBOL",
+            "TRADING_SYSTEM_IDENTIFIER",
+            "ID_SHORT_CODE",
+            "VENDOR_INDEX_CODE"
+          ]
+        },
+        "idValue": {
+          "in": "body",
+          "required": true,
+          "description": "The identifier value.",
+          "example": "US0378331005"
+        },
+        "exchCode": {
+          "in": "body",
+          "description": "Exchange code; not with micCode. Values from mapping/values/exchCode."
+        },
+        "micCode": {
+          "in": "body",
+          "description": "ISO market identifier code; not with exchCode. Values from mapping/values/micCode."
+        },
+        "currency": {
+          "in": "body",
+          "description": "Currency; values from mapping/values/currency."
+        },
+        "marketSecDes": {
+          "in": "body",
+          "description": "Market sector, e.g. Equity, Govt, Corp; values from mapping/values/marketSecDes."
+        },
+        "securityType": {
+          "in": "body",
+          "description": "Security type; values from mapping/values/securityType."
+        },
+        "securityType2": {
+          "in": "body",
+          "description": "Broader security type, e.g. Common Stock, Option; values from mapping/values/securityType2. Required when idType is BASE_TICKER or ID_EXCH_SYMBOL."
+        },
+        "includeUnlistedEquities": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True to include unlisted and delisted equities."
+        },
+        "optionType": {
+          "in": "body",
+          "description": "Call or Put.",
+          "enum": [
+            "Call",
+            "Put"
+          ]
+        },
+        "strike": {
+          "in": "body",
+          "type": "array",
+          "description": "Strike interval [a, b]; each a number or null, at least one a number."
+        },
+        "contractSize": {
+          "in": "body",
+          "type": "array",
+          "description": "Contract size interval [a, b], as for strike."
+        },
+        "coupon": {
+          "in": "body",
+          "type": "array",
+          "description": "Coupon interval [a, b], as for strike."
+        },
+        "expiration": {
+          "in": "body",
+          "type": "array",
+          "description": "Expiration interval [from, to] as YYYY-MM-DD or null, at most one year apart. Required when securityType2 is Option or Warrant."
+        },
+        "maturity": {
+          "in": "body",
+          "type": "array",
+          "description": "Maturity interval [from, to] as YYYY-MM-DD or null, at most one year apart. Required when securityType2 is Pool."
+        },
+        "stateCode": {
+          "in": "body",
+          "description": "US state code for municipals; values from mapping/values/stateCode."
+        }
+      },
+      "body_array": true,
+      "notes": [
+        "A read over POST. The body is sent as a one-job array; the answer is an array with one element holding data, error or warning.",
+        "Up to 15,000 results per job."
+      ],
+      "job": "finance.security.identifier_map",
+      "docs_url": "https://www.openfigi.com/api/documentation#post-v3-mapping",
+      "verified": {
+        "docs": "https://www.openfigi.com/api/documentation#post-v3-mapping"
+      }
+    },
+    {
+      "id": "openfigi.mapping.values",
+      "name": "List allowed values of a mapping field",
+      "summary": "Every valid value of one enum-like field (exchange codes, currencies, security types...).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v3/mapping/values/{key}",
+      "params": {
+        "key": {
+          "in": "path",
+          "required": true,
+          "description": "Field to list.",
+          "example": "exchCode",
+          "enum": [
+            "idType",
+            "exchCode",
+            "micCode",
+            "currency",
+            "marketSecDes",
+            "securityType",
+            "securityType2",
+            "stateCode"
+          ]
+        }
+      },
+      "docs_url": "https://www.openfigi.com/api/documentation#get-v3-mapping-values-key",
+      "verified": {
+        "docs": "https://www.openfigi.com/api/documentation#get-v3-mapping-values-key"
+      }
+    },
+    {
+      "id": "openfigi.search.keyword",
+      "name": "Search FIGIs by keyword",
+      "summary": "FIGIs matching keywords and optional filters, 100 per page with a next token.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "Keywords, up to 12 terms.",
+          "example": "ibm"
+        },
+        "start": {
+          "in": "body",
+          "description": "Paging token: the previous answer's next."
+        },
+        "exchCode": {
+          "in": "body",
+          "description": "Exchange code; not with micCode. Values from mapping/values/exchCode."
+        },
+        "micCode": {
+          "in": "body",
+          "description": "ISO market identifier code; not with exchCode. Values from mapping/values/micCode."
+        },
+        "currency": {
+          "in": "body",
+          "description": "Currency; values from mapping/values/currency."
+        },
+        "marketSecDes": {
+          "in": "body",
+          "description": "Market sector, e.g. Equity, Govt, Corp; values from mapping/values/marketSecDes."
+        },
+        "securityType": {
+          "in": "body",
+          "description": "Security type; values from mapping/values/securityType."
+        },
+        "securityType2": {
+          "in": "body",
+          "description": "Broader security type, e.g. Common Stock, Option; values from mapping/values/securityType2."
+        },
+        "includeUnlistedEquities": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True to include unlisted and delisted equities."
+        },
+        "optionType": {
+          "in": "body",
+          "description": "Call or Put.",
+          "enum": [
+            "Call",
+            "Put"
+          ]
+        },
+        "strike": {
+          "in": "body",
+          "type": "array",
+          "description": "Strike interval [a, b]; each a number or null, at least one a number."
+        },
+        "contractSize": {
+          "in": "body",
+          "type": "array",
+          "description": "Contract size interval [a, b], as for strike."
+        },
+        "coupon": {
+          "in": "body",
+          "type": "array",
+          "description": "Coupon interval [a, b], as for strike."
+        },
+        "expiration": {
+          "in": "body",
+          "type": "array",
+          "description": "Expiration interval [from, to] as YYYY-MM-DD or null, at most one year apart."
+        },
+        "maturity": {
+          "in": "body",
+          "type": "array",
+          "description": "Maturity interval [from, to] as YYYY-MM-DD or null, at most one year apart."
+        },
+        "stateCode": {
+          "in": "body",
+          "description": "US state code for municipals; values from mapping/values/stateCode."
+        }
+      },
+      "notes": [
+        "A read over POST. Paging: pass the answer's next as start; at most 150 pages and 15,000 results."
+      ],
+      "job": "finance.security.search",
+      "docs_url": "https://www.openfigi.com/api/documentation#post-v3-search",
+      "verified": {
+        "docs": "https://www.openfigi.com/api/documentation#post-v3-search"
+      }
+    },
+    {
+      "id": "openfigi.search.filter",
+      "name": "Filter FIGIs",
+      "summary": "FIGIs matching filters (and optional keywords), sorted by FIGI, with a total count.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/v3/filter",
+      "params": {
+        "query": {
+          "in": "body",
+          "description": "Keywords, up to 12 terms; may be left out to filter only.",
+          "example": "apple"
+        },
+        "start": {
+          "in": "body",
+          "description": "Paging token: the previous answer's next."
+        },
+        "exchCode": {
+          "in": "body",
+          "description": "Exchange code; not with micCode. Values from mapping/values/exchCode."
+        },
+        "micCode": {
+          "in": "body",
+          "description": "ISO market identifier code; not with exchCode. Values from mapping/values/micCode."
+        },
+        "currency": {
+          "in": "body",
+          "description": "Currency; values from mapping/values/currency."
+        },
+        "marketSecDes": {
+          "in": "body",
+          "description": "Market sector, e.g. Equity, Govt, Corp; values from mapping/values/marketSecDes."
+        },
+        "securityType": {
+          "in": "body",
+          "description": "Security type; values from mapping/values/securityType."
+        },
+        "securityType2": {
+          "in": "body",
+          "description": "Broader security type, e.g. Common Stock, Option; values from mapping/values/securityType2."
+        },
+        "includeUnlistedEquities": {
+          "in": "body",
+          "type": "boolean",
+          "description": "True to include unlisted and delisted equities."
+        },
+        "optionType": {
+          "in": "body",
+          "description": "Call or Put.",
+          "enum": [
+            "Call",
+            "Put"
+          ]
+        },
+        "strike": {
+          "in": "body",
+          "type": "array",
+          "description": "Strike interval [a, b]; each a number or null, at least one a number."
+        },
+        "contractSize": {
+          "in": "body",
+          "type": "array",
+          "description": "Contract size interval [a, b], as for strike."
+        },
+        "coupon": {
+          "in": "body",
+          "type": "array",
+          "description": "Coupon interval [a, b], as for strike."
+        },
+        "expiration": {
+          "in": "body",
+          "type": "array",
+          "description": "Expiration interval [from, to] as YYYY-MM-DD or null, at most one year apart."
+        },
+        "maturity": {
+          "in": "body",
+          "type": "array",
+          "description": "Maturity interval [from, to] as YYYY-MM-DD or null, at most one year apart."
+        },
+        "stateCode": {
+          "in": "body",
+          "description": "US state code for municipals; values from mapping/values/stateCode."
+        }
+      },
+      "notes": [
+        "A read over POST. Paging as for search: pass next as start."
+      ],
+      "docs_url": "https://www.openfigi.com/api/documentation#post-v3-filter",
+      "verified": {
+        "docs": "https://www.openfigi.com/api/documentation#post-v3-filter"
+      }
+    }
+  ],
+  "curated": "2026-12-09"
+}

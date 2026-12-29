@@ -1,0 +1,123 @@
+{
+  "vendor": "hstspreload",
+  "name": "HSTS Preload List (hstspreload.org)",
+  "category": "security",
+  "summary": "Keyless lookup of a domain's status on Chromium's HSTS preload list, live checks of whether it can be preloaded or removed, and the pending queues.",
+  "docs_url": "https://hstspreload.org/",
+  "base_url": "https://hstspreload.org",
+  "notes": [
+    "Keyless. The API is described in the site's source code (chromium/hstspreload.org); submitting and removing domains are writes and are not in this entry."
+  ],
+  "sources": [
+    "https://hstspreload.org/",
+    "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go",
+    "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go",
+    "https://github.com/chromium/hstspreload.org/blob/main/server.go"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "hstspreload.domain.status",
+      "name": "Get a domain's preload status",
+      "summary": "The domain's state on the list (unknown, pending, preloaded, rejected, pending-removal...), whether it is covered by a bulk entry, and the preloaded parent domain if any.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/status",
+      "params": {
+        "domain": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name (Unicode or ASCII).",
+          "example": "google.com"
+        }
+      },
+      "job": "domain.hsts",
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go"
+      }
+    },
+    {
+      "id": "hstspreload.domain.preloadable",
+      "name": "Check whether a domain can be preloaded",
+      "summary": "Errors and warnings from a live check of the domain's HSTS header and redirects against the preload requirements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/preloadable",
+      "params": {
+        "domain": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name (Unicode or ASCII).",
+          "example": "google.com"
+        }
+      },
+      "notes": [
+        "Fetches the site live, so it takes a few seconds."
+      ],
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go"
+      }
+    },
+    {
+      "id": "hstspreload.domain.removable",
+      "name": "Check whether a domain can be removed",
+      "summary": "Errors and warnings from a live check of whether the domain's current headers allow removal from the list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/removable",
+      "params": {
+        "domain": {
+          "in": "query",
+          "required": true,
+          "description": "Domain name (Unicode or ASCII).",
+          "example": "google.com"
+        }
+      },
+      "notes": [
+        "Fetches the site live, so it takes a few seconds."
+      ],
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/domain_handlers.go"
+      }
+    },
+    {
+      "id": "hstspreload.pending.list",
+      "name": "List domains pending addition",
+      "summary": "Every domain waiting to be added to the preload list.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/pending",
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go"
+      }
+    },
+    {
+      "id": "hstspreload.pending_removal.list",
+      "name": "List domains pending removal",
+      "summary": "Every domain whose removal was requested.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/pending-removal",
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go"
+      }
+    },
+    {
+      "id": "hstspreload.pending_automated_removal.list",
+      "name": "List domains pending automated removal",
+      "summary": "Domains queued for removal because they stopped meeting the requirements.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v2/pending-automated-removal",
+      "docs_url": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go",
+      "verified": {
+        "docs": "https://github.com/chromium/hstspreload.org/blob/main/api/pending.go"
+      }
+    }
+  ]
+}

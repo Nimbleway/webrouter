@@ -25,7 +25,8 @@ from web_router.constants import (
 )
 from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER
-from web_router.constants_mcp_env import MCP_ENV_SWITCHES
+from web_router.constants_mcp_context import ENV_MCP_TOOLS
+from web_router.constants_mcp_env import ENV_MCP_DECISION, MCP_DECISION_FULL, MCP_ENV_SWITCHES
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.http_transport import HTTP_OFF_SWITCHES, http_env_defaults
 from web_router.mcp.routing_config import McpRouting
@@ -82,6 +83,7 @@ def no_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 def no_local_extract(monkeypatch: pytest.MonkeyPatch, no_keys: None) -> None:
     """Test an install with no credentials or optional extract executables."""
     monkeypatch.setattr("web_router.providers.obscura.obscura_installed", lambda: False)
+    monkeypatch.setattr("web_router.providers.lightpanda.lightpanda_installed", lambda: False)
     monkeypatch.setattr("web_router.providers.youtube_available.captions_installed", lambda: False)
 
 
@@ -161,6 +163,12 @@ def priced(monkeypatch: pytest.MonkeyPatch) -> Table:
     return table
 
 
+@pytest.fixture
+def full_decision(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``web_run`` results carry the whole routing decision, as ``WEB_ROUTER_MCP_DECISION=full`` sets."""
+    monkeypatch.setenv(ENV_MCP_DECISION, MCP_DECISION_FULL)
+
+
 def routed(ceiling: Budget | None = None, **environ: str) -> WebRouterTools:
     """A session over the fake members, its router and ceiling as ``environ`` and ``ceiling`` set them."""
     routing = McpRouting.from_environ(environ)
@@ -197,3 +205,16 @@ def stdio_switches(monkeypatch: pytest.MonkeyPatch) -> None:
 def http_switches(stdio_switches: None) -> None:
     """The switches as ``--transport http`` sets them."""
     http_env_defaults()
+
+
+# -- the tool list's size, measured --------
+
+
+@pytest.fixture
+def every_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every credential set, and Playwright and Lightpanda taken as installed: the longest tool list there is."""
+    for env_var in credential_variables():
+        monkeypatch.setenv(env_var, "fake")
+    monkeypatch.setattr("web_router.mcp.tools.playwright_installed", lambda: True)
+    monkeypatch.setattr("web_router.providers.lightpanda.lightpanda_installed", lambda: True)
+    monkeypatch.delenv(ENV_MCP_TOOLS, raising=False)

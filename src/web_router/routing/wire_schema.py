@@ -18,6 +18,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from web_router.constants_budget import UNPRICED_UNMETERED
 from web_router.constants_remote import (
     WIRE_CONFIDENCE_RANGE,
     WIRE_JSON_SCHEMA_DIALECT,
@@ -76,14 +77,16 @@ def _schema(adapter: TypeAdapter[Any], title: str, mode: str) -> dict[str, Any]:
 def request_schema() -> dict[str, Any]:
     """The JSON Schema of a request, generated from :class:`RouteRequest`, its budget caps held to 0 or more.
 
-    :class:`Budget` refuses a negative cap, so a request the schema passes is one
-    :func:`~.wire.request_from_wire` reads.
+    :class:`Budget` refuses a negative cap, and ``"unmetered"`` beside a cost cap, so a request the schema passes is
+    one :func:`~.wire.request_from_wire` reads.
     """
     schema = _schema(_request_adapter(), WIRE_REQUEST_TITLE, "serialization")
-    for name in ("max_cost_usd", "time_limit_s"):
+    for name in ("max_cost_usd", "time_limit_s", "unpriced"):
         for option in schema["$defs"]["Budget"]["properties"][name]["anyOf"]:
             if option.get("type") == "number":
                 option["minimum"] = 0
+    unmetered = {"properties": {"unpriced": {"const": UNPRICED_UNMETERED}}, "required": ["unpriced"]}
+    schema["$defs"]["Budget"] |= {"if": unmetered, "then": {"properties": {"max_cost_usd": {"type": "null"}}}}
     return schema
 
 

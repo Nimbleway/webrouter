@@ -47,6 +47,7 @@ from collections.abc import Collection, Mapping
 from functools import partial
 from typing import Any, ClassVar
 
+from web_router._empty import empty_extract, empty_search
 from web_router.constants import (
     AUTO_APPENDED,
     AUTO_BROWSE_JOB_SEPARATOR,
@@ -97,11 +98,10 @@ from web_router.exceptions import (
 from web_router.providers._attempt_loop import MODE_CLASHES, Walk, answered_unless, arun, held_or_raise, raising, run
 from web_router.providers._auto_documents import DocumentsFirst
 from web_router.providers._auto_extract import extract_eligible
-from web_router.providers._auto_extract_chain import aextract_down_chain, extract_down_chain
+from web_router.providers._auto_extract_chain import DelegatingExtract, aextract_down_chain, extract_down_chain
+from web_router.providers._auto_index import IndexFirst
 from web_router.providers._chain import (
     _ChainSpec,
-    _empty_extract,
-    _empty_search,
     _keyed_chain,
     _keyless_after,
     _members_and_chain,
@@ -129,17 +129,17 @@ from web_router.types import (
     ResearchProgress,
     ResearchRequest,
     SearchRequest,
-    SearchResponse,
 )
 from web_router.types_browse import BrowseProgress
 
 
-class AutoProvider(BuiltMembers, SearchProvider):
+class AutoProvider(BuiltMembers, IndexFirst, SearchProvider):
     """Searches through the first backend that answers, credentialed ones first.
 
     Declares every option some member maps, and sends each request only to the members that map every option it
     sets -- read from their classes, so one passed over is never built or called. With none left it raises before
     searching anything, naming what each member lacked. A pinned member its mode refuses is passed over when tried.
+    An ``index`` is the exception (:class:`IndexFirst`, where ``_search`` lives): unserved, the general web is.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
@@ -207,16 +207,10 @@ class AutoProvider(BuiltMembers, SearchProvider):
             member=self._member,
             method="search",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_search, self.fallback_on_empty),
+            final=answered_unless(empty_search, self.fallback_on_empty),
             refusals=MODE_CLASHES,
             built=self._members,
         )
-
-    def _search(self, request: SearchRequest) -> SearchResponse:
-        return run(self._walk(request), request).response  # type: ignore[no-any-return]
-
-    async def _asearch(self, request: SearchRequest) -> SearchResponse:
-        return (await arun(self._walk(request), request)).response  # type: ignore[no-any-return]
 
     def _eligible(self, request: SearchRequest) -> list[tuple[int, str]]:
         """The chain members that map every option this request sets, at the value it is set to, in order.
@@ -273,7 +267,7 @@ class AutoProvider(BuiltMembers, SearchProvider):
             await member.aclose()
 
 
-class AutoExtractProvider(BuiltMembers, DocumentsFirst, ExtractProvider):
+class AutoExtractProvider(BuiltMembers, DocumentsFirst, DelegatingExtract):
     """Extracts through the first backend that answers, credentialed ones first.
 
     Declares every format some member returns, and sends each request only to
@@ -341,7 +335,7 @@ class AutoExtractProvider(BuiltMembers, DocumentsFirst, ExtractProvider):
             member=self._member,
             method="extract",
             exhausted=held_or_raise(self.name),
-            final=answered_unless(_empty_extract, self.fallback_on_empty),
+            final=answered_unless(empty_extract, self.fallback_on_empty),
             built=self._members,
         )
 
@@ -383,6 +377,7 @@ class AutoResearchProvider(ResearchProvider):
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_RESEARCH_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,
@@ -555,16 +550,15 @@ class AutoResearchProvider(ResearchProvider):
 class AutoBrowseProvider(BrowseProvider):
     """Runs a browse task through the first backend that takes it. Every member needs a credential.
 
-    A member is checked against the request before it is tried -- an option it
-    does not map, ``start_url`` on a backend that refuses one, a parameter it
-    cannot start without -- on the class, which costs no credential and starts
-    no billed task. Among the members that pass, only a failure that proves no
-    task was created moves on to the next; anything else raises, and once one
-    has accepted the task nothing else is started.
+    A member is checked against the request before it is tried -- an option it does not map, ``start_url`` on a
+    backend that refuses one, a parameter it cannot start without -- on the class, which costs no credential and
+    starts no billed task. Among the members that pass, only a failure that proves no task was created moves on to
+    the next; anything else raises, and once one has accepted the task nothing else is started.
     """
 
     name: ClassVar[str] = PROVIDER_AUTO
     supported_parameters: ClassVar[frozenset[str]] = AUTO_BROWSE_SUPPORTED_PARAMETERS
+    reattach_support = frozenset()  # its job ids live in the router that started them, not at a backend
 
     def __init__(
         self,

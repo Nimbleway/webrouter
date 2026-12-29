@@ -9,8 +9,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from web_router.mcp.env_credentials import OPTIONAL_KEYS_BY_PROVIDER, env_names
-from web_router.mcp.methods import EACH_METHOD
+from web_router.mcp.env_credentials import OPTIONAL_KEYS_BY_PROVIDER
+from web_router.mcp.methods import EACH_METHOD, variables
 from web_router.registry_methods import KEYLESS_BY_METHOD, keyless_by_method
 
 
@@ -47,7 +47,7 @@ def _missing_keys(*, keyless: bool) -> dict[str, dict[str, list[str]]]:
         configured = set(method.configured())
         free = set(KEYLESS_BY_METHOD.get(method.key, ()))
         missing = {
-            provider: [name for name in env_names(env) if not os.environ.get(name)]
+            provider: [name for name in variables(method, provider, env) if not os.environ.get(name)]
             for provider, env in method.env.items()
             if env and provider not in configured and (provider in free) == keyless
         }

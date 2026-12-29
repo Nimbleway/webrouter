@@ -34,6 +34,7 @@ MSG_FAILED: Final = "{tool} failed: {why}"
 MSG_UNKNOWN_TOOL: Final = "there is no such tool here; call one of {names}."
 MSG_LANGCHAIN_NAME: Final = "there is no such tool here; {name} is the LangChain tool's name, this one is {ours}."
 MSG_NOT_JSON: Final = "its arguments are not valid JSON ({error})."
+MSG_JSON_TOO_DEEP: Final = "its JSON arguments are nested too deeply."
 MSG_NOT_OBJECT: Final = "its arguments must be a JSON object, got {got}."
 MSG_UNKNOWN_KEYS: Final = "it takes only `{field}`; leave out {extra}."
 MSG_MISSING: Final = "it needs `{field}`, which was missing."
@@ -71,6 +72,7 @@ KIND_REASONS: Final[dict[str, str]] = {
     "local": "a failure on this side of the call, not the backend's",
     "upstream": "the backend failed",
     "network_blocked": "this machine's proxy or firewall refused the backend's host",
+    "policy": "blocked by your organization's policy",
     "unreachable": "the backend's host did not resolve or refused the connection from here",
 }
 """What each failure kind means, in the words a model reads; the vendor's own text stays on the exception."""

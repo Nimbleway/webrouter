@@ -18,6 +18,7 @@ from pathlib import Path
 
 from web_router.constants_vendors import VENDOR_CATEGORIES, VENDOR_CATEGORY_DESCRIPTIONS
 from web_router.vendors.catalog import VendorCatalog, builtin_catalog
+from web_router.vendors.credentials import required_credentials
 from web_router.vendors.schema import Vendor, VendorEndpoint, VendorSetting
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -91,17 +92,22 @@ def credential_vars(vendor: Vendor) -> list[str]:
     return list(dict.fromkeys(spec.env[0] for spec in vendor.auth.credentials.values()))
 
 
+def default_credential_names(vendor: Vendor, names: list[str] | None = None) -> list[str]:
+    """The first-choice variable names for a request under the default settings."""
+    settings = {name: spec.default for name, spec in vendor.settings.items() if spec.default is not None}
+    needed = required_credentials(vendor, names, settings)
+    order = names if names is not None else vendor.auth.credentials
+    return [vendor.auth.credentials[name].env[0] for name in order if name in needed]
+
+
 def needs_key(vendor: Vendor) -> bool:
     """Whether a call needs a credential the user must set first."""
-    return any(spec.required for spec in vendor.auth.credentials.values())
+    return bool(default_credential_names(vendor))
 
 
 def endpoint_keys(vendor: Vendor, endpoint: VendorEndpoint) -> list[str]:
     """The variables an endpoint cannot be called without: its own credential list, else the vendor's required."""
-    names = endpoint.credentials
-    if names is None:
-        names = [name for name, spec in vendor.auth.credentials.items() if spec.required]
-    return [vendor.auth.credentials[name].env[0] for name in names if name in vendor.auth.credentials]
+    return default_credential_names(vendor, endpoint.credentials)
 
 
 def some_calls_need_key(vendor: Vendor) -> bool:

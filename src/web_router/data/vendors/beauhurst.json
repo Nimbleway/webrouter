@@ -1,0 +1,1848 @@
+{
+  "vendor": "beauhurst",
+  "name": "Beauhurst",
+  "category": "company-data",
+  "summary": "UK, Irish and German private company data: company profiles, financials, fundraisings, grants, acquisitions, patents, people, shareholders, directors, group structures and news.",
+  "docs_url": "https://docs.beauhurst.com/reference/introduction",
+  "pricing_url": "https://www.beauhurst.com/connect/",
+  "base_url": "https://platform.beauhurst.com/_api",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "BEAUHURST_API_KEY"
+        ],
+        "description": "A Beauhurst API key (platform API Settings; the API comes with a subscription that includes it). Sent as Authorization: APIkey <key>."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "APIkey {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "The API is read-only: every call is a GET.",
+    "v2 calls (/v2.0/...) work from a True Company id: find it with beauhurst.truecompany.search, then fetch summary, financials and the rest. Legal-entity calls take the national registration number.",
+    "Rate limits: 30 requests a second on v2, one a second on v1; 100 results per page, page with offset."
+  ],
+  "sources": [
+    "https://docs.beauhurst.com/reference/introduction",
+    "https://docs.beauhurst.com/reference/authentication-1",
+    "https://docs.beauhurst.com/reference/rate-limits",
+    "https://docs.beauhurst.com/llms.txt"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "beauhurst.collections.list",
+      "name": "List collections",
+      "summary": "List saved collections (lists of companies, people, fundraisings etc.) in this Beauhurst subscription, including colleagues' shared collections, with each one's ID, name, type, item count, creator and created date.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/collections/",
+      "params": {
+        "collection_type": {
+          "in": "query",
+          "type": "string",
+          "description": "truecompany - True Company fund - Fund accelerator - Accelerator fundraising - Fundraising mbombi - Mbo/Mbi acquisition - Acquisition corporatespinout - Corporate Spin-Out ipo - Ipo grant - Grant person - Person",
+          "enum": [
+            "truecompany",
+            "fund",
+            "accelerator",
+            "fundraising",
+            "mbombi",
+            "acquisition",
+            "corporatespinout",
+            "ipo",
+            "grant",
+            "person"
+          ]
+        },
+        "created_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return collections created at or after the datetime provided"
+        },
+        "created_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return collections created at or before the datetime provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to Collections modified since this datetime (ISO-8601 format)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name or created_at.",
+          "enum": [
+            "name",
+            "-name",
+            "created_at",
+            "-created_at"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/collections_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/collections_list"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companynews.news_old",
+      "name": "Get company news (old)",
+      "summary": "You can make up to one request per second per API key (averaged over 35 seconds).",
+      "kind": "read",
+      "method": "GET",
+      "path": "/companynews/v2/news",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "chids": {
+          "in": "query",
+          "type": "array"
+        },
+        "since": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/companynews_v2_news_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/companynews_v2_news_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.de.corporatestructure",
+      "name": "Get German Legal Entity corporate structures",
+      "summary": "Get the group structure of one German registered company: its ultimate parent, immediate parent and subsidiaries, nested by level, as registered companies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/de/{company_registration_number}/corporatestructure",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Court code and CRN (Handelsregister number), separated by an underscore."
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_de_corporatestructure_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_de_corporatestructure_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.de.directors",
+      "name": "Get German legal entity directors",
+      "summary": "Get the directors of one German registered company, as listed on the Handelsregister.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/de/{company_registration_number}/directors",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Court code and CRN (Handelsregister number), separated by an underscore."
+        },
+        "is_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter to only active or inactive directors."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_de_directors_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_de_directors_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.de.financials",
+      "name": "Get German Legal Entity financials",
+      "summary": "Get the accounts published by one German registered company, by year: balance sheet, financial ratios and, where published, profit and loss.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/de/{company_registration_number}/financials",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Court code and CRN (Handelsregister number), separated by an underscore."
+        },
+        "date_of_accounts_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or after the date provided"
+        },
+        "date_of_accounts_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_of_accounts.",
+          "enum": [
+            "date_of_accounts",
+            "-date_of_accounts"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_de_financials_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_de_financials_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.de.search",
+      "name": "Search for German Legal Entities",
+      "summary": "Find a German company on the Handelsregister by registered name or Handelsregister number, and get the company_registration_number identifier needed for further German legal entity data.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/de/search",
+      "params": {
+        "company_registration_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Court code and CRN (Handelsregister number), separated by underscore."
+        },
+        "handelsregister_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Register type and number assigned by the local court, e.g. HRB 9455 or HRA153940."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "registered_court": {
+          "in": "query",
+          "type": "string",
+          "description": "Registered court of the German company."
+        },
+        "registered_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registered name of the legal entity"
+        },
+        "registered_name_filter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Match type for registered_name: exact or partial exact - exact partial - partial",
+          "enum": [
+            "exact",
+            "partial"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by registered_name.",
+          "enum": [
+            "registered_name",
+            "-registered_name"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_de_search_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_de_search_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.de.summary",
+      "name": "Get German Legal Entity data",
+      "summary": "Get a German company's official Handelsregister details: registered name, Handelsregister number and court, incorporation date, status, legal form, address and WZ industry code.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/de/{company_registration_number}/summary",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Court code and CRN (Handelsregister number), separated by an underscore."
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_de_summary_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_de_summary_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.gb.corporatestructure",
+      "name": "Get UK Legal Entity corporate structures",
+      "summary": "Get the group structure of one UK registered company: its ultimate parent, immediate parent and subsidiaries, nested by level, as registered companies.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/gb/{company_registration_number}/corporatestructure",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Companies House ID for the legal entity"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_gb_corporatestructure_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_gb_corporatestructure_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.gb.directors",
+      "name": "Get UK legal entity directors",
+      "summary": "Get the directors of one UK registered company, past and present, as listed at Companies House, with appointment and resignation dates.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/gb/{company_registration_number}/directors",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Companies House ID for the legal entity"
+        },
+        "is_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter to only active or inactive directors."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_gb_directors_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_gb_directors_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.gb.financials",
+      "name": "List UK Legal Entity financial filings",
+      "summary": "Get the accounts filed at Companies House by one UK registered company, by year: profit and loss, balance sheet, cash flow, employees and more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/gb/{company_registration_number}/financials",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Companies House ID for the legal entity"
+        },
+        "date_of_accounts_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or after the date provided"
+        },
+        "date_of_accounts_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_of_accounts.",
+          "enum": [
+            "date_of_accounts",
+            "-date_of_accounts"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_gb_financials_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_gb_financials_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.gb.search",
+      "name": "Search for UK Legal Entities",
+      "summary": "Find a company registered at Companies House by registration number or registered name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/gb/search",
+      "params": {
+        "company_registration_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Companies House ID for the legal entity"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter Companies modified since this datetime (ISO-8601 format)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "registered_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registered name of the legal entity"
+        },
+        "registered_name_filter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Match type for registered_name: exact or partial exact - exact partial - partial",
+          "enum": [
+            "exact",
+            "partial"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by registered_name or company_registration_number.",
+          "enum": [
+            "registered_name",
+            "-registered_name",
+            "company_registration_number",
+            "-company_registration_number"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_gb_search_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_gb_search_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.gb.summary",
+      "name": "Get UK Legal Entity data",
+      "summary": "Get a UK company's official Companies House details: registered name, incorporation date, status, legal form, registered address, SIC codes and headline figures from its latest filed accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/gb/{company_registration_number}/summary",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Companies House ID for the legal entity",
+          "example": "00445790"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_gb_summary_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_gb_summary_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.ie.financials",
+      "name": "Get an Irish Legal Entity financial filing history",
+      "summary": "Get the accounts filed at the CRO by one Irish registered company, by year: profit and loss, balance sheet, cash flow, employees and more.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/ie/{company_registration_number}/financials",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "CRO number for the legal entity"
+        },
+        "date_of_accounts_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or after the date provided"
+        },
+        "date_of_accounts_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return accounts filed on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_of_accounts.",
+          "enum": [
+            "date_of_accounts",
+            "-date_of_accounts"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_ie_financials_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_ie_financials_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.ie.search",
+      "name": "Search for Irish Legal Entities",
+      "summary": "Find a company on the Irish CRO register by registered name or CRO number.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/ie/search",
+      "params": {
+        "company_registration_number": {
+          "in": "query",
+          "type": "string",
+          "description": "CRO number for the legal entity"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "registered_name": {
+          "in": "query",
+          "type": "string",
+          "description": "Registered name of the legal entity"
+        },
+        "registered_name_filter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Match type for registered_name: exact or partial exact - exact partial - partial",
+          "enum": [
+            "exact",
+            "partial"
+          ]
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by registered_name or company_registration_number.",
+          "enum": [
+            "registered_name",
+            "-registered_name",
+            "company_registration_number",
+            "-company_registration_number"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_ie_search_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_ie_search_list"
+      }
+    },
+    {
+      "id": "beauhurst.legalentity.ie.summary",
+      "name": "Get Irish Legal Entity data",
+      "summary": "Get an Irish company's official CRO details: registered name, incorporation date, status, legal form, address, NACE industry codes and headline figures from its latest accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/legalentity/ie/{company_registration_number}/summary",
+      "params": {
+        "company_registration_number": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "CRO number for the legal entity"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/legalentity_ie_summary_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/legalentity_ie_summary_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.person.collection",
+      "name": "List people in a collection",
+      "summary": "List the people in a saved people collection, with each one's Person ID and name.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/person/collection/{collection_id}",
+      "params": {
+        "added_to_collection_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to memberships added since this datetime (ISO-8601 format)"
+        },
+        "collection_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst People Collection ID"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to People modified since this datetime (ISO-8601 format)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/person_collection_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/person_collection_list"
+      }
+    },
+    {
+      "id": "beauhurst.person.contacts",
+      "name": "Get a Person's contacts",
+      "summary": "Get a person's contacts using a Beauhurst Person ID - each contact's email address plus the True Company it was found through, where applicable.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/person/{person_id}/contacts",
+      "params": {
+        "company_registration_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Company registration number (single value)"
+        },
+        "corporate_register_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country code (ISO 3166-1 alpha-2 format) of the corporate registry.",
+          "enum": [
+            "gb",
+            "de",
+            "ie"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "person_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst Person ID"
+        },
+        "true_company_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/person_contacts_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/person_contacts_list"
+      }
+    },
+    {
+      "id": "beauhurst.person.search",
+      "name": "Search for People",
+      "summary": "Get detailed People data using Beauhurst Person ID or email address",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/person/search",
+      "params": {
+        "email": {
+          "in": "query",
+          "type": "string",
+          "description": "Will be removed in March 2027."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Return data updated since this datetime (ISO-8601 format)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "person_id": {
+          "in": "query",
+          "type": "string",
+          "description": "Beauhurst Person ID for the person you want data for"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/person_search_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/person_search_list"
+      }
+    },
+    {
+      "id": "beauhurst.person.summary",
+      "name": "Get the summary of a Person",
+      "summary": "Get one person's details: age, gender, nationality, LinkedIn, current shareholdings, directorships, company secretary roles, key positions at companies, and roles at investment funds.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/person/{person_id}/summary",
+      "params": {
+        "person_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst Person ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/person_summary_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/person_summary_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.acquisitions",
+      "name": "List True Company's Acquisitions",
+      "summary": "Get a company's acquisitions: companies it bought, and any deal where it was bought, with date, price, stake and advisers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/acquisitions",
+      "params": {
+        "acquisition_date_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Acquisition date on or after the date provided"
+        },
+        "acquisition_date_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Acquisition date on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by acquisition_date.",
+          "enum": [
+            "acquisition_date",
+            "-acquisition_date"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_acquisitions_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_acquisitions_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.charges",
+      "name": "List True Company's charges and mortgages",
+      "summary": "Get a company's charges and mortgages with the creation date, satisfaction status and satisfaction date, the charge holder names, the charge type and if it contains a negative pledge.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/charges",
+      "params": {
+        "charge_created_date_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return charges and mortgages on or after the date provided"
+        },
+        "charge_created_date_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return charges and mortgages on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by charge_created_date.",
+          "enum": [
+            "charge_created_date",
+            "-charge_created_date"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_charges_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_charges_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.collection",
+      "name": "List companies in a collection",
+      "summary": "List the companies in a saved company collection, with each one's True Company ID, name and country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/collection/{collection_id}",
+      "params": {
+        "added_to_collection_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to memberships added since this datetime (ISO-8601 format)"
+        },
+        "collection_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company Collection ID"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter to True Companies modified since this datetime (ISO-8601 format)"
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name, company_registration_number, registration_date or last_modified_date.",
+          "enum": [
+            "name",
+            "-name",
+            "company_registration_number",
+            "-company_registration_number",
+            "registration_date",
+            "-registration_date",
+            "last_modified_date",
+            "-last_modified_date"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_collection_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_collection_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.corporatestructure",
+      "name": "Get True Company corporate structures",
+      "summary": "Get a company's group structure: its ultimate parent, immediate parent and subsidiaries, nested by level.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/corporatestructure",
+      "params": {
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_corporatestructure_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_corporatestructure_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.directors",
+      "name": "Get True Company directors",
+      "summary": "Get a company's directors, past and present, with appointment and resignation dates and nationality.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/directors",
+      "params": {
+        "is_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter to return only the active directors"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_directors_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_directors_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.financials",
+      "name": "List True Company's Financials",
+      "summary": "Get a company's financial accounts by year: profit and loss, balance sheet, cash flow, employees, R&D and exports.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/financials",
+      "params": {
+        "date_of_accounts_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return financials on or after the date provided"
+        },
+        "date_of_accounts_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return financials on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_of_accounts.",
+          "enum": [
+            "date_of_accounts",
+            "-date_of_accounts"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "job": "company.financials",
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_financials_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_financials_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.fundraisings",
+      "name": "List True Company's Fundraisings",
+      "summary": "Get a company's investment rounds, with date, amount, type (equity, loan etc.), investors, valuation, stake sold and advisers.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/fundraisings",
+      "params": {
+        "date_raised_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return fundraisings on or after the date provided"
+        },
+        "date_raised_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return fundraisings on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_raised.",
+          "enum": [
+            "date_raised",
+            "-date_raised"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "job": "company.funding",
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_fundraisings_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_fundraisings_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.grants",
+      "name": "List True Company's Grants",
+      "summary": "Get a company's grants: date, amount, funder, project title and dates, and whether it led the project.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/grants",
+      "params": {
+        "date_grant_received_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return grants received on or after the date provided"
+        },
+        "date_grant_received_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return grants received on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by date_grant_received or amount_received.",
+          "enum": [
+            "date_grant_received",
+            "-date_grant_received",
+            "amount_received",
+            "-amount_received"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_grants_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_grants_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.keypeople",
+      "name": "List True Company's Key People",
+      "summary": "Get a company's key people (senior staff, board members and founders) with job title, job functions, LinkedIn and whether they're a founder.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/keypeople",
+      "params": {
+        "is_active": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only currently active key people when true, or only inactive key people when false"
+        },
+        "is_founder": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Return only company founders when true, or only non-founders when false"
+        },
+        "job_function": {
+          "in": "query",
+          "type": "string",
+          "description": "Return only key people whose job functions include this value Arts & design - Arts & design Board - Board Client services - Client services Construction & demolition - Construction & demolition Consultancy & research -...",
+          "enum": [
+            "Arts & design",
+            "Board",
+            "Client services",
+            "Construction & demolition",
+            "Consultancy & research",
+            "Data",
+            "Education",
+            "Engineering",
+            "Events",
+            "Finance",
+            "Health, safety & environment",
+            "Human resources & people",
+            "Information technology",
+            "Investment",
+            "Legal",
+            "Logistics",
+            "Marketing",
+            "Media",
+            "Medical & clinical",
+            "Operations",
+            "Procurement",
+            "Product/UX",
+            "Projects",
+            "Property",
+            "Quality assurance",
+            "Retail",
+            "Risk",
+            "Sales/BD",
+            "Science",
+            "Software development",
+            "Strategy",
+            "Technology"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name.",
+          "enum": [
+            "name",
+            "-name"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_keypeople_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_keypeople_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.patents",
+      "name": "List True Company's Patents",
+      "summary": "Get a company's patent filings: title, filing date, countries filed in, broad technology category, summary and a link to the full record.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/patents",
+      "params": {
+        "filing_date_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return patents on or after the date provided"
+        },
+        "filing_date_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return patents on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by filing_date or title.",
+          "enum": [
+            "filing_date",
+            "-filing_date",
+            "title",
+            "-title"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_patents_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_patents_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.search",
+      "name": "Search for True Companies",
+      "summary": "Find a company in Beauhurst and get its True Company ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/search",
+      "params": {
+        "company_registration_number": {
+          "in": "query",
+          "type": "string",
+          "description": "Company registration number (single value)"
+        },
+        "corporate_register_country": {
+          "in": "query",
+          "type": "string",
+          "description": "Country code (ISO 3166-1 alpha-2 format) of the corporate registry.",
+          "enum": [
+            "gb",
+            "de",
+            "ie"
+          ]
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string",
+          "description": "Filter True Companies modified since this datetime (ISO-8601 format)"
+        },
+        "name": {
+          "in": "query",
+          "type": "string",
+          "description": "True Company name or registered name"
+        },
+        "name_filter_type": {
+          "in": "query",
+          "type": "string",
+          "description": "Match type for name: exact or partial exact - exact partial - partial",
+          "enum": [
+            "exact",
+            "partial"
+          ]
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by name, company_registration_number, registration_date or last_modified_date.",
+          "enum": [
+            "name",
+            "-name",
+            "company_registration_number",
+            "-company_registration_number",
+            "registration_date",
+            "-registration_date",
+            "last_modified_date",
+            "-last_modified_date"
+          ]
+        },
+        "website": {
+          "in": "query",
+          "type": "string",
+          "description": "Website URL to search for"
+        }
+      },
+      "job": "company.search",
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_search_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_search_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.shareholders",
+      "name": "Get shareholder data for a True Company",
+      "summary": "Get a company's shareholders from its filed confirmation statements (annual returns), with share class, number of shares, percentage held and estimated value.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/shareholders",
+      "params": {
+        "annual_return_date_after": {
+          "in": "query",
+          "type": "string",
+          "description": "Return shareholders in the annual returns on or after the date provided"
+        },
+        "annual_return_date_before": {
+          "in": "query",
+          "type": "string",
+          "description": "Return shareholders in the annual returns on or before the date provided"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Sort by annual_return_date or total_share_percentage.",
+          "enum": [
+            "annual_return_date",
+            "-annual_return_date",
+            "total_share_percentage",
+            "-total_share_percentage"
+          ]
+        },
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_shareholders_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_shareholders_list"
+      }
+    },
+    {
+      "id": "beauhurst.truecompany.summary",
+      "name": "Get the summary of a True Company",
+      "summary": "Get a full overview of one True Company: what it does, where it's based, size, industries, stage, growth signals, fundraising and grant totals, and key figures from its latest accounts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v2.0/truecompany/{true_company_id}/summary",
+      "params": {
+        "true_company_id": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst True Company ID"
+        }
+      },
+      "job": "company.profile",
+      "docs_url": "https://docs.beauhurst.com/reference/truecompany_summary_retrieve",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/truecompany_summary_retrieve"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.get",
+      "name": "Get company data (v1)",
+      "summary": "You must pass the IDs of the companies you want.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "company_ids": {
+          "in": "query",
+          "type": "array",
+          "required": true
+        },
+        "includes": {
+          "in": "query",
+          "type": "array",
+          "required": true
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_list-1",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_list-1"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.news",
+      "name": "Get company news (v1)",
+      "summary": "You must pass in a company_id to filter by (Beauhurst ID or Companies House ID) Use the article_date parameters to filter Entries before or after a date",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/news",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "company_ids": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Beauhurst ID or Companies House ID for company"
+        },
+        "article_date_lte": {
+          "in": "query",
+          "type": "string"
+        },
+        "article_date_gte": {
+          "in": "query",
+          "type": "string"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_news-1",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_news-1"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.patents",
+      "name": "Get company patents (v1)",
+      "summary": "Returns patents for a Company You must pass in a company_id to filter by (Beauhurst ID or Companies House ID) You can filter by filing_date_lte and filing_date_gte for date ranges (YYYY-MM-DD) Use the sort parameter to...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/patents",
+      "params": {
+        "company_id": {
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "description": "Beauhurst ID or Companies House ID for company"
+        },
+        "filing_date_gte": {
+          "in": "query",
+          "type": "string",
+          "description": "Return patents filed after the date provided in YYYY-MM-DD"
+        },
+        "filing_date_lte": {
+          "in": "query",
+          "type": "string",
+          "description": "Return patents filed before the date provided in YYYY-MM-DD"
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "Initial index from which to return the results"
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_patents_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_patents_list"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.quicksearch",
+      "name": "Quick-search companies (v1, beta)",
+      "summary": "Takes at least 3 characters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/quicksearch",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "term": {
+          "in": "query",
+          "type": "string",
+          "required": true
+        },
+        "max_suggestions": {
+          "in": "query",
+          "type": "integer"
+        },
+        "mode": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "quick",
+            "slow"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_quicksearch",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_quicksearch"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.search",
+      "name": "Search companies (v1)",
+      "summary": "Takes an array of Companies House IDs or names, or a collection ID.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/search",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "collection_id": {
+          "in": "query",
+          "type": "string"
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string"
+        },
+        "added_to_collection_since": {
+          "in": "query",
+          "type": "string"
+        },
+        "companies_house_ids": {
+          "in": "query",
+          "type": "array"
+        },
+        "names": {
+          "in": "query",
+          "type": "array"
+        },
+        "company_ids": {
+          "in": "query",
+          "type": "array"
+        },
+        "websites": {
+          "in": "query",
+          "type": "array"
+        },
+        "filter_type": {
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "exact",
+            "partial"
+          ]
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_search-1",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_search-1"
+      }
+    },
+    {
+      "id": "beauhurst.v1.companies.shareholdings",
+      "name": "Get company shareholdings (v1)",
+      "summary": "You must pass in a company_id to filter by (Beauhurst ID or Companies House ID) Use the annual_return_date parameters to filter shareholdings before or after a date Use the most_recent parameter to show only most...",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/companies/shareholdings",
+      "params": {
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "company_id": {
+          "in": "query",
+          "type": "string",
+          "required": true
+        },
+        "annual_return_date_lte": {
+          "in": "query",
+          "type": "string"
+        },
+        "annual_return_date_gte": {
+          "in": "query",
+          "type": "string"
+        },
+        "most_recent": {
+          "in": "query",
+          "type": "boolean"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_companies_shareholdings",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_companies_shareholdings"
+      }
+    },
+    {
+      "id": "beauhurst.v1.people.list",
+      "name": "Get people data (v1)",
+      "summary": "Can filter the results by parameters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/people",
+      "params": {
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "includes": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more of: id, beauhurst_url, basic_details, contact_information, current_shareholdings, directorships, secretary_positions, company_positions, fund_positions."
+        },
+        "collection_id": {
+          "in": "query",
+          "type": "string"
+        },
+        "person_ids": {
+          "in": "query",
+          "type": "array",
+          "description": "Beauhurst ID for person"
+        },
+        "modified_since": {
+          "in": "query",
+          "type": "string"
+        },
+        "email": {
+          "in": "query",
+          "type": "array",
+          "description": "List of email addresses to filter by"
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_people_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_people_list"
+      }
+    },
+    {
+      "id": "beauhurst.v1.transactions.company",
+      "name": "Get fundraisings and grants (v1)",
+      "summary": "Use a list of company IDs to return fundraising and grant details.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/v1/transactions/company",
+      "params": {
+        "company_ids": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "Beauhurst ID or Companies House ID for company"
+        },
+        "date_raised_gte": {
+          "in": "query",
+          "type": "string",
+          "wire_name": "date_raised__gte"
+        },
+        "date_raised_lte": {
+          "in": "query",
+          "type": "string",
+          "wire_name": "date_raised__lte"
+        },
+        "includes": {
+          "in": "query",
+          "type": "array",
+          "required": true,
+          "description": "One or more of: fundraisings, grants."
+        },
+        "limit": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "in": "query",
+          "type": "integer",
+          "description": "The initial index from which to return the results."
+        },
+        "sort": {
+          "in": "query",
+          "type": "string",
+          "description": "Which field to use when ordering the results."
+        }
+      },
+      "docs_url": "https://docs.beauhurst.com/reference/v1_transactions_company_list",
+      "verified": {
+        "docs": "https://docs.beauhurst.com/reference/v1_transactions_company_list"
+      }
+    }
+  ]
+}

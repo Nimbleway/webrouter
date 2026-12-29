@@ -1,0 +1,2284 @@
+{
+  "vendor": "openprices",
+  "name": "Open Prices",
+  "category": "commerce",
+  "summary": "Keyless open database of crowdsourced shop prices for food and other products, with the shops (OpenStreetMap locations), receipts and price-tag proofs behind them, price statistics and location comparison.",
+  "docs_url": "https://prices.openfoodfacts.org/api/docs",
+  "base_url": "https://prices.openfoodfacts.org",
+  "settings": {
+    "user_agent": {
+      "env": [
+        "OPENPRICES_USER_AGENT"
+      ],
+      "default": "WebRouter (+https://github.com/Nimbleway/webrouter)",
+      "description": "A User-Agent naming your app and a contact, as Open Food Facts projects ask of clients, e.g. 'MyApp/1.0 (me@example.com)'."
+    }
+  },
+  "headers": {
+    "User-Agent": "{user_agent}"
+  },
+  "notes": [
+    "Reads need no key. Adding prices, proofs and locations needs an Open Food Facts account and is not in this entry.",
+    "Lists are paged with page (from 1) and size, and answer {items, total, page, size, pages}.",
+    "Data is crowdsourced: a price is what one contributor saw at one shop on one date, in that price's currency.",
+    "Products are keyed by barcode (product_code); prices of loose items use category_tag (e.g. en:apples) instead of a barcode."
+  ],
+  "sites": [
+    "prices.openfoodfacts.org"
+  ],
+  "sources": [
+    "https://prices.openfoodfacts.org/api/docs",
+    "https://prices.openfoodfacts.org/api/schema"
+  ],
+  "curated": "2026-12-09",
+  "endpoints": [
+    {
+      "id": "openprices.badges.list",
+      "name": "List badges",
+      "summary": "Badges contributors can earn.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/badges",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.badges.get",
+      "name": "Get a badge",
+      "summary": "One badge by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/badges/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Badge.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.badges.users",
+      "name": "List a badge's holders",
+      "summary": "Users who earned one badge.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/badges/{id}/users",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Badge.",
+          "example": 1
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.challenges.list",
+      "name": "List challenges",
+      "summary": "Community price-collection challenges, filterable by dates and status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/challenges",
+      "params": {
+        "end_date__gt": {
+          "in": "query",
+          "description": "Filter: end_date greater than."
+        },
+        "end_date__gte": {
+          "in": "query",
+          "description": "Filter: end_date at least."
+        },
+        "end_date__lt": {
+          "in": "query",
+          "description": "Filter: end_date less than."
+        },
+        "end_date__lte": {
+          "in": "query",
+          "description": "Filter: end_date at most."
+        },
+        "end_date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: end_date month (1-12)."
+        },
+        "end_date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: end_date year."
+        },
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: id equals."
+        },
+        "is_published": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: is_published equals."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "start_date__gt": {
+          "in": "query",
+          "description": "Filter: start_date greater than."
+        },
+        "start_date__gte": {
+          "in": "query",
+          "description": "Filter: start_date at least."
+        },
+        "start_date__lt": {
+          "in": "query",
+          "description": "Filter: start_date less than."
+        },
+        "start_date__lte": {
+          "in": "query",
+          "description": "Filter: start_date at most."
+        },
+        "start_date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: start_date month (1-12)."
+        },
+        "start_date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: start_date year."
+        },
+        "status": {
+          "in": "query",
+          "enum": [
+            "COMPLETED",
+            "DRAFT",
+            "ONGOING",
+            "UPCOMING"
+          ],
+          "description": "Filter: status equals."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.challenges.get",
+      "name": "Get a challenge",
+      "summary": "One challenge by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/challenges/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Challenge.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.list",
+      "name": "List locations",
+      "summary": "Shops and online stores with prices, filterable by OpenStreetMap name, city, country, brand and price count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations",
+      "params": {
+        "id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: id equals."
+        },
+        "id__in": {
+          "in": "query",
+          "description": "Filter: id is one of (comma-separated)."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "osm_address_city__like": {
+          "in": "query",
+          "description": "Filter: osm_address_city contains, case-insensitive."
+        },
+        "osm_address_country__like": {
+          "in": "query",
+          "description": "Filter: osm_address_country contains, case-insensitive."
+        },
+        "osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: osm_address_country_code equals."
+        },
+        "osm_brand": {
+          "in": "query",
+          "description": "Filter: osm_brand equals."
+        },
+        "osm_name__like": {
+          "in": "query",
+          "description": "Filter: osm_name contains, case-insensitive."
+        },
+        "osm_tag_key": {
+          "in": "query",
+          "description": "Filter: osm_tag_key equals."
+        },
+        "osm_tag_value": {
+          "in": "query",
+          "description": "Filter: osm_tag_value equals."
+        },
+        "osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: osm_type equals."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "price_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count equals."
+        },
+        "price_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at least."
+        },
+        "price_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at most."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "tags__not_contains": {
+          "in": "query",
+          "description": "Filter: tags does not contain."
+        },
+        "type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: type equals."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.get",
+      "name": "Get a location",
+      "summary": "One location by its Open Prices id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Location.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.compare",
+      "name": "Compare two locations",
+      "summary": "Products priced at both locations, with each one's latest price and date, and the total for each.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/compare",
+      "params": {
+        "date__gte": {
+          "in": "query",
+          "description": "Filter prices with date greater than or equal to this date (YYYY-MM-DD)"
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter prices with date less than or equal to this date (YYYY-MM-DD)"
+        },
+        "location_id_a": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Filter: location_id_a equals.",
+          "example": 1
+        },
+        "location_id_b": {
+          "in": "query",
+          "type": "integer",
+          "required": true,
+          "description": "Filter: location_id_b equals.",
+          "example": 2
+        },
+        "price_is_discounted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter to keep only discounted or non-discounted prices"
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.nearby",
+      "name": "Find nearby locations",
+      "summary": "Locations within a radius of a point, nearest first, with their distance.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/nearby",
+      "params": {
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Latitude of the center point (decimal degrees, -90 to 90)",
+          "example": 48.8566
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Longitude of the center point (decimal degrees, -180 to 180)",
+          "example": 2.3522
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "radius_km": {
+          "in": "query",
+          "type": "number",
+          "required": true,
+          "description": "Search radius in kilometers (must be positive)",
+          "example": 2
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.get_by_osm",
+      "name": "Get a location by OpenStreetMap id",
+      "summary": "One location by its OSM type and id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/osm/{osm_type}/{osm_id}",
+      "params": {
+        "osm_id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "The osm id.",
+          "example": 1
+        },
+        "osm_type": {
+          "in": "path",
+          "required": true,
+          "enum": [
+            "NODE",
+            "WAY",
+            "RELATION"
+          ],
+          "description": "The osm type.",
+          "example": "NODE"
+        }
+      },
+      "notes": [
+        "osm_type is upper case: NODE, WAY or RELATION."
+      ],
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.countries",
+      "name": "List countries",
+      "summary": "Countries that have OSM locations.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/osm/countries",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.locations.cities",
+      "name": "List a country's cities",
+      "summary": "Cities with OSM locations in one country.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/locations/osm/countries/{country_code}/cities",
+      "params": {
+        "country_code": {
+          "in": "path",
+          "required": true,
+          "description": "The country code.",
+          "example": "FR"
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.price_tags.list",
+      "name": "List price tags",
+      "summary": "Price tags cut out of proof photos, with their prediction and validation status.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/price-tags",
+      "params": {
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "prediction_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count equals."
+        },
+        "prediction_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at least."
+        },
+        "prediction_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at most."
+        },
+        "price_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_id equals."
+        },
+        "proof__location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: proof.location.osm_address_country_code equals."
+        },
+        "proof__owner": {
+          "in": "query",
+          "description": "Filter: proof.owner equals."
+        },
+        "proof__ready_for_price_tag_validation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: proof.ready_for_price_tag_validation equals."
+        },
+        "proof_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: proof_id equals."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "status": {
+          "in": "query",
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            10,
+            2,
+            3,
+            4,
+            5
+          ],
+          "description": "The annotation status"
+        },
+        "status__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: status is empty (true/false)."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "tags__not_contains": {
+          "in": "query",
+          "description": "Filter: tags does not contain."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.price_tags.get",
+      "name": "Get a price tag",
+      "summary": "One price tag by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/price-tags/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Price Tag.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.prices.list",
+      "name": "Search prices",
+      "summary": "Crowdsourced product and category prices with date, currency, location and proof, with many filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/prices",
+      "params": {
+        "category_tag": {
+          "in": "query",
+          "description": "Filter: category_tag equals."
+        },
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code, e.g. EUR."
+        },
+        "date": {
+          "in": "query",
+          "description": "Filter: date equals."
+        },
+        "date__gt": {
+          "in": "query",
+          "description": "Filter: date greater than."
+        },
+        "date__gte": {
+          "in": "query",
+          "description": "Filter: date at least."
+        },
+        "date__lt": {
+          "in": "query",
+          "description": "Filter: date less than."
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter: date at most."
+        },
+        "date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date month (1-12)."
+        },
+        "date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date year."
+        },
+        "discount_type": {
+          "in": "query",
+          "enum": [
+            "EXPIRES_SOON",
+            "LOYALTY_PROGRAM",
+            "OTHER",
+            "PICK_IT_YOURSELF",
+            "QUANTITY",
+            "SALE",
+            "SEASONAL",
+            "SECOND_HAND"
+          ],
+          "description": "Filter: discount_type equals."
+        },
+        "duplicate_of__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: duplicate_of is empty (true/false)."
+        },
+        "kind": {
+          "in": "query",
+          "enum": [
+            "COMMUNITY",
+            "CONSUMPTION"
+          ],
+          "description": "Filter: kind equals."
+        },
+        "labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: labels_tags contains."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the center point (-90 to 90). Must be sent together with lon and radius_km."
+        },
+        "location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: location.osm_address_country_code equals."
+        },
+        "location__osm_name__like": {
+          "in": "query",
+          "description": "Filter: location.osm_name contains, case-insensitive."
+        },
+        "location__type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: location.type equals."
+        },
+        "location_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_id equals."
+        },
+        "location_id__in": {
+          "in": "query",
+          "description": "Filter: location_id is one of (comma-separated)."
+        },
+        "location_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: location_id is empty (true/false)."
+        },
+        "location_osm_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_osm_id equals."
+        },
+        "location_osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: location_osm_type equals."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the center point (-180 to 180). Must be sent together with lat and radius_km."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "origins_tags__contains": {
+          "in": "query",
+          "description": "Filter: origins_tags contains."
+        },
+        "owner": {
+          "in": "query",
+          "description": "Filter: owner equals."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "price": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price equals."
+        },
+        "price__gt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price greater than."
+        },
+        "price__gte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at least."
+        },
+        "price__lt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price less than."
+        },
+        "price__lte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at most."
+        },
+        "price_is_discounted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: price_is_discounted equals."
+        },
+        "product__brands_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.brands_tags contains."
+        },
+        "product__categories_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.categories_tags contains."
+        },
+        "product__categories_tags__overlap": {
+          "in": "query",
+          "description": "Filter: product.categories_tags overlaps (comma-separated)."
+        },
+        "product__labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.labels_tags contains."
+        },
+        "product__source": {
+          "in": "query",
+          "enum": [
+            "obf",
+            "off",
+            "opf",
+            "opff"
+          ],
+          "description": "Filter: product.source equals."
+        },
+        "product__source__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product.source is empty (true/false)."
+        },
+        "product_code": {
+          "in": "query",
+          "description": "Filter: product_code equals.",
+          "example": "3017620422003"
+        },
+        "product_code__in": {
+          "in": "query",
+          "description": "Filter: product_code is one of (comma-separated)."
+        },
+        "product_code__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_code is empty (true/false)."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: product_id equals."
+        },
+        "product_id__in": {
+          "in": "query",
+          "description": "Filter: product_id is one of (comma-separated)."
+        },
+        "product_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_id is empty (true/false)."
+        },
+        "product_name": {
+          "in": "query",
+          "description": "Filter: product_name equals."
+        },
+        "proof__type": {
+          "in": "query",
+          "description": "Filter: proof.type equals; one or more of GDPR_REQUEST, PRICE_TAG, RECEIPT, SHOP_IMPORT, comma-separated."
+        },
+        "proof_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: proof_id equals."
+        },
+        "proof_id__in": {
+          "in": "query",
+          "description": "Filter: proof_id is one of (comma-separated)."
+        },
+        "proof_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: proof_id is empty (true/false)."
+        },
+        "radius_km": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius in kilometers (0 or more). Must be sent together with lat and lon."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "type": {
+          "in": "query",
+          "enum": [
+            "CATEGORY",
+            "PRODUCT"
+          ],
+          "description": "Filter: type equals."
+        }
+      },
+      "notes": [
+        "Geo filter: lat, lon and radius_km go together. A price record's price_per (UNIT, KILOGRAM or LITER) says what the price is for."
+      ],
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.prices.get",
+      "name": "Get a price",
+      "summary": "One price by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/prices/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Price.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.prices.history",
+      "name": "Get a price's history",
+      "summary": "The edit history of one price.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/prices/{id}/history",
+      "params": {
+        "category_tag": {
+          "in": "query",
+          "description": "Filter: category_tag equals."
+        },
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code, e.g. EUR."
+        },
+        "date": {
+          "in": "query",
+          "description": "Filter: date equals."
+        },
+        "date__gt": {
+          "in": "query",
+          "description": "Filter: date greater than."
+        },
+        "date__gte": {
+          "in": "query",
+          "description": "Filter: date at least."
+        },
+        "date__lt": {
+          "in": "query",
+          "description": "Filter: date less than."
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter: date at most."
+        },
+        "date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date month (1-12)."
+        },
+        "date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date year."
+        },
+        "discount_type": {
+          "in": "query",
+          "enum": [
+            "EXPIRES_SOON",
+            "LOYALTY_PROGRAM",
+            "OTHER",
+            "PICK_IT_YOURSELF",
+            "QUANTITY",
+            "SALE",
+            "SEASONAL",
+            "SECOND_HAND"
+          ],
+          "description": "Filter: discount_type equals."
+        },
+        "duplicate_of__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: duplicate_of is empty (true/false)."
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Price.",
+          "example": 1
+        },
+        "kind": {
+          "in": "query",
+          "enum": [
+            "COMMUNITY",
+            "CONSUMPTION"
+          ],
+          "description": "Filter: kind equals."
+        },
+        "labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: labels_tags contains."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the center point (-90 to 90). Must be sent together with lon and radius_km."
+        },
+        "location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: location.osm_address_country_code equals."
+        },
+        "location__osm_name__like": {
+          "in": "query",
+          "description": "Filter: location.osm_name contains, case-insensitive."
+        },
+        "location__type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: location.type equals."
+        },
+        "location_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_id equals."
+        },
+        "location_id__in": {
+          "in": "query",
+          "description": "Filter: location_id is one of (comma-separated)."
+        },
+        "location_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: location_id is empty (true/false)."
+        },
+        "location_osm_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_osm_id equals."
+        },
+        "location_osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: location_osm_type equals."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the center point (-180 to 180). Must be sent together with lat and radius_km."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "origins_tags__contains": {
+          "in": "query",
+          "description": "Filter: origins_tags contains."
+        },
+        "owner": {
+          "in": "query",
+          "description": "Filter: owner equals."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "price": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price equals."
+        },
+        "price__gt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price greater than."
+        },
+        "price__gte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at least."
+        },
+        "price__lt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price less than."
+        },
+        "price__lte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at most."
+        },
+        "price_is_discounted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: price_is_discounted equals."
+        },
+        "product__brands_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.brands_tags contains."
+        },
+        "product__categories_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.categories_tags contains."
+        },
+        "product__categories_tags__overlap": {
+          "in": "query",
+          "description": "Filter: product.categories_tags overlaps (comma-separated)."
+        },
+        "product__labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.labels_tags contains."
+        },
+        "product__source": {
+          "in": "query",
+          "enum": [
+            "obf",
+            "off",
+            "opf",
+            "opff"
+          ],
+          "description": "Filter: product.source equals."
+        },
+        "product__source__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product.source is empty (true/false)."
+        },
+        "product_code": {
+          "in": "query",
+          "description": "Filter: product_code equals."
+        },
+        "product_code__in": {
+          "in": "query",
+          "description": "Filter: product_code is one of (comma-separated)."
+        },
+        "product_code__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_code is empty (true/false)."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: product_id equals."
+        },
+        "product_id__in": {
+          "in": "query",
+          "description": "Filter: product_id is one of (comma-separated)."
+        },
+        "product_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_id is empty (true/false)."
+        },
+        "product_name": {
+          "in": "query",
+          "description": "Filter: product_name equals."
+        },
+        "proof__type": {
+          "in": "query",
+          "description": "Filter: proof.type equals; one or more of GDPR_REQUEST, PRICE_TAG, RECEIPT, SHOP_IMPORT, comma-separated."
+        },
+        "proof_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: proof_id equals."
+        },
+        "proof_id__in": {
+          "in": "query",
+          "description": "Filter: proof_id is one of (comma-separated)."
+        },
+        "proof_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: proof_id is empty (true/false)."
+        },
+        "radius_km": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius in kilometers (0 or more). Must be sent together with lat and lon."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "type": {
+          "in": "query",
+          "enum": [
+            "CATEGORY",
+            "PRODUCT"
+          ],
+          "description": "Filter: type equals."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.prices.stats",
+      "name": "Get price statistics",
+      "summary": "Count, min, max and average of the prices matching the filters.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/prices/stats",
+      "params": {
+        "category_tag": {
+          "in": "query",
+          "description": "Filter: category_tag equals."
+        },
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code, e.g. EUR."
+        },
+        "date": {
+          "in": "query",
+          "description": "Filter: date equals."
+        },
+        "date__gt": {
+          "in": "query",
+          "description": "Filter: date greater than."
+        },
+        "date__gte": {
+          "in": "query",
+          "description": "Filter: date at least."
+        },
+        "date__lt": {
+          "in": "query",
+          "description": "Filter: date less than."
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter: date at most."
+        },
+        "date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date month (1-12)."
+        },
+        "date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date year."
+        },
+        "discount_type": {
+          "in": "query",
+          "enum": [
+            "EXPIRES_SOON",
+            "LOYALTY_PROGRAM",
+            "OTHER",
+            "PICK_IT_YOURSELF",
+            "QUANTITY",
+            "SALE",
+            "SEASONAL",
+            "SECOND_HAND"
+          ],
+          "description": "Filter: discount_type equals."
+        },
+        "duplicate_of__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: duplicate_of is empty (true/false)."
+        },
+        "kind": {
+          "in": "query",
+          "enum": [
+            "COMMUNITY",
+            "CONSUMPTION"
+          ],
+          "description": "Filter: kind equals."
+        },
+        "labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: labels_tags contains."
+        },
+        "lat": {
+          "in": "query",
+          "type": "number",
+          "description": "Latitude of the center point (-90 to 90). Must be sent together with lon and radius_km."
+        },
+        "location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: location.osm_address_country_code equals."
+        },
+        "location__osm_name__like": {
+          "in": "query",
+          "description": "Filter: location.osm_name contains, case-insensitive."
+        },
+        "location__type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: location.type equals."
+        },
+        "location_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_id equals."
+        },
+        "location_id__in": {
+          "in": "query",
+          "description": "Filter: location_id is one of (comma-separated)."
+        },
+        "location_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: location_id is empty (true/false)."
+        },
+        "location_osm_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_osm_id equals."
+        },
+        "location_osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: location_osm_type equals."
+        },
+        "lon": {
+          "in": "query",
+          "type": "number",
+          "description": "Longitude of the center point (-180 to 180). Must be sent together with lat and radius_km."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "origins_tags__contains": {
+          "in": "query",
+          "description": "Filter: origins_tags contains."
+        },
+        "owner": {
+          "in": "query",
+          "description": "Filter: owner equals."
+        },
+        "price": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price equals."
+        },
+        "price__gt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price greater than."
+        },
+        "price__gte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at least."
+        },
+        "price__lt": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price less than."
+        },
+        "price__lte": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: price at most."
+        },
+        "price_is_discounted": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: price_is_discounted equals."
+        },
+        "product__brands_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.brands_tags contains."
+        },
+        "product__categories_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.categories_tags contains."
+        },
+        "product__categories_tags__overlap": {
+          "in": "query",
+          "description": "Filter: product.categories_tags overlaps (comma-separated)."
+        },
+        "product__labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: product.labels_tags contains."
+        },
+        "product__source": {
+          "in": "query",
+          "enum": [
+            "obf",
+            "off",
+            "opf",
+            "opff"
+          ],
+          "description": "Filter: product.source equals."
+        },
+        "product__source__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product.source is empty (true/false)."
+        },
+        "product_code": {
+          "in": "query",
+          "description": "Filter: product_code equals."
+        },
+        "product_code__in": {
+          "in": "query",
+          "description": "Filter: product_code is one of (comma-separated)."
+        },
+        "product_code__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_code is empty (true/false)."
+        },
+        "product_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: product_id equals."
+        },
+        "product_id__in": {
+          "in": "query",
+          "description": "Filter: product_id is one of (comma-separated)."
+        },
+        "product_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: product_id is empty (true/false)."
+        },
+        "product_name": {
+          "in": "query",
+          "description": "Filter: product_name equals."
+        },
+        "proof__type": {
+          "in": "query",
+          "description": "Filter: proof.type equals; one or more of GDPR_REQUEST, PRICE_TAG, RECEIPT, SHOP_IMPORT, comma-separated."
+        },
+        "proof_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: proof_id equals."
+        },
+        "proof_id__in": {
+          "in": "query",
+          "description": "Filter: proof_id is one of (comma-separated)."
+        },
+        "proof_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: proof_id is empty (true/false)."
+        },
+        "radius_km": {
+          "in": "query",
+          "type": "number",
+          "description": "Search radius in kilometers (0 or more). Must be sent together with lat and lon."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "type": {
+          "in": "query",
+          "enum": [
+            "CATEGORY",
+            "PRODUCT"
+          ],
+          "description": "Filter: type equals."
+        }
+      },
+      "notes": [
+        "Geo filter: lat, lon and radius_km go together. A price record's price_per (UNIT, KILOGRAM or LITER) says what the price is for."
+      ],
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.products.list",
+      "name": "List products",
+      "summary": "Products with prices, with Open Food Facts name, brands, categories, grades and price count.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/products",
+      "params": {
+        "brands__like": {
+          "in": "query",
+          "description": "Filter: brands contains, case-insensitive."
+        },
+        "brands_tags__contains": {
+          "in": "query",
+          "description": "Filter: brands_tags contains."
+        },
+        "categories_tags__contains": {
+          "in": "query",
+          "description": "Filter: categories_tags contains."
+        },
+        "code": {
+          "in": "query",
+          "description": "Filter: code equals."
+        },
+        "code__in": {
+          "in": "query",
+          "description": "Filter: code is one of (comma-separated)."
+        },
+        "creator": {
+          "in": "query",
+          "description": "Filter: creator equals."
+        },
+        "ecoscore_grade": {
+          "in": "query",
+          "description": "Filter: ecoscore_grade equals."
+        },
+        "labels_tags__contains": {
+          "in": "query",
+          "description": "Filter: labels_tags contains."
+        },
+        "nova_group": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: nova_group equals."
+        },
+        "nutriscore_grade": {
+          "in": "query",
+          "description": "Filter: nutriscore_grade equals."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "price_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count equals."
+        },
+        "price_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at least."
+        },
+        "price_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at most."
+        },
+        "product_name__like": {
+          "in": "query",
+          "description": "Filter: product_name contains, case-insensitive."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "source": {
+          "in": "query",
+          "enum": [
+            "obf",
+            "off",
+            "opf",
+            "opff"
+          ],
+          "description": "Filter: source equals."
+        },
+        "source__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: source is empty (true/false)."
+        },
+        "unique_scans_n__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: unique_scans_n at least."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.products.get",
+      "name": "Get a product",
+      "summary": "One product by its Open Prices id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/products/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Product.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.products.get_by_code",
+      "name": "Get a product by barcode",
+      "summary": "One product by its barcode.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/products/code/{code}",
+      "params": {
+        "code": {
+          "in": "path",
+          "required": true,
+          "description": "The code.",
+          "example": "3017620422003"
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.proofs.list",
+      "name": "List proofs",
+      "summary": "Receipts and price-tag photos that back the prices.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/proofs",
+      "params": {
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code, e.g. EUR."
+        },
+        "date": {
+          "in": "query",
+          "description": "Filter: date equals."
+        },
+        "date__gt": {
+          "in": "query",
+          "description": "Filter: date greater than."
+        },
+        "date__gte": {
+          "in": "query",
+          "description": "Filter: date at least."
+        },
+        "date__lt": {
+          "in": "query",
+          "description": "Filter: date less than."
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter: date at most."
+        },
+        "date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date month (1-12)."
+        },
+        "date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date year."
+        },
+        "image_md5_hash": {
+          "in": "query",
+          "description": "Filter: image_md5_hash equals."
+        },
+        "kind": {
+          "in": "query",
+          "enum": [
+            "COMMUNITY",
+            "CONSUMPTION"
+          ],
+          "description": "Filter: kind equals."
+        },
+        "location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: location.osm_address_country_code equals."
+        },
+        "location__type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: location.type equals."
+        },
+        "location_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_id equals."
+        },
+        "location_id__in": {
+          "in": "query",
+          "description": "Filter: location_id is one of (comma-separated)."
+        },
+        "location_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: location_id is empty (true/false)."
+        },
+        "location_osm_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_osm_id equals."
+        },
+        "location_osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: location_osm_type equals."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "owner": {
+          "in": "query",
+          "description": "Filter: owner equals."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "prediction_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count equals."
+        },
+        "prediction_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at least."
+        },
+        "prediction_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at most."
+        },
+        "price_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count equals."
+        },
+        "price_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at least."
+        },
+        "price_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at most."
+        },
+        "ready_for_price_tag_validation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: ready_for_price_tag_validation equals."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "tags__not_contains": {
+          "in": "query",
+          "description": "Filter: tags does not contain."
+        },
+        "type": {
+          "in": "query",
+          "description": "Filter: type equals; one or more of GDPR_REQUEST, PRICE_TAG, RECEIPT, SHOP_IMPORT, comma-separated."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.proofs.get",
+      "name": "Get a proof",
+      "summary": "One proof by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/proofs/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Proof.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.proofs.history",
+      "name": "Get a proof's history",
+      "summary": "The edit history of one proof.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/proofs/{id}/history",
+      "params": {
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "currency": {
+          "in": "query",
+          "description": "ISO 4217 currency code, e.g. EUR."
+        },
+        "date": {
+          "in": "query",
+          "description": "Filter: date equals."
+        },
+        "date__gt": {
+          "in": "query",
+          "description": "Filter: date greater than."
+        },
+        "date__gte": {
+          "in": "query",
+          "description": "Filter: date at least."
+        },
+        "date__lt": {
+          "in": "query",
+          "description": "Filter: date less than."
+        },
+        "date__lte": {
+          "in": "query",
+          "description": "Filter: date at most."
+        },
+        "date__month": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date month (1-12)."
+        },
+        "date__year": {
+          "in": "query",
+          "type": "number",
+          "description": "Filter: date year."
+        },
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Proof.",
+          "example": 1
+        },
+        "image_md5_hash": {
+          "in": "query",
+          "description": "Filter: image_md5_hash equals."
+        },
+        "kind": {
+          "in": "query",
+          "enum": [
+            "COMMUNITY",
+            "CONSUMPTION"
+          ],
+          "description": "Filter: kind equals."
+        },
+        "location__osm_address_country_code": {
+          "in": "query",
+          "description": "Filter: location.osm_address_country_code equals."
+        },
+        "location__type": {
+          "in": "query",
+          "enum": [
+            "ONLINE",
+            "OSM"
+          ],
+          "description": "Filter: location.type equals."
+        },
+        "location_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_id equals."
+        },
+        "location_id__in": {
+          "in": "query",
+          "description": "Filter: location_id is one of (comma-separated)."
+        },
+        "location_id__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: location_id is empty (true/false)."
+        },
+        "location_osm_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: location_osm_id equals."
+        },
+        "location_osm_type": {
+          "in": "query",
+          "enum": [
+            "NODE",
+            "RELATION",
+            "WAY"
+          ],
+          "description": "Filter: location_osm_type equals."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "owner": {
+          "in": "query",
+          "description": "Filter: owner equals."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "prediction_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count equals."
+        },
+        "prediction_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at least."
+        },
+        "prediction_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: prediction_count at most."
+        },
+        "price_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count equals."
+        },
+        "price_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at least."
+        },
+        "price_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at most."
+        },
+        "ready_for_price_tag_validation": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: ready_for_price_tag_validation equals."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "tags__contains": {
+          "in": "query",
+          "description": "Filter: tags contains."
+        },
+        "tags__not_contains": {
+          "in": "query",
+          "description": "Filter: tags does not contain."
+        },
+        "type": {
+          "in": "query",
+          "description": "Filter: type equals; one or more of GDPR_REQUEST, PRICE_TAG, RECEIPT, SHOP_IMPORT, comma-separated."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.receipt_items.list",
+      "name": "List receipt items",
+      "summary": "Line items detected on receipt proofs.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/receipt-items",
+      "params": {
+        "created__gte": {
+          "in": "query",
+          "description": "Filter: created at least."
+        },
+        "created__lte": {
+          "in": "query",
+          "description": "Filter: created at most."
+        },
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "proof__owner": {
+          "in": "query",
+          "description": "Filter: proof.owner equals."
+        },
+        "proof_id": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: proof_id equals."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "status": {
+          "in": "query",
+          "enum": [
+            0,
+            1
+          ],
+          "description": "The current status of the item"
+        },
+        "status__isnull": {
+          "in": "query",
+          "type": "boolean",
+          "description": "Filter: status is empty (true/false)."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.receipt_items.get",
+      "name": "Get a receipt item",
+      "summary": "One receipt item by id.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/receipt-items/{id}",
+      "params": {
+        "id": {
+          "in": "path",
+          "type": "integer",
+          "required": true,
+          "description": "A unique integer value identifying this Receipt Item.",
+          "example": 1
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.stats.get",
+      "name": "Get global statistics",
+      "summary": "Totals of prices, products, locations, proofs and users.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/stats",
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.status.get",
+      "name": "Get API status",
+      "summary": "Whether the API is up.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/status",
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.users.list",
+      "name": "List contributors",
+      "summary": "Contributors with their price counts.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "params": {
+        "order_by": {
+          "in": "query",
+          "description": "Field to sort by; prefix with - for descending (e.g. -date)."
+        },
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "price_count": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count equals."
+        },
+        "price_count__gte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at least."
+        },
+        "price_count__lte": {
+          "in": "query",
+          "type": "integer",
+          "description": "Filter: price_count at most."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.users.get",
+      "name": "Get a contributor",
+      "summary": "One contributor's public stats.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}",
+      "params": {
+        "user_id": {
+          "in": "path",
+          "required": true,
+          "description": "A unique value identifying this User."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    },
+    {
+      "id": "openprices.users.badges",
+      "name": "List a contributor's badges",
+      "summary": "Badges one contributor earned.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}/badges",
+      "params": {
+        "page": {
+          "in": "query",
+          "type": "integer",
+          "description": "A page number within the paginated result set."
+        },
+        "size": {
+          "in": "query",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        "user_id": {
+          "in": "path",
+          "required": true,
+          "description": "A unique value identifying this User."
+        }
+      },
+      "docs_url": "https://prices.openfoodfacts.org/api/docs",
+      "verified": {
+        "docs": "https://prices.openfoodfacts.org/api/docs"
+      }
+    }
+  ]
+}
