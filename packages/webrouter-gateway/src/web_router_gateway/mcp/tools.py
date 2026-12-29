@@ -73,7 +73,7 @@ class GatewayTools:
         methods, grant = self.methods(principal), self.grants(principal)
         tools: list[Tool] = []
         try:
-            async with self.executor.lease(grant) as router:
+            async with self.executor.lease(grant.unrouted()) as router:
                 for method in methods:  # off the loop: each prices one sample call per option and value
                     tools.append(await in_thread(offered, router, grant, self.rule.unpriced, method))
         except ExecutionError as error:
