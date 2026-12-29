@@ -97,7 +97,7 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
 | `data_apis_only` | A search listed data APIs alone and called no vendor |
-| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live |
+| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live. With status `bypass`: the router or MCP server runs [policy hooks](/policy-hooks), which turn the cache off |
 | `unmatched` | An extract page came back under a URL that cannot be told to be one asked for, so it was returned and not stored |
 | `max_age_rule` | Your freshness rule raised; the call went live |
 

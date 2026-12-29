@@ -94,7 +94,8 @@
             "pages": [
               "production",
               "benchmarks",
-              "custom-providers"
+              "custom-providers",
+              "policy-hooks"
             ]
           },
           {
@@ -144,6 +145,7 @@
             "pages": [
               "integrations/hermes-agent",
               "integrations/opencode",
+              "integrations/deepfolio",
               "integrations/gsd-core",
               "integrations/gpt-researcher",
               "integrations/links/hob",
@@ -155,6 +157,7 @@
           {
             "group": "Apps and no-code",
             "pages": [
+              "integrations/deepchat",
               "integrations/links/dify",
               "integrations/raycast",
               "integrations/links/open-webui",
@@ -165,10 +168,16 @@
               "integrations/ai-runner",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
-              "integrations/links/astrbot",
+              "integrations/astrbot",
               "integrations/links/learngraph",
               "integrations/presenton",
               "integrations/links/orbit"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "integrations/bay"
             ]
           },
           {
@@ -241,6 +250,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/integrations/links/astrbot",
+      "destination": "/integrations/astrbot"
+    },
     {
       "source": "/integrations/links/gpt-researcher",
       "destination": "/integrations/gpt-researcher"

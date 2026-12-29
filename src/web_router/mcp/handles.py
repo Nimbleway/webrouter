@@ -41,6 +41,8 @@ class HandleStore:
         self.tag = ""
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
+        self.checking: list[str] = []
+        """Handles whose result a policy hook is checking, once per check: ``fetch_raw`` refuses them until it ends."""
 
     def add(
         self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None, text: str | None = None
@@ -61,6 +63,10 @@ class HandleStore:
     def get(self, handle: str) -> Record | None:
         """The record under ``handle``, or ``None`` once it has been evicted."""
         return self._records.get(handle)
+
+    def drop(self, handle: str) -> None:
+        """Forget ``handle``: its record is gone for every later call, as if evicted."""
+        self._records.pop(handle, None)
 
     def __len__(self) -> int:
         return len(self._records)
