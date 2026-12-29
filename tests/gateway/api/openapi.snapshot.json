@@ -1025,6 +1025,7 @@
                   "request_in_progress",
                   "request_not_found",
                   "route_not_found",
+                  "routing_unavailable",
                   "settlement_unavailable",
                   "team_not_found",
                   "unpriced_denied",
@@ -2882,7 +2883,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3087,7 +3088,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3292,7 +3293,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3531,7 +3532,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3725,7 +3726,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -4401,7 +4402,7 @@
                 }
               }
             },
-            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, settlement_unavailable.",
+            "description": "Codes: budget_store_unavailable, credentials_unavailable, gateway_busy, gateway_stopping, idempotency_store_unavailable, not_ready, routing_unavailable, settlement_unavailable.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
