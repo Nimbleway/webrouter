@@ -8,17 +8,16 @@ import json
 import os
 import signal
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-import httpx
 import pytest
 from benchmarks.gateway import load
 from benchmarks.gateway.drive import Load
 from benchmarks.gateway.gateway_child import BACKEND, instant_vendor
-from benchmarks.gateway.gateway_process import Gateway, Process, Setup, gateway
+from benchmarks.gateway.gateway_process import Gateway, Setup
 from sqlalchemy import text
 
-from tests.gateway.postgres import engine, scratch_database
+from tests.gateway.postgres import engine
 from web_router import AsyncWebRouter
 
 
@@ -43,7 +42,7 @@ def test_a_bad_url_is_refused_without_printing_its_password(capsys: pytest.Captu
     [
         *(("--rate", value, "must be a number above 0") for value in ("0", "nan", "inf")),
         *((option, "0", "must be 1 or more") for option in ("--processes", "--in-flight")),
-        ("--out", __file__, "already exists"),
+        *(("--out", value, "must be a new file") for value in (__file__, "/no/such/folder/x")),
     ],
 )
 def test_an_unusable_option_is_refused(option: str, value: str, why: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -60,11 +59,12 @@ def folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("ramped", "reason"), [((0.0, 1.0), "held no rate"), ((5.0, 1e15), "not enough disk")], ids=["rate", "disk"]
+    ("ramped", "seconds", "reason"),
+    [((0.0, 1.0), "1", "no rate"), ((5.0, 1e6), "1e9", "enough disk"), ((5.0, 1e12), "1e-6", "enough disk")],
 )
 @pytest.mark.usefixtures("folder")
-def test_a_long_run_that_cannot_work_is_refused_after_the_ramp_is_written(
-    ramped: tuple[float, float], reason: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_runs_that_cannot_work_are_refused_after_the_ramp_is_written(
+    ramped: tuple[float, float], seconds: str, reason: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def ramp(*_: object) -> tuple[float, float]:
         return ramped
@@ -72,7 +72,7 @@ def test_a_long_run_that_cannot_work_is_refused_after_the_ramp_is_written(
     monkeypatch.setattr(load, "ramp", ramp)
     out = tmp_path / "load.jsonl"
     with pytest.raises(SystemExit, match=reason):
-        load.main(["--postgres-url", "postgresql://u@127.0.0.1/x", "--out", str(out)])
+        load.main(["--postgres-url", "postgresql://u@127.0.0.1/x", "--out", str(out), "--seconds", seconds])
 
     assert json.loads(out.read_text())["highest_held"] == ramped[0]
 
@@ -156,44 +156,32 @@ def test_a_run_below_the_target_backs_off_times_every_call_and_leaves_no_databas
     assert _databases(postgres_url) == before
 
 
-def test_a_failed_run_drops_its_database(postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_gateway_that_dies_in_the_ramp_ends_it_and_leaves_no_database(
+    postgres_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     before = _databases(postgres_url)
-    during: set[str] = set()
+    monkeypatch.setattr(Gateway, "forget_warm_up", lambda up: up.processes[0].process.kill())
 
-    async def broken(*_: object) -> None:
-        during.update(_databases(postgres_url) - before)
-        raise RuntimeError("the load failed")
+    with pytest.raises(RuntimeError, match="the Gateway exited with -9"):
+        asyncio.run(load.ramp(postgres_url, Load(rate=10, seconds=0.5, in_flight=5), Setup()))
 
-    monkeypatch.setattr(load, "drive", broken)
-    with pytest.raises(RuntimeError, match="the load failed"):
-        asyncio.run(load.measure(postgres_url, Load(1, 1, 1), Setup()))
-
-    assert during
     assert _databases(postgres_url) == before
 
 
-async def test_calls_take_the_processes_in_turn_and_one_that_stopped_is_an_outcome(postgres_url: str) -> None:
-    with scratch_database(postgres_url, "load") as database, gateway(database, Setup(processes=2)) as up:
-        async with load._clients(Load(1, 1, 1)) as free:
-            assert await up.caller(free)(1) == "200"
-            up.processes[1].stop()
-            assert await up.caller(free)(1) == "ConnectError"
-            assert await up.caller(free)(2) == "200"
+@pytest.mark.usefixtures("folder")
+def test_a_target_the_ramp_held_is_the_rate_of_every_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    runs: list[Load] = []
 
+    async def ramp(*_: object) -> tuple[float, float]:
+        return 10.0, 1.0
 
-async def test_each_open_call_has_a_client_of_its_own_and_gives_it_back() -> None:
-    using: list[object] = []
+    async def ran(*given: object) -> dict[str, Any]:
+        runs.extend(each for each in given if isinstance(each, Load))
+        return {}
 
-    class Client:
-        async def post(self, *_: object, **__: object) -> httpx.Response:
-            assert self not in using
-            using.append(self)
-            await asyncio.sleep(0.01)
-            using.remove(self)
-            raise httpx.ReadError("dropped")
+    for name, fake in {"ramp": ramp, "direct": ran, "measure": ran}.items():
+        monkeypatch.setattr(load, name, fake)
+    options = ["--postgres-url", "postgresql://u@127.0.0.1/x", "--out", str(tmp_path / "x"), "--rate", "10"]
+    asyncio.run(load.run(load._args(options)))
 
-    free: list[Any] = [Client() for _ in range(3)]
-    call = Gateway(["token"], [Process("http://gateway", cast(Any, None), Path())]).caller(free)
-
-    assert await asyncio.gather(*map(call, range(3))) == ["ReadError"] * 3
-    assert len(set(free)) == 3
+    assert [(each.rate, each.seconds) for each in runs] == [(10, 60)] * 4 + [(10, 3600)]

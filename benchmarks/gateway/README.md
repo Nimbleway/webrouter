@@ -215,7 +215,9 @@ budget and the key's daily ledger. `many-teams` removes that contention, so with
   than a second's worth. A smaller delay is not caught, and can tip `held` for a rate near the limit.
 - `unsent`: calls that came due with `--in-flight` calls already open. They are counted and never sent.
 - `sql_ms`: time one call's reserve and settle spend in the database driver, lock waits and commits included.
-- `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection and the Python between.
+  The pool's check of each connection is left out.
+- `ledger_ms`: the same two steps start to end. It adds the wait for a pooled connection, that check and the Python
+  between.
 - `gateway_cpu_s`: processor time of each Gateway process, the fake vendor included. Close to `seconds` means its core
   is full.
 - `lock_waits`: connections waiting for each kind of lock, sampled every second.
@@ -234,7 +236,7 @@ timing is within 1%.
 calls per second.** Measured on 25 December 2026 with PostgreSQL 16 on one 12-core Mac. The sender, the Gateway and
 PostgreSQL shared it. Run it on separate machines before you size a deployment from it. The code included the change
 that lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second. The Gateway
-has since dropped one transaction per call that wrote nothing; the runs were not repeated.
+has changed since: each call now has one transaction less, one that wrote nothing. The runs were not repeated.
 
 The highest rate each setup held, in steps of 6 seconds, with commits not flushed to the disk (the macOS default):
 
@@ -243,8 +245,6 @@ The highest rate each setup held, in steps of 6 seconds, with commits not flushe
 | 1 | 1 | 150/s | 180/s |
 | 4 | 4 | 400/s | 450/s |
 | 6 | 6 | 400/s | 450/s |
-
-With one and four processes, each Gateway process used 97% of a core or more in the step that was not held.
 
 The rates below are chosen ones, under what each setup held. The hour's run took 3,600 seconds, the run at 126 calls
 per second 30, and the others 60:
@@ -259,11 +259,7 @@ per second 30, and the others 60:
 | 4 processes, 4 teams, the hour: **not held** | 300/s | not flushed | 9.5 / 240 ms | 3.8 / 140 ms |
 
 **The hour was not held, by a small margin.** 1,079,621 of 1,080,000 calls were answered, all with a 200. The other 379
-came due while 200 calls were already open. Timings kept for each minute of this run show more: 96% of the pairs took
-less than 10 ms of SQL. The rest came in short stalls: the latency p99 was above 40 ms in 56 of the 60 minutes, and the
-slowest call took 1.5 seconds. All four processes slowed down in the same minutes, though they share no team, so the
-cause is something they share, not yet found. Another program used half a core or more in 5 of the minutes,
-and without those the SQL p99 is still 127 ms.
+came due while 200 calls were already open. The slowest call took 1.5 seconds.
 
 What the hour left in PostgreSQL:
 
@@ -272,7 +268,3 @@ What the hour left in PostgreSQL:
 - **No update of `budget_reservations` was index-free** (`hot_ratio` 0): each settle writes to the table's indexes.
 - **The database grew by about 1.4 KB per call**, to 1.5 GB.
 - **No hold was left behind.**
-
-A separate 60-second run at 300 calls per second also logged the time PostgreSQL itself spent on each statement. The
-median was 0.3 ms for all of a reserve and 0.4 ms for all of a settle, commits included, while `sql_ms` had a median of
-4.5 ms. Most of `sql_ms` is therefore time outside PostgreSQL, in the busy Gateway process.

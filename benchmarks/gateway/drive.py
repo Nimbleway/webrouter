@@ -67,7 +67,7 @@ async def drive(call: Call, load: Load) -> dict[str, Any]:
     sender that cannot keep its schedule: the row would show its limit as the server's.
     """
     latency, outcomes, sender = Histogram(), Counter[str](), _Punctuality(load)
-    due_calls = round(load.rate * load.seconds)
+    due_calls = max(1, round(load.rate * load.seconds))
     waiting = unsent = in_time = halfway = 0
     start = time.perf_counter()
     end = start + load.seconds

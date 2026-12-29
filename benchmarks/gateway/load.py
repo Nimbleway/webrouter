@@ -68,8 +68,8 @@ def _count(value: str) -> int:
 
 
 def _new_file(value: str) -> Path:
-    if Path(value).exists():
-        raise argparse.ArgumentTypeError("already exists: each invocation needs a file of its own")
+    if Path(value).exists() or not Path(value).parent.is_dir():
+        raise argparse.ArgumentTypeError("must be a new file, in a folder that exists")
     return Path(value)
 
 
@@ -115,6 +115,7 @@ async def ramp(server: str, load: Load, setup: Setup) -> tuple[float, float]:
                 if not row["held"]:
                     break
                 highest = row["rate"]
+        up.stop()  # raises for a Gateway that died, which would otherwise read as a rate it did not hold
         return highest, (_size(database) - before) / max(1, answered)
 
 
@@ -180,7 +181,7 @@ async def run(args: argparse.Namespace) -> None:
         raise SystemExit("the Gateway held no rate of the ramp: the machine is too busy, or --rate too high")
     rate = args.rate if highest >= args.rate else highest * BACK_OFF
     long, short = Load(rate, args.seconds, args.in_flight), short._replace(rate=rate)
-    check_disk(folder, rate * args.seconds, bytes_per_call)
+    check_disk(folder, rate * max(args.seconds, args.short_seconds), bytes_per_call)
     write("direct", await direct(short))
     write("untimed", await measure(server, short, setup._replace(timed=False)))
     write("timed", await measure(server, short, setup))

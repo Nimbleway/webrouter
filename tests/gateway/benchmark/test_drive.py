@@ -49,6 +49,28 @@ async def test_a_slow_server_that_keeps_up_has_as_many_calls_open_halfway() -> N
     assert row["open_halfway"] > 25  # about 50, the calls of half a second
 
 
+async def test_a_server_slower_than_the_rate_has_not_held_it() -> None:
+    one_at_a_time = asyncio.Lock()
+
+    async def limited(n: int) -> str:
+        async with one_at_a_time:
+            await asyncio.sleep(1 / 80)
+        return "200"
+
+    row = await drive(limited, Load(rate=100, seconds=2, in_flight=200))
+
+    assert (row["unsent"], row["held"]) == (0, False)
+
+
+async def test_a_run_too_short_for_its_rate_still_sends_one_call() -> None:
+    async def instant(n: int) -> str:
+        return "200"
+
+    row = await drive(instant, Load(rate=0.5, seconds=0.1, in_flight=10))
+
+    assert (row["due"], row["outcomes"], row["held"]) == (1, {"200": 1}, True)
+
+
 async def test_a_call_that_breaks_ends_the_run_and_is_not_lost() -> None:
     async def broken(n: int) -> str:
         if n == 0:
