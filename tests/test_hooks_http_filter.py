@@ -60,6 +60,17 @@ def test_filter_reaches_nested_entries_and_lowers_the_count_shown(monkeypatch: p
     assert kept == {"record_count": 3, "records": None, "result_count": 8, "results": left}
 
 
+@pytest.mark.parametrize(
+    ("count", "name"), [("document_count", "documents"), ("step_count", "steps"), ("record_count", "records")]
+)
+def test_each_list_has_its_own_count(monkeypatch: pytest.MonkeyPatch, count: str, name: str) -> None:
+    policy_service(monkeypatch, after=DROP_BAD)
+    assert _after({count: 2, name: [{"url": BAD}, {"url": None}]}) == {
+        count: 1,
+        name: [{"url": None}],
+    }
+
+
 def test_a_dropped_url_with_half_a_surrogate_is_still_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
     policy_service(monkeypatch, after={"decision": "filter", "drop_urls": ["https://bad.test/?"]})
     assert _after({"results": [{"url": "https://bad.test/\ud83d"}]}) == {"results": []}
@@ -71,6 +82,9 @@ def test_dropping_a_page_that_is_no_list_entry_refuses_the_response(monkeypatch:
         _after({"url": BAD, "title": "the page a browser is on"})
 
 
-def test_nothing_dropped_keeps_the_response(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_dropped_url_that_matches_nothing_is_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     policy_service(monkeypatch, after={"decision": "filter", "drop_urls": ["https://elsewhere.test"]})
     assert _after({"results": [{"url": BAD}]}) is None
+    assert "ignored 1 URL" in caplog.text

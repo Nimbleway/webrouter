@@ -32,3 +32,4 @@ MSG_HOOK_TOKEN_ALONE = "WEB_ROUTER_MCP_HOOK_TOKEN is set without WEB_ROUTER_MCP_
 MSG_HOOK_REFUSED = "The policy service refused the check (HTTP {status}). Check its URL and token."
 HOOK_WHY_UNREADABLE = "a reply this hook cannot read"
 HOOK_KEPT_URL = "a page it drops cannot be taken out of the result"
+LOG_HOOK_UNMATCHED = "The policy service dropped URLs the response does not have: ignored %d URL(s)."

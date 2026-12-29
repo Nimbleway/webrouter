@@ -26,6 +26,7 @@ instead, but never past a 401, 403 or 404. The MCP server attaches one from ``WE
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Iterator, Mapping
 from typing import Any
 
@@ -40,6 +41,7 @@ from web_router.constants_http_hook import (
     HOOK_TIMEOUT_S,
     HOOK_URL_FIELDS,
     HOOK_WHY_UNREADABLE,
+    LOG_HOOK_UNMATCHED,
     MSG_HOOK_REFUSED,
     MSG_HOOK_TIMEOUT,
     MSG_HOOK_TOKEN,
@@ -53,6 +55,8 @@ from web_router.routing.remote_config import checked_timeout, load_httpx, reques
 from web_router.routing.remote_errors import RemoteRouterError
 from web_router.routing.remote_url import checked_url
 from web_router.vendors.masking import mask
+
+_LOG = logging.getLogger(__name__)
 
 
 class HttpHook:
@@ -104,7 +108,9 @@ class HttpHook:
         drop = reply.get("drop_urls")
         if not isinstance(drop, list) or not all(isinstance(url, str) for url in drop):
             raise PolicyUnavailableError(HOOK_WHY_UNREADABLE)
-        if not (listed := set(drop) & set(body["result_urls"])):
+        if unmatched := set(drop) - set(body["result_urls"]):
+            _LOG.warning(LOG_HOOK_UNMATCHED, len(unmatched))
+        if not (listed := set(drop) - unmatched):
             return None
         kept: dict[str, Any] = without_urls(response, listed)
         if listed & set(result_urls(kept)):
@@ -174,7 +180,9 @@ def result_urls(value: Any) -> Iterator[str]:
 def without_urls(value: Any, drop: set[str]) -> Any:
     """``value`` with every list entry whose ``url`` is in ``drop`` removed, however deep, and its count lowered."""
     if isinstance(value, list | tuple):
-        return [without_urls(item, drop) for item in value if not _dropped(item, drop)]
+        urls = [item.get("url") if isinstance(item, Mapping) else None for item in value]
+        dropped = [isinstance(url, str) and _sendable(url) in drop for url in urls]
+        return [without_urls(item, drop) for item, gone in zip(value, dropped, strict=True) if not gone]
     if not isinstance(value, Mapping):
         return value
     kept = {key: without_urls(item, drop) for key, item in value.items()}
@@ -182,10 +190,6 @@ def without_urls(value: Any, drop: set[str]) -> Any:
         if isinstance(value.get(name), list) and isinstance(value.get(count), int):
             kept[count] = value[count] - len(value[name]) + len(kept[name])
     return kept
-
-
-def _dropped(entry: Any, drop: set[str]) -> bool:
-    return isinstance(entry, Mapping) and isinstance(url := entry.get("url"), str) and _sendable(url) in drop
 
 
 def _sendable(text: str) -> str:

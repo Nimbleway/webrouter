@@ -163,11 +163,12 @@ query or fragment. Each check is one POST of JSON, with
 | --- | --- |
 | `tool` | The method, such as `search`. Over MCP, the tool's name |
 | `query` | The call's `query`, `task` or `prompt`, or `null` |
-| `urls` | The URLs the call opens; for `live_data`, every URL in its inputs. A URL only mentioned in the text is not listed |
+| `urls` | The URLs the call opens; for `live_data`, every http(s) URL in its inputs. A URL only mentioned in the text is not listed |
 | `result_urls` | After the call: every `url` in the response, on nested items too |
 
 Nothing else is sent: not the other arguments, such as what `browser_type`
-types, and not the text of a page or an answer.
+types, and not the text of a page or an answer. A URL in another field,
+such as `link`, is not sent either.
 
 The service answers with one decision:
 
@@ -175,7 +176,7 @@ The service answers with one decision:
 | --- | --- |
 | `{"decision": "allow"}` | The call, or its response, goes on |
 | `{"decision": "deny", "reason": "..."}` | `PolicyError` with that reason |
-| `{"decision": "filter", "drop_urls": [...]}` | After a call only: each result, document, failure, citation, browse step or other list item with a listed `url` is removed. URLs must match as sent |
+| `{"decision": "filter", "drop_urls": [...]}` | After a call only: each result, document, failure, citation, browse step or other list item with a listed `url` is removed. URLs must match as sent: one that matches nothing is ignored, with a logged warning |
 
 - A listed URL that is not on a list item, such as the page a browser is on,
   refuses the whole response.
@@ -193,7 +194,10 @@ The service answers with one decision:
 
 Expect several `before_call` posts for one call: one for each backend it may
 send to, and over MCP one more for the tool call itself. `plan()` and `web_run`
-also post their prompt once for each method they may offer.
+post once for each backend of each method they may offer. With a router
+attached, `plan()` posts its prompt once more for each method. A prompt with no
+URL is then also asked about as an `extract` of `https://example.com/`, a
+stand-in that is not opened: allow it.
 
 ### Turn it on for the MCP server
 
@@ -252,7 +256,7 @@ sends to is checked too, as in Python, and the server waits for those checks. A 
 serve is never sent.
 When a hook refuses or changes a result, its handle is dropped, so neither
 `fetch_raw` nor a status poll brings it back. A result whose check gets no
-decision keeps its handle, and is checked again when read. While a hook checks
+decision keeps its handle, and `fetch_raw` checks it before showing it, unless fail-open let it through. While a hook checks
 a result, `fetch_raw` refuses that result's handle.
 
 `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,

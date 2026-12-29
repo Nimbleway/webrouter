@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE
 from web_router.mcp.shaping_cache import whole_of
 from web_router.providers.base import BrowseJob, ResearchJob
+
+if TYPE_CHECKING:
+    from web_router.hooks import PolicyCall
 
 
 @dataclass
@@ -26,6 +29,8 @@ class Record:
     for other calls."""
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
+    unchecked: list[tuple[PolicyCall, dict[str, Any]]] = field(default_factory=list, repr=False, compare=False)
+    """Each result with no policy decision yet, and its call: ``fetch_raw`` checks them before it shows anything."""
     text_unmoved: int | None = field(default=None, repr=False, compare=False)
     """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
     no offset given out is in doubt."""

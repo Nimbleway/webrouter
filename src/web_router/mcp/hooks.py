@@ -18,7 +18,7 @@ from mcp_types import CallToolResult
 
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_ARG_TEXT
-from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
+from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD, POLICY_PART_REMOVED
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
 from web_router.hooks_attempts import checking_attempts
@@ -28,6 +28,7 @@ from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.raw_tool import fetch_raw_tool
 
 if TYPE_CHECKING:
+    from web_router.mcp.handles import Record
     from web_router.mcp.tools import WebRouterTools
 
 
@@ -93,7 +94,8 @@ class ToolChecks:
 
         Raises:
             PolicyError: when a hook refuses the result; its ``handle`` is dropped.
-            PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, checked again when read.
+            PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, and ``fetch_raw`` checks
+                the result before it shows it.
         """
         if self._call is None:
             return text, page
@@ -101,13 +103,21 @@ class ToolChecks:
         if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
             data = await self._whole(data)
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
+        call = _PLANNED.get() or self._call
+        record = self._tools.store.get(handle)
+        if record and self._name != MCP_TOOL_FETCH_RAW:
+            record.unchecked.append((call, sent))  # until the check below passes it
         try:
             with self._checking(handle):
-                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, sent)
+                if record and self._name == MCP_TOOL_FETCH_RAW:
+                    await self._owed(record)
+                checked = await aafter(configured_hooks(), call, sent)
         except PolicyError:  # a check with no answer keeps the result, so the retry it asks for can find it
             self._tools.store.drop(handle)
             raise
         if checked is None:
+            if record:
+                record.unchecked = [owed for owed in record.unchecked if owed[1] != sent]
             return text, page
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
@@ -115,6 +125,17 @@ class ToolChecks:
             kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
             page = mask_configured(kept) if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
         return render_masked(checked), page  # a hook's edit is masked like any result
+
+    async def _owed(self, record: Record) -> None:
+        """Check each of ``record``'s results that has no policy decision yet.
+
+        Raises:
+            PolicyError: when a hook refuses or changes that result.
+        """
+        for call, sent in list(record.unchecked):
+            if await aafter(configured_hooks(), call, sent) is not None:
+                raise PolicyError(POLICY_PART_REMOVED)
+            record.unchecked = [owed for owed in record.unchecked if owed[1] is not sent]
 
     async def _whole(self, page: dict[str, Any]) -> dict[str, Any]:
         """What a ``fetch_raw`` page was cut from: the whole of a read page's text, or the whole payload."""
