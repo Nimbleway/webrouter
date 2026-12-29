@@ -105,19 +105,22 @@ class ToolChecks:
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
         call = _PLANNED.get() or self._call
         record = self._tools.store.get(handle)
-        if record and self._name != MCP_TOOL_FETCH_RAW and (record.raw, record.text) != (None, None):
-            record.unchecked[text] = call  # until the check below passes it
+        running = record and self._name == f"{record.tool}_status" and record.raw is None  # a poll with no payload yet
+        waiting = record.unchecked if record and self._name != MCP_TOOL_FETCH_RAW and not running else {}
+        waiting[call.method, text] = call  # until the check below passes it
         try:
             with self._checking(handle):
-                if record and self._name == MCP_TOOL_FETCH_RAW:
-                    await self._owed(record)
                 checked = await aafter(configured_hooks(), call, sent)
+                if record and self._name == MCP_TOOL_FETCH_RAW:
+                    await self._owed(record)  # last, so that it covers a poll that ended meanwhile
         except PolicyError:  # a check with no answer keeps the result, so the retry it asks for can find it
             self._tools.store.drop(handle)
             raise
+        except BaseException:
+            waiting[call.method, text] = call  # again, as an equal result that passed meanwhile took it out
+            raise
         if checked is None:
-            if record:
-                record.unchecked.pop(text, None)
+            _answered(waiting, call, text)
             return text, page
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
@@ -130,12 +133,16 @@ class ToolChecks:
         """Check each of ``record``'s results that has no policy decision yet.
 
         Raises:
-            PolicyError: when a hook refuses or changes that result.
+            PolicyError: when a hook refuses or changes that result, or ``record`` was dropped meanwhile.
+            PolicyUnavailableError: when a check gets no answer again.
         """
-        for text, call in list(record.unchecked.items()):
-            if await aafter(configured_hooks(), call, json.loads(text)) is not None:
+        while record.unchecked:
+            (_, text), call = next(iter(record.unchecked.items()))
+            if await aafter(configured_hooks(), call, mask_configured(json.loads(text))) is not None:
                 raise PolicyError(POLICY_PART_REMOVED)
-            record.unchecked.pop(text, None)
+            _answered(record.unchecked, call, text)
+        if self._tools.store.get(record.handle) is not record:  # a poll was refused, or newer results took its place
+            raise PolicyError(POLICY_PART_REMOVED)
 
     async def _whole(self, page: dict[str, Any]) -> dict[str, Any]:
         """What a ``fetch_raw`` page was cut from: the whole of a read page's text, or the whole payload."""
@@ -154,3 +161,9 @@ class ToolChecks:
         finally:
             for done in held:
                 self._tools.store.checking.remove(done)
+
+
+def _answered(waiting: dict[tuple[str, str], PolicyCall], call: PolicyCall, text: str) -> None:
+    """Take ``call``'s check of ``text`` out of ``waiting``, and leave the one an equal result put in its place."""
+    if waiting.get((call.method, text)) is call:
+        del waiting[call.method, text]

@@ -33,8 +33,9 @@ class Record:
     """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
     text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
     """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
-    unchecked: dict[str, PolicyCall] = field(default_factory=dict, repr=False, compare=False)
-    """The call of each result with no policy decision yet, by the result's JSON: ``fetch_raw`` checks them first."""
+    unchecked: dict[tuple[str, str], PolicyCall] = field(default_factory=dict, repr=False, compare=False)
+    """The call of each result with no policy decision yet, by its method and the result's JSON: ``fetch_raw`` checks
+    them before it shows the payload."""
 
 
 class HandleStore:
