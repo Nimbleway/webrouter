@@ -1,8 +1,9 @@
 """Member credentials: an admin issues or revokes one, and its holder manages their own virtual keys with it.
 
 A membership holds one credential; issuing another replaces it at once. The keys a member makes share one hard
-budget and count against ``max_keys`` while enabled. Issuing, revoking and making a key lock the team's row first and
-then check what they rely on, so a concurrent removal, revocation or reissue is never missed.
+budget and count against ``max_keys`` while enabled; a day's new keys have a limit of their own. Issuing, revoking
+and making a key lock the team's row first and then check what they rely on, so a concurrent removal, revocation or
+reissue is never missed.
 """
 
 from __future__ import annotations
@@ -23,11 +24,13 @@ from web_router_gateway.storage.models import budget_windows, member_key, virtua
 from web_router_gateway.storage.models.members import member_budget_id
 
 DEFAULT_KEYS, MAX_KEYS = 5, 100
+MAX_NEW_KEYS = 100  # that one member makes in a team in any 24 hours, disabled ones included
 DEFAULT_DAYS, MAX_DAYS = 90, 365
 MSG_BAD_KEYS = f"max_keys is a whole number from 1 to {MAX_KEYS}"
 MSG_BAD_DAYS = f"expires_in_days is a whole number from 1 to {MAX_DAYS}"
 MSG_NO_CREDENTIAL = "that member holds no credential"
 MSG_KEY_LIMIT = "you hold as many enabled keys as your credential allows; delete one first"
+MSG_DAY_LIMIT = f"you can make at most {MAX_NEW_KEYS} keys in 24 hours, disabled ones included; try again later"
 MSG_NO_OWN_KEY = "you hold no enabled key with that name"
 
 
@@ -88,6 +91,10 @@ def create_own(engine: Engine | Connection, team: str, kid: str, name: str) -> t
         teams.live_team(connection, team, ())  # gateway.yaml's too: its row is live since the member was added
         held = _credential(connection, team, kid)
         member = held["member"]
+        made = (virtual_key.c.team == team, virtual_key.c.issued_by == member)
+        lately = virtual_key.c.created_at > datetime.now(UTC) - timedelta(days=1)
+        if connection.execute(select(func.count()).where(*made, lately)).scalar_one() >= MAX_NEW_KEYS:
+            raise AdminError(AdminCode.KEY_LIMIT_REACHED, MSG_DAY_LIMIT)  # first: deleting a key would not help
         enabled = select(func.count()).select_from(virtual_key).where(*teams.member_keys(team, member))
         if connection.execute(enabled).scalar_one() >= held["max_keys"]:
             raise AdminError(AdminCode.KEY_LIMIT_REACHED, MSG_KEY_LIMIT)

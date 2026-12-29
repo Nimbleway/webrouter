@@ -249,6 +249,9 @@ With that credential, the member calls three routes on the data listener:
 - `DELETE /v1/me/keys/NAME` disables one of those keys, and its name stays taken. Only an admin can enable it
   again, even past `max_keys`.
 
+Past `max_keys`, or past 100 new keys in a team in any 24 hours, disabled ones included, a create is refused with
+`key_limit_reached`. A new credential does not reset the daily count.
+
 A member credential opens these three routes and nothing else, and no other key opens them. A virtual key
 can never make another key.
 

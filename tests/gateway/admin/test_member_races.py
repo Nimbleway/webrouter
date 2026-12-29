@@ -20,25 +20,6 @@ from web_router_gateway.budgets.key_windows import open_member_window
 from web_router_gateway.storage.models import budget_windows, member_key, team_member, virtual_key
 
 
-def test_two_creates_at_once_never_pass_the_key_limit(engine: Engine, kid: str) -> None:
-    refused: list[AdminCode] = []
-
-    def create(name: str) -> None:
-        try:
-            members.create_own(engine, "growth", kid, name)
-        except AdminError as refusal:
-            refused.append(refusal.code)
-
-    threads = [threading.Thread(target=create, args=(f"key-{n}",)) for n in range(4)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(10)
-    assert refused == [AdminCode.KEY_LIMIT_REACHED] * 3
-    with engine.connect() as connection:
-        assert len(connection.execute(select(virtual_key.c.kid)).all()) == 1
-
-
 def _meanwhile(engine: Engine, act: Callable[[], object], write: Callable[[Connection], object]) -> Exception:
     """The refusal of ``act``, started while a transaction holds the team's row and then does ``write``."""
     raised: list[Exception] = []
@@ -64,6 +45,20 @@ def _waits(engine: Engine, act: Callable[[], object], write: Callable[[Connectio
         assert waiting.is_alive(), "it did not wait for the team's row"
         write(connection)
     waiting.join(10)
+
+
+@pytest.mark.parametrize("message", [members.MSG_KEY_LIMIT, members.MSG_DAY_LIMIT], ids=["enabled", "in a day"])
+def test_a_create_waits_for_another_and_then_counts_its_key(
+    engine: Engine, kid: str, message: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if message == members.MSG_DAY_LIMIT:  # both limits are reached then, and deleting a key would not help
+        monkeypatch.setattr(members, "MAX_NEW_KEYS", 1)
+    refusal = _meanwhile(
+        engine,
+        lambda: members.create_own(engine, "growth", kid, "second"),
+        lambda connection: members.create_own(connection, "growth", kid, "first"),
+    )
+    assert isinstance(refusal, AdminError) and refusal.message == message
 
 
 @pytest.mark.parametrize(("end", "stays_on"), [(teams.remove_member, False), (members.revoke, True)])

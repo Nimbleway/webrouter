@@ -5,28 +5,37 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import importlib
+import threading
+from typing import Any
+
 import pytest
 from sqlalchemy import Engine
-from tests.fixtures.fake_provider import FakeVendor
-from tests.gateway.execution.conftest import TEAM, Rig
+from tests.fixtures.fake_provider import FakeVendor, Step
+from tests.gateway.execution.conftest import SET, TEAM, Rig, new_id, search
 from tests.gateway.execution.test_key_budgets import calls, windows
 
 from web_router_gateway.admin import members, operations, teams
 from web_router_gateway.auth import Authenticator, KeyCache, Plane, Principal
+from web_router_gateway.execution import ExecutionError, Grant
 from web_router_gateway.storage.models.members import member_budget_id
 
 LOCKED = (TEAM,)
 SPENT = [200, 402]
 
 
-def _credential(engine: Engine, member: str = "ana", period: str = "day", limit_usd: str = "0.0015") -> Principal:
-    token, _ = members.issue(engine, TEAM, member, period=period, limit_usd=limit_usd, locked=LOCKED)
+def _credential(
+    engine: Engine, member: str = "ana", period: str = "day", limit_usd: str = "0.0015", team: str = TEAM
+) -> Principal:
+    token, _ = members.issue(engine, team, member, period=period, limit_usd=limit_usd, locked=LOCKED)
     return Authenticator(Plane.MEMBER, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
 def _key(engine: Engine, holder: Principal, name: str) -> Principal:
     """The virtual key ``holder`` makes, as the data listener reads it."""
-    token, _ = members.create_own(engine, TEAM, holder.kid, name)
+    token, _ = members.create_own(engine, str(holder.team), holder.kid, name)
     return Authenticator(Plane.DATA, KeyCache(engine)).authenticate(f"Bearer {token}")
 
 
@@ -49,8 +58,36 @@ async def test_every_key_a_member_made_spends_the_same_budget(rig: Rig, vendor: 
 
 async def test_another_member_has_a_budget_of_their_own(rig: Rig, vendor: FakeVendor, ana: Principal) -> None:
     assert await calls(rig, vendor, _key(rig.engine, ana, "ana"), 2) == SPENT
-    teams.add_member(rig.engine, TEAM, "bob", LOCKED)
-    assert await calls(rig, vendor, _key(rig.engine, _credential(rig.engine, "bob"), "bob"), 2) == SPENT
+    teams.create_team(rig.engine, "sales", LOCKED)
+    for team, member in ((TEAM, "bob"), ("sales", "ana")):  # a teammate, and a namesake in another team
+        teams.add_member(rig.engine, team, member, LOCKED)
+        holder = _credential(rig.engine, member, team=team)
+        assert await calls(rig, vendor, _key(rig.engine, holder, member + "-key"), 2) == SPENT
+
+
+async def test_two_keys_calling_at_once_never_pass_the_shared_limit(
+    rig: Rig, vendor: FakeVendor, ana: Principal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reserving = importlib.import_module("web_router_gateway.budgets.reserve")
+    looked, real = threading.Barrier(2), reserving.classify
+
+    def both_look_first(*args: Any) -> Any:
+        found = real(*args)
+        with contextlib.suppress(threading.BrokenBarrierError):
+            looked.wait(0.5)  # breaks once one call waits for the other's lock
+        return found
+
+    monkeypatch.setattr(reserving, "classify", both_look_first)
+    vendor.script("vendor-a", "search", *[Step.ok(0.001)] * 2)
+    executor = rig.executor(grants=lambda _: Grant(SET))
+    own = [_key(rig.engine, ana, name) for name in ("first", "second")]
+    done = await asyncio.gather(
+        *(executor.run(key, search(key.kid), request_id=new_id()) for key in own), return_exceptions=True
+    )
+    [refused] = [answer for answer in done if isinstance(answer, BaseException)]
+    assert isinstance(refused, ExecutionError) and refused.status in (402, 429)  # 429 while the other still holds it
+    assert len(vendor.ledger.calls) == 1
+    assert windows(rig)[member_budget_id(TEAM, "ana", "day")] == (1000, 0)
 
 
 async def test_a_new_credential_never_resets_the_spend(rig: Rig, vendor: FakeVendor, ana: Principal) -> None:
