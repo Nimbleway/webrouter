@@ -29,6 +29,7 @@ UNPRICED_UNMETERED: Final = "unmetered"
 OVER_COST = "over_cost"
 UNKNOWN_P90 = "unknown_p90"
 OVER_TIME = "over_time"
+QUICKEST_OVER_TIME = "quickest_over_time"
 """Why an estimate does not fit what is left, as :func:`web_router.routing.pricing.misfit` answers: each
 caller words the code its own way."""
 

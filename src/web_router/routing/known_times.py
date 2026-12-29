@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from web_router.constants_budget import OVER_TIME, QUICKEST_OVER_TIME
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import Budget
 from web_router.routing.effort_table import RESEARCH
@@ -35,6 +36,14 @@ def least_p90(attempt: Attempt) -> float | None:
         return None
     p90 = attempt_p90(attempt) if request.effort else None
     return p90 or min(known_times(attempt.provider, request).values(), default=None)
+
+
+def too_slow(least: float | None, p90: float | None, limit: float | None) -> str | None:
+    """Why research that takes at least ``least`` (:func:`least_p90`) is over ``limit``, or ``None``: its own ``p90``
+    is, or its quickest effort's. A limit already used up says nothing here."""
+    if least is None or limit is None or not 0 < limit < least:
+        return None
+    return OVER_TIME if least == p90 else QUICKEST_OVER_TIME
 
 
 def known_first(names: Sequence[str], request: NormalizedRequest, budget: Budget | None) -> list[str]:

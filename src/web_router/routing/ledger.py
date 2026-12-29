@@ -41,7 +41,7 @@ from web_router.routing.attempt_hooks import report
 from web_router.routing.attempts import Attempt
 from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget, candidate_id
-from web_router.routing.known_times import least_p90
+from web_router.routing.known_times import least_p90, too_slow
 from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
@@ -168,8 +168,8 @@ class Ledger(Settling):
         cost_left = None if cap is None else cap - self.spent
         if time_left is not None and (deadline := current_deadline()) is not None:
             time_left = deadline.left()
-        if time_left is not None and least is not None and 0 < time_left < least:
-            return (SKIP_OVER_TIME if least == p90 else SKIP_QUICKEST_OVER_TIME).format(p90=least, left=time_left)
+        if (slow := too_slow(least, p90, time_left)) is not None:
+            return (SKIP_OVER_TIME if slow == OVER_TIME else SKIP_QUICKEST_OVER_TIME).format(p90=least, left=time_left)
         code = refused(cost, self.budget) or misfit(cost, p90, cost_left, None, False)  # cost first, as it is spent
         if code is None and time_left is not None and time_left <= 0:
             return SKIP_NO_TIME
