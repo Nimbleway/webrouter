@@ -33,6 +33,7 @@ from web_router.constants_invoke import (
 from web_router.routing.contract import RouteRequest
 from web_router.routing.registry import aclose_router, discard_router, register_router, resolve_router
 from web_router_gateway.constants import HOLD_WAIT_S, LOG_HOLD_TOO_SLOW, MSG_DECISION_NOT_HELD
+from web_router_gateway.routing.own_thread import on_own_thread
 
 log = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ class Priced:
         if callable(aroute := getattr(self._inner, "aroute", None)):
             return await aroute(req)
         # a router can be a plain function; a coroutine one's answer is awaited by the library
-        return await asyncio.to_thread(getattr(self._inner, "route", self._inner), req)
+        return await on_own_thread(getattr(self._inner, "route", self._inner), req)
 
     def close(self) -> None:
         discard_router(self._inner)
