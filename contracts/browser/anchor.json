@@ -41,8 +41,7 @@
     },
     "solve_captchas": {
       "true": {
-        "body": "<removed>",
-        "body.browser.captcha_solver.active": true
+        "refused": "MissingParameterError"
       },
       "false": {
         "body": "<removed>",

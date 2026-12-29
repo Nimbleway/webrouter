@@ -49,6 +49,7 @@ from web_router.constants_anchor import (
     ANCHOR_SECONDS_PER_MINUTE,
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_STATES,
+    ANCHOR_SOLVER_PARTNER,
     ANCHOR_STEALTH,
 )
 from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
@@ -107,7 +108,8 @@ class AnchorBrowserProvider(HttpBrowserProvider):
         }
     )
     """Anchor turns extra stealth off on its own unless the proxy is active; asking for it without a
-    country would silently get none. Saving a profile needs the profile's name."""
+    country would silently get none. Saving a profile needs the profile's name. The CAPTCHA solver needs a
+    proxy or a profile, either one, which :meth:`unmet_requirements` checks."""
 
     base_url: ClassVar[str] = ANCHOR_BASE_URL
     open_path: ClassVar[str] = ANCHOR_OPEN_PATH
@@ -116,6 +118,14 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     release_method: ClassVar[ReleaseMethod] = "DELETE"
     env_api_key: ClassVar[str] = ENV_ANCHOR_API_KEY
     api_key_header: ClassVar[str] = ANCHOR_API_KEY_HEADER
+
+    @classmethod
+    def unmet_requirements(cls, request: BrowserRequest) -> dict[str, frozenset[str]]:
+        unmet = super().unmet_requirements(request)
+        # Anchor answers 400 for its solver with neither a proxy nor a profile, so the call is stopped before it.
+        if request.solve_captchas and request.proxy_country is None and request.profile is None:
+            unmet["solve_captchas"] = ANCHOR_SOLVER_PARTNER
+        return unmet
 
     def _build_payload(self, request: BrowserRequest) -> dict[str, Any]:
         return build_browser_payload(request, ANCHOR_FIELDS, _minutes)

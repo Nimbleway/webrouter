@@ -68,7 +68,8 @@ request on its class before anything opens, so a member that does not map an
 option you set is passed over. `idle_timeout` skips Browserbase, Hyperbrowser
 and `local`, `timeout` skips Kernel, and `headless` every vendor but Anchor and Kernel.
 `solve_captchas=True` skips `local` too, which solves CAPTCHAs only when you
-name it. The ten-minute default does not count as an option you set.
+name it. It skips Anchor unless `proxy_country` is set, because Anchor's solver
+needs a proxy or a profile, and `auto` passes no profile on. The ten-minute default does not count as an option you set.
 `vendor_options` is refused, because it is one backend's own fields and
 `local` would read it as Chrome switches. Name the backend you wrote it for. `profile` and `persist_profile` are refused for the same reason:
 a profile is saved on one backend. `auto` never opens a second session in one call: it moves on only
@@ -458,6 +459,9 @@ the CAPTCHA solver cleared the challenge. Anchor has one stealth tier, so `"low"
 silently disables extra stealth unless its proxy is active, so asking for
 `stealth="low"` or `"high"` without `proxy_country` raises before a session
 opens rather than opening one with less stealth than asked for.
+`solve_captchas=True` needs `proxy_country` or a `profile` beside it. On
+2026-12-29 Anchor answered 400 for its solver with neither, so that call raises
+before it is sent.
 `proxy_country` is sent lower-case, as Anchor's guide shows it, and is checked
 against every country its proxy guide lists. `profile` is a profile's name,
 sent with `persist_profile` under `browser.profile`. Its live view is

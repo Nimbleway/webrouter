@@ -8,7 +8,8 @@ are the statuses it reported while open and once ended.
 On 2026-12-28 a session was also found to outlive its CDP client, which is part
 of why ``auto`` tries Anchor first: see ``AUTO_BROWSER_PREFERRED``. The same day
 Anchor read stealth, CAPTCHA solving and the proxy back as sent, and a session
-asked for a German proxy exited from Germany.
+asked for a German proxy exited from Germany. On 2026-12-29 Anchor refused its
+solver with neither a proxy nor a profile, and opened it beside a profile.
 """
 
 from __future__ import annotations
@@ -16,12 +17,13 @@ from __future__ import annotations
 import json
 import os
 import time
+import uuid
 
 import httpx
 import pytest
 
 from tests.providers._browser_live import state_after_release
-from web_router import WebRouter
+from web_router import ProviderError, WebRouter
 from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_BASE_URL,
@@ -137,3 +139,28 @@ def test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy
     proxy = configuration["session"]["proxy"]
     assert (proxy["active"], proxy["country_code"]) == (True, "de")
     assert exit_country == "DE"
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
+def test_live_anchor_refuses_its_solver_alone_and_opens_it_beside_a_profile() -> None:
+    """Why ``solve_captchas=True`` needs a proxy or a profile here: Anchor answers 400 with neither.
+
+    The solver alone goes through ``provider_options``, which the provider's own check does not read, so the
+    refusal is Anchor's. The profile is only a name: nothing is saved to it, and it is deleted afterwards.
+    """
+    provider = AnchorBrowserProvider()
+    name = f"web-router-test-{uuid.uuid4().hex[:8]}"
+    headers = {ANCHOR_API_KEY_HEADER: os.environ["ANCHOR_API_KEY"]}
+    try:
+        with WebRouter() as router:
+            with pytest.raises(ProviderError, match="HTTP 400") as refused:
+                router.open_browser(provider, provider_options={"browser": {"captcha_solver": {"active": True}}})
+            with router.open_browser(provider, solve_captchas=True, profile=name, timeout=60) as browser:
+                state = browser.status()
+    finally:
+        with httpx.Client(base_url=ANCHOR_BASE_URL, headers=headers) as api:
+            api.delete(f"/v1/profiles/{name}")
+
+    assert "proxy" in str(refused.value)
+    assert state == "running"

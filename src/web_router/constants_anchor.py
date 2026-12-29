@@ -82,6 +82,16 @@ read back, and its page measured 1024x768. A headless page's outer height
 equals its inner height; a headful one's was 87 pixels taller, its window frame.
 """
 
+ANCHOR_SOLVER_PARTNER: frozenset[str] = frozenset({"proxy_country"})
+"""What ``solve_captchas=True`` is missing when it is set with neither a proxy nor a profile.
+
+Anchor's solver needs an active proxy or a browser profile. Seen live on 2026-12-29: with neither, the session
+call answers 400, "CAPTCHA solving requires an active proxy configuration"; with a profile's name and no proxy,
+the session opens. Either is enough, which a ``co_requirements`` row cannot say, since it reads every partner as
+needed. So the provider checks it, and names the proxy: ``auto`` passes no profile on, which makes the proxy the
+partner that fixes a call through it.
+"""
+
 ANCHOR_CONTROL_URL_FIELD = "live_view_url"
 """Anchor's live view, interactive unless the session was opened with ``session.live_view.read_only``."""
 
