@@ -23,7 +23,8 @@ Gateway has a few keys.
 """
 
 WORKER_WAIT_SECONDS = 10.0
-"""How long an open looks for a free worker. With one last open and its release it stays under the library's 90 s."""
+"""How long an open looks for a free worker, checked only once each was asked. Workers that hang can hold it up to the
+library's own limit of 90 s for an open, which then ends it, free of charge."""
 WORKER_RETRY_SECONDS = 0.5
 """How long to leave the workers alone when none was free."""
 WORKER_CONNECT_SECONDS = 2.0
@@ -62,7 +63,8 @@ MSG_ADDRESS_REFUSED = "{tool} refused: {reason}. Nothing from that address was r
 MSG_BAD_CERTIFICATES = "browser.workers.certificates: cannot use {folder} ({reason}). It must hold {names}."
 LOG_NO_END = "the browser worker %s did not confirm a session's end: %s"
 LOG_WORKER_LOST = "lost a session on the browser worker %s: %s"
-LOG_NO_WORKER = "no browser worker took a session within %g s: %r"
+LOG_NO_WORKER = "no browser worker took a session within %.0f s: %r"
+NOT_ANSWERED = "had not answered yet"
 MSG_OPEN_REFUSED = "the vendor refused to open a browser session"
 MSG_OPEN_FAILED = "the vendor did not open a browser session; the full price of one is charged, since it may have"
 MSG_UNUSABLE = "the vendor opened a browser session that could not be used; it is charged as any session"

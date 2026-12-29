@@ -191,12 +191,13 @@ browser:
   there are at most as many sessions as addresses. Several replicas may share the same workers.
 - **Each address must lead to one worker**, not to a load balancer: every call of a session goes to its address.
 - **When none is free**, `browser_open` looks for one for 10 seconds, then is refused with `gateway_busy` and costs
-  nothing. It can take a few seconds longer when a worker cannot be reached. The Gateway's log says why each
-  worker it asked did not take the session.
-- **A worker that takes the call and never answers** can hold `browser_open` for over a minute, since the 10
-  seconds are checked only after a worker did not take the session. That costs nothing either.
-- **If the Gateway stops while a worker hangs like that**, the stop can take about a minute and the session is
-  charged its full 10 minutes. If the process is killed first, hold recovery charges them later.
+  nothing. It asks every worker at least once first, so it can take a few seconds longer when one cannot be reached.
+  The Gateway's log says why each worker it asked did not take the session.
+- **A worker that takes the call and never answers** holds `browser_open` for about 65 seconds before the next
+  worker is asked. After 90 seconds in all it is refused with `gateway_busy`, even if a worker was not asked yet. That
+  costs nothing either.
+- **If the Gateway stops while a worker hangs like that**, the stop can take about a minute and the session can
+  be charged its full 10 minutes. If the process is killed first, hold recovery charges them later.
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.

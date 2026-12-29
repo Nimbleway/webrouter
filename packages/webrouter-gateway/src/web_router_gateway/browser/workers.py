@@ -35,34 +35,42 @@ class WorkerPool:
         self._addresses, self._tls, self._clock = settings.addresses, _tls(Path(settings.certificates)), clock
 
     async def open(self, ending: asyncio.Event) -> AsyncBrowserHandle:
-        """A session on a worker that was free, waiting up to :data:`~c.WORKER_WAIT_SECONDS` for one.
+        """A session on a worker that was free, asking each at least once, for :data:`~c.WORKER_WAIT_SECONDS` or longer.
 
         Raises:
             ExecutionError: ``gateway_busy``, when none took it in time or ``ending`` was set meanwhile.
         """
         loop = asyncio.get_running_loop()
-        giving_up = loop.time() + c.WORKER_WAIT_SECONDS
-        refusals: dict[str, NotTaken] = {}
-        while not ending.is_set():
-            for address in random.sample(self._addresses, len(self._addresses)):  # so one that is down delays few
-                if ending.is_set():
+        began, session = loop.time(), None
+        refusals: dict[str, str] = {}
+        try:
+            while not ending.is_set():
+                session = await self._ask_each(ending, refusals)
+                if session or loop.time() - began >= c.WORKER_WAIT_SECONDS:
                     break
-                session = WorkerSession(address, self._tls, self._clock)
-                try:
-                    await session.open()
-                    return cast(AsyncBrowserHandle, session)  # which has the members the library uses
-                except NotTaken as refusal:
-                    refusals[address] = refusal
-                if loop.time() >= giving_up:
-                    log.warning(
-                        c.LOG_NO_WORKER,
-                        c.WORKER_WAIT_SECONDS,
-                        "; ".join(f"{one} {why}" for one, why in refusals.items()),
-                    )
-                    raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(ending.wait(), c.WORKER_RETRY_SECONDS)
-        raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(ending.wait(), c.WORKER_RETRY_SECONDS)
+        finally:  # also when the caller gave up waiting
+            if session is None and not ending.is_set():
+                reasons = "; ".join(f"{address} {why}" for address, why in refusals.items())
+                log.warning(c.LOG_NO_WORKER, loop.time() - began, reasons)
+        if session is None:
+            raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
+        return cast(AsyncBrowserHandle, session)  # which has the members the library uses
+
+    async def _ask_each(self, ending: asyncio.Event, refusals: dict[str, str]) -> WorkerSession | None:
+        """The session of the first worker to take it. Why each other did not is left in ``refusals``."""
+        for address in random.sample(self._addresses, len(self._addresses)):  # so one that is down delays few
+            if ending.is_set():
+                break
+            refusals[address] = c.NOT_ANSWERED
+            session = WorkerSession(address, self._tls, self._clock)
+            try:
+                await session.open()
+                return session
+            except NotTaken as refusal:
+                refusals[address] = str(refusal)
+        return None
 
 
 def _tls(folder: Path) -> ssl.SSLContext:

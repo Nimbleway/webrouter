@@ -162,12 +162,12 @@ class Session:
 
         try:
             self.id = await self.pages.open(opener)
-        except ExecutionError:  # no worker took it
-            self._refused = True
-            raise
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
             unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
+            if unopened and vendor == WORKERS:  # none took it, or not before the library's limit: nobody bills for it
+                self._refused = True
+                raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from None
             # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
             gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
             self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))

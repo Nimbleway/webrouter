@@ -170,7 +170,7 @@ async def test_the_workers_are_asked_in_no_fixed_order(fleet: Fleet, monkeypatch
     assert first == {FIRST, SECOND}
 
 
-async def test_a_stop_asks_no_further_worker(fleet: Fleet) -> None:
+async def test_a_stop_asks_no_further_worker(fleet: Fleet, caplog: pytest.LogCaptureFixture) -> None:
     ending = asyncio.Event()
 
     async def answering(_request: httpx.Request) -> httpx.Response:
@@ -180,7 +180,7 @@ async def test_a_stop_asks_no_further_worker(fleet: Fleet) -> None:
     fleet.answering = answering
     with pytest.raises(ExecutionError):
         await pool_of(fleet).open(ending)
-    assert len(fleet.asked) == 1
+    assert len(fleet.asked) == 1 and not caplog.messages, "no worker is to blame"
 
 
 async def test_a_vendor_listed_before_the_workers_keeps_its_own_price(stand: Stand, fleet: Fleet) -> None:
