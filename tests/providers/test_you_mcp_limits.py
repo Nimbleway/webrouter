@@ -37,6 +37,18 @@ def test_a_query_past_the_limit_is_refused_unsent(
     assert not sent
 
 
+def test_auto_passes_over_you_mcp_when_exclusions_take_the_query_past_its_limit(
+    transport: httpx.MockTransport, sent: list[httpx.Request], fake_provider: Any
+) -> None:
+    chain = [("you-mcp", {"transport": transport}), "fake"]
+    router = WebRouter(provider_config={"auto": {"chain": {"search": chain}}})
+
+    response = router.search("hi", exclude_domains=[f"site{i}.example.com" for i in range(20)])
+
+    assert response.provider == "fake"
+    assert not sent
+
+
 def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMcpProvider) -> None:
     query = "w" * (400 - len(" -site:a.com"))
     request = SearchRequest(query=query, exclude_domains=["a.com"], locale="en", country="us")

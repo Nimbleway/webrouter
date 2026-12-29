@@ -177,8 +177,8 @@ MSG_YOU_SEARCH_DOMAINS = (
 
 MSG_YOU_MCP_SITE_HOST = (
     "A domain filter goes into the query as site: or -site:, where You.com does not reliably apply a path, so"
-    " each must be a host name with no path (github.com, not github.com/python); it also searches with one"
-    f" domain list, not both, and at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains,"
+    " each must be a host name with no path (github.com, not github.com/python). you-mcp takes one of"
+    f" the two lists per call: at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains,"
     " or as many exclude_domains as fit its query limit."
 )
 """Why ``you-mcp`` refuses a domain that has a path or is not a host name, both lists at once, or too many."""

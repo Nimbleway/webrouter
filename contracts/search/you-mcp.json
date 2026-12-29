@@ -110,7 +110,7 @@
     },
     "include_domains": {
       "status": "not_supported",
-      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). You.com documents that it cannot be combined with exclude_domains, so the pair is refused."
+      "note": "Not an argument of you-search; the shared include_domains is sent as inline site: operators in the query, which the tool maps to it and strips (seen keyless on 2026-11-09, two sites both kept). you-mcp takes one of the two domain lists per call, so the pair is refused."
     },
     "boost_domains": {
       "status": "not_supported",
