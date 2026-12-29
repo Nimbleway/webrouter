@@ -199,14 +199,14 @@ YOU_MCP_ARGUMENTS = frozenset({"query", "count", YOU_FRESHNESS_FIELD})
 
 MSG_YOU_MCP_OPTIONS = (
     "you-mcp does not take {keys}: You.com's free endpoint reads only {allowed} and ignores anything else without"
-    " saying so. Drop it, or use a provider that takes it"
+    " saying so. Drop it, or use a vendor that takes it"
 )
 """Why ``you-mcp`` refuses a ``provider_options`` key the free endpoint would drop, such as ``safesearch``."""
 
 MSG_YOU_MCP_QUERY_TOO_LONG = (
     "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
     " {length} characters and {count} words, counting each excluded domain as -site:. Shorten the query, exclude"
-    " fewer domains, or use another provider."
+    " fewer domains, or use another vendor."
 )
 
 YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count"}
