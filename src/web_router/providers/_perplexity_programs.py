@@ -34,24 +34,37 @@ def _printed_texts(item: dict[str, Any]) -> list[Any]:
 
 def _pages_in(value: Any) -> Iterator[dict[str, Any]]:
     """The pages in ``value``, at any depth: the program's own code decides how it nests them."""
-    if isinstance(value, dict):
-        if str(value.get("url")).startswith(("https://", "http://")):
-            yield _as_source(value)
-            return
-        value = list(value.values())
-    if isinstance(value, list):
-        for part in value:
-            yield from _pages_in(part)
+    waiting = [value]
+    while waiting:
+        part = waiting.pop()
+        if isinstance(part, dict):
+            if page := _as_source(part):
+                yield page
+                continue
+            part = list(part.values())
+        if isinstance(part, list):
+            waiting.extend(reversed(part))
 
 
-def _as_source(page: dict[str, Any]) -> dict[str, Any]:
-    """``page`` with its text under ``snippet``, where a search has it; a fetch has it under ``content``."""
+def _as_source(page: dict[str, Any]) -> dict[str, Any] | None:
+    """``page`` with its text under ``snippet``, or ``None`` when it has no address, or neither a title nor text.
+
+    A search has its text under ``snippet``, a fetch under ``content``.
+    """
+    title, snippet, content = (_plain(page.get(key)) for key in ("title", "snippet", "content"))
+    if not _plain(page.get("url")).startswith(("https://", "http://")) or not (title or snippet or content):
+        return None
     rest = {key: value for key, value in page.items() if key != "content"}
-    return {**rest, "snippet": page.get("snippet") or page.get("content")}
+    return {**rest, "title": title, "snippet": snippet or content}
+
+
+def _plain(value: Any) -> str:
+    """``value`` when it is text: a program can print anything under a page's names."""
+    return value if isinstance(value, str) else ""
 
 
 def _parsed(text: Any) -> Any:
     try:
         return json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return None

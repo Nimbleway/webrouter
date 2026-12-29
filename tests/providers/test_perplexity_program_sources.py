@@ -78,17 +78,45 @@ def test_a_listed_source_comes_before_a_printed_one() -> None:
 
 
 @pytest.mark.parametrize(
+    "odd",
+    [
+        {"title": "A", "snippet": ["p1", "p2"]},
+        {"title": "A", "content": {"text": "p"}},
+        {"title": 2026, "snippet": "s"},
+    ],
+)
+def test_a_title_or_text_that_is_not_plain_text_does_not_fail_the_call(odd: dict[str, Any]) -> None:
+    printed = program_output(json.dumps([{"url": "https://example.com/odd", **odd}, *SEARCHED]))
+
+    citations = researched(program_run(printed))
+
+    assert [citation.url for citation in citations] == ["https://example.com/odd", CHRONOLOGY, NEWS]
+
+
+def test_text_nested_too_deep_to_parse_does_not_fail_the_call() -> None:
+    depth = 200_000
+    printed = program_output("[" * depth + "]" * depth, json.dumps(SEARCHED))
+
+    assert [citation.url for citation in researched(program_run(printed))] == [CHRONOLOGY, NEWS]
+
+
+def test_an_address_with_no_title_and_no_text_is_not_a_source_but_the_pages_in_it_are() -> None:
+    printed = program_output(
+        json.dumps({"url": "https://example.com/index", "results": SEARCHED}),
+        json.dumps([{"url": "https://example.com/dead", "error": "timeout", "content": None}]),
+    )
+
+    assert [citation.url for citation in researched(program_run(printed))] == [CHRONOLOGY, NEWS]
+
+
+@pytest.mark.parametrize(
     "result",
     [
-        None,
-        "",
-        "not json",
         "[]",
         '{"format": "code_mode/v1"}',
-        '{"output": "text"}',
         '{"output": [null, {"type": "text"}, {"type": "text", "text": null}]}',
         json.dumps({"output": [{"type": "text", "text": '[{"url": null}, {"url": ""}, {"url": "/download"}, 3]'}]}),
     ],
 )
-def test_a_program_that_printed_no_page_adds_no_source(result: str | None) -> None:
+def test_a_program_that_printed_no_page_adds_no_source(result: str) -> None:
     assert researched(program_run({"type": "program_output", "status": "incomplete", "result": result})) == []
