@@ -166,7 +166,7 @@
               "integrations/ai-runner",
               "integrations/links/the-ai-counsel",
               "integrations/ragflow",
-              "integrations/links/astrbot",
+              "integrations/astrbot",
               "integrations/links/learngraph",
               "integrations/presenton",
               "integrations/links/orbit"
@@ -248,6 +248,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/integrations/links/astrbot",
+      "destination": "/integrations/astrbot"
+    },
     {
       "source": "/integrations/links/gpt-researcher",
       "destination": "/integrations/gpt-researcher"
