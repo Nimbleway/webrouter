@@ -198,14 +198,14 @@ YOU_MCP_ARGUMENTS = frozenset({"query", "count", YOU_FRESHNESS_FIELD})
 """Every argument ``you-search`` takes on the free endpoint, so the only ``provider_options`` that reach it."""
 
 MSG_YOU_MCP_OPTIONS = (
-    "you-mcp does not take {keys}: You.com's free endpoint reads only {allowed} and ignores anything else without"
-    " saying so. Drop it, or use a vendor that takes it"
+    "You.com's free endpoint reads only " + ", ".join(sorted(YOU_MCP_ARGUMENTS)) + " in vendor_options, and ignores"
+    " anything else without saying so. Drop it, or name a vendor that takes it."
 )
 """Why ``you-mcp`` refuses a ``provider_options`` key the free endpoint would drop, such as ``safesearch``."""
 
 MSG_YOU_MCP_QUERY_TOO_LONG = (
     "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
-    " {length} characters and {count} words, counting each excluded domain as -site:. Shorten the query, exclude"
+    " {length} characters and {count} words, any -site: in it counted. Shorten the query, exclude"
     " fewer domains, or use another vendor."
 )
 

@@ -28,6 +28,7 @@ def test_a_domain_filter_with_a_path_is_refused_before_anything_is_sent(
         provider.search(SearchRequest(query="hi", **{field: domains}))
 
     assert caught.value.values == {field: domains}
+    assert "as fit its query limit" in str(caught.value)
     assert not sent
 
 

@@ -42,7 +42,6 @@ from web_router.constants_you import (
     YOU_RECENCY,
 )
 from web_router.exceptions import ProviderError
-from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._language import language_tag
 from web_router.providers._mcp import McpSearchMixin
 from web_router.providers._search_text import DOMAIN_LISTS, check_query_size, site_operators, unsited_domains
@@ -56,7 +55,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     It maps what the REST provider maps: ``country``, ``locale``, ``include_domains``
     and ``exclude_domains`` travel in the query as ``loc:``, ``lang:``, ``site:``
-    and ``-site:``, and the rest are the tool's arguments. It refuses what the REST
+    and ``-site:``, and ``max_results`` and ``recency`` are the tool's arguments. It refuses what the REST
     provider refuses, and every ``search_depth`` but ``lite``, a domain that is not
     a host name, a query past You.com's limit, and a ``provider_options`` key the tool ignores.
     """
@@ -68,6 +67,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
     refusal_reasons: ClassVar[dict[str, str]] = {
         **YouProvider.refusal_reasons,
         **dict.fromkeys(DOMAIN_LISTS, MSG_YOU_MCP_SITE_HOST),
+        "provider_options": MSG_YOU_MCP_OPTIONS,
     }
 
     base_url: ClassVar[str] = YOU_MCP_BASE_URL
@@ -79,16 +79,11 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
         """The REST API's refusals, and a domain that cannot go into the query as ``site:`` or ``-site:``."""
         return {**super().refused_options(request), **unsited_domains(request)}
 
-    def validate(self, request: SearchRequest) -> None:
-        """Refuse a ``provider_options`` key the free endpoint would ignore, on top of the shared checks.
-
-        Raises:
-            InvalidParameterError: naming each such key. ``auto`` passes this backend over for it.
-        """
-        super().validate(request)
-        if ignored := request.provider_options.keys() - YOU_MCP_ARGUMENTS:
-            keys, allowed = (", ".join(sorted(names)) for names in (ignored, YOU_MCP_ARGUMENTS))
-            raise InvalidParameterError("provider_options", MSG_YOU_MCP_OPTIONS.format(keys=keys, allowed=allowed))
+    @classmethod
+    def refused_values(cls, request: SearchRequest) -> dict[str, Any]:
+        """The shared refusals, and each ``provider_options`` key the free endpoint would ignore."""
+        ignored = sorted(request.provider_options.keys() - YOU_MCP_ARGUMENTS)
+        return {**super().refused_values(request), **({"provider_options": ignored} if ignored else {})}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         payload = build_payload(
@@ -123,10 +118,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @staticmethod
     def _query(request: SearchRequest) -> str:
-        operators = [
-            *site_operators(None, request.exclude_domains),
-            *site_operators(request.include_domains, joiner=" "),
-        ]
+        operators = site_operators(request.include_domains, request.exclude_domains, joiner=" ")
         if request.locale and (language := language_tag(request.locale)):
             operators.append(YOU_MCP_LANGUAGE.format(language=language))
         if request.country:
