@@ -75,8 +75,10 @@ def test_a_gateway_key_pasted_as_a_name_is_masked(engine: Engine) -> None:
     pasted = generate(Plane.DATA)
     perform(engine, ADMIN, "member.add", teams.add_member, "default", pasted.token, ())
     perform(engine, Actor("admin", "a" * 12, pasted.token), "key.create", operations.create, "ci", owner=pasted.token)
+    perform(engine, ADMIN, "team.create", teams.create_team, pasted.token[:60], ())
     rows = audit_rows(engine)
     shown = f"wrk_{pasted.kid}_***"
+    assert rows[2]["team"] == shown
     assert (rows[0]["target"], rows[1]["delta"]["owner"], rows[1]["actor_name"]) == (shown, shown, shown)
 
 
@@ -137,22 +139,22 @@ def test_a_refused_change_leaves_only_its_row(engine: Engine) -> None:
 def test_refusals_past_the_cap_are_skipped_for_that_key_alone_and_changes_never(
     engine: Engine, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(recorder, "REFUSALS_PER_HOUR", 3)
+    actor = Actor("admin", generate(Plane.ADMIN).kid, "dana")  # its own, as each actor is warned about once an hour
     caplog.set_level(logging.WARNING)
     for _ in range(3):
-        perform(engine, ADMIN, "member.add", teams.add_member, "default", "ana", ())  # not counted
-    for _ in range(2):
-        _attempt(engine)
+        perform(engine, actor, "member.add", teams.add_member, "default", "ana", ())  # not counted
+        _attempt(engine, actor)
     assert not caplog.records
+    monkeypatch.setattr(recorder, "REFUSALS_PER_HOUR", 2)  # already passed, as by refusals that ran at the same time
     for _ in range(3):
-        _attempt(engine)
+        _attempt(engine, actor)
     assert len(caplog.records) == 1 and "skips more" in caplog.text
     _attempt(engine, CLI)
     _attempt(engine, Actor("admin", "b" * 12, "dana"))
-    perform(engine, ADMIN, "team.create", teams.create_team, "growth", ())
+    perform(engine, actor, "team.create", teams.create_team, "growth", ())
     outcomes = [(row["actor_key_id"], row["outcome"]) for row in audit_rows(engine)]
-    assert outcomes[-3:] == [(None, "team_not_found"), ("b" * 12, "team_not_found"), ("a" * 12, "done")]
-    assert outcomes[:-3].count(("a" * 12, "team_not_found")) == 3
+    assert outcomes[-3:] == [(None, "team_not_found"), ("b" * 12, "team_not_found"), (actor.key_id, "done")]
+    assert outcomes[:-3].count((actor.key_id, "team_not_found")) == 3
 
 
 def test_the_cap_counts_the_last_hour_only(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
