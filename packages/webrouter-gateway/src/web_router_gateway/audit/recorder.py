@@ -166,9 +166,11 @@ def _key(
 
 
 def _new_value(name: str, value: Any) -> tuple[str, Any]:
-    """Amounts and address ranges as they were saved, not as typed: the text can be any length."""
+    """Amounts and address ranges as they were saved, not as typed: the text can be any length. Text is masked."""
     if name == "limit_usd":
         return "limit_micros", None if value is None else limit_micros(value)
+    if isinstance(value, str):
+        return name, mask(value)
     return name, key_ranges(value) if name == "allowed_cidrs" else value
 
 
@@ -191,7 +193,7 @@ def _write(
         "team": team_id and mask(team_id),
         "target": target and mask(target),
         "target_key_id": target_key_id,
-        "delta": mask(json.dumps(delta, default=vars)) if delta else None,  # vars: a budget is a dataclass
+        "delta": json.dumps(delta, default=vars) if delta else None,  # vars: a budget is a dataclass
         "outcome": outcome,
     }
     connection.execute(insert(audit_event).values(**row))

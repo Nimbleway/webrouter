@@ -209,8 +209,8 @@ A virtual key is named by its name and its key id.
 - A failed `set-credential` or `rotate-master-key` leaves no row either, nor does a rotation that finds the new
   key already in use. Any other change made twice, such as disabling a disabled key, adds a row each time.
 - Revoking a service account leaves one row, not one more for each key it disables.
-- No row holds a credential's value, and a Gateway key typed as a name is masked. Any other name, owner or
-  member is recorded as typed.
+- No row holds a credential's value, and a name that looks like a Gateway key, or part of one, is masked. Any
+  other name, owner or member is recorded as typed.
 - A change whose row cannot be written is not made.
 - `up` deletes rows after 365 days.
 - `webrouter-gateway admin audit` and `GET /admin/v1/audit` print the newest 100 rows as JSON, newest first. Both
