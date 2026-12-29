@@ -145,6 +145,7 @@
             "pages": [
               "integrations/hermes-agent",
               "integrations/opencode",
+              "integrations/deepfolio",
               "integrations/gsd-core",
               "integrations/gpt-researcher",
               "integrations/links/hob",
