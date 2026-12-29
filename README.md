@@ -4,9 +4,8 @@
 
 <h1 align="center">WebRouter</h1>
 
-<p align="center"><strong>The open source standard for agent web access.</strong><br>
-One typed interface for search, extract, answer, research, live data and browsers, across 35+ vendors (WebRouter 0.20.0).<br>
-Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ data APIs as of December 2026, called with your own keys where needed.</p>
+<p align="center"><strong>Give your agents the best route to the web.</strong><br>
+The open source web gateway for AI agents: a Python library and MCP server across 35+ vendors.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -29,14 +28,19 @@ Plus <code>call_data_api</code>: a catalog of 3,500+ API endpoints from 475+ dat
 
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
-WebRouter is one open source interface for the web tools agents use: search,
-extract, answer, research, live data and browsers, across 35+ vendors. Every
-web API has its own SDK, parameters and response shape; your agent makes one
-call instead, whichever vendor answers. `auto` picks among the vendors you
-can use and falls back when one fails. Every response says who answered.
-Search, extract, answer, research and browse responses also report how long
-it took and, where the price is known, what it cost. Search and page
-reading work free, with no key.
+No single search engine, browser or data provider is best at everything, and
+each has its own SDK, parameters and response shape.
+
+WebRouter is built for teams that want to:
+
+- **Connect** their agents to web search, browsers and 690+ data APIs through one interface.
+- **Manage** multiple vendors, credentials, budgets and fallback policies in one place.
+- **Route** searches and answers to the best-performing vendors, based on published benchmarks.
+- **Optimize** for quality, coverage, latency, cost and reliability.
+
+Open source. Self-hosted. Bring your own keys.
+
+Try it now with `pip install webrouter`. Search and page reading are free, with no key:
 
 ```python
 from web_router import WebRouter
@@ -73,15 +77,11 @@ print(results.vendor, [doc.url for doc in pages.documents])
   seconds. Try the free
   backends first and keep a log of what you spent
   ([budgets](#budgets-and-cost-control)).
-- **Free to start.** Search and extract work with no key; each key you add
-  unlocks more vendors. A local browser needs no key either.
 - **Built for agents.** An MCP server, ready-made tools for LangChain, Claude
   and the OpenAI API, and quickstarts for the Claude Agent SDK and the OpenAI
   Agents SDK.
 - **Measure, don't guess.** `benchmark()` and `evaluate()` compare vendors on
   your own queries and score their accuracy against known answers.
-- **Yours to run.** Apache 2.0, runs in your process with your own keys, and
-  sends each key only to its own vendor.
 
 ## Install
 
