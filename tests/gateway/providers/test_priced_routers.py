@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
+from tests.candidates_helpers import Shown
 from tests.gateway.providers.test_profiles import REMOTE, SECRET, URL, _config, _fallback
+from web_router import RouteDecision
+from web_router.routing.contract import RouteRequest
 from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.providers.profiles import profile_refusal
 from web_router_gateway.routing import PRICED_ROUTER, Priced
-from web_router_gateway.routing.priced import _priced
+from web_router_gateway.routing.priced import Decide, DecisionNotHeldError, _priced, deciding
 
 
 @pytest.fixture(autouse=True)
@@ -71,3 +75,27 @@ async def test_the_priced_router_shows_its_inner_routers_time_limit_and_closes_i
     finally:
         unregister_router("closing")
     assert closed == ["close", "aclose"]
+
+
+def _slow_hold(marked: list[str]) -> Decide:
+    """A decision hold that takes 50 ms to write, and records the decision marked asked."""
+
+    def decide(_price: float) -> Any:
+        time.sleep(0.05)
+        return lambda: marked.append("asked")
+
+    return decide
+
+
+async def test_the_inner_router_is_given_the_time_left_once_its_hold_is_written() -> None:
+    shown, marked = Shown(RouteDecision(attempts=["search:vendor-b"])), []
+    with deciding(_slow_hold(marked)):
+        await Priced(shown, 0.5).aroute(RouteRequest(prompt="q", candidates=(), deadline_s=1.0))
+    assert marked == ["asked"] and 0 < shown.reqs[0].deadline_s <= 0.95
+
+
+async def test_a_hold_that_uses_up_the_routers_time_leaves_the_decision_unasked_and_unmarked() -> None:
+    shown, marked = Shown(), []
+    with deciding(_slow_hold(marked)), pytest.raises(DecisionNotHeldError):
+        await Priced(shown, 0.5).aroute(RouteRequest(prompt="q", candidates=(), deadline_s=0.01))
+    assert not marked and not shown.reqs

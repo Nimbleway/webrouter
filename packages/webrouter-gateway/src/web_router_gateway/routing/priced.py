@@ -5,14 +5,17 @@ under the name :data:`PRICED_ROUTER`, so the library builds and closes it like a
 Each time the router is asked, the call's ``decide`` (set by :func:`deciding`) holds the price first, apart
 from the holds of the vendor attempts. With no call in force, or a hold the budget refuses, the decider is not
 asked: the router fails, and the call runs on the library's own order instead, which sends nothing to a decider.
+A ``fallback`` member that fails this way is passed over, and the next member is asked, its own price held first.
 """
 
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import replace
 from typing import Any, Final
 
 from web_router.constants_invoke import (
@@ -65,14 +68,20 @@ class Priced:
     async def aroute(self, req: RouteRequest) -> Any:
         """``inner``'s decision, its price held first.
 
+        ``inner`` is given the time left once the hold is written, so the decider's own wait ends in time.
+
         Raises:
-            DecisionNotHeldError: no call is in force, or its budget refused the price; nothing was sent.
+            DecisionNotHeldError: no call is in force, its budget refused the price, or writing the hold used up
+                the router's time; nothing was sent.
         """
-        decide = _DECIDE.get()
+        decide, started = _DECIDE.get(), time.perf_counter()
         asked = None if decide is None else await asyncio.to_thread(decide, self._price)
         if asked is None:
             raise DecisionNotHeldError(MSG_DECISION_NOT_HELD)
+        if (left := req.deadline_s - (time.perf_counter() - started)) <= 0:
+            raise DecisionNotHeldError(MSG_DECISION_NOT_HELD)  # its hold, left unmarked, is given back
         asked()  # a hold this call stopped waiting for stays unmarked, and is given back
+        req = replace(req, deadline_s=left)
         if callable(aroute := getattr(self._inner, "aroute", None)):
             return await aroute(req)
         # a router can be a plain function; a coroutine one's answer is awaited by the library
