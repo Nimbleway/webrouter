@@ -92,6 +92,14 @@ needed. So the provider checks it, and names the proxy: ``auto`` passes no profi
 partner that fixes a call through it.
 """
 
+MSG_ANCHOR_SOLVER_ALONE = (
+    "It is needed beside solve_captchas=True unless profile is set: Anchor's solver runs with a proxy or a browser "
+    "profile. Set proxy_country or profile, leave solve_captchas unset, or name a vendor that needs neither."
+)
+"""Follows :data:`~web_router.constants.MSG_MISSING_PARAMETERS` when the solver is the one option a request to
+Anchor set without a partner. The shared advice names the proxy alone, which would have a caller pay for proxy
+traffic when a profile is all the solver needs."""
+
 ANCHOR_CONTROL_URL_FIELD = "live_view_url"
 """Anchor's live view, interactive unless the session was opened with ``session.live_view.read_only``."""
 

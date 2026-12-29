@@ -45,12 +45,22 @@ def _provider(sent: list[dict[str, Any]]) -> AnchorBrowserProvider:
 def test_the_solver_with_neither_a_proxy_nor_a_profile_is_refused_before_a_session_opens(
     sent: list[dict[str, Any]],
 ) -> None:
-    """Anchor answers 400 for it, so the call stops here and names what would fix it."""
+    """Anchor answers 400 for it, so the call stops here and names both options that would fix it."""
     with pytest.raises(MissingParameterError, match="solve_captchas=True") as caught:
         _provider(sent).open(BrowserRequest(solve_captchas=True))
 
     assert caught.value.parameters == ["proxy_country"]
+    assert "Set proxy_country or profile" in str(caught.value), "a profile serves the solver as well as a proxy"
     assert sent == []
+
+
+def test_the_solver_and_stealth_with_no_proxy_are_told_to_set_the_proxy_both_need(sent: list[dict[str, Any]]) -> None:
+    """A profile would serve the solver but not stealth, so the advice stays the shared one."""
+    with pytest.raises(MissingParameterError, match="solve_captchas=True, stealth='low'") as caught:
+        _provider(sent).open(BrowserRequest(solve_captchas=True, stealth="low"))
+
+    assert caught.value.parameters == ["proxy_country"]
+    assert "profile" not in str(caught.value) and sent == []
 
 
 @pytest.mark.parametrize(
