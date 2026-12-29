@@ -54,7 +54,9 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[httpx.Request]:
     return seen
 
 
-@pytest.mark.parametrize("method", CALLS)
+@pytest.mark.parametrize(
+    ("run", "method"), [*((WebRouter, name) for name in CALLS), (AsyncWebRouter, "search")], indirect=["run"]
+)
 def test_the_key_is_sent_as_the_header_and_only_when_given(run: Run, sent: list[httpx.Request], method: str) -> None:
     for key in ({"idempotency_key": "order-7"}, {"idempotency_key": None}, {}):
         with pytest.raises(GatewayError, match="already_completed"):

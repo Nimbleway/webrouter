@@ -293,7 +293,7 @@ repeat does depends on how far the first call got:
 
 | The first call | The repeat |
 |---|---|
-| Never reached a vendor | Runs |
+| Was refused before any vendor was called | Runs |
 | Is still running | Raises `GatewayError` with the code `request_in_progress`. Try again after `retry_after` seconds |
 | Finished, with an answer or a failure | Raises `GatewayError` with the code `already_completed` |
 | Was cut off, and may have reached a vendor | Raises `GatewayError` with the code `outcome_uncertain` |

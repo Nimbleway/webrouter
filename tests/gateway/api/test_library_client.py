@@ -11,6 +11,8 @@ import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.api.conftest import Rig
 from web_router import AsyncWebRouter, GatewayError, GatewayVendorError, InvalidParameterError
+from web_router_gateway.execution import dispatch as dispatch_module
+from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 
 
 @pytest.fixture
@@ -60,6 +62,19 @@ async def test_a_failed_call_is_not_run_again_under_its_key(router: AsyncWebRout
         await router.search("q", vendor="vendor-a", timeout=9, idempotency_key="once")
     assert repeated.value.details["original_request_id"] == failed.value.request_id
     assert [call.subject for call in vendor.ledger.calls] == ["q"]
+
+
+async def test_a_call_whose_outcome_was_not_recorded_is_not_run_again(
+    router: AsyncWebRouter, vendor: FakeVendor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def store_down(*_: object) -> None:
+        raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE)
+
+    monkeypatch.setattr(dispatch_module, "settle_call", store_down)
+    for code in ("settlement_unavailable", "outcome_uncertain"):
+        with pytest.raises(GatewayError, match=code):
+            await router.search("q", vendor="vendor-a", idempotency_key="once")
+    assert len(vendor.ledger.calls) == 1
 
 
 BARE = [
