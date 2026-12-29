@@ -30,6 +30,7 @@ from tests.candidates_helpers import Shown
 from tests.routing_helpers import Ranker
 from web_router import AsyncWebRouter, Budget, OptimizeForRouter, WebRouter
 from web_router.exceptions import MissingParameterError, ProviderError
+from web_router.exceptions_budget import BudgetExceededError
 from web_router.types import ResearchRequest
 
 
@@ -171,7 +172,19 @@ def test_a_named_backend_not_too_slow_runs_at_the_effort_asked(
 
 
 @EVERY_TYPED_WAY
-@pytest.mark.parametrize("limit", [30, 60, 120, 200])
+@pytest.mark.parametrize("limit", [30, 60, 120])
+def test_an_enrichment_too_slow_for_the_limit_is_refused_for_its_time_before_its_missing_schema(
+    starts: Starts, way: Callable[..., None], limit: float
+) -> None:
+    """The order Parallel's own enrichment is refused in: Nimble's default level has a measured time too."""
+    starts.keyed("nimble")
+    with pytest.raises(BudgetExceededError, match="p90"):
+        way(Budget(time_limit_s=limit), provider="nimble", records=RECORDS["records"])
+    assert starts.log == []
+
+
+@EVERY_TYPED_WAY
+@pytest.mark.parametrize("limit", [200])
 def test_an_enrichment_without_its_schema_gets_the_error_that_names_the_schema(
     starts: Starts, way: Callable[..., None], limit: float
 ) -> None:
