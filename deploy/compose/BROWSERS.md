@@ -49,8 +49,8 @@ Docker does not offer. The workers' networks exist only inside the host, so noth
   no outside DNS, and the host is not on it. Another worker, PostgreSQL and Caddy are out of reach.
 - `browser-egress` is [Smokescreen](https://github.com/stripe/smokescreen). It resolves each name itself and
   connects only to the address it checked. It refuses private, loopback, link-local and other special ranges.
-- An `http://` page the proxy refuses, or one with a frame it refuses, is not shown: the session gets a fixed
-  message.
+- An `http://` page the proxy refuses, or one with an `http://` frame it refuses, is not shown: the session
+  gets a fixed message.
 - It also refuses `WEB_ROUTER_BROWSER_HOST_ADDRESS`. Without that, a page could open every port this host
   has open, from inside your firewall. If the host has more public addresses, or your internal network uses
   public ones, add a `--deny-range` for each to `browser-egress` in `compose.browser.yaml`.

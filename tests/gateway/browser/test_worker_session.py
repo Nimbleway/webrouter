@@ -11,8 +11,8 @@ from pathlib import Path
 import httpx
 import pytest
 from cryptography.x509.oid import ExtendedKeyUsageOID
-from tests.gateway.browser.conftest import Client, Stand, opened
-from tests.gateway.browser.fleet import FIRST, MINUTE, Fleet, fleet, gateway_certificates, until
+from tests.gateway.browser.conftest import Client, Stand, opened, until
+from tests.gateway.browser.fleet import FIRST, MINUTE, Fleet, fleet, gateway_certificates
 from tests.gateway.browser_worker.conftest import Worker, write_certificates
 from tests.gateway.browser_worker.test_start import listening
 from tests.gateway.mcp.conftest import call

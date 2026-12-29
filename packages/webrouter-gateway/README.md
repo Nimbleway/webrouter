@@ -163,7 +163,8 @@ browser:
   used. It waits 10 seconds for the vendors; a session still open then is charged as after a crash.
 - **The session limits are per process too.** A key has one session at a time, and `max_sessions` caps all keys
   together, in each process. A key whose calls reach several replicas can have one session on each.
-  `max_sessions_per_team`, unset by default, caps the keys of one team together, in each process too.
+  `max_sessions_per_team`, unset by default, caps the keys of one team together, in each process too. Keys
+  made without a team are all in the team `default`, so it caps them together.
 - **A client that hangs up during `browser_open`** does not stop it: the session opens and is billed. The key's next
   `browser_open` is refused with that session's id, so the client can use it or close it.
 
@@ -195,7 +196,8 @@ browser:
 - **Many very short sessions in a row can leave no worker free**: Docker waits longer before each restart, up to a
   minute, when a container ran for less than 10 seconds.
 - **You set the price.** `minute_usd` is what a minute counts against budgets, and must be above 0.
-- **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged.
+- **A lost worker loses its session.** Nothing is replayed. The minutes until its last answer are charged. That
+  holds too for a worker that does not confirm the close in time, even if its browser ran on.
 - **Private addresses are always refused**: `allow_private_networks` does not change what a worker opens.
 - **Workers solve no CAPTCHAs.** A session that asks for it goes to a vendor that does, if you list one.
 - **The connection is HTTPS with certificates on both sides.** `certificates` is the folder with the Gateway's

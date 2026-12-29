@@ -8,8 +8,8 @@ import ssl
 import httpx
 import pytest
 import uvicorn
-from tests.gateway.browser.conftest import MINUTE_MICROS, Stand
-from tests.gateway.browser.fleet import FIRST, SECOND, Fleet, fleet, until
+from tests.gateway.browser.conftest import MINUTE_MICROS, Stand, until
+from tests.gateway.browser.fleet import FIRST, SECOND, Fleet, fleet
 
 from web_router.exceptions import BrowserActionError, PageClosedError
 from web_router_gateway.browser import constants, worker_session

@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from tests.gateway.browser.conftest import MAY_BROWSE, Client, Stand, app_of, ended, opened
-from tests.gateway.browser.fleet import FIRST, MINUTE, SECOND, Fleet, fleet, until
+from tests.gateway.browser.conftest import MAY_BROWSE, Client, Stand, app_of, ended, opened, until
+from tests.gateway.browser.fleet import FIRST, MINUTE, SECOND, Fleet, fleet
 from tests.gateway.browser_worker.conftest import Worker
 from tests.gateway.execution.conftest import NARROW, SET, WIDE
 from tests.gateway.mcp.conftest import call, refused
@@ -154,7 +154,7 @@ async def test_one_team_cannot_hold_every_worker(stand: Stand, fleet: Fleet) -> 
     with pytest.raises(ExecutionError, match="cannot take this call") as caught:
         await open_session(NARROW)
     assert "team" in caught.value.message and caught.value.retryable
-    other = await open_session(Principal(Plane.DATA, "kidother0001", None, None, None, frozenset()))
+    other = await open_session(Principal(Plane.DATA, "kidother0001", "another", None, None, frozenset()))
     await session.close()
     fleet.restart()
     await (await open_session(WIDE)).close()
