@@ -86,10 +86,14 @@ def profile_problem(
 
 
 def _hidden(reason: str, written: JsonValue) -> str:
-    """``reason`` without any long value ``written`` holds, or any key not shaped like an option: a pasted secret."""
+    """``reason`` without any long value ``written`` holds, or any key not shaped like an option: a pasted secret.
+
+    A key or value is taken out quoted, and bare too once it is long enough not to hit the reason's own words.
+    """
     keys, values = _parts(written)
-    for key in keys:  # keys first: a value hidden inside a key would leave the rest of the key
+    for key in sorted(keys, key=len, reverse=True):  # keys first: a value hidden inside a key would leave the rest
         reason = reason.replace(repr(key), HIDDEN)
+        reason = reason.replace(key, HIDDEN) if len(key) >= _HIDDEN_FROM else reason
     for value in sorted(values, key=lambda one: len(str(one)), reverse=True):  # longest first, for the same reason
         quoted = repr(HIDDEN) if isinstance(value, str) else HIDDEN  # repr() escapes a backslash and some quotes
         reason = reason.replace(repr(value), quoted).replace(str(value), HIDDEN)

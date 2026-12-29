@@ -120,3 +120,16 @@ def test_a_plugin_router_that_quotes_a_value_bare_is_hidden_too(option: str) -> 
 
     message = refused.value.errors()[0]["msg"]
     assert "cannot be built" in message and PASTED not in message
+
+
+@pytest.mark.usefixtures("picky")
+@pytest.mark.parametrize(
+    "keys", [["Pasted_KEY123"], ["t, d"], ["Pasted_KEY123_TAIL", "Pasted_KEY123"]], ids=["long", "short", "nested"]
+)
+def test_a_plugin_router_that_quotes_a_key_bare_hides_a_long_one_and_keeps_its_own_words(keys: list[str]) -> None:
+    options: dict[str, Any] = dict.fromkeys(keys, 1) | {"decision_cost_usd": 0}
+    with pytest.raises(ValidationError) as refused:  # the short one is also part of the reason's own words
+        _config({"router": "picky", "options": options}, external=True)
+
+    message = refused.value.errors()[0]["msg"]
+    assert "Pasted" not in message and "TAIL" not in message and "is not one of fast, deep" in message
