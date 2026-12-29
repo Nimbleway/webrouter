@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import Engine, update
 
 from tests.gateway.auth.conftest import Target
-from web_router_gateway.auth import Plane, create_virtual_key, rotate
+from web_router_gateway.auth import Plane, create_virtual_key, rotate, set_off
 from web_router_gateway.auth.keys import parse
 from web_router_gateway.auth.records import load
 from web_router_gateway.storage import GatewayStoreError, open_store
@@ -38,6 +38,11 @@ def test_a_second_rotation_keeps_the_first_rotations_secret_as_previous(engine: 
     assert record is not None
     assert record.previous_hash == parse(first.token).secret_hash  # type: ignore[union-attr]
     assert record.secret_hash == parse(second.token).secret_hash  # type: ignore[union-attr]
+
+
+def test_revoking_a_member_credential_is_final(engine: Engine) -> None:
+    with pytest.raises(ValueError, match="a revoked key cannot be switched back on"):
+        set_off(engine, Plane.MEMBER, "a" * 12, off=False)
 
 
 def test_hashes_stay_out_of_a_records_repr(engine: Engine) -> None:

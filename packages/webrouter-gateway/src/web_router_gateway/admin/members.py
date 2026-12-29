@@ -112,9 +112,9 @@ def list_own(engine: Engine, team: str, kid: str, timezone: str | None) -> dict[
 
 def disable_own(engine: Engine | Connection, team: str, kid: str, name: str) -> None:
     """Disable one of the holder's enabled keys; they cannot switch it back on."""
-    keys.check_name(name)
     with transaction(engine) as connection:
         held = _credential(connection, team, kid)
+        keys.check_name(name)
         found = update(virtual_key).where(*teams.member_keys(team, held["member"]), virtual_key.c.alias == name)
         if not connection.execute(found.values(disabled_at=datetime.now(UTC))).rowcount:
             raise AdminError(AdminCode.KEY_NOT_FOUND, MSG_NO_OWN_KEY)
@@ -122,11 +122,18 @@ def disable_own(engine: Engine | Connection, team: str, kid: str, name: str) -> 
 
 
 def _credential(connection: Connection, team: str, kid: str) -> RowMapping:
-    """The credential's row as it stands now: the key cache may still hold a replaced or revoked one."""
-    found = select(member_key).where(member_key.c.kid == kid, member_key.c.team == team)
+    """The credential's row as it stands now: the key cache may still hold a replaced or revoked one.
+
+    The row stays locked, so a revocation or reissue waits for the caller. A
+    transaction that also locks a key takes this row first.
+    """
+    found = select(member_key).where(member_key.c.kid == kid, member_key.c.team == team).with_for_update(read=True)
     row = connection.execute(found).mappings().one_or_none()
     if row is None:  # replaced by a newer one
         raise AuthError(AuthCode.INVALID_KEY)
     if row["revoked_at"] is not None:
         raise AuthError(AuthCode.KEY_DISABLED)
+    expires = utc(row["expires_at"])
+    if expires is not None and datetime.now(UTC) >= expires:
+        raise AuthError(AuthCode.KEY_EXPIRED)
     return row

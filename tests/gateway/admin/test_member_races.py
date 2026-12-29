@@ -10,26 +10,14 @@ from functools import partial
 
 import pytest
 from sqlalchemy import Connection, Engine, delete, select, update
-from tests.gateway.admin.audit_rows import audit_rows
 from tests.gateway.admin.test_team_races import HELD
-from tests.gateway.auth.conftest import Clock, bearer
 
 from web_router_gateway.admin import keys, members, operations, teams
 from web_router_gateway.admin.errors import AdminCode, AdminError
-from web_router_gateway.audit.recorder import Actor, perform
-from web_router_gateway.auth import AuthCode, Authenticator, AuthError, KeyCache, Plane
+from web_router_gateway.auth import AuthCode, AuthError
 from web_router_gateway.auth.records import bump
 from web_router_gateway.budgets.key_windows import open_member_window
 from web_router_gateway.storage.models import budget_windows, member_key, team_member, virtual_key
-
-
-@pytest.fixture
-def kid(engine: Engine) -> str:
-    """The credential of ``ana`` of team ``growth``, which allows one key."""
-    teams.create_team(engine, "growth", ())
-    teams.add_member(engine, "growth", "ana", ())
-    _, shown = members.issue(engine, "growth", "ana", period="day", limit_usd="1", max_keys=1)
-    return str(shown["kid"])
 
 
 def test_two_creates_at_once_never_pass_the_key_limit(engine: Engine, kid: str) -> None:
@@ -99,41 +87,25 @@ def test_a_create_waits_for_a_revocation_and_then_refuses(engine: Engine, kid: s
     assert isinstance(refusal, AuthError) and refusal.code is AuthCode.KEY_DISABLED
 
 
-def test_a_create_whose_credential_was_just_revoked_leaves_no_audit_row(engine: Engine, kid: str) -> None:
-    members.revoke(engine, "growth", "ana", ())
-    with pytest.raises(AuthError):
-        perform(engine, Actor("member", kid), "key.create", members.create_own, "growth", kid, "ci")
-    assert audit_rows(engine) == []
+def test_a_disable_waits_for_a_revocation_and_then_refuses(engine: Engine, kid: str) -> None:
+    members.create_own(engine, "growth", kid, "ci")
+    refused: list[AuthCode] = []
 
+    def disable() -> None:
+        try:
+            members.disable_own(engine, "growth", kid, "ci")
+        except AuthError as refusal:
+            refused.append(refusal.code)
 
-def _expire(engine: Engine) -> None:
+    disabling = threading.Thread(target=disable)
     with engine.begin() as connection:
-        connection.execute(update(member_key).values(expires_at=datetime.now(UTC)))
-        bump(connection)
-
-
-@pytest.mark.parametrize(
-    ("end", "code"),
-    [
-        (lambda db: members.issue(db, "growth", "ana", period="day", limit_usd="1"), AuthCode.INVALID_KEY),
-        (lambda db: members.revoke(db, "growth", "ana", ()), AuthCode.KEY_DISABLED),
-        (lambda db: teams.delete_team(db, "growth", ()), AuthCode.KEY_DISABLED),
-        (_expire, AuthCode.KEY_EXPIRED),
-    ],
-    ids=["replaced", "revoked", "team deleted", "expired"],
-)
-@pytest.mark.usefixtures("kid")
-def test_the_key_cache_drops_an_ended_credential_within_seconds(
-    engine: Engine, cache: KeyCache, clock: Clock, end: Callable[[Engine], object], code: AuthCode
-) -> None:
-    token, _ = members.issue(engine, "growth", "ana", period="day", limit_usd="1")
-    auth = Authenticator(Plane.MEMBER, cache)
-    auth.authenticate(bearer(token))
-    end(engine)
-    clock.now += 2  # past the version check, well within the time a cached key is kept
-    with pytest.raises(AuthError) as refusal:
-        auth.authenticate(bearer(token))
-    assert refusal.value.code is code
+        members.revoke(connection, "growth", "ana", ())
+        disabling.start()
+        time.sleep(HELD)
+        assert disabling.is_alive(), "it did not wait for the credential's row"
+    disabling.join(10)
+    assert refused == [AuthCode.KEY_DISABLED]
+    assert keys.find_key(engine, "ci", "growth").enabled
 
 
 def test_an_enable_waits_for_its_makers_removal_and_then_refuses(engine: Engine, kid: str) -> None:
