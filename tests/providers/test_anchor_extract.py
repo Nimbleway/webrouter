@@ -16,7 +16,6 @@ import httpx
 import pytest
 
 from web_router import ExtractFailedError
-from web_router.constants_anchor import ANCHOR_EXTRACT_TIMEOUT
 from web_router.exceptions import UnsupportedFormatError
 from web_router.providers.anchor_extract import AnchorExtractProvider
 from web_router.types import ExtractRequest
@@ -164,7 +163,7 @@ def test_a_fetch_may_take_as_long_as_anchor_spends_on_a_challenge(monkeypatch: p
     """Anchor caps a fetch at about two minutes, so the default HTTP timeout would cut a solved challenge off."""
     monkeypatch.setenv("ANCHOR_API_KEY", KEY)
 
-    assert AnchorExtractProvider()._client_kwargs["timeout"] == ANCHOR_EXTRACT_TIMEOUT >= 120
+    assert AnchorExtractProvider()._client_kwargs["timeout"] >= 120, "Anchor asks for a client timeout of at least that"
     assert AnchorExtractProvider(timeout=5)._client_kwargs["timeout"] == 5, "a caller's own timeout still wins"
 
 
