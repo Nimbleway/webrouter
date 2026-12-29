@@ -1,28 +1,28 @@
 ---
 title: "Configuration"
-description: "Set provider keys from the environment or pass them through provider_config, and see which methods each provider's key serves."
+description: "Set vendor keys from the environment or pass them through provider_config, and see which methods each vendor's key serves."
 mode: "wide"
 icon: "gear"
 ---
 
-WebRouter never logs or stores your keys, and sends each key only to its own provider. See
+WebRouter never logs or stores your keys, and sends each key only to its own vendor. See
 [SECURITY.md](https://github.com/Nimbleway/webrouter/blob/main/SECURITY.md) for how keys and
 requests are handled.
 
 Keys are read from the environment, or passed explicitly through
-`provider_config={Provider.NIMBLE: {"api_key": "..."}}`. A router built with
+`provider_config={VendorName.NIMBLE: {"api_key": "..."}}`. A router built with
 `use_environment=False` takes them from `provider_config` only: see
 [Keys from code only](#keys-from-code-only).
 
 <Info>
-  Looking for a managed solution? [Web Router Managed Solution](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs
-  WebRouter for you: one Nimble key reaches many providers, with no vendor accounts or keys to manage.
+  Prefer not to run it yourself? [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs
+  WebRouter for you: one Nimble key reaches many vendors, with no vendor accounts or keys to manage.
 </Info>
 
-| Provider | Variable | Serves |
+| Vendor | Variable | Serves |
 | --- | --- | --- |
 | Nimble | `NIMBLE_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract, research, live data |
-| Tavily | `TAVILY_API_KEY` | search, extract |
+| Tavily | `TAVILY_API_KEY` *(optional for `auto`, which uses its keyless tier for search and extract without one)* | search, extract |
 | Exa | `EXA_API_KEY` | search, extract, answer |
 | You.com | `YOU_API_KEY` | search, research, answer |
 | Brave | `BRAVE_SEARCH_API_KEY` | search |
@@ -41,7 +41,7 @@ Keys are read from the environment, or passed explicitly through
 | SpecStream | `SPECSTREAM_API_KEY` | search, extract |
 | Diffbot | `DIFFBOT_API_TOKEN` | search, extract, research |
 | AgentCore Web Search | `AGENTCORE_GATEWAY_URL`, plus an AWS credential from botocore's usual chain *(not a key: see [setup](https://github.com/Nimbleway/webrouter/blob/main/docs/agentcore-setup.md))* | search |
-| Firecrawl | `FIRECRAWL_API_KEY` | search, extract |
+| Firecrawl | `FIRECRAWL_API_KEY` *(optional for `auto`, which uses its keyless tier for extract without one)* | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` | search, extract |
 | Oxylabs | `OXYLABS_USERNAME` + `OXYLABS_PASSWORD` *(Web Scraper API)* | live data |
 | Oxylabs Web API | `OXYLABS_WEB_API_KEY` | extract, live data |
@@ -69,7 +69,7 @@ Keys are read from the environment, or passed explicitly through
 | Anthropic *(`AnthropicJudge` for `evaluate()`, not a backend)* | `ANTHROPIC_API_KEY` | evaluate |
 | Your router service *(`router="remote"`, not a backend)* | `WEB_ROUTER_REMOTE_ROUTER_API_KEY` *(optional; `router_config["api_key"]` wins)* | routing |
 
-A key set once serves every method of a provider that has several. See
+A key set once serves every method of a vendor that has several. See
 [`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example). The library reads the environment only; the
 MCP server is the one place a `.env` is read for you; see
 [the MCP guide](/mcp-server#then-add-whichever-keys-you-have).
@@ -78,36 +78,36 @@ MCP server is the one place a `.env` is read for you; see
 `configured_browser_providers()` and `configured_browse_providers()`) report
 which of these the current environment actually satisfies: a backend needing two variables only when it has both.
 
-WebRouter does not log or store keys, and a provider's `__repr__` omits them so
-a stray log of a provider does not leak one. Provider clients also never follow redirects:
+WebRouter does not log or store keys, and a backend's `__repr__` omits them so
+a stray log of a backend does not leak one. Backend clients also never follow redirects:
 `httpx` drops the standard `Authorization` header when a redirect leaves the
 host, but it keeps custom credential headers such as `X-API-Key`, which several
-providers use. So a provider sending a credential rejects
+vendors use. So a backend sending a credential rejects
 `follow_redirects=True`. See [SECURITY.md](https://github.com/Nimbleway/webrouter/blob/main/SECURITY.md#credentials).
 
 ## Passing keys and settings in code
 
 ```python
 router = WebRouter(
-    Provider.NIMBLE,
+    VendorName.NIMBLE,
     provider_config={
-        Provider.NIMBLE: {"api_key": "..."},
-        Provider.TAVILY: {"api_key": "...", "timeout": 30},
+        VendorName.NIMBLE: {"api_key": "..."},
+        VendorName.TAVILY: {"api_key": "...", "timeout": 30},
     },
 )
 
-response = router.search("query", provider=Provider.TAVILY)  # per-call override
+response = router.search("query", vendor=VendorName.TAVILY)  # per-call override
 ```
 
 `provider_config` is the one place credentials and client settings are passed
 explicitly; everything else comes from the environment, unless the router is built
 with [`use_environment=False`](#keys-from-code-only). It reaches a backend
 `auto` calls as well as one you name, and a backend given an `api_key` there
-joins `auto`'s default chain as one whose key is in the environment does. Providers are
+joins `auto`'s default chain as one whose key is in the environment does. Backends are
 constructed lazily and cached, so configuring a backend you never call costs
 nothing.
 
-Switching backend on every call? Build the provider once and pass it, so its
+Switching backend on every call? Build the backend once and pass it, so its
 settings travel with it instead of being restated:
 
 ```python
@@ -116,16 +116,16 @@ from web_router.providers.tavily import TavilyProvider
 tavily = TavilyProvider(api_key="...", timeout=30)
 
 for query in queries:
-    router.search(query, provider=tavily)
+    router.search(query, vendor=tavily)
 ```
 
-A provider you construct is yours: the router uses it, never caches it, and
+A backend you construct is yours: the router uses it, never caches it, and
 `router.close()` leaves it open for you to close.
 
 Already hold an authenticated Nimble client — one per end user, say, with
 your own headers and a connection pool shared across your app? Pass it as
 `async_client` to any of the three Nimble classes, directly or through
-`provider_config`, and the provider calls through it instead of building one
+`provider_config`, and the backend calls through it instead of building one
 from a key:
 
 ```python
@@ -133,11 +133,11 @@ import httpx
 
 client = httpx.AsyncClient(headers={"Authorization": f"Bearer {user_key}"})
 
-async with AsyncWebRouter(provider_config={Provider.NIMBLE: {"async_client": client}}) as router:
+async with AsyncWebRouter(provider_config={VendorName.NIMBLE: {"async_client": client}}) as router:
     await router.search("query")  # auto counts Nimble as configured, no NIMBLE_API_KEY needed
 ```
 
-The client stays yours: the provider reads no key, builds no sync client — a
+The client stays yours: the backend reads no key, builds no sync client — a
 sync call raises `ConfigurationError`, and so does a synchronous `WebRouter`
 handed one in `provider_config`, rather than letting `auto` pass over Nimble
 unannounced — and never closes it. An `httpx.AsyncClient` is the preferred
@@ -159,7 +159,7 @@ redirect setting is enabled. This keeps credential headers on the configured
 host. The client's setting stays in effect for calls made outside WebRouter.
 
 One `WebRouter` may be shared across threads, such as the workers of a
-`ThreadPoolExecutor`: each provider builds its HTTP client once and every
+`ThreadPoolExecutor`: each backend builds its HTTP client once and every
 thread reuses it, and `close()` shuts it.
 
 ## Keys from code only
@@ -170,7 +170,7 @@ launched it. Build each user's router with `use_environment=False`:
 
 ```python
 router = WebRouter(
-    provider_config={Provider.TAVILY: {"api_key": user.tavily_key}},
+    provider_config={VendorName.TAVILY: {"api_key": user.tavily_key}},
     use_environment=False,
 )
 ```
@@ -182,7 +182,7 @@ That router reads no backend key or setting from the environment:
   environment is left out.
 - Nimble, Tavily, Firecrawl and Keenable, as `auto`'s keyless members, run on
   their keyless tiers unless `provider_config` gives them a key.
-- A backend named with `provider=` and given no key in `provider_config`
+- A backend named with `vendor=` and given no key in `provider_config`
   raises `ConfigurationError`, its variable set or not.
 - Settings it would read like a key are left unread too: `AGENTCORE_GATEWAY_URL`,
   `LITELLM_PROXY_API_BASE`, `WEB_ROUTER_MERCHANT_AGENT_PROFILE_URL`, `CHROME_PATH`,
@@ -210,11 +210,113 @@ The switch belongs to the router: another router in the same process, and
   each data API's host and where its credentials go.
 - The CLI and MCP server: both build routers with environment reads enabled.
 
-A custom provider honours the switch when it uses the base class's `env_api_key`
+A custom backend honours the switch when it uses the base class's `env_api_key`
 or the shared `resolve_api_key` / `resolve_setting` helpers; reading `os.environ`
 directly bypasses it.
 
-## Which providers can I actually use?
+## Calling a Gateway
+
+A [WebRouter Gateway](https://github.com/Nimbleway/webrouter/tree/main/packages/webrouter-gateway) is a
+server your team runs. It holds the vendor keys and gives each caller one key of its own. Pass its URL and
+your key, and the same methods send their calls to it instead of to the vendors. The Gateway is still in development
+and not on PyPI: your team runs it from a checkout of the repository.
+
+```python
+import os
+
+from web_router import WebRouter
+
+router = WebRouter(
+    gateway_url="https://gateway.example.com",
+    api_key=os.environ["GATEWAY_KEY"],
+)
+print(router.search("what is retrieval augmented generation").results)
+```
+
+`AsyncWebRouter` takes the same two options. WebRouter reads neither from the environment, and one without the
+other raises `ConfigurationError`. With both `None`, the router calls the vendors directly, as it does without them.
+
+The router in Gateway mode:
+
+- Serves `search`, `extract`, `answer` and `live_data`. The Gateway picks the vendor, or uses the one you name with
+  `vendor`. A live data source needs its vendor named. `extract` sends an address with no scheme as `https`.
+- Opens `open_browser("local")` on your machine, as a direct router does, `solve_captchas` included. It opens no other
+  browser.
+- Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise
+  [`GatewayError`](/errors).
+- Sends no vendor key from your environment.
+- Raises `ConfigurationError` for every other method and constructor option, [policy `hooks`](/policy-hooks)
+  included, and when a call to the Gateway has an argument it does not take, such as `vendor_options`,
+  `optimize_for`, `budget` or `vendor="max"`. Nothing is sent.
+  `search` therefore lists no data APIs.
+- Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
+  Gateway holds the limits of its callers.
+- Leaves `raw` unset on every response.
+
+Four things to know about the connection:
+
+- The URL must be `https`, or `http` to the same machine.
+- For a Gateway whose certificate comes from a private authority, set `SSL_CERT_FILE` to that authority's
+  certificate, or `SSL_CERT_DIR` to a folder prepared with `openssl rehash`. Set it before you create the router.
+- Proxy variables such as `HTTPS_PROXY` are ignored. A Gateway that is only reachable through a proxy cannot be
+  called this way.
+- A call waits up to 600 seconds for the Gateway's answer, or up to `timeout`, which `live_data` does not take. The
+  limit is on each wait, so queueing for a free connection adds to it. A wait that runs out raises
+  `DeadlineExceededError`, but the Gateway may still finish the call and bill it. An `extract` then returns no pages,
+  while a direct one keeps those read in time. Connecting is the exception: it waits up to 10 seconds, or `timeout`
+  if that is shorter, then raises `GatewayError` with the code `unreachable`, and nothing was sent. WebRouter never
+  sends a call again by itself. Repeating a call yourself after a timeout can be charged twice, unless both have
+  the same [retry key](#repeat-a-call-without-paying-twice).
+
+### Repeat a call without paying twice
+
+Pass `idempotency_key` to `search`, `extract`, `answer` or `live_data`, and pass the same key when you repeat the call.
+While the Gateway remembers the key, it does not run a call that may have reached a vendor again. It remembers the key
+of a finished call for at least 24 hours. After that, the same key can start a new call, with its own charge.
+
+```python
+import uuid
+
+from web_router import DeadlineExceededError, GatewayError
+
+question, key = "what is retrieval augmented generation", str(uuid.uuid4())
+try:
+    response = router.search(question, timeout=20, idempotency_key=key)
+except DeadlineExceededError:
+    try:
+        response = router.search(question, idempotency_key=key)
+    except GatewayError as error:
+        print(error.code, error.details.get("original_request_id"))
+```
+
+Repeat a call the same way after a `GatewayError` with the code `connection_lost` or `unreadable_answer`. What the
+repeat does depends on how far the first call got:
+
+| The first call | The repeat |
+|---|---|
+| Was refused before any vendor was called | Is checked again like a new call, and runs only if nothing refuses it |
+| Is still running | Raises `GatewayError` with the code `request_in_progress`. Try again after `retry_after` seconds |
+| Finished, with an answer or a failure | Raises `GatewayError` with the code `already_completed` |
+| Was cut off, and may have reached a vendor | Raises `GatewayError` with the code `outcome_uncertain` |
+
+After a Gateway crash, a repeat can raise `request_in_progress` for up to 5 minutes before it gets one of the other
+results.
+
+The Gateway checks every repeat like a new call before it looks up the key. Your key's permissions, a URL rule, a limit
+or your budget can therefore refuse any repeat, whatever happened to the first call. After a refusal by a limit or your
+budget, repeat the call later with the same key.
+
+The Gateway keeps no answers, so a repeat never returns the first one. If you still need it, call again with a new key:
+that is a new call, with its own charge. `error.details["original_request_id"]` finds the first call in the Gateway's
+records.
+
+- A key is 1 to 255 visible ASCII characters, with no space.
+- A key belongs to one method and one Gateway API key.
+- Use a new key for each new call. The same key and method with other arguments raises `GatewayError` with the code
+  `idempotency_conflict`. `timeout` does not count as one.
+- A router that calls the vendors directly raises `ConfigurationError` for a key, and sends nothing.
+
+## Which vendors can I actually use?
 
 ```python
 from web_router import available_providers, configured_providers
@@ -223,26 +325,26 @@ available_providers()  # every name the router knows
 configured_providers()  # the ones you have a credential for, plus the keyless ones
 ```
 
-Both return plain strings, not `Provider` members: they report what is
+Both return plain strings, not `VendorName` members: they report what is
 registered at runtime, which includes backends you added yourself and so cannot
-be an enum. Feed a result straight back to `search(provider=...)`.
+be an enum. Feed a result straight back to `search(vendor=...)`.
 
 `configured_providers()` reads environment variables only — a key passed through
 `provider_config` will not show up there (a router's `auto` still counts it), it lists the environment's keys even
 for a router built with `use_environment=False`, which uses none of them, and a key that is present may still be
 rejected by the service. It answers "worth trying", not "guaranteed to work".
 
-## Reaching a provider's own options
+## Reaching a vendor's own options
 
 Every search API has capabilities beyond the shared surface. Those pass through
 untranslated:
 
 ```python
-router.search("nvidia earnings", provider_options={"topic": "news"})
+router.search("nvidia earnings", vendor_options={"topic": "news"})
 ```
 
-`provider_options` is an escape hatch, not a destination. Options used through
-it are provider-specific by definition, so the portability guarantee above does
+`vendor_options` is an escape hatch, not a destination. Options used through
+it are vendor-specific by definition, so the portability guarantee above does
 not apply to them.
 
 **If you work on a search API, this is the part to change.** Promoting one of

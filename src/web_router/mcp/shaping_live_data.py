@@ -11,7 +11,8 @@ from __future__ import annotations
 from typing import Any
 
 from web_router.constants import MCP_MIN_FIELD_CHARS, MCP_MSG_OVERSIZED, MCP_MSG_SAMPLES_OMITTED
-from web_router.mcp.shaping import _fit, redact, render
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_OVERSIZED, MCP_MSG_RAW_HINT_SAMPLES
+from web_router.mcp.shaping import _fit, redact, render, vendor_fields
 from web_router.mcp.shaping_fit import _leading_records
 from web_router.types_live_data import LiveDataResponse, LiveDataSource, LiveDataSourcePage
 
@@ -29,13 +30,14 @@ def shape_live_data_sources(page: LiveDataSourcePage, handle: str, *, budget: in
     # A backend's failure can quote its vendor's response, a key in a URL included: redacted as a tool error is.
     failures, _ = redact(page.failures)
     payload: dict[str, Any] = {
-        "provider": page.provider,
+        **vendor_fields(page.provider),
         "total": page.total,
         "offset": page.offset,
         "limit": page.limit,
         **({"query": page.query, "search": page.search} if page.query else {}),
         **({"failures": failures} if failures else {}),
         "sources": templates,
+        "source_count": len(templates),  # here so the fit leaves room for it; corrected below
     }
     # A recorded input is copied whole or not at all, so one larger than its
     # row's share of the budget is left out rather than crowding out the rows.
@@ -46,7 +48,8 @@ def shape_live_data_sources(page: LiveDataSourcePage, handle: str, *, budget: in
             row["sample_inputs"] = None
             omitted += 1
     # One note for the page, whatever the count: a note per row would itself crowd out the rows.
-    extra_note = " " + MCP_MSG_SAMPLES_OMITTED.format(count=omitted, handle=handle) if omitted else ""
+    raw = MCP_MSG_RAW_HINT_SAMPLES.format(handle=handle)
+    extra_note = " " + MCP_MSG_SAMPLES_OMITTED.format(count=omitted, rest=raw) if omitted else ""
     fitted = _fit(
         payload, templates, ("description",), handle=handle, budget=budget, extra_note=extra_note, untrusted=False
     )
@@ -74,7 +77,7 @@ def shape_live_data_source(template: LiveDataSource, handle: str, *, budget: int
         "output_schema": template.output_schema,
         "samples": [sample.model_dump() for sample in template.samples],
     }
-    payload: dict[str, Any] = {"provider": template.provider, "source": row}
+    payload: dict[str, Any] = {**vendor_fields(template.provider), "source": row}
     fitted = _fit(payload, [row], ("description",), handle=handle, budget=budget, untrusted=False)
     return _bounded(
         fitted, ((row, "samples"), (row, "output_schema"), (row, "input_schema")), handle=handle, budget=budget
@@ -103,7 +106,7 @@ def shape_live_data(response: LiveDataResponse, handle: str, *, budget: int) -> 
     # The inputs are not echoed: the caller sent them, and unbounded they
     # could fill the budget on their own.
     payload: dict[str, Any] = {
-        "provider": response.provider,
+        **vendor_fields(response.provider),
         "source": response.source,
         "url": response.url,
         "status_code": response.status_code,
@@ -128,6 +131,7 @@ def _bounded(
     filling a context window. The largest goes first so the smaller ones
     stay whenever dropping it is enough.
     """
+    raw = MCP_MSG_RAW_HINT_OVERSIZED.format(handle=handle)
     by_size = sorted(fields, key=lambda field: _size(field[0].get(field[1])), reverse=True)
     for container, key in by_size:
         if len(render(payload)) <= budget:
@@ -135,7 +139,7 @@ def _bounded(
         value = container.get(key)
         if value is None:
             continue
-        note = MCP_MSG_OVERSIZED.format(field=key, size=_size(value), handle=handle)
+        note = MCP_MSG_OVERSIZED.format(field=key, size=_size(value), rest=raw)
         container[key] = None
         payload["truncated"] = True
         payload["note"] = f"{payload['note']} {note}" if payload.get("note") else note
@@ -169,7 +173,7 @@ def _source_listing_row(template: LiveDataSource) -> dict[str, Any]:
     required = schema.get("required") if isinstance(schema, dict) else None
     return {
         # Each row names its vendor: a page drawn from every backend mixes them, and a run must name it back.
-        "provider": template.provider,
+        **vendor_fields(template.provider),
         **_source_row(template),
         "required_inputs": list(required) if isinstance(required, list) else ([] if isinstance(schema, dict) else None),
         "sample_inputs": next(

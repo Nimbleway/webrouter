@@ -1,1 +1,0 @@
-The MCP server masks a key that was set with a space or newline around it, as one read from a mounted secret file often is. Until now it masked only the padded value, so an error that echoed the key showed it.

@@ -6,7 +6,7 @@ description: "Give RAGFlow agents keyless web search and page extraction through
 [RAGFlow](https://github.com/infiniflow/ragflow) connects to external MCP servers
 over Streamable HTTP or SSE, not stdio. So WebRouter runs as its own HTTP
 server, and RAGFlow's agents call its `search` and `extract` tools. Neither tool
-needs a provider key. WebRouter runs in the server you start, not inside
+needs a vendor key. WebRouter runs in the server you start, not inside
 RAGFlow. The backend that serves a call gets its query or URL and bills the key
 the server holds for it; with none, nothing is billed.
 
@@ -14,15 +14,16 @@ the server holds for it; with none, nothing is billed.
 
 Run the server on a host the RAGFlow backend can reach. It needs
 [uv](https://docs.astral.sh/uv/getting-started/installation/); `uvx` fetches
-WebRouter 0.17.0 with its MCP extra. Bound to any address other than loopback,
-the server refuses to start without a token, so generate one first:
+WebRouter with its MCP extra. The server commands were tested with WebRouter
+0.20.0. Bound to any address other than loopback, the server refuses to start
+without a token, so generate one first:
 
 ```bash
 export WEB_ROUTER_MCP_TOKEN=$(openssl rand -hex 32)
 WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw \
 WEB_ROUTER_MCP_CWD_ENV=off \
 WEB_ROUTER_MCP_REMEMBERED_ENV=off \
-  uvx --python ">=3.11" --from 'webrouter[mcp]==0.17.0' web-router-mcp --transport http --host 0.0.0.0 --port 9000
+  uvx --python ">=3.11" --from 'webrouter[mcp]' web-router-mcp --transport http --host 0.0.0.0 --port 9000
 ```
 
 - `WEB_ROUTER_MCP_TOOLS=search,extract,fetch_raw` lists only those tools, so
@@ -78,7 +79,7 @@ wrong.
 ## Keyless, and what keys add
 
 [Free web access](/free-web-access) lists the keyless backends `search` and
-`extract` run on, and [Providers](/providers) the keys that add more. Restart
+`extract` run on, and [Vendors](/providers) the keys that add more. Restart
 the server after adding a key. To give the agent more tools, add them to
 `WEB_ROUTER_MCP_TOOLS`: `answer` and `research` need a key for a backend that
 serves them. The server's `web-router://capabilities` resource shows which

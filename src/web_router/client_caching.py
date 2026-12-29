@@ -16,7 +16,8 @@ from web_router.cache.lookup import CacheLookup
 from web_router.cache.pages import hits_only, merged_pages, missed_pages, page_params, paired, stored_under
 from web_router.cache.served import permitted, permitted_pages, pinned_vendor, request_params, served
 from web_router.client_cache import RouterCache, checked_max_age
-from web_router.constants_cache import CACHE_REASON_STORE_ERROR
+from web_router.client_names import _goal_keyed
+from web_router.constants_cache import CACHE_REASON_GOVERNANCE, CACHE_REASON_STORE_ERROR
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.providers._page_vendors import PageVendors, noting_vendors
@@ -25,6 +26,8 @@ from web_router.types_cache_info import CacheInfo
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+
+    from web_router.routing.contract import OptimizeFor
 
 _ResponseT = TypeVar("_ResponseT")
 
@@ -38,17 +41,22 @@ class SyncCaching(RouterCache):
         def _spent(self, response: Any, method: str) -> Any: ...
 
     def _cached(
-        self, tool: str, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], _ResponseT]
+        self,
+        tool: str,
+        max_age: float | None,
+        goal: OptimizeFor | None,
+        chain: Any,
+        request: Any,
+        live: Callable[[Any], _ResponseT],
     ) -> _ResponseT:
         """What the cache holds, when fresh enough for this call; else the ``live`` response, stored when it may be."""
         checked_max_age(max_age)
-        if self._cache is None:
-            return live(request)
+        if self._cache is None or self._policed():
+            return self._bypassed(live(request), CACHE_REASON_GOVERNANCE)
         started = monotonic()
         requested = getattr(request, "max_results", None)
-        looked = self._cache.lookup(
-            tool, request_params(chain, request), max_age=max_age, vendor=pinned_vendor(chain), requested=requested
-        )
+        keyed = _goal_keyed(request_params(chain, request), goal, chain)
+        looked = self._cache.lookup(tool, keyed, max_age=max_age, vendor=pinned_vendor(chain), requested=requested)
         looked = permitted(looked, tool, chain, request)
         hit = _hit(looked, request, started)
         if hit is not None:
@@ -57,13 +65,21 @@ class SyncCaching(RouterCache):
         return cast("_ResponseT", marked(response, self._cache.store(looked, response, response.provider)))
 
     def _cached_pages(
-        self, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], ExtractResponse]
+        self,
+        max_age: float | None,
+        goal: OptimizeFor | None,
+        chain: Any,
+        request: Any,
+        live: Callable[[Any], ExtractResponse],
     ) -> ExtractResponse:
         """An extract: each page the cache holds is served from it, and only the rest are fetched live."""
         checked_max_age(max_age)
         if self._cache is None:
             return live(request)
-        started, (params, resolved) = monotonic(), page_params(chain, request)
+        if self._policed():
+            return self._bypassed_pages(live(request), CACHE_REASON_GOVERNANCE)
+        started, (pages, resolved) = monotonic(), page_params(chain, request)
+        params = [_goal_keyed(page, goal, chain) for page in pages]
         looked = self._cache.lookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
@@ -96,16 +112,26 @@ class AsyncCaching(RouterCache):
         def _spent(self, response: Any, method: str) -> Any: ...
 
     async def _acached(
-        self, tool: str, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], Awaitable[_ResponseT]]
+        self,
+        tool: str,
+        max_age: float | None,
+        goal: OptimizeFor | None,
+        chain: Any,
+        request: Any,
+        live: Callable[[Any], Awaitable[_ResponseT]],
     ) -> _ResponseT:
         """:meth:`SyncCaching._cached` on the async router."""
         checked_max_age(max_age)
-        if self._cache is None:
-            return await live(request)
+        if self._cache is None or self._policed():
+            return self._bypassed(await live(request), CACHE_REASON_GOVERNANCE)
         started = monotonic()
         requested = getattr(request, "max_results", None)
         looked = await self._cache.alookup(
-            tool, request_params(chain, request), max_age=max_age, vendor=pinned_vendor(chain), requested=requested
+            tool,
+            _goal_keyed(request_params(chain, request), goal, chain),
+            max_age=max_age,
+            vendor=pinned_vendor(chain),
+            requested=requested,
         )
         looked = permitted(looked, tool, chain, request)
         hit = _hit(looked, request, started)
@@ -115,13 +141,21 @@ class AsyncCaching(RouterCache):
         return cast("_ResponseT", marked(response, await self._cache.astore(looked, response, response.provider)))
 
     async def _acached_pages(
-        self, max_age: float | None, chain: Any, request: Any, live: Callable[[Any], Awaitable[ExtractResponse]]
+        self,
+        max_age: float | None,
+        goal: OptimizeFor | None,
+        chain: Any,
+        request: Any,
+        live: Callable[[Any], Awaitable[ExtractResponse]],
     ) -> ExtractResponse:
         """:meth:`SyncCaching._cached_pages` on the async router."""
         checked_max_age(max_age)
         if self._cache is None:
             return await live(request)
-        started, (params, resolved) = monotonic(), page_params(chain, request)
+        if self._policed():
+            return self._bypassed_pages(await live(request), CACHE_REASON_GOVERNANCE)
+        started, (pages, resolved) = monotonic(), page_params(chain, request)
+        params = [_goal_keyed(page, goal, chain) for page in pages]
         looked = await self._cache.alookup_many("extract", params, max_age=max_age, vendor=pinned_vendor(chain))
         looked = permitted_pages(looked, chain, request)
         misses, missed = missed_pages(request, looked)
