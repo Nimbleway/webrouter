@@ -100,7 +100,7 @@ class Gateway:
 @asynccontextmanager
 async def clients(count: int) -> AsyncIterator[list[httpx.AsyncClient]]:
     """A client for each open call. One client for all looks through its every connection twice per call, so a sender
-    with 200 open calls, as after a short stall, sends about 110 a second and never catches up."""
+    with many open calls, as after a short stall, slows down and never catches up."""
     context = httpx.create_ssl_context()  # shared, since making one is slow
     async with AsyncExitStack() as opened:
         made = [httpx.AsyncClient(timeout=60, trust_env=False, verify=context) for _ in range(count)]

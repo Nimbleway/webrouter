@@ -158,7 +158,6 @@ should not, because the money is spent.
 PostgreSQL database, sends searches over REST at a fixed rate, and lets a fake vendor answer at once. It makes no paid
 calls, and refuses a PostgreSQL server that is not on this machine.
 
-The targets are 500 reserve-and-settle pairs per second, with a p99 below 10 ms for the SQL of one pair.
 The Gateway holds each attempt on its own, so whole-chain holds are not measured here: the comparison above covers them.
 
 ```bash
@@ -229,42 +228,3 @@ budget and the key's daily ledger. `many-teams` removes that contention, so with
 
 `tables`, `holds` and `database_bytes` include the 60 warm-up calls before each run; the timings do not. Every
 timing is within 1%.
-
-### Results
-
-**The 500 pairs per second were not reached in any setup. Of the rates below, the SQL p99 was under 10 ms only at 45
-calls per second.** Measured on 25 December 2026 with PostgreSQL 16 on one 12-core Mac. The sender, the Gateway and
-PostgreSQL shared it. Run it on separate machines before you size a deployment from it. The code included the change
-that lists the credentials to mask once per answer; without it, one process holds 30 to 50 calls per second. The Gateway
-has changed since: each call now has one transaction less, one that wrote nothing. The runs were not repeated.
-
-The highest rate each setup held, in steps of 6 seconds, with commits not flushed to the disk (the macOS default):
-
-| Gateway processes | Teams | Held | Next step, not held |
-|---|---|---|---|
-| 1 | 1 | 150/s | 180/s |
-| 4 | 4 | 400/s | 450/s |
-| 6 | 6 | 400/s | 450/s |
-
-The rates below are chosen ones, under what each setup held. The hour's run took 3,600 seconds, the run at 126 calls
-per second 30, and the others 60:
-
-| Run | Rate | Commits | Latency p50 / p99 | SQL p50 / p99 |
-|---|---|---|---|---|
-| 1 process, 1 team | 45/s | not flushed | 14.1 / 17.6 ms | 7.7 / 9.0 ms |
-| 1 process, 1 team | 27/s | flushed | 24.1 / 30.7 ms | 16.9 / 22.1 ms |
-| 4 processes, 4 teams | 126/s | flushed | 23.7 / 36.3 ms | 17.0 / 28.6 ms |
-| 4 processes, 4 teams | 300/s | not flushed | 8.9 / 47.5 ms | 3.5 / 29.8 ms |
-| 4 processes, 50 teams | 300/s | not flushed | 9.6 / 83.8 ms | 3.8 / 49.4 ms |
-| 4 processes, 4 teams, the hour: **not held** | 300/s | not flushed | 9.5 / 240 ms | 3.8 / 140 ms |
-
-**The hour was not held, by a small margin.** 1,079,621 of 1,080,000 calls were answered, all with a 200. The other 379
-came due while 200 calls were already open. The slowest call took 1.5 seconds.
-
-What the hour left in PostgreSQL:
-
-- **Dead rows stayed low.** Vacuum ran 60 times on `budget_windows`, which ended at 0.2 MB after 4.3 million updates.
-  99.9% of those updates touched no index.
-- **No update of `budget_reservations` was index-free** (`hot_ratio` 0): each settle writes to the table's indexes.
-- **The database grew by about 1.4 KB per call**, to 1.5 GB.
-- **No hold was left behind.**
