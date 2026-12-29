@@ -36,6 +36,11 @@ _SHAPE = re.compile(
     rf"(?P<plane>wrk|wra)_(?P<kid>[a-z2-7]{{{KID_CHARS}}})_"
     rf"(?P<secret>[a-z2-7]{{{SECRET_CHARS}}})_(?P<crc>[a-z2-7]{{{CRC_CHARS}}})"
 )
+# Incomplete keys too; 16 characters, so that a name such as ``wrk_integrations_team`` stays readable.
+_MASKED = re.compile(
+    rf"(?P<plane>wrk|wra)_(?P<kid>[a-z2-7]{{{KID_CHARS}}})_[a-z2-7]{{16,}}(?:_[a-z2-7]{{1,{CRC_CHARS}}})?",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -96,8 +101,8 @@ def parse(token: str) -> ParsedKey | None:
 
 
 def mask(text: str) -> str:
-    """``text`` with every key in it cut down to its public part."""
-    return _SHAPE.sub(r"\g<plane>_\g<kid>_***", text)
+    """``text`` with every key in it, complete or not, cut down to its public part."""
+    return _MASKED.sub(r"\g<plane>_\g<kid>_***", text)
 
 
 def _b32(raw: bytes) -> str:

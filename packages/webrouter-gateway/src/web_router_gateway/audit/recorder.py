@@ -15,6 +15,7 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any, Concatenate, ParamSpec, TypeVar
 
 from sqlalchemy import Connection, Engine, func, insert, select
@@ -126,6 +127,7 @@ def _record_refusal(
         with engine.begin() as connection:
             earlier = _recent_refusals(connection, actor)
             if earlier >= REFUSALS_PER_HOUR:
+                _warn_of_skips(actor.key_id or actor.kind, datetime.now(UTC).strftime("%Y-%m-%d %H"))
                 return
             # No name holds an unprintable character, and binding one can break the pooled connection.
             arguments = {name: value for name, value in arguments.items() if str(value).isprintable()}
@@ -136,10 +138,11 @@ def _record_refusal(
             _write(connection, actor, action, team_id, name, kid, code)
     except SQLAlchemyError as exc:
         log.warning("a refused %s (%s) is missing from the audit log: %s", action, code, type(exc).__name__)
-        return
-    if earlier == REFUSALS_PER_HOUR - 1:
-        who = actor.key_id or actor.kind
-        log.warning("%s was refused %d times in an hour; the audit log skips more", who, REFUSALS_PER_HOUR)
+
+
+@lru_cache  # so one line per actor in each hour, not one per skipped refusal
+def _warn_of_skips(who: str, _hour: str) -> None:
+    log.warning("%s was refused %d times in an hour; the audit log skips more", who, REFUSALS_PER_HOUR)
 
 
 def _recent_refusals(connection: Connection, actor: Actor) -> int:
@@ -153,10 +156,11 @@ def _key(
     connection: Connection, spec: Recorded, team_id: str | None, arguments: Mapping[str, Any]
 ) -> tuple[str | None, str | None]:
     """The name and id of the virtual key the action is about, if the team holds it."""
-    if spec.key is None:
+    name = arguments.get(spec.key or "")
+    if name is None:  # a name left out of a refusal: comparing with None would match a key that has no name
         return None, None
     key = virtual_key.c
-    named = select(key.alias, key.kid).where(key.team == team_id, key.alias == arguments.get(spec.key))
+    named = select(key.alias, key.kid).where(key.team == team_id, key.alias == name)
     found = connection.execute(named).one_or_none()
     return (found.alias, found.kid) if found else (None, None)
 
@@ -184,7 +188,7 @@ def _write(
         "actor_key_id": actor.key_id,
         "actor_name": actor.name and mask(actor.name),
         "action": action,
-        "team": team_id,
+        "team": team_id and mask(team_id),
         "target": target and mask(target),
         "target_key_id": target_key_id,
         "delta": mask(json.dumps(delta, default=vars)) if delta else None,  # vars: a budget is a dataclass

@@ -7,7 +7,7 @@ from collections.abc import Callable
 import pytest
 
 from web_router_gateway.auth import Plane, generate, parse
-from web_router_gateway.auth.keys import SECRET_CHARS, hash_secret, same_hash
+from web_router_gateway.auth.keys import SECRET_CHARS, hash_secret, mask, same_hash
 
 
 @pytest.mark.parametrize("plane", list(Plane))
@@ -62,6 +62,21 @@ def test_the_plane_prefix_is_covered_by_the_checksum() -> None:
 )
 def test_malformed_keys_do_not_parse(mangle: Callable[[str], str]) -> None:
     assert parse(mangle(generate(Plane.DATA).token)) is None
+
+
+@pytest.mark.parametrize(
+    "shorten",
+    [str, str.upper, lambda t: t[:-1], lambda t: t[:-7], lambda t: t[:33]],
+    ids=["complete", "uppercase", "short-checksum", "no-checksum", "short-secret"],
+)
+def test_a_masked_key_keeps_only_its_public_part(shorten: Callable[[str], str]) -> None:
+    new = generate(Plane.DATA)
+    assert mask(f"ci {shorten(new.token)}, ana").lower() == f"ci wrk_{new.kid}_***, ana"
+
+
+@pytest.mark.parametrize("name", ["ci", "wrk_integrations_team", "ana@example.com"])
+def test_an_ordinary_name_is_not_masked(name: str) -> None:
+    assert mask(name) == name
 
 
 def test_the_secret_never_shows_in_repr() -> None:
