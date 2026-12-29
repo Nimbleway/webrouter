@@ -25,9 +25,10 @@ from web_router.constants_mcp_identity import MCP_CALLER_KEYS_CONTEXT
 from web_router.constants_vendors import VENDOR_MASK, VENDOR_MASK_INSIDE_MIN
 from web_router.exceptions import WebRouterError
 from web_router.mcp.env_credentials import credential_variables
+from web_router.mcp.hooks_config import HOOK_SECRETS
 from web_router.mcp.masking_forms import encoded_pattern, mask_encoded
 from web_router.mcp.redaction import secret_field
-from web_router.mcp.shaping import render
+from web_router.mcp.shaping_fit import render
 from web_router.types_captcha import CaptchaSolver
 from web_router.vendors.catalog import get_catalog
 from web_router.vendors.masking import answer_masker, map_strings, mask
@@ -50,7 +51,7 @@ def configured_secrets() -> list[str]:
     the keys a router was given in code are added. Each is listed as set and stripped, since every reader strips it
     before use: a key with the newline of the file it came from is echoed without it.
     """
-    names = (credential_variables(secrets_only=True) | SOLVER_KEY_VARIABLES) - _NOT_SECRET
+    names = (credential_variables(secrets_only=True) | SOLVER_KEY_VARIABLES) - _NOT_SECRET | set(HOOK_SECRETS)
     values = (*(os.environ.get(name, "") for name in sorted(names)), *_CALLER_SECRETS.get())
     return [form for value in values if value.strip() for form in dict.fromkeys((value, value.strip()))]
 
@@ -107,6 +108,11 @@ def _secret_names(vendor: str) -> set[str] | None:
         return get_catalog().vendor(vendor).auth.secret_names()
     except WebRouterError:  # an unknown vendor, or a catalog that cannot load
         return None
+
+
+def configured_stamp() -> int:
+    """What the configured credentials hash to: text masked under the same stamp needs no second pass."""
+    return hash(tuple(configured_secrets()))
 
 
 def mask_configured_text(text: str) -> str:

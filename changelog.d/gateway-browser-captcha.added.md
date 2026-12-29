@@ -1,0 +1,1 @@
+The self-hosted Gateway can let a cloud browser session on Browserbase or Hyperbrowser solve CAPTCHAs. It is off until `browser.captcha` in `gateway.yaml` names the sites and a price. An agent then asks with `browser_open`'s `solve_captchas`. Such a session opens pages only on those sites, and the flat price is charged even when no CAPTCHA appears.
