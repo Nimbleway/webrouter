@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import logging
 import signal
 import socket
 import sys
@@ -114,7 +115,16 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         timeout_keep_alive=KEEP_ALIVE_SECONDS,
     )
+    for name in ("uvicorn.access", "uvicorn.error"):  # uvicorn logs WebSocket handshakes under the second
+        logging.getLogger(name).addFilter(_without_query)
     return _Listener(settings)
+
+
+def _without_query(record: logging.LogRecord) -> bool:
+    """Cut the query string from what one of uvicorn's log lines names, whatever form the request's target has."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(arg.partition("?")[0] if isinstance(arg, str) else arg for arg in record.args)
+    return True
 
 
 async def _serve(

@@ -1,13 +1,21 @@
-"""``up``'s listeners print the Gateway's own log lines, at the configured level, once each and with their level."""
+"""``up``'s listeners print the Gateway's own log lines, at the configured level, once each and with their level.
+
+Their request lines leave out the query string.
+"""
 
 from __future__ import annotations
 
+import base64
 import logging
+import signal
 from collections.abc import Iterator
+from pathlib import Path
 
+import httpx
 import pytest
 from starlette.applications import Starlette
 
+from tests.gateway.server.test_up import STARTUP_SECONDS, running_up
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.server.up import PACKAGE_LOGGER, _listener
 
@@ -42,3 +50,26 @@ def test_the_gateways_own_lines_follow_the_configured_level_once_each_with_their
     assert [line for line in lines if "covered" in line or "refused" in line] == info
     assert [line for line in lines if "no backend" in line] == ["WARNING:  a call no backend answered"]
     assert not [line for line in lines if "library line" in line and line.startswith("WARNING:")]
+
+
+def test_request_lines_leave_out_the_query_string_on_both_listeners(tmp_path: Path) -> None:
+    handshake = {
+        "Connection": "Upgrade",
+        "Upgrade": "websocket",
+        "Sec-WebSocket-Version": "13",
+        "Sec-WebSocket-Key": base64.b64encode(bytes(16)).decode(),
+    }
+    with running_up(tmp_path / "data") as (env, process):
+        for variable in ("WEB_ROUTER_GATEWAY_PORT", "WEB_ROUTER_GATEWAY_ADMIN_PORT"):
+            url = f"http://127.0.0.1:{env[variable]}"
+            httpx.get(f"{url}/healthz?team=growth")
+            httpx.get(f"{url}/no-such-route?team=growth")
+            httpx.get(f"{url}/socket?team=growth", headers=handshake)
+            with httpx.Client(proxy=url) as proxied:  # its request line holds a whole URL
+                proxied.get("http://gateway.test/by-proxy?team=growth")
+        process.send_signal(signal.SIGTERM)
+        out, err = process.communicate(timeout=STARTUP_SECONDS)
+    lines = [line for line in (out + err).splitlines() if '"GET ' in line or '"WebSocket ' in line]
+    for path in ("/healthz", "/no-such-route", "/socket", "/by-proxy"):
+        assert len([line for line in lines if f"{path} " in line or f'{path}"' in line]) == 2, lines
+    assert "growth" not in out + err
