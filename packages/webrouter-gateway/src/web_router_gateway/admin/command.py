@@ -15,12 +15,13 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from web_router_gateway.admin import operations, team_command
+from web_router_gateway.admin import operations, team_command, timezone_command
 from web_router_gateway.admin.bodies import storable_values
 from web_router_gateway.admin.bootstrap import DEFAULT_ACTOR, bootstrap, revoke, usable_admin_kids
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.views import usage_text
+from web_router_gateway.audit.recorder import CLI, KEY_SWITCH, perform
 from web_router_gateway.budgets.periods import PERIODS
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import PROG
@@ -34,9 +35,6 @@ HELP = (
 MSG_LIMIT_NEEDS_PERIOD = "give --limit and --period together"
 MSG_SETTING_NEEDS_LIMIT = "--soft and --hard apply to a budget limit: give --limit with them"
 MSG_LIMIT_OR_CLEAR = "give either --limit or --clear"
-ZONE_CHANGED = (
-    "A period already running ends at its old end, or when the date moves on in the new time zone, whichever is later."
-)
 SHOWN_ONCE = "This is the only time the key is shown: store it now. Only its hash is kept."
 STILL_USABLE = f"these admin keys still work: {{kids}}; revoke a lost one with `{PROG} admin revoke KEY_ID`"
 Action = Callable[[Engine, argparse.Namespace, str | None], int]
@@ -80,9 +78,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     budget.add_argument("--clear", action="store_true", help="remove the budget for --period")
     _named(verbs, "usage", "Show a key's state and what it has spent against each budget.", _usage)
     team_command.configure(actions, _leaf)
-
-    zone = _leaf(actions, "timezone", "Show or change the time zone budget periods start in.", _timezone)
-    zone.add_argument("zone", nargs="?", metavar="ZONE", help="an IANA name such as Europe/Berlin; omit it to show")
+    timezone_command.configure(actions, _leaf)
 
 
 def _leaf(actions: Any, name: str, help_text: str, action: Action) -> argparse.ArgumentParser:
@@ -113,7 +109,7 @@ def _setting(args: argparse.Namespace) -> bool | None:
 
 
 def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str | None) -> int:
-    new = bootstrap(engine, actor=args.actor, recover=args.recover)
+    new = perform(engine, CLI, "admin_key.create", bootstrap, actor=args.actor, recover=args.recover)
     print(f"created admin key {new.kid} for {args.actor}; it opens the admin listener only", file=sys.stderr)
     print(new.token)
     print(SHOWN_ONCE, file=sys.stderr)
@@ -125,7 +121,7 @@ def _bootstrap(engine: Engine, args: argparse.Namespace, _timezone: str | None) 
 
 
 def _revoke(engine: Engine, args: argparse.Namespace, _timezone: str | None) -> int:
-    revoke(engine, args.kid)
+    perform(engine, CLI, "admin_key.revoke", revoke, args.kid)
     print(f"revoked admin key {args.kid}; it no longer opens the admin listener", file=sys.stderr)
     return 0
 
@@ -136,8 +132,11 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str | None) -> i
     if _setting(args) is not None and args.limit is None:  # otherwise the key would be made with no budget
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SETTING_NEEDS_LIMIT)
     limits = [] if args.limit is None else [operations.budget_spec(args.period, args.limit, hard=not args.soft)]
-    token, view = operations.create(
+    token, view = perform(
         engine,
+        CLI,
+        "key.create",
+        operations.create,
         args.name,
         limits=limits,
         allowed_cidrs=args.allow_cidr,
@@ -158,7 +157,8 @@ def _create(engine: Engine, args: argparse.Namespace, timezone: str | None) -> i
 
 def _switch(*, enabled: bool) -> Action:
     def action(engine: Engine, args: argparse.Namespace, _timezone: str | None) -> int:
-        view = operations.set_enabled(engine, args.name, enabled, args.team, args.locked_teams)
+        name = KEY_SWITCH[enabled]
+        view = perform(engine, CLI, name, operations.set_enabled, args.name, enabled, args.team, args.locked_teams)
         state = "enabled" if view["enabled"] else "disabled"
         print(json.dumps(view, indent=2) if args.json else f"key {view['name']!r} (key id {view['kid']}) is {state}")
         return 0
@@ -172,8 +172,17 @@ def _budget(engine: Engine, args: argparse.Namespace, timezone: str | None) -> i
     if _setting(args) is not None and args.limit is None:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_SETTING_NEEDS_LIMIT)
     limit = None if args.clear else args.limit
-    view = operations.set_budget(
-        engine, args.name, args.period, limit, hard=_setting(args), timezone=timezone, team=args.team
+    view = perform(
+        engine,
+        CLI,
+        "key.budget",
+        operations.set_budget,
+        args.name,
+        args.period,
+        limit,
+        hard=_setting(args),
+        timezone=timezone,
+        team=args.team,
     )
     return _show(view, args)
 
@@ -184,12 +193,4 @@ def _usage(engine: Engine, args: argparse.Namespace, timezone: str | None) -> in
 
 def _show(view: dict[str, Any], args: argparse.Namespace) -> int:
     print(json.dumps(view, indent=2) if args.json else usage_text(view))
-    return 0
-
-
-def _timezone(engine: Engine, args: argparse.Namespace, timezone: str | None) -> int:
-    if args.zone is not None:
-        operations.set_timezone(engine, args.zone, timezone)
-        print(ZONE_CHANGED, file=sys.stderr)
-    print(operations.timezone_in_use(engine, timezone))
     return 0

@@ -16,6 +16,7 @@ from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.budgets.periods import Period
 from web_router_gateway.budgets.zones import budget_timezone, store_timezone
 from web_router_gateway.config.schema_policy import check_timezone
+from web_router_gateway.storage.engine import transaction
 
 MSG_TIMEZONE_LOCKED = "gateway.yaml sets budgets.timezone, so change it there"
 MSG_REPEATED_PERIOD = "a key holds one budget per period: list each period once"
@@ -33,7 +34,7 @@ def budget_spec(period: str, limit_usd: str | float, *, hard: bool = True) -> Bu
 
 
 def create(
-    engine: Engine,
+    engine: Engine | Connection,
     name: str,
     *,
     owner: str | None = None,
@@ -52,7 +53,7 @@ def create(
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_REPEATED_PERIOD)
     if owner is not None and service_account is not None:  # checked first: neither holder needs looking up
         raise AdminError(AdminCode.INVALID_REQUEST, keys.MSG_OWNER_OR_ACCOUNT)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         ranges = keys.check_ranges(allowed_cidrs)
         teams.live_team(connection, team, locked)
         if service_account is not None:
@@ -68,7 +69,7 @@ def create(
 
 
 def set_enabled(
-    engine: Engine, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
+    engine: Engine | Connection, name: str, enabled: bool, team: str = keys.DEFAULT_TEAM, locked: teams.Locked = ()
 ) -> dict[str, Any]:
     """A key whose team was deleted, or whose service account was revoked, cannot be switched back on.
 
@@ -85,7 +86,7 @@ def set_enabled(
 
 
 def set_budget(
-    engine: Engine,
+    engine: Engine | Connection,
     name: str,
     period: str,
     limit_usd: str | float | None,
@@ -105,7 +106,9 @@ def set_budget(
     return usage(engine, name, timezone=timezone, team=team)
 
 
-def usage(engine: Engine, name: str, *, timezone: str | None = None, team: str = keys.DEFAULT_TEAM) -> dict[str, Any]:
+def usage(
+    engine: Engine | Connection, name: str, *, timezone: str | None = None, team: str = keys.DEFAULT_TEAM
+) -> dict[str, Any]:
     key = keys.find_key(engine, name, team)
     return views.usage_view(key, budgets.read_usage(engine, key.kid, timezone=timezone))
 
@@ -115,7 +118,7 @@ def timezone_in_use(engine: Engine, configured: str | None) -> str:
         return budget_timezone(connection, configured)
 
 
-def set_timezone(engine: Engine, zone: str, configured: str | None) -> None:
+def set_timezone(engine: Engine | Connection, zone: str, configured: str | None) -> None:
     """Store the zone new budget periods follow; refused when gateway.yaml sets one."""
     if configured is not None:
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_TIMEZONE_LOCKED)
@@ -123,5 +126,5 @@ def set_timezone(engine: Engine, zone: str, configured: str | None) -> None:
         check_timezone(zone)
     except ValueError as exc:
         raise AdminError(AdminCode.INVALID_REQUEST, str(exc)) from None
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         store_timezone(connection, zone)
