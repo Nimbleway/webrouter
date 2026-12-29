@@ -5,8 +5,8 @@ description: "Collect web search results as source text for GraphGen's synthetic
 
 [GraphGen](https://github.com/InternScience/GraphGen) builds synthetic training data for language
 models from a knowledge graph. Its search step can use WebRouter to look up each query on the web
-and save the results as text. It works with no key, or with one provider you have a key for.
-WebRouter runs in GraphGen's process. If you use a key, that provider bills you directly.
+and save the results as text. It works with no key, or with one vendor you have a key for.
+WebRouter runs in GraphGen's process. If you use a key, that vendor bills you directly.
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ WebRouter runs in GraphGen's process. If you use a key, that provider bills you 
 - Python 3.11 or later. GraphGen itself also runs on 3.10, but WebRouter does not.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
 - About 1.5 GB of free disk space for GraphGen's Python packages.
-- No WebRouter account or provider key.
+- No WebRouter account or vendor key.
 
 ## Install
 
@@ -76,7 +76,7 @@ Then edit `examples/search/search_web/search_web_config.yaml`:
 3. If you already searched the same queries, [use a new working folder](#search-the-same-queries-again).
 4. Run the example again. It prints the new output folder.
 
-With `auto`, WebRouter tries its free providers in order.
+With `auto`, WebRouter tries its free vendors in order.
 
 ### Search the same queries again
 
@@ -93,9 +93,9 @@ The next run searches again. Its results are in `cache/tavily/output/` and its l
 `cache/tavily/logs/`. Your earlier results stay in `cache/`. To reuse them, set `working_dir` back to
 `cache`.
 
-## Use a provider key
+## Use a vendor key
 
-To send every query to one provider, name it in the same `params` block and add its key if it needs one:
+To send every query to one vendor, name it in the same `params` block and add its key if it needs one:
 
 ```yaml
 data_source: webrouter
@@ -106,21 +106,21 @@ webrouter_params:
 ```
 
 If you already searched the same queries, [use a new working folder](#search-the-same-queries-again)
-first. Otherwise GraphGen reuses the saved results and never calls your provider, even if the key is
+first. Otherwise GraphGen reuses the saved results and never calls your vendor, even if the key is
 wrong. Then run the example again.
 
 GraphGen rejects an `api_key` together with `auto`. Git tracks this config file in your clone, so do
 not commit it with your key in it. GraphGen also copies the config, key included, to `config.yaml` in
 the output folder. Delete that copy before you share the folder.
 
-If the provider rejects the key, the run still ends with `GraphGen completed successfully`, but its
+If the vendor rejects the key, the run still ends with `GraphGen completed successfully`, but its
 `search_step` folder is empty and the terminal output shows `Search engine error`.
 
 ## Credentials and data
 
-- Your queries go to third-party search providers. With `auto`, WebRouter tries its
-  [free providers](/free-web-access) in order until one answers, so more than one can receive a query.
-- GraphGen does not read provider keys from your environment. A search is billed only when you set
+- Your queries go to third-party search vendors. With `auto`, WebRouter tries its
+  [free vendors](/free-web-access) in order until one answers, so more than one can receive a query.
+- GraphGen does not read vendor keys from your environment. A search is billed only when you set
   `api_key` in the config.
 
 GraphGen's own [web search example](https://github.com/InternScience/GraphGen/blob/v20261217/examples/search/search_web/README.md)

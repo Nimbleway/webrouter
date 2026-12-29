@@ -4,15 +4,20 @@ SQLite runs in WAL mode with foreign keys on. Python's sqlite3 module would othe
 transactions on its own schedule, so the driver's autocommit is switched off and every SQLAlchemy
 transaction starts with ``BEGIN IMMEDIATE``: it takes the write lock up front, the way the budget
 ledger needs, and DDL runs inside the transaction, so a failed migration leaves nothing behind.
+
+PostgreSQL runs at read committed whatever the server's default: a transaction that waited for a lock
+must see what the transaction it waited for committed.
 """
 
 from __future__ import annotations
 
 import inspect
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pg8000
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Connection, Engine, create_engine, event
 from sqlalchemy.engine import URL
 from sqlalchemy.pool import NullPool
 
@@ -32,12 +37,22 @@ def create_store_engine(url: URL) -> Engine:
         url, connect_args = postgres_connect_args(url)
         if set(url.query) - _PG8000_OPTIONS:  # pg8000 would raise TypeError only at the first connect
             raise GatewayStoreError(MSG_BAD_OPTION)
-        return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
+        return create_engine(url, pool_pre_ping=True, connect_args=connect_args, isolation_level="READ COMMITTED")
     _check_sqlite_options(url)
     engine = create_engine(url, connect_args={"timeout": BUSY_TIMEOUT_MS / 1000})
     event.listen(engine, "connect", sqlite_connect)
     event.listen(engine, "begin", _sqlite_begin)
     return engine
+
+
+@contextmanager
+def transaction(bind: Engine | Connection) -> Iterator[Connection]:
+    """A new transaction on an engine, or the caller's own, which the caller then commits."""
+    if isinstance(bind, Connection):
+        yield bind
+    else:
+        with bind.begin() as connection:
+            yield connection
 
 
 def create_check_engine(url: URL, timeout: float) -> Engine:

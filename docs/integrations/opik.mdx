@@ -6,7 +6,7 @@ description: "Trace an agent's WebRouter calls in Opik, and check a quotation ag
 [Opik](https://github.com/comet-ml/opik) traces and evaluates LLM applications.
 With WebRouter's Python library it does two jobs: record each web search and
 page read an agent makes as a span, and score a generated quotation against the
-page it cites with Opik's `Contains` metric. Both work with no provider key.
+page it cites with Opik's `Contains` metric. Both work with no vendor key.
 WebRouter runs in your Python process. The backend that serves a call gets its
 query or URL and bills the key you hold for it; with no key, nothing is billed.
 
@@ -59,7 +59,7 @@ print(research_question("docs.python.org pathlib"))
 Each run logs one `research_question` trace holding a `web_search` span with
 the query and the URLs it returned, and a `read_page` span with the URL it
 read. To record which backend served a call, or what it cost, return
-`response.provider` and `response.cost_usd` from the tool function too.
+`response.vendor` and `response.cost_usd` from the tool function too.
 `data_apis=False` leaves out the catalog of vendor APIs that match the call,
 which a trace does not need.
 
@@ -76,7 +76,7 @@ from web_router import WebRouter
 source_url = "https://docs.python.org/3/library/pathlib.html"
 with WebRouter(use_environment=False) as router:
     doc = router.extract(
-        source_url, provider="jina", format="text", data_apis=False, timeout=30
+        source_url, vendor="jina", format="text", data_apis=False, timeout=30
     ).documents[0]
 
 if not doc.content.strip() or (doc.status_code or 200) >= 400:
@@ -93,7 +93,7 @@ A score of 1 means the passage occurs in the page's text once whitespace is
 normalized; a quotation the page does not hold scores 0. Whether a paraphrase is
 faithful needs a different check, such as one of Opik's LLM-judge metrics.
 
-`use_environment=False` with `provider="jina"` reads the page through the
+`use_environment=False` with `vendor="jina"` reads the page through the
 keyless Jina Reader and never sends a key from your environment.
 `format="text"` returns plain text, so link and code markup in the page cannot
 split a passage. If no page comes back, `extract` raises. Fetch each page
@@ -104,7 +104,7 @@ can change.
 ## Keyless, and what keys add
 
 [Free web access](/free-web-access) lists the keyless backends `search` and
-`extract` run on, and [Providers](/providers) the keys that add more. Opik's own
+`extract` run on, and [Vendors](/providers) the keys that add more. Opik's own
 key, if you use Opik Cloud, is set by `opik configure` and is separate from
 these.
 

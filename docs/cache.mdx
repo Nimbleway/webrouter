@@ -97,7 +97,7 @@ A router with a cache puts a `cache` block on each `SearchResponse` and `AnswerR
 | `too_large` | The response was larger than the store keeps |
 | `store_error` | The store failed; the call went live, as with no cache |
 | `data_apis_only` | A search listed data APIs alone and called no vendor |
-| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live |
+| `governance` | A stored response failed one of the cache's [checks](#checks-on-every-hit), or an `admit` hook passed over its vendor, so the call went live. With status `bypass`: the router or MCP server runs [policy hooks](/policy-hooks), which turn the cache off |
 | `unmatched` | An extract page came back under a URL that cannot be told to be one asked for, so it was returned and not stored |
 | `max_age_rule` | Your freshness rule raised; the call went live |
 
@@ -112,7 +112,7 @@ in the query fold together, and the order of domain filters does not matter; the
 [cache key spec](/cache-key-spec) has every rule.
 
 - **The vendor is not part of the key.** A response one vendor gave serves a call another vendor would have
-  served, which is where the savings come from. To serve a call pinned with `provider=` only from that vendor,
+  served, which is where the savings come from. To serve a call pinned with `vendor=` only from that vendor,
   build `Cache(store, per_vendor=True)`. A backend the call names still refuses what it cannot serve, such as a
   format it does not return.
 - **Search result counts.** A stored list serves a call for as many results as it holds, or fewer. A list shorter
@@ -169,7 +169,7 @@ check that raised. The live response is then stored over the entry. A check sees
 not filter the live one.
 
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
-about the one a call pinned with `provider=` names. If either is refused, the response is not served and the call
+about the one a call pinned with `vendor=` names. If either is refused, the response is not served and the call
 goes live. There it reaches only the backends the caller may use, and a call that names a refused one fails.
 
 ## Stores

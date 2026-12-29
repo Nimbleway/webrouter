@@ -1,4 +1,4 @@
-"""``set-credential`` and ``check-credentials``: write vendor secrets in, and prove a restored store opens."""
+"""``set-credential``, ``check-credentials`` and ``rotate-master-key``: the operator's commands on the store."""
 
 from __future__ import annotations
 
@@ -9,11 +9,15 @@ import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from sqlalchemy import Connection
+
+from web_router_gateway.audit.recorder import CLI, perform
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
 from web_router_gateway.secrets.constants import (
     MSG_ALL_OPEN,
+    MSG_ALREADY_ROTATED,
     MSG_BAD_NAMES,
     MSG_EMPTY_VALUE,
     MSG_FAILED,
@@ -22,7 +26,9 @@ from web_router_gateway.secrets.constants import (
     MSG_NONE_CHECKED,
     MSG_NOT_A_STORED_CREDENTIAL,
     MSG_NOT_STORED,
+    MSG_NOTHING_TO_ROTATE,
     MSG_NOTHING_TYPED,
+    MSG_ROTATED,
     MSG_STORED,
     SET_DESCRIPTION,
 )
@@ -52,7 +58,11 @@ def run_set(args: argparse.Namespace) -> int:
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
-        bootstrap(store.engine, config).write(args.id, values)
+
+        def write(connection: Connection, credential_id: str) -> None:
+            bootstrap(connection, config).write(credential_id, values, connection)
+
+        perform(store.engine, CLI, "credential.write", write, args.id)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 
@@ -73,6 +83,32 @@ def run_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_rotate(args: argparse.Namespace) -> int:
+    config = load_config(args.config).config
+    with _opened(config) as store:
+        vault = unlock(store.engine, config)
+        if vault is None:
+            message = MSG_NOTHING_TO_ROTATE
+        else:
+            try:
+                message = MSG_ROTATED.format(count=perform(store.engine, CLI, "master_key.rotate", _rotate, vault))
+            except _AlreadyRotated:
+                message = MSG_ALREADY_ROTATED
+    print(f"{PROG}: {message}")
+    return 0
+
+
+class _AlreadyRotated(Exception):
+    """Ends the transaction without an audit row: the database already uses the first key."""
+
+
+def _rotate(connection: Connection, vault: Vault) -> int:
+    count = vault.rotate(connection)
+    if count is None:
+        raise _AlreadyRotated
+    return count
+
+
 def _refusal(vault: Vault | None, credential_id: str) -> str | None:
     """Why the credential does not open, or ``None`` when it does."""
     if vault is None:
@@ -91,11 +127,10 @@ def _stored_ids(config: GatewayConfig) -> list[str]:
 @contextmanager
 def _opened(config: GatewayConfig) -> Iterator[Store]:
     try:
-        store = open_store(config)
+        with open_store(config) as store:
+            yield store
     except GatewayStoreError as exc:
         raise SecretsError(str(exc)) from None
-    with store:
-        yield store
 
 
 def _typed(names: list[str]) -> list[str]:

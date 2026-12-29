@@ -15,11 +15,13 @@ import yaml
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
+from web_router_gateway.browser.constants import STOP_SECONDS as BROWSER_STOP_SECONDS
 from web_router_gateway.config import load_config
 from web_router_gateway.constants import ENV_CONFIG, ENV_FIELDS, ENV_PREFIX, ENV_SECRETS
 from web_router_gateway.observability import with_probes
 from web_router_gateway.observability.constants import READY_PATH
 from web_router_gateway.observability.readiness import Readiness
+from web_router_gateway.periodic import STOP_SECONDS as JOB_STOP_SECONDS
 from web_router_gateway.server.bind import check_binds
 from web_router_gateway.server.constants import CUT_OFF_SETTLE_SECONDS, GRACEFUL_SHUTDOWN_SECONDS
 
@@ -70,7 +72,13 @@ def test_the_healthcheck_asks_the_data_listener_if_it_is_ready(
     compose: dict[str, Any], gateway_yaml: dict[str, Any]
 ) -> None:
     probe = compose["services"]["gateway"]["healthcheck"]["test"][-1]
-    assert f"'http://127.0.0.1:{gateway_yaml['server']['data']['port']}{READY_PATH}'" in probe
+    data = gateway_yaml["server"]["data"]
+    assert f"u.build_opener(u.ProxyHandler({{}})).open('http://{data['host']}:{data['port']}{READY_PATH}'" in probe
+
+
+def test_the_data_listener_binds_the_edge_network_alone(compose: dict[str, Any], gateway_yaml: dict[str, Any]) -> None:
+    networks = compose["services"]["gateway"]["networks"]
+    assert networks == {"db": {}, "edge": {"aliases": [gateway_yaml["server"]["data"]["host"]]}}
 
 
 def test_smoke_expects_the_body_readyz_sends() -> None:
@@ -83,12 +91,16 @@ def test_smoke_expects_the_body_readyz_sends() -> None:
     assert expected.group(1) == body
 
 
-def test_smoke_never_takes_its_project_or_image_from_the_caller() -> None:
-    smoke = (COMPOSE_DIR / "smoke.sh").read_text()
-    compose_variables = set(re.findall(r"\$\{(\w+)", (COMPOSE_DIR / "compose.yaml").read_text()))
-    for name in {"COMPOSE_PROJECT_NAME", "COMPOSE_FILE"} | compose_variables - {f"{ENV_PREFIX}MASTER_KEY"}:
-        assert re.search(rf"^export {name}=[^$\s]+$", smoke, re.MULTILINE), f"smoke.sh must pin {name}"
-    assert "webrouter-gateway:local" not in smoke
+@pytest.mark.parametrize("script", ["smoke.sh", "browser-check.sh"])
+def test_a_live_check_never_takes_its_project_or_images_from_the_caller(script: str) -> None:
+    text = (COMPOSE_DIR / script).read_text()
+    (files,) = re.findall(r"^export COMPOSE_FILE=(\S+)$", text, re.MULTILINE)
+    variables = {
+        name for file in files.split(":") for name in re.findall(r"\$\{(\w+)", (COMPOSE_DIR / file).read_text())
+    }
+    for name in {"COMPOSE_PROJECT_NAME"} | variables - {f"{ENV_PREFIX}MASTER_KEY"}:
+        assert re.search(rf"^export {name}=[^$\s]+$", text, re.MULTILINE), f"{script} must pin {name}"
+    assert not re.search(r"webrouter-[\w-]+:local", text)
 
 
 def test_caddy_proxies_only_the_data_routes() -> None:
@@ -162,13 +174,17 @@ def test_the_gateway_container_is_locked_down(compose: dict[str, Any]) -> None:
 
 
 def test_compose_waits_for_the_gateway_to_stop(compose: dict[str, Any]) -> None:
-    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then the calls cut off get CUT_OFF_SETTLE_SECONDS together.
+    # Open requests get GRACEFUL_SHUTDOWN_SECONDS, then the calls cut off get CUT_OFF_SETTLE_SECONDS together,
+    # then browser sessions get theirs, while a background job gets its own from the end of the first wait.
     grace = compose["services"]["gateway"].get("stop_grace_period", "")
     assert re.fullmatch(r"\d+s", grace), "set stop_grace_period in seconds"
-    assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + CUT_OFF_SETTLE_SECONDS
+    cut_off = CUT_OFF_SETTLE_SECONDS + BROWSER_STOP_SECONDS
+    assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + max(cut_off, JOB_STOP_SECONDS)
 
 
-def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
-    for name, service in compose["services"].items():
-        if "build" not in service:
+def test_migrate_alone_builds_and_every_other_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
+    services = compose["services"]
+    assert [name for name, service in services.items() if "build" in service] == ["migrate"]
+    for name, service in services.items():
+        if service["image"] != services["migrate"]["image"]:
             assert DIGEST.search(service["image"]), name

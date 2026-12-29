@@ -8,7 +8,8 @@ The file :data:`STARTED_VARIABLE` names is created once a call is in flight, and
 vendor has answered it. Each router whose close finishes adds a line to the file :data:`CLOSED_VARIABLE` names:
 whether it closed on the loop that served the calls, then the budget holds' states when the close began. With
 :data:`GATE_VARIABLE` set, each recovery pass waits for the file it names to exist; with :data:`PASSED_VARIABLE` set,
-each pass creates the file it names once it ends. The vendor's keys come from the environment variables gateway.yaml
+each pass creates the file it names once it ends. :data:`STOP_VARIABLE`, when set, shortens how long a stop waits
+for a background job. The vendor's keys come from the environment variables gateway.yaml
 names.
 """
 
@@ -28,6 +29,7 @@ from tests.fixtures.fake_provider.ledger import Call
 from tests.fixtures.fake_provider.vendor import Accept
 from tests.gateway.isolation.accounts import CHAIN, auto_tries_chain
 from web_router import AsyncWebRouter
+from web_router_gateway import periodic
 from web_router_gateway.cli import main
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import pipeline
@@ -38,7 +40,7 @@ SLOW, SLOW_SECONDS = "slow", 2.0
 CLOSED_VARIABLE, ANSWERED, CLOSE_SECONDS = "GW_TEST_CLOSED", "answered", 0.05
 GRACE_VARIABLE, SETTLE_VARIABLE = "GW_TEST_GRACE_SECONDS", "GW_TEST_SETTLE_SECONDS"
 STALL_VARIABLE, STARTED_VARIABLE, GATE_VARIABLE = "GW_TEST_STALL", "GW_TEST_STARTED", "GW_TEST_RECOVERY_GATE"
-PASSED_VARIABLE = "GW_TEST_RECOVERY_PASSED"
+PASSED_VARIABLE, STOP_VARIABLE = "GW_TEST_RECOVERY_PASSED", "GW_TEST_STOP_SECONDS"
 LAND_SECONDS = 0.5
 KEYS = {name: f"test-up-{name}" for name in CHAIN}
 """The made-up key each backend holds, by the variable gateway.yaml reads it from."""
@@ -109,6 +111,8 @@ if __name__ == "__main__":
         up.GRACEFUL_SHUTDOWN_SECONDS = float(os.environ[GRACE_VARIABLE])  # type: ignore[assignment]
     if SETTLE_VARIABLE in os.environ:
         up.CUT_OFF_SETTLE_SECONDS = float(os.environ[SETTLE_VARIABLE])  # type: ignore[attr-defined]
+    if STOP_VARIABLE in os.environ:
+        periodic.STOP_SECONDS = float(os.environ[STOP_VARIABLE])
     recovery._recover = _watched  # type: ignore[assignment]
     if STALL_VARIABLE in os.environ:
         pipeline.reserve_hold = _stalled  # type: ignore[attr-defined,assignment]

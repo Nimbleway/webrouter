@@ -10,6 +10,8 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 
 from tests.gateway.storage.conftest import Target
+from web_router_gateway.admin import keys
+from web_router_gateway.auth import records
 from web_router_gateway.storage import SCHEMA_VERSION, open_store
 from web_router_gateway.storage.compat import read_state
 from web_router_gateway.storage.migrate import alembic_config, script_directory
@@ -75,3 +77,15 @@ def _module_constant(path: Path, name: str) -> object:
         if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
             return ast.literal_eval(node.value)
     raise AssertionError(f"{path.name} does not set {name}")
+
+
+def test_a_key_made_before_service_accounts_has_none_after_the_upgrade(target: Target) -> None:
+    store = open_store(target.config, migrate_schema=True, environ=target.environ)
+    with store:
+        with store.engine.begin() as connection:
+            command.downgrade(alembic_config(connection), "0012")
+        kid = records.create_virtual_key(store.engine, team="default", alias="ci").kid
+        with store.engine.begin() as connection:
+            command.upgrade(alembic_config(connection), "head")
+        found = keys.find_key(store.engine, "ci", "default")
+        assert (found.kid, found.service_account, found.enabled) == (kid, None, True)

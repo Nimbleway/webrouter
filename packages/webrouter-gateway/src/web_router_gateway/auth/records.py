@@ -6,7 +6,7 @@ the change at its next version check, within a second, even when another process
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -14,6 +14,7 @@ from sqlalchemy import Connection, Engine, Table, insert, select, update
 
 from web_router_gateway.auth.keys import NewKey, Plane, generate
 from web_router_gateway.config.networks import checked_network
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import META_ROW, admin_key, meta, virtual_key
 
 TABLES: dict[Plane, Table] = {Plane.DATA: virtual_key, Plane.ADMIN: admin_key}
@@ -88,14 +89,18 @@ def create_virtual_key(
     alias: str | None = None,
     expires_at: datetime | None = None,
     allowed_cidrs: tuple[str, ...] = (),
+    service_account: str | None = None,
 ) -> NewKey:
     """Mint a ``wrk_`` key for ``team``; the returned token is the only copy of its secret.
 
     ``allowed_cidrs`` restricts the key to calls whose resolved client address is in those ranges.
-    Given a ``Connection``, the key is written in the caller's open transaction.
+    Given a ``Connection``, the key is written in the caller's open transaction. This layer stores
+    what it is given: the admin operations check that the team and ``service_account`` are live.
     """
     ranges = " ".join(key_ranges(allowed_cidrs)) or None
     owned = {"team": team, "owner": owner, "alias": alias, "allowed_cidrs": ranges}
+    if service_account is not None:  # left out otherwise, so a key can still be seeded on an older schema
+        owned["service_account"] = service_account
     return _create(engine, Plane.DATA, owned, expires_at)
 
 
@@ -119,20 +124,27 @@ def rotate(engine: Engine, plane: Plane, kid: str, grace: timedelta) -> NewKey |
         statement = update(table).where(table.c.kid == kid).values(**values, grace_until=datetime.now(UTC) + grace)
         if not connection.execute(statement).rowcount:
             return None
-        _bump(connection)
+        bump(connection)
     return new
 
 
-def set_off(engine: Engine, plane: Plane, kid: str, off: bool) -> bool:
-    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key."""
+def set_off(
+    engine: Engine | Connection, plane: Plane, kid: str, off: bool, check: Callable[[Connection], object] | None = None
+) -> bool:
+    """Disable (or revoke) a key, or switch a virtual key back on; ``False`` if no such key.
+
+    ``check`` runs first in the same transaction, so a refusal it raises leaves the key as it was.
+    """
     if plane is Plane.ADMIN and not off:
         raise ValueError(MSG_REVOKE_IS_FINAL)
     table = TABLES[plane]
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
+        if check is not None:
+            check(connection)
         values = {OFF_COLUMN[plane]: datetime.now(UTC) if off else None}
         changed = connection.execute(update(table).where(table.c.kid == kid).values(**values)).rowcount
         if changed:
-            _bump(connection)
+            bump(connection)
     return bool(changed)
 
 
@@ -152,18 +164,16 @@ def _create(
         expires_at = expires_at.astimezone(UTC)  # SQLite drops the zone without converting the time
     new = generate(plane)
     row = {"kid": new.kid, "secret_hash": new.secret_hash, "expires_at": expires_at, "created_at": datetime.now(UTC)}
-    if isinstance(engine, Connection):
-        _insert(engine, plane, {**row, **owner})
-    else:
-        with engine.begin() as connection:
-            _insert(connection, plane, {**row, **owner})
+    with transaction(engine) as connection:
+        _insert(connection, plane, {**row, **owner})
     return new
 
 
 def _insert(connection: Connection, plane: Plane, row: dict[str, object]) -> None:
     connection.execute(insert(TABLES[plane]).values(**row))
-    _bump(connection)  # caches remember unknown kids too; this tells them to look again
+    bump(connection)  # caches remember unknown kids too; this tells them to look again
 
 
-def _bump(connection: Connection) -> None:
+def bump(connection: Connection) -> None:
+    """Raise ``meta.config_version``: every key cache drops what it holds within about a second."""
     connection.execute(update(meta).where(meta.c.id == META_ROW).values(config_version=meta.c.config_version + 1))
