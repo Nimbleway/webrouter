@@ -25,7 +25,6 @@ from web_router.constants import (
     NIMBLE_EXTRACT_SUCCESS_STATUS,
     NIMBLE_PARAM_NAMES,
     NIMBLE_PARAMS_BY_DEPTH,
-    NIMBLE_RESEARCH_AGENT_NAMES,
     NIMBLE_RESEARCH_EFFORT,
     NIMBLE_RESEARCH_JOB_SEPARATOR,
     NIMBLE_RESEARCH_SOURCE_GROUP,
@@ -38,7 +37,11 @@ from web_router.constants import (
 )
 from web_router.constants_extract import MSG_EXTRACT_FETCHED_NOTHING
 from web_router.constants_mode_parts_extract import NIMBLE_EXTRACT_TIERS
-from web_router.constants_nimble import MSG_NIMBLE_LITE_RECENCY
+from web_router.constants_nimble import (
+    MSG_NIMBLE_LITE_RECENCY,
+    NIMBLE_RESEARCH_DEFAULT_EFFORT,
+    NIMBLE_RESEARCH_TRUST_MODE,
+)
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import keyless_cost
 from web_router.providers._deadline import research_budget
@@ -47,7 +50,7 @@ from web_router.providers._nimble_clients import _NimbleClients, _NimbleKeyless
 from web_router.providers._nimble_errors import NimbleAPIError
 from web_router.providers._nimble_http import AsyncNimbleClient, NimbleClient
 from web_router.providers._research_start import aread_or_running, read_or_running
-from web_router.providers._utils import best_text, build_payload, compact, mapped, model_to_dict
+from web_router.providers._utils import best_text, build_payload, compact, model_to_dict
 from web_router.providers.base import ExtractProvider, ResearchProvider
 from web_router.providers.nimble_citations import research_citations
 from web_router.snippet import as_snippet
@@ -281,17 +284,14 @@ class NimbleResearchProvider(_NimbleClients, ResearchProvider):
 
     def _build_payload(self, request: ResearchRequest) -> dict[str, Any]:
         """Translate a normalized request into Nimble ``agents.run()`` keyword arguments."""
-        # Records to fill in are what makes a run an enrichment rather than a
-        # question, and the use case is what picks the agent: a run naming none
-        # creates a fresh agent every time, and Nimble refuses a run whose use
-        # case disagrees with the agent it names.
+        # No agent is named, so each run gets an agent of its own.
         use_case = NIMBLE_RESEARCH_USE_CASE_ENRICHMENT if request.records else NIMBLE_RESEARCH_USE_CASE_RESEARCH
         return build_payload(
             request,
             input=request.query,
-            agent_name=NIMBLE_RESEARCH_AGENT_NAMES[use_case],
             use_case=use_case,
-            effort=mapped(NIMBLE_RESEARCH_EFFORT, request.effort),
+            effort=NIMBLE_RESEARCH_EFFORT[request.effort or NIMBLE_RESEARCH_DEFAULT_EFFORT],
+            trust_mode=NIMBLE_RESEARCH_TRUST_MODE,
             output_schema=_enrichment_schema(request) if request.records else request.output_schema,
             input_data=request.records,
             sources=_sources(request),

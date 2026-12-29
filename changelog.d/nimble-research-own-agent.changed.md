@@ -1,0 +1,1 @@
+`research(provider="nimble")` no longer names an agent, so each run gets an agent of its own instead of using `web-router-research` or `web-router-enrichment`. Every run also asks for trust, Nimble's own default, which cites the sources behind each claim. `vendor_options={"agent_name": "my-agent", "trust_mode": "no_trust"}` sets either one yourself.
