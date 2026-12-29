@@ -17,6 +17,7 @@ from web_router.constants_gateway import (
     GATEWAY_CONNECT_TIMEOUT_S,
     GATEWAY_CONNECTION_LOST,
     GATEWAY_PATH,
+    GATEWAY_RETRY_KEY_HEADER,
     GATEWAY_TIMEOUT_S,
     GATEWAY_UNREACHABLE,
     GATEWAY_URL_NAME,
@@ -26,10 +27,13 @@ from web_router.constants_gateway import (
     MSG_GATEWAY_MAY_BILL,
     MSG_GATEWAY_MAY_HAVE_BILLED,
     MSG_GATEWAY_NO_URL,
+    MSG_GATEWAY_RETRY_KEY,
     MSG_GATEWAY_UNREACHABLE,
+    RETRY_KEY,
 )
 from web_router.exceptions import ConfigurationError, DeadlineExceededError
 from web_router.exceptions_gateway import GatewayError
+from web_router.exceptions_typed import InvalidParameterError
 from web_router.providers._user_agent import with_user_agent
 from web_router.routing.remote_config import request_headers, visible_ascii
 from web_router.routing.remote_url import checked_url
@@ -56,8 +60,13 @@ class _Transport:
         self._url = checked_url(url, httpx, name=GATEWAY_URL_NAME).rstrip("/")
         self._headers = with_user_agent(request_headers(key))
 
-    def _request(self, method: str, request: NormalizedRequest, provider: str, timeout: float | None) -> httpx.Request:
+    def _request(
+        self, method: str, request: NormalizedRequest, provider: str, timeout: float | None, retry_key: str | None
+    ) -> httpx.Request:
         """The POST for ``request``, holding only what the caller set: the Gateway refuses some fields by name."""
+        # Not left to the Gateway: a proxy may drop an empty header, and the call would then run under no key.
+        if retry_key is not None and not (retry_key and visible_ascii(retry_key)):
+            raise InvalidParameterError(RETRY_KEY, MSG_GATEWAY_RETRY_KEY)
         limit = with_timeout(None, timeout)  # refuses a timeout that is no number of seconds
         seconds = GATEWAY_TIMEOUT_S if limit is None or limit.time_limit_s is None else limit.time_limit_s
         if seconds <= 0:  # to httpx a zero is not "no time left"
@@ -66,7 +75,7 @@ class _Transport:
             "POST",
             self._url + GATEWAY_PATH.format(method=method),
             json={**request.model_dump(mode="json", exclude_defaults=True), GATEWAY_VENDOR_FIELD: provider},
-            headers=self._headers,
+            headers=self._headers if retry_key is None else {**self._headers, GATEWAY_RETRY_KEY_HEADER: retry_key},
             extensions={
                 "timeout": httpx.Timeout(seconds, connect=min(seconds, GATEWAY_CONNECT_TIMEOUT_S)).as_dict(),
             },
@@ -95,16 +104,24 @@ class GatewayTransport(_Transport):
         self._client = httpx.Client(verify=httpx.create_ssl_context(), follow_redirects=False, trust_env=False)
 
     def call(
-        self, method: str, request: NormalizedRequest, model: type[ResponseT], provider: str, timeout: float | None
+        self,
+        method: str,
+        request: NormalizedRequest,
+        model: type[ResponseT],
+        provider: str,
+        timeout: float | None,
+        retry_key: str | None = None,
     ) -> ResponseT:
         """``method`` run by the Gateway on ``provider``; ``timeout`` limits each wait for it, not their sum.
+
+        While the Gateway remembers ``retry_key``, a call it may have sent to a vendor is not sent again.
 
         Raises:
             GatewayError: when the Gateway refused the call, or no readable answer came back.
             ProviderError: when every vendor the Gateway tried failed.
             DeadlineExceededError: when a wait ran out; the Gateway may still finish the call and bill it.
         """
-        sent = self._request(method, request, provider, timeout)
+        sent = self._request(method, request, provider, timeout, retry_key)
         try:
             reply = self._client.send(sent)
         except httpx.HTTPError as exc:
@@ -125,10 +142,16 @@ class AsyncGatewayTransport(_Transport):
         self._client = httpx.AsyncClient(verify=httpx.create_ssl_context(), follow_redirects=False, trust_env=False)
 
     async def call(
-        self, method: str, request: NormalizedRequest, model: type[ResponseT], provider: str, timeout: float | None
+        self,
+        method: str,
+        request: NormalizedRequest,
+        model: type[ResponseT],
+        provider: str,
+        timeout: float | None,
+        retry_key: str | None = None,
     ) -> ResponseT:
         """As :meth:`GatewayTransport.call`."""
-        sent = self._request(method, request, provider, timeout)
+        sent = self._request(method, request, provider, timeout, retry_key)
         try:
             reply = await self._client.send(sent)
         except httpx.HTTPError as exc:
