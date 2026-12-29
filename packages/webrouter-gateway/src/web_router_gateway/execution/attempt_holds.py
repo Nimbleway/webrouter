@@ -29,6 +29,9 @@ from web_router_gateway.execution.constants import (
     FALLBACK_HOLD,
     HOLD_SECONDS,
     LOG_DECISION_NOT_HELD,
+    MSG_DECIDED_UNSENT,
+    NOT_HELD_CAP,
+    NOT_HELD_SETTLED,
 )
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
@@ -76,7 +79,7 @@ class AttemptHolds:
         micros = estimate_micros(Decimal(str(price_usd)))
         cheapest = min(self.hold.prices.values(), default=0)
         if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
-            log.info(LOG_DECISION_NOT_HELD, "per_call_cap")
+            log.info(LOG_DECISION_NOT_HELD, NOT_HELD_CAP)
             return None
         taken = Taken(DECISION_HOLD.format(request_id=self.taken[0].id, n=next(self._numbers)), micros)
         try:
@@ -89,7 +92,7 @@ class AttemptHolds:
                 self.decisions.append(taken)
                 return partial(setattr, taken, "attempt", DECIDED)
         self._release(taken.id)
-        log.info(LOG_DECISION_NOT_HELD, "call_settled")
+        log.info(LOG_DECISION_NOT_HELD, NOT_HELD_SETTLED)
         return None
 
     def close(self) -> list[Taken]:
@@ -134,7 +137,7 @@ class AttemptHolds:
         if any(one.attempt for one in self.taken):
             error = error.after_sending()
         elif any(one.attempt for one in self.decisions):
-            error = error.after_sending("its routing decision was billed, no attempt was sent")
+            error = error.after_sending(MSG_DECIDED_UNSENT)
         self.refused = error
         return False
 
