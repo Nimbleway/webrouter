@@ -11,10 +11,12 @@ from typing import Any
 
 from web_router.constants import DELEGATING_PROVIDERS, PROVIDER_AUTO, PROVIDER_LOCAL, PROVIDER_MAX
 from web_router.constants_gateway import (
+    GATEWAY_ACCEPTS,
     GOAL_METHODS,
     MSG_GATEWAY_LIVE_DATA_NAME,
     MSG_GATEWAY_LOCAL_BROWSER,
     MSG_GATEWAY_PROVIDER_NAME,
+    RETRY_KEY,
 )
 from web_router.constants_modes import ID_SEP, MSG_ID_SHAPE, TOOLS
 from web_router.exceptions import ConfigurationError
@@ -31,10 +33,11 @@ def both_names(method: str, bound: dict[str, Any]) -> tuple[dict[str, Any], dict
     """
     given = {name: value for name, value in bound.items() if name not in {"self", "names"}}
     names = bound.get("names", {})
-    goal = {"optimize_for"} if method in GOAL_METHODS else set()
-    vendor: Any = {name: value for name, value in names.items() if name not in goal}
+    own = ({"optimize_for"} if method in GOAL_METHODS else set()) | (GATEWAY_ACCEPTS[method] & {RETRY_KEY})
+    vendor: Any = {name: value for name, value in names.items() if name not in own}
     provider, options = vendor_names(given.get("provider"), given.get("provider_options"), vendor)
-    return given | names, given | {"provider": provider, "provider_options": options}
+    read = {"provider": provider, "provider_options": options, RETRY_KEY: names.get(RETRY_KEY)}
+    return given | names, given | read
 
 
 def default_for(method: str, default: str) -> str:

@@ -26,7 +26,7 @@ async def test_full_addresses_are_sent_and_the_answer_names_the_callers_own(rout
     called = gateway.extract(["a.com", "HTTPS://c.com", "http://e.com", " b.com", "ftp://d.com"], timeout=7)
     response = await called if isawaitable(called) else called
 
-    _, request, _, provider, timeout = gateway._transport.call.call_args.args
+    _, request, _, provider, timeout, _ = gateway._transport.call.call_args.args
     assert (request.urls, provider, timeout) == (
         ["https://a.com", "HTTPS://c.com", "http://e.com", "https://b.com"],
         "auto",

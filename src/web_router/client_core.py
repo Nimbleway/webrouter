@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from typing_extensions import Unpack
 
 from web_router.client_caching import AsyncCaching, SyncCaching
-from web_router.client_names import CallNames, call_names
+from web_router.client_names import WebCallNames, call_names
 from web_router.client_requests import build_extract_request, with_timeout
 from web_router.data_api_discovery import load_catalog, warm_catalog, with_site_matches
 from web_router.providers.base import ExtractProvider
@@ -62,7 +62,7 @@ class SyncCore(_CoreLookup, SyncRouted, SyncCaching):
         data_apis: bool = True,
         configured_only: bool = False,
         max_age: float | None = None,
-        **names: Unpack[CallNames[ExtractProvider]],
+        **names: Unpack[WebCallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 
@@ -115,7 +115,7 @@ class AsyncCore(_CoreLookup, AsyncRouted, AsyncCaching):
         data_apis: bool = True,
         configured_only: bool = False,
         max_age: float | None = None,
-        **names: Unpack[CallNames[ExtractProvider]],
+        **names: Unpack[WebCallNames[ExtractProvider]],
     ) -> ExtractResponse:
         """Fetch the contents of one or more URLs through ``provider`` (or the router's default).
 

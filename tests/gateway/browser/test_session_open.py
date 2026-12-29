@@ -66,7 +66,7 @@ async def test_a_vendor_the_key_cannot_use_is_not_opened(stand: Stand) -> None:
     _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": ["steel"]})
     with pytest.raises(ApiError) as caught:
         await open_session()
-    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED
+    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED and "solve_captchas" not in caught.value.message
     assert not stand.steel.opens and stand.holds() == []
 
 

@@ -78,6 +78,7 @@ from web_router.exceptions_gateway import GatewayError, GatewayVendorError
 from web_router.exceptions_governance import GovernanceError, GovernanceUnavailable, GovernanceViolation
 from web_router.exceptions_live_data import LiveDataJobError, LiveDataSourceNotFoundError
 from web_router.exceptions_merchant import MerchantNotValidatedError, MerchantRouteError
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.exceptions_reattach import ReattachUnsupportedError
 from web_router.exceptions_typed import (
     AllProvidersFailedError,
@@ -271,6 +272,8 @@ __all__ = [
     "PageSnapshot",
     "PageState",
     "Plan",
+    "PolicyError",
+    "PolicyUnavailableError",
     "PreferredRouter",
     "Provider",
     "ProviderError",
