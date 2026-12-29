@@ -66,34 +66,15 @@ and an audit log.
 
 ## Why WebRouter
 
-- **One interface, 35+ vendors.** Tavily, Exa, Brave, Perplexity,
-  Firecrawl, Nimble and more. The same call and the same typed
-  result from every vendor that serves a method; switching is one argument. Nothing is lost:
-  unmapped fields stay in `extra` and the raw payload in `raw`.
-- **A catalog of vendor APIs.** `call_data_api` reaches 9,700+ endpoints from
-  690+ data APIs (Google Ads, Datadog, contact-data services…) with your
-  account's credentials where needed. Each answers in its own shape; most entries are
-  transcribed from vendor docs and not yet verified live. See
-  [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
-- **Never silently weaker.** An option a vendor cannot honour raises
-  `UnsupportedParameterError` instead of being dropped, so a call never runs
-  under looser constraints than you asked for.
-- **Automatic fallback.** `auto` tries its preferred vendors you hold keys
-  for, best-benchmarked first, then the free tiers, then any other vendor you
-  hold a key for. It passes the call on when one fails or returns nothing. The order comes from
-  committed benchmark results, and `response.vendor` always says who answered.
-  Compare the vendors yourself on [WeBench](https://webench.net).
-- **Cost and time you can see and cap.** Search, extract, answer, research and
-  browse responses name the vendor, the time taken and, where the price is
-  known, the cost; budgets cap a call or a whole session in dollars and
-  seconds. Try the free
-  backends first and keep a log of what you spent
-  ([budgets](#budgets-and-cost-control)).
-- **Built for agents.** An MCP server, ready-made tools for LangChain, Claude
-  and the OpenAI API, and quickstarts for the Claude Agent SDK and the OpenAI
-  Agents SDK.
-- **Measure, don't guess.** `benchmark()` and `evaluate()` compare vendors on
-  your own queries and score their accuracy against known answers.
+| | Each vendor's SDK | WebRouter |
+| --- | --- | --- |
+| Switching vendor | Rewrite the call, options and parsing | One argument |
+| Response shape | Different per vendor | One typed model, raw payload kept |
+| An unsupported option | Varies by vendor | Raises, naming who can serve it |
+| A vendor fails | Your retry code | Falls back to the next you hold a key for |
+| Which vendor to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
+| Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
+| Agent tools | One integration per vendor | One MCP server and one set of tools |
 
 ## Install
 
@@ -174,9 +155,11 @@ vendor's own account and bill.
 - **Live data** runs a vendor's scraper for one site and returns records.
   Nimble, Apify, Bright Data and Oxylabs need your key. Merchant needs none,
   though some stores ask for an agent profile URL.
-- **Data APIs** call a vendor's own API with your credentials. Some endpoints
-  need no key: the [Data Catalog](https://docs.webrouter.net/data-apis) shows
-  each vendor's endpoints and the key it needs.
+- **Data APIs** call a vendor's own API with your credentials: 9,700+ endpoints
+  from 690+ data APIs, each answering in its own shape. Some need no key. Most
+  entries are transcribed from vendor docs and not yet verified live. The
+  [Data Catalog](https://docs.webrouter.net/data-apis) shows each vendor's
+  endpoints and the key it needs, and [VENDORS.md](VENDORS.md) lists them all.
 
 ```python
 with WebRouter() as router:  # no key: PyPI's JSON API is open
@@ -338,18 +321,6 @@ vendor's accuracy on a question set with known answers (SimpleQA, FRAMES,
 SealQA or your own CSV) with an LLM judge. See
 [Benchmarks and evaluation](https://docs.webrouter.net/benchmarks), and
 [`benchmarks/`](benchmarks/) for the published runs behind the default order.
-
-## WebRouter or calling each vendor directly
-
-| | Each vendor's SDK | WebRouter |
-| --- | --- | --- |
-| Switching vendor | Rewrite the call, options and parsing | One argument |
-| Response shape | Different per vendor | One typed model, raw payload kept |
-| An unsupported option | Varies by vendor | Raises, naming who can serve it |
-| A vendor fails | Your retry code | Falls back to the next you hold a key for |
-| Which vendor to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
-| Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
-| Agent tools | One integration per vendor | One MCP server and one set of tools |
 
 ## Documentation
 
