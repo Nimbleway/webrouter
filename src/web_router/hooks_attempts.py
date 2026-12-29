@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S, CHECKS_FULL
-from web_router.exceptions_governance import GovernanceUnavailable
+from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.exceptions_policy import PolicyUnavailableError
 from web_router.hooks import PolicyCall, PolicyHook, abefore, no_decision, policy_call
 from web_router.providers._deadline import call_budget
+from web_router.routing.admit_answer import CheckTimedOutError
 from web_router.routing.attempt_hooks import attempt_hooks
 from web_router.routing.isolated_check import isolated, within
 
@@ -93,10 +93,8 @@ def _check(hook: PolicyHook, call: PolicyCall) -> Callable[[Attempt], Awaitable[
 def _asked(hook: PolicyHook, asked: Callable[[Attempt], object], attempt: Attempt) -> None:
     try:
         asked(attempt)
-    except GovernanceUnavailable as exc:
-        if type(exc) is not GovernanceUnavailable or CHECKS_FULL in str(exc):  # the hook's own error, or never run
-            raise
-        no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))  # ran, gave no answer in time
+    except CheckTimedOutError:  # ran, gave no answer in time; any other error, or a check never run, refuses
+        no_decision(hook, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
 
 
 def check_prompt(

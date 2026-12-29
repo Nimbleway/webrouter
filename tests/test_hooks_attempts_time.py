@@ -154,3 +154,20 @@ async def test_an_async_plan_waits_for_its_prompt_check_without_blocking_the_loo
         await _plan(True, StallsOnPrompts(), Ranker("fake"))
     ticker.cancel()
     assert ticks >= 10  # the loop ran on while the check waited
+
+
+class SlowToRead(NoClosed):
+    """Takes 0.3 s over each response it reads."""
+
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        await asyncio.sleep(0.3)
+        return None
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_result_check_is_not_cut_short_by_the_runs_time_limit(
+    fake_extract_provider: object, asynchronous: bool
+) -> None:
+    started = time.monotonic()
+    await _plan(asynchronous, SlowToRead(), Ranker("fake"), budget=Budget(time_limit_s=0.05))  # the answer comes back
+    assert time.monotonic() - started >= 0.3

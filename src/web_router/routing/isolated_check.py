@@ -41,7 +41,7 @@ from web_router.constants_checks import (
     CHECKS_FULL,
 )
 from web_router.providers._deadline import current_deadline
-from web_router.routing.admit_answer import CallEndedError, Deny, unavailable
+from web_router.routing.admit_answer import CallEndedError, CheckTimedOutError, Deny, unavailable
 
 if TYPE_CHECKING:
     from web_router.routing.attempts import Attempt
@@ -73,7 +73,7 @@ def isolated(check: Check) -> Callable[[Attempt], bool | Deny]:
             return decided
         if deadline is not None and deadline.at <= own:
             raise CallEndedError(attempt.provider, deadline, CHECK_OUTLASTED_CALL.format(attempt=attempt.id))
-        raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S))
+        raise unavailable(attempt, CHECK_TIMED_OUT.format(seconds=CHECK_TIMEOUT_S), CheckTimedOutError)
 
     return admit
 

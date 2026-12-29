@@ -64,7 +64,8 @@ with WebRouter(hooks=[NoSecrets()]) as router:
   Raise `PolicyError` to refuse the call.
 - `after_call` gets the response as a dict, without its `raw` payload. Return a
   changed copy to drop items, `None` to keep the response as it is, or raise
-  `PolicyError` to refuse it.
+  `PolicyError` to refuse it. It has no time limit of its own and can outlast
+  the call's, so give your service's client a timeout.
 - When a hook changes the response, the response's `raw` is set to `None`. An
   `extract` whose every page a hook removed raises `PolicyError`.
 - Each hook's `before_call` on a backend runs on a thread and event loop of
