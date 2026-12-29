@@ -153,10 +153,11 @@ def _key(
     connection: Connection, spec: Recorded, team_id: str | None, arguments: Mapping[str, Any]
 ) -> tuple[str | None, str | None]:
     """The name and id of the virtual key the action is about, if the team holds it."""
-    if spec.key is None:
+    name = arguments.get(spec.key or "")
+    if name is None:  # a name left out of a refusal: comparing with None would match a key that has no name
         return None, None
     key = virtual_key.c
-    named = select(key.alias, key.kid).where(key.team == team_id, key.alias == arguments.get(spec.key))
+    named = select(key.alias, key.kid).where(key.team == team_id, key.alias == name)
     found = connection.execute(named).one_or_none()
     return (found.alias, found.kid) if found else (None, None)
 

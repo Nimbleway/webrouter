@@ -17,6 +17,7 @@ from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.audit import recorder
 from web_router_gateway.audit.recorder import CLI, Actor, perform
 from web_router_gateway.auth.keys import Plane, generate
+from web_router_gateway.auth.records import create_virtual_key
 from web_router_gateway.storage import GatewayStoreError
 from web_router_gateway.storage.models import audit_event, team, virtual_key
 
@@ -89,6 +90,16 @@ def test_a_refused_name_no_database_can_hold_is_still_a_refusal(engine: Engine, 
         ("team.create", None),
         ("key.create", None),
     ]
+
+
+@pytest.mark.parametrize("unnamed", [1, 2])
+def test_a_refusal_whose_name_is_left_out_is_not_pinned_on_an_unnamed_key(engine: Engine, unnamed: int) -> None:
+    for _ in range(unnamed):
+        create_virtual_key(engine, team="default")
+    with pytest.raises(AdminError):
+        perform(engine, ADMIN, "key.disable", operations.set_enabled, "a\nb", False)
+    (row,) = audit_rows(engine)
+    assert (row["team"], row["target"], row["target_key_id"]) == ("default", None, None)
 
 
 def test_a_change_whose_row_cannot_be_written_is_rolled_back(engine: Engine) -> None:
