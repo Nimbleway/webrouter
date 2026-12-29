@@ -10,6 +10,7 @@ from tests.fixtures.fake_provider import FakeVendor
 from tests.gateway.server.conftest import Up, _reservation_states
 from tests.gateway.server.fake_up import SLOW, SLOW_SECONDS
 from web_router import AsyncWebRouter, DeadlineExceededError, GatewayError, WebRouter
+from web_router.exceptions import ConfigurationError
 
 
 async def test_a_denied_key_and_a_stopped_gateway_never_become_a_direct_call(serving: Up) -> None:
@@ -58,3 +59,20 @@ def test_a_call_whose_answer_was_lost_is_repeated_without_a_second_charge(servin
     serving.process.kill()
     serving.process.communicate()
     assert _reservation_states(serving.env).count("settled") == 2, "one charge for each key"
+
+
+def test_auto_with_a_level_is_refused_before_it_is_sent_and_plain_auto_is_served(serving: Up) -> None:
+    """The library and the Gateway agree: ``auto`` runs on the team's routing profile, so it takes no level."""
+    url = f"http://127.0.0.1:{serving.env['WEB_ROUTER_GATEWAY_PORT']}"
+    with (
+        WebRouter("auto:fast", gateway_url=url, api_key=serving.token) as leveled,
+        WebRouter("auto", gateway_url=url, api_key=serving.token) as plain,
+    ):
+        with pytest.raises(ConfigurationError, match="'auto'"):
+            leveled.search("q")
+        with pytest.raises(ConfigurationError, match="'auto'"):
+            plain.search("q", vendor="search:auto:fast")
+        assert plain.search("q").results
+    serving.process.kill()
+    serving.process.communicate()
+    assert _reservation_states(serving.env) == ["settled"], "only plain auto reached the Gateway"

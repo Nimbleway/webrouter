@@ -21,15 +21,16 @@ from web_router import AsyncWebRouter
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import ConfigurationError
-from web_router.routing import CostEstimate
+from web_router.routing import Attempt, CostEstimate
 from web_router.routing.contract import Budget, Candidate, ToolName
 from web_router.routing.estimate import estimated
 from web_router.routing.price_snapshot import snapshot_in_force
+from web_router.routing.pricing import attempt_cost
 from web_router.routing.router_setup import TOOL_OF
 from web_router.types import NormalizedRequest, provider_name
 from web_router.types_live_data import LiveDataRequest
 from web_router_gateway.auth import Principal
-from web_router_gateway.budgets import Outcome, PerAttemptHold, estimate_micros, refusal, reserve
+from web_router_gateway.budgets import Admission, Outcome, PerAttemptHold, estimate_micros, grow, refusal, reserve
 from web_router_gateway.budgets.money import MICROS_PER_DOLLAR
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.execution.constants import (
@@ -58,19 +59,39 @@ class Hold:
     """What an attempt to an unpriced backend is billed when its answer states no cost: the flat policy's price."""
     denied: frozenset[str] = frozenset()
     """Candidates with no known price that ``deny`` passes over."""
+    deny: bool = False
+    """Whether the policy is ``deny``, so an attempt with no known price as sent is passed over too."""
 
     def price(self, candidate_id: str) -> int:
         """``candidate_id``'s price, an unpriced one as the policy prices it; an unknown one, the dearest."""
         return self.prices.get(candidate_id, max(self.prices.values(), default=0))
 
-    def skips(self, candidate_id: str, spent: int = 0) -> bool:
-        """Whether ``candidate_id`` must not be sent: denied as unpriced, or past the per-call cap after ``spent``."""
-        over_cap = self.cap_micros is not None and spent + self.price(candidate_id) > self.cap_micros
-        return candidate_id in self.denied or over_cap
+    def sent_price(self, attempt: Attempt) -> int | None:
+        """``attempt``'s price as it will be sent, never below its listed one; ``None`` when the policy denies it.
+
+        A router may set a priced option, such as ``search_depth``, after the estimate listed the chain, so the
+        request ``attempt`` carries is priced again, under the snapshot in force: the call's own.
+        """
+        listed, cost = self.price(attempt.id), attempt_cost(attempt)
+        if cost is None:
+            return None if self.deny else max(listed, self.flat_micros)
+        return max(listed, estimate_micros(Decimal(str(cost))))
+
+    def over_cap(self, micros: int, spent: int = 0) -> bool:
+        """Whether an attempt priced ``micros`` passes the per-call cap after ``spent``."""
+        return self.cap_micros is not None and spent + micros > self.cap_micros
+
+    def skips(self, candidate_id: str) -> bool:
+        """Whether ``candidate_id`` must not be sent: denied as unpriced, or past the per-call cap alone."""
+        return candidate_id in self.denied or self.over_cap(self.price(candidate_id))
+
+    def held(self, micros: int) -> int:
+        """What to hold before an attempt priced ``micros`` runs: its price under the cap."""
+        return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([micros], [self.cap_micros]))
 
     def attempt_micros(self, candidate_id: str) -> int:
-        """What to hold before ``candidate_id`` runs: its price under the cap."""
-        return max(MIN_HOLD_MICROS, PerAttemptHold().hold_for([self.price(candidate_id)], [self.cap_micros]))
+        """What to hold before ``candidate_id`` runs at its listed price."""
+        return self.held(self.price(candidate_id))
 
 
 def chain_micros(estimate: CostEstimate, unpriced: str) -> dict[str, int]:
@@ -136,7 +157,7 @@ def plan_hold(estimate: CostEstimate, grant: Grant, unpriced: str) -> Hold:
     dollars = None if cap_micros is None else float(Decimal(cap_micros) / MICROS_PER_DOLLAR)
     cap = None if estimate.unpriced or dollars is None else Budget(max_cost_usd=dollars)
     denied = frozenset(candidate.id for candidate in estimate.candidates if candidate.id not in prices)
-    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced), denied)
+    first = Hold(0, cap, prices, cap_micros, flat_price(unpriced), denied, unpriced == UNPRICED_DENY)
     within = next(candidate.id for candidate in estimate.candidates if not first.skips(candidate.id))
     return replace(first, micros=first.attempt_micros(within))
 
@@ -154,6 +175,23 @@ def reserve_hold(
         raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
     if admission.outcome is Outcome.REPLAYED:
         raise ExecutionError(ExecutionCode.DUPLICATE_REQUEST_ID)
+    _admitted(admission)
+
+
+def grow_hold(engine: Engine, reservation_id: str, micros: int, now: datetime) -> None:
+    """Raise the call's unused first hold to ``micros``, or refuse as :func:`reserve_hold` does; blocks on the store.
+
+    A hold no longer held lapsed while the store missed its renewals, so it answers as the store being unavailable.
+    """
+    try:
+        with engine.connect() as connection:
+            admission = grow(connection, reservation_id, micros, expires_at=int(now.timestamp()) + HOLD_SECONDS)
+    except (SQLAlchemyError, LookupError) as error:
+        raise ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE) from error
+    _admitted(admission)
+
+
+def _admitted(admission: Admission) -> None:
     refused = refusal(admission)
     if refused is not None:
         raise ExecutionError(REFUSED[refused.status], retry_after=admission.retry_after)
