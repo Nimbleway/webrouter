@@ -15,7 +15,9 @@ import pytest
 from tests.gateway.api.conftest import TEAM, Rig
 from web_router.exceptions import ConfigurationError, UnsupportedParameterError
 from web_router_gateway.api import ERRORS, ApiCode, failure_of, openapi_document, registry
+from web_router_gateway.api.me_keys import ME_KEY_PATH, ME_KEYS_PATH
 from web_router_gateway.api.openapi import STATUS_CODES
+from web_router_gateway.api.openapi_me_keys import MEMBER_CODES
 from web_router_gateway.auth import AuthCode, AuthError, create_virtual_key
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.limits import LimitCode, LimitError
@@ -50,6 +52,17 @@ DESIGN_STATUS = {
 
 def test_the_openapi_document_matches_its_snapshot() -> None:
     assert openapi_document() == json.loads(SNAPSHOT.read_text()), "the REST contract changed; see this module's doc"
+
+
+def test_only_the_member_key_routes_list_the_member_key_codes() -> None:
+    listed = {
+        path
+        for path, methods in openapi_document()["paths"].items()
+        for operation in methods.values()
+        for answer in operation["responses"].values()
+        if any(code in answer["description"] for code in MEMBER_CODES)
+    }
+    assert listed == {ME_KEYS_PATH, ME_KEY_PATH}
 
 
 async def test_the_document_is_served_to_a_key(client: httpx.AsyncClient) -> None:

@@ -18,7 +18,7 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.bodies import body_model
 from web_router_gateway.api.names import vendor_schema
 from web_router_gateway.api.openapi_me import ME_CODES, ME_SCHEMA, NULLABLE_STRING, me_paths
-from web_router_gateway.api.openapi_me_keys import MEMBER_SCHEMAS, MEMBER_SCHEME, member_paths
+from web_router_gateway.api.openapi_me_keys import MEMBER_CODES, MEMBER_SCHEMAS, MEMBER_SCHEME, member_paths
 from web_router_gateway.api.openapi_parts import CATALOGUE_MODELS, RESPONSE_OF, SUMMARIES, catalogue_paths
 from web_router_gateway.api.registry import ERRORS
 from web_router_gateway.api.routes import METHODS, REQUEST_ID
@@ -28,6 +28,7 @@ from web_router_gateway.requests.states import ClaimState
 API_VERSION = "1"
 REF = "#/components/schemas/{model}"
 ERROR_REF = "#/components/schemas/Error"
+CALL_CODES = frozenset(ERRORS) - MEMBER_CODES
 ERROR_SCHEMA = {
     "type": "object",
     "required": ["error"],
@@ -176,13 +177,12 @@ def _operation(method: str) -> dict[str, Any]:
     }
 
 
-def _error_responses(only: frozenset[str] | None = None) -> dict[str, Any]:
-    """One entry per error status, naming every code the registry answers with at that status."""
+def _error_responses(only: frozenset[str] = CALL_CODES) -> dict[str, Any]:
+    """One entry per error status, naming every code in ``only`` that has that status."""
     by_status: dict[int, list[str]] = defaultdict(list)
     for code, spec in ERRORS.items():
-        if only is not None and code not in only:
-            continue
-        by_status[spec.status].append(code)
+        if code in only:
+            by_status[spec.status].append(code)
     error = {"application/json": {"schema": {"$ref": ERROR_REF}}}
     responses: dict[str, Any] = {}
     for status, codes in sorted(by_status.items()):

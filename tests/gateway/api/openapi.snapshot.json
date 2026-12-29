@@ -2797,7 +2797,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -2817,7 +2817,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3002,7 +3002,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -3022,7 +3022,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3207,7 +3207,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -3227,7 +3227,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3446,7 +3446,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -3466,7 +3466,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -3640,7 +3640,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -3660,7 +3660,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
@@ -4316,7 +4316,7 @@
                 }
               }
             },
-            "description": "Codes: key_not_found, request_not_found, route_not_found, team_not_found."
+            "description": "Codes: request_not_found, route_not_found."
           },
           "405": {
             "content": {
@@ -4336,7 +4336,7 @@
                 }
               }
             },
-            "description": "Codes: already_completed, duplicate_request_id, key_limit_reached, name_taken, outcome_uncertain, request_in_progress.",
+            "description": "Codes: already_completed, duplicate_request_id, outcome_uncertain, request_in_progress.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying a refusal whose details say retryable.",
