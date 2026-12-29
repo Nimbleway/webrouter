@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gzip
 import ssl
 import threading
@@ -165,21 +166,21 @@ async def test_a_worker_that_answers_too_late_is_told_to_close(
     assert stand.holds() == [("settled", 0)]
 
 
-async def test_only_the_worker_the_address_names_is_trusted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("folder", "trusted"), [("stranger", False), ("worker", True)])
+async def test_only_the_worker_the_address_names_is_trusted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: str, trusted: bool
+) -> None:
     own, worker = gateway_certificates(tmp_path), Worker()
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")  # which leads nowhere
     write_certificates(tmp_path / "stranger", ExtendedKeyUsageOID.SERVER_AUTH)
     pool = WorkerPool(Workers(addresses=("localhost",), certificates=str(own), minute_usd=0.001))
-    for folder, trusted in (("stranger", False), ("worker", True)):
-        async with listening(worker, tmp_path / folder) as url:
-            monkeypatch.setattr(worker_session, "WORKER_PORT", int(url.rsplit(":", 1)[1]))
-            session = WorkerSession("localhost", pool._tls, lambda: 0.0)
-            if not trusted:
-                with pytest.raises(NotTaken, match="certificate"):
-                    await session.open()
-                assert not worker.opened
-                continue
+    async with listening(worker, tmp_path / folder) as url:
+        monkeypatch.setattr(worker_session, "WORKER_PORT", int(url.rsplit(":", 1)[1]))
+        session = WorkerSession("localhost", pool._tls, lambda: 0.0)
+        with contextlib.nullcontext() if trusted else pytest.raises(NotTaken, match="certificate"):
             await session.open()
+        assert len(worker.opened) == trusted
+        if trusted:
             assert (await session.goto(URL)).title == "goto"
             await session.release()
             assert worker.handle.released == 1
