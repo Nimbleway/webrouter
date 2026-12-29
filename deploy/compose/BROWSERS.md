@@ -21,10 +21,16 @@ must be IPv4: an IPv6 one starts without an error and leaves your IPv4 ports ope
 it, read `docker compose logs browser-egress`. With a malformed address the proxy keeps restarting and no page
 loads, but `up --wait` may still succeed.
 
-Then have the Gateway use them: allow `browser` in `gateway.yaml` and name the workers, at a price per minute
-you choose. Restart it with `docker compose restart gateway`.
+Then have the Gateway use them: in `gateway.yaml`, allow `browser` and name the workers, at a price per minute
+you choose. A key opens sessions only when it has a credential set, even when `workers` is the only vendor, so
+the file must hold one too. The set here is the one from
+[Make a first call](README.md#make-a-first-call): keep yours if you already have one.
 
 ```yaml
+credentials:
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
+credential_sets:
+  - { id: default, members: [exa-main] }
 policy:
   default: { methods: [search, extract, answer, browser] }
 browser:
@@ -33,9 +39,9 @@ browser:
   workers: { addresses: [browser-worker-1, browser-worker-2], minute_usd: 0.002 }
 ```
 
-[Your own browsers](../../packages/webrouter-gateway/README.md#your-own-browsers) describes these settings. A key opens
-sessions only when it has a credential set, even when `workers` is the only vendor. So `gateway.yaml` must hold at
-least one vendor credential too.
+Add `EXA_API_KEY` to `gateway.env` as described there. Then load both files:
+`docker compose up -d --wait && docker compose restart gateway`.
+[Your own browsers](../../packages/webrouter-gateway/README.md#your-own-browsers) describes the browser settings.
 
 To turn the browsers off, set `COMPOSE_FILE` back to `compose.yaml` and run
 `docker compose up -d --wait --remove-orphans`.
