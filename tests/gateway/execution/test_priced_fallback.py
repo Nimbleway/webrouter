@@ -53,6 +53,7 @@ async def test_a_member_the_budget_refuses_is_passed_over_and_the_next_one_held_
 
     assert not deciders["dear-decider"].reqs and len(deciders["cheap-decider"].reqs) == 1
     assert done.response.provider == "vendor-a" and done.charged_micros == 100  # the vendor answered free
+    assert done.response.decision.router == "fallback(dear-decider, cheap-decider)"  # named as their inner routers
     assert _decided(rig) == [(f"{request_id}:decision:1", 100)]  # decision:0 was the first member's, refused
 
 

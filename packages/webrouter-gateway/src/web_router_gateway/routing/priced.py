@@ -6,11 +6,13 @@ Each time the router is asked, the call's ``decide`` (set by :func:`deciding`) h
 from the holds of the vendor attempts. With no call in force, or a hold the budget refuses, the decider is not
 asked: the router fails, and the call runs on the library's own order instead, which sends nothing to a decider.
 A ``fallback`` member that fails this way is passed over, and the next member is asked, its own price held first.
+Writing the hold does not use up the decider's own time: the router has :data:`HOLD_WAIT_S` more for it.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -25,11 +27,14 @@ from web_router.constants_invoke import (
     ROUTER_ROUTE_MODES_ATTR,
     ROUTER_ROUTE_TOOLS_ATTR,
     ROUTER_TIMEOUT_ATTR,
+    ROUTER_TIMEOUT_S,
     ROUTER_URL_POLICY_ATTR,
 )
 from web_router.routing.contract import RouteRequest
 from web_router.routing.registry import aclose_router, discard_router, register_router, resolve_router
-from web_router_gateway.constants import MSG_DECISION_NOT_HELD
+from web_router_gateway.constants import HOLD_WAIT_S, LOG_HOLD_TOO_SLOW, MSG_DECISION_NOT_HELD
+
+log = logging.getLogger(__name__)
 
 PRICED_ROUTER: Final = "gateway-priced"
 _SHOWN = (
@@ -57,18 +62,22 @@ class DecisionNotHeldError(Exception):
 
 
 class Priced:
-    """``inner``, asked only once the running call holds ``decision_cost_usd`` for it."""
+    """``inner``, asked only once the running call holds ``decision_cost_usd`` for it, and named as ``inner`` is."""
 
-    def __init__(self, inner: Any, decision_cost_usd: float) -> None:
+    def __init__(self, inner: Any, decision_cost_usd: float, name: str | None = None) -> None:
         self._inner, self._price = inner, decision_cost_usd
-        for name in _SHOWN:
-            if (value := getattr(inner, name, None)) is not None:
-                setattr(self, name, value)
+        self.router_name = name
+        for shown in _SHOWN:
+            if (value := getattr(inner, shown, None)) is not None:
+                setattr(self, shown, value)
+        self._limit: Any = ROUTER_TIMEOUT_S if (limit := getattr(inner, ROUTER_TIMEOUT_ATTR, None)) is None else limit
+        if isinstance(self._limit, int | float) and not isinstance(self._limit, bool) and self._limit > 0:
+            self.timeout_s = self._limit + HOLD_WAIT_S  # a limit the library refuses stays shown, as declared
 
     async def aroute(self, req: RouteRequest) -> Any:
         """``inner``'s decision, its price held first.
 
-        ``inner`` is given the time left once the hold is written, so the decider's own wait ends in time.
+        ``inner`` is given its own time limit, or the time left once the hold is written when that is less.
 
         Raises:
             DecisionNotHeldError: no call is in force, its budget refused the price, or writing the hold used up
@@ -79,9 +88,10 @@ class Priced:
         if asked is None:
             raise DecisionNotHeldError(MSG_DECISION_NOT_HELD)
         if (left := req.deadline_s - (time.perf_counter() - started)) <= 0:
+            log.warning(LOG_HOLD_TOO_SLOW)
             raise DecisionNotHeldError(MSG_DECISION_NOT_HELD)  # its hold, left unmarked, is given back
         asked()  # a hold this call stopped waiting for stays unmarked, and is given back
-        req = replace(req, deadline_s=left)
+        req = replace(req, deadline_s=min(left, self._limit))
         if callable(aroute := getattr(self._inner, "aroute", None)):
             return await aroute(req)
         # a router can be a plain function; a coroutine one's answer is awaited by the library
@@ -96,7 +106,7 @@ class Priced:
 
 def _priced(*, inner: str, decision_cost_usd: float, inner_config: dict[str, Any] | None = None) -> Priced:
     built = resolve_router(inner, inner_config)[1]
-    return Priced(built, decision_cost_usd)
+    return Priced(built, decision_cost_usd, inner.strip())
 
 
 register_router(PRICED_ROUTER, _priced)

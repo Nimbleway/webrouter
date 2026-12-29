@@ -10,6 +10,7 @@ short blocking write to the ledger. A priced network router's decision is held a
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,9 +23,17 @@ from sqlalchemy import Engine
 
 from web_router.routing import Attempt, AttemptResult
 from web_router_gateway.budgets import estimate_micros, renew
-from web_router_gateway.execution.constants import DECIDED, DECISION_HOLD, FALLBACK_HOLD, HOLD_SECONDS
+from web_router_gateway.execution.constants import (
+    DECIDED,
+    DECISION_HOLD,
+    FALLBACK_HOLD,
+    HOLD_SECONDS,
+    LOG_DECISION_NOT_HELD,
+)
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.hold import Hold
+
+log = logging.getLogger(__name__)
 
 Reserve = Callable[[str, int, datetime], None]
 """Reserves a hold by id and amount at a time, or raises :class:`ExecutionError`."""
@@ -67,17 +76,20 @@ class AttemptHolds:
         micros = estimate_micros(Decimal(str(price_usd)))
         cheapest = min(self.hold.prices.values(), default=0)
         if self.hold.cap_micros is not None and self.spent() + micros + cheapest > self.hold.cap_micros:
+            log.info(LOG_DECISION_NOT_HELD, "per_call_cap")
             return None
         taken = Taken(DECISION_HOLD.format(request_id=self.taken[0].id, n=next(self._numbers)), micros)
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
-        except ExecutionError:
+        except ExecutionError as error:  # a refusal, or a budget store that cannot be reached
+            log.warning(LOG_DECISION_NOT_HELD, error.code.value)
             return None
         with self._lock:
             if not self._closed:
                 self.decisions.append(taken)
                 return partial(setattr, taken, "attempt", DECIDED)
         self._release(taken.id)
+        log.info(LOG_DECISION_NOT_HELD, "call_settled")
         return None
 
     def close(self) -> list[Taken]:

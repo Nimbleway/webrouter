@@ -51,6 +51,9 @@ MSG_PROFILE_UNPRICED = (
     "costs in US dollars, 0 or more"
 )
 MSG_DECISION_NOT_HELD = "the decider was not asked: no call held the price of its decision"
+HOLD_WAIT_S = 0.5
+"""Seconds a priced router has, on top of its decider's own limit, to write the hold of its decision."""
+LOG_HOLD_TOO_SLOW = "a priced decider was not asked: writing its hold took the router's time; the hold is given back"
 MSG_BAD_ENV_NAME = "env: must name an environment variable (letters, digits and underscores)"
 MSG_BAD_FILE_PATH = "file: must give an absolute path"
 MSG_ENV_UNSET = "{name} is not set or is empty"

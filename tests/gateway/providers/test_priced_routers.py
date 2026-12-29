@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Iterator
 from typing import Any
@@ -69,7 +70,7 @@ async def test_the_priced_router_shows_its_inner_routers_time_limit_and_closes_i
     register_router("closing", lambda: inner)
     try:
         priced = _priced(inner="closing", decision_cost_usd=0.5)
-        assert isinstance(priced, Priced) and priced.timeout_s == 2.0
+        assert isinstance(priced, Priced) and priced.timeout_s == 2.5  # and half a second to write its hold
         priced.close()
         await priced.aclose()
     finally:
@@ -77,25 +78,60 @@ async def test_the_priced_router_shows_its_inner_routers_time_limit_and_closes_i
     assert closed == ["close", "aclose"]
 
 
-def _slow_hold(marked: list[str]) -> Decide:
-    """A decision hold that takes 50 ms to write, and records the decision marked asked."""
+def _slow_hold(marked: list[str], seconds: float = 0.15) -> Decide:
+    """A decision hold that takes ``seconds`` to write, and records the decision marked asked."""
 
     def decide(_price: float) -> Any:
-        time.sleep(0.05)
+        time.sleep(seconds)
         return lambda: marked.append("asked")
 
     return decide
 
 
-async def test_the_inner_router_is_given_the_time_left_once_its_hold_is_written() -> None:
-    shown, marked = Shown(RouteDecision(attempts=["search:vendor-b"])), []
+def _request(deadline_s: float) -> RouteRequest:
+    return RouteRequest(prompt="q", candidates=(), deadline_s=deadline_s)
+
+
+@pytest.mark.parametrize(("deadline_s", "given"), [(0.7, 0.2), (0.25, 0.1)], ids=["own limit", "time left"])
+async def test_the_decider_keeps_its_own_time_limit_while_its_hold_is_written(deadline_s: float, given: float) -> None:
+    shown, marked = Shown(RouteDecision(attempts=["search:vendor-b"]), timeout_s=0.2), list[str]()
+    priced = Priced(shown, 0.5)
     with deciding(_slow_hold(marked)):
-        await Priced(shown, 0.5).aroute(RouteRequest(prompt="q", candidates=(), deadline_s=1.0))
-    assert marked == ["asked"] and 0 < shown.reqs[0].deadline_s <= 0.95
+        await priced.aroute(_request(deadline_s))
+    assert priced.timeout_s == pytest.approx(0.7) and marked == ["asked"]
+    assert shown.reqs[0].deadline_s == pytest.approx(given, abs=0.05)
 
 
-async def test_a_hold_that_uses_up_the_routers_time_leaves_the_decision_unasked_and_unmarked() -> None:
-    shown, marked = Shown(), []
-    with deciding(_slow_hold(marked)), pytest.raises(DecisionNotHeldError):
-        await Priced(shown, 0.5).aroute(RouteRequest(prompt="q", candidates=(), deadline_s=0.01))
-    assert not marked and not shown.reqs
+async def test_a_hold_that_uses_up_the_routers_time_leaves_the_decision_unasked_and_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    shown, marked = Shown(), list[str]()
+    with deciding(_slow_hold(marked, 0.05)), pytest.raises(DecisionNotHeldError):
+        await Priced(shown, 0.5).aroute(_request(0.01))
+    assert not marked and not shown.reqs and "writing its hold took the router's time" in caplog.text
+
+
+@pytest.mark.parametrize(("own", "named"), [(None, "acme"), ("acme v2", "acme v2")])
+def test_a_priced_router_is_named_as_its_inner_router(own: str | None, named: str) -> None:
+    assert Priced(Shown(router_name=own), 0.5, "acme").router_name == named
+
+
+@pytest.mark.parametrize("blocking", ["hold", "decider"])
+async def test_neither_the_hold_nor_a_plain_decider_blocks_the_event_loop(blocking: str) -> None:
+    ticks: list[float] = []
+
+    async def tick() -> None:
+        while True:
+            ticks.append(time.perf_counter())
+            await asyncio.sleep(0.01)
+
+    class Slow(Shown):
+        def route(self, req: RouteRequest) -> RouteDecision:
+            time.sleep(0.15 if blocking == "decider" else 0)
+            return super().route(req)
+
+    ticking = asyncio.create_task(tick())
+    with deciding(_slow_hold([], 0.15 if blocking == "hold" else 0)):
+        await Priced(Slow(timeout_s=1.0), 0.5).aroute(_request(2.0))
+    ticking.cancel()
+    assert len(ticks) >= 5  # the loop kept running while the hold or the decider blocked its thread

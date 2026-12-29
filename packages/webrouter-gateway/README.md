@@ -579,11 +579,14 @@ teams:
   cheapest backend after it. Nothing is then sent to it. In a `fallback`, each priced member is held on its
   own: one that cannot be held is passed over, and the next member is asked, its own price held first. When no
   router decides, the call runs on the library's own `auto` order. Once asked, the decision is charged its
-  price, even when the call then sends nothing or every vendor fails. A decision held but never asked is given
-  back. The decider gets the router's time left once the hold is written, and is not asked when none is left.
-  An asked decision counts toward the key's per-call cap and toward the cost the call reports, in
-  `X-WebRouter-Cost-Usd` and the MCP `cost`. `webrouter-gateway team-usage` lists it under the outcome
-  `decided`.
+  price, even when the call then sends nothing or every vendor fails. When every vendor then refuses the
+  request before it is sent, the error says the decision was billed and is not retryable, and a retry with the
+  same retry key gets 409 `already_completed`. A decision held but never asked is given back. The decider
+  keeps its own time limit: the router gets 0.5 s more to write the hold. A hold that takes longer is given
+  back and the decider is not asked. Each decision not held is logged with why: `per_call_cap`, the budget's
+  code, or `call_settled`. An asked decision counts toward the key's per-call cap and toward the cost the call
+  reports, in `X-WebRouter-Cost-Usd` and the MCP `cost`. `webrouter-gateway team-usage` lists it under the
+  outcome `decided`.
 - **A built-in network decider's key is the profile's `secret`**, an `env:` or `file:` reference like a
   credential's. Gateway routers never read keys from the Gateway's environment, and `options` cannot hold
   `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
