@@ -11,18 +11,26 @@ from collections import Counter
 
 from web_router.types import ExtractResponse
 
-_ADDRESS = r"(?:https?:|/|\.{1,2}/|#|mailto:|tel:|javascript:|data:)(?:[^()\s]|\([^()\s]*\)){0,4000}"
+_NESTED = r"\((?:[^()\s]|\([^()\s]{0,1000}\)){0,1000}\)"
+_ADDRESS = rf"(?:https?:|/|\.{{1,2}}/|#|mailto:|tel:|javascript:|data:)(?:[^()\s]|{_NESTED}){{0,4000}}"
 _TITLE = r"(?:\"([^\"]{0,1000})\"|'([^'\n]{0,1000})')"
 _TARGET = rf"\(<?{_ADDRESS}>?(?:\s+{_TITLE})?\s*\)"
-_IMAGE = re.compile(rf"!\[([^\]\n]{{0,1000}})\]{_TARGET}")
-_LINK = re.compile(
-    rf"\[((?:[^\[\]]|\[[^\[\]\n]{{0,200}}\]){{0,1000}})\]{_TARGET}"
-)  # a reader may break a link's words over lines
+_CODE = (
+    r"^[ \t]*(?P<fence>`{3,}|~{3,})[^\n]*\n(?s:.*?)(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|(?<!`)(?P<ticks>`+)(?!`)(?s:.{1,1000}?)(?<!`)(?P=ticks)(?!`)"
+)
+_IMAGE = re.compile(rf"(?<!\\)!\[((?:\\?[^\]\\\n]|\\[\]\\]){{0,1000}})\]{_TARGET}|{_CODE}", re.MULTILINE)
+_LINK = re.compile(  # a reader may break a link's words over lines
+    rf"(?<!\\)\[((?:\\?[^\[\]\\]|\\[\[\]\\]|\[[^\[\]\n]{{0,200}}\]){{0,1000}})\]{_TARGET}|{_CODE}", re.MULTILINE
+)
 _WORD = re.compile(r"[^\W_]+")
 
 
 def _words(found: re.Match[str]) -> str:
-    """The words of a link or image, then its title's when that says more, kept apart from the text beside it."""
+    """The words of a link or image, then its title's when that says more, kept apart from the text beside it.
+    A code sample is left whole."""
+    if found["fence"] or found["ticks"]:
+        return found[0]
     text, start, end = found.string, found.start(), found.end()
     title = (found[2] or found[3] or "").strip()
     says_more = Counter(_WORD.findall(title.casefold())) - Counter(_WORD.findall(found[1].casefold()))
@@ -35,15 +43,17 @@ def without_addresses(text: str) -> str:
     """``text`` with each link and image cut to its words.
 
     Only a target that looks like an address is taken for a link, so code such as ``handlers[name](event)`` stays.
+    So does a link that a code sample or a backslash shows as text.
     """
     return _LINK.sub(_words, _IMAGE.sub(_words, text))
 
 
 def pages_without_addresses(response: ExtractResponse) -> ExtractResponse:
-    """``response`` with each page's text :func:`without_addresses`, but one read as HTML: its markup was asked for."""
+    """``response`` with each page's text :func:`without_addresses`, but one read as HTML, whose markup was asked for,
+    or as plain text, which has no markup to cut."""
     documents = [
         document
-        if document.format == "html"
+        if document.format in ("html", "text")
         else document.model_copy(update={"content": without_addresses(document.content)})
         for document in response.documents
     ]

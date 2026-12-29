@@ -48,6 +48,15 @@ RAW = [{"content": MENU}]
         ("handlers[name](event) and f[0](x)", "handlers[name](event) and f[0](x)"),
         ("plain https://example.com/page stays", "plain https://example.com/page stays"),
         ("[open [ (https://example.com)", "[open [ (https://example.com)"),
+        ("write `[docs](https://example.com)` here", "write `[docs](https://example.com)` here"),
+        ("``a ` [b](/c)`` [d](/e)", "``a ` [b](/c)`` d"),
+        ("```md\n[docs](/d)\n![i](/i.png)\n```\n[after](/a)", "```md\n[docs](/d)\n![i](/i.png)\n```\nafter"),
+        ("~~~\n[docs](/d)\n~~~\n[after](/a)", "~~~\n[docs](/d)\n~~~\nafter"),
+        ("[`run()`](https://example.com/run) and `x`", "`run()` and `x`"),
+        (r"\[docs](https://example.com)", r"\[docs](https://example.com)"),
+        (r"[a \] b](https://example.com)", r"a \] b"),
+        (r"![a \] b](https://example.com/i.png)", r"a \] b"),
+        ("[paper](https://example.com/a_(b_(c)))", "paper"),
     ],
 )
 def test_links_and_images_keep_their_words_apart_and_lose_their_addresses(text: str, shown: str) -> None:
@@ -107,8 +116,10 @@ async def test_several_long_pages_leave_their_addresses_out_too(monkeypatch: pyt
 
 
 @pytest.mark.usefixtures("no_keys")
-async def test_a_page_read_as_html_stays_as_it_came(monkeypatch: pytest.MonkeyPatch) -> None:
-    shaped = await ok_on(_reading(monkeypatch, MENU, page_format="html"), MCP_TOOL_EXTRACT, urls=[URL], format="html")
+@pytest.mark.parametrize("page_format", ["html", "text"])
+async def test_a_page_read_as_html_or_text_stays_as_it_came(monkeypatch: pytest.MonkeyPatch, page_format: str) -> None:
+    tools = _reading(monkeypatch, MENU, page_format=page_format)
+    shaped = await ok_on(tools, MCP_TOOL_EXTRACT, urls=[URL], format=page_format)
     assert ADDRESS in shaped["documents"][0]["content"] and MCP_MSG_NO_ADDRESSES not in shaped["note"]
 
 
