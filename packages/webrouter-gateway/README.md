@@ -195,8 +195,9 @@ browser:
   site's frame in `browser_snapshot` and `browser_screenshot`, and can click and type in it. `browser_read` returns
   nothing from inside a frame.
 - **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
-  the vendor may have begun to solve a CAPTCHA on it. The session's tab leaves the page. A tab that opened there by
-  itself is closed, at the next action at the latest.
+  the vendor may have begun to solve a CAPTCHA on it. An action that was already waiting for an element when the page
+  redirected may also have clicked or typed on that page before it was refused. The session's tab then leaves the
+  page. A tab that opened there by itself is closed, at the next action at the latest.
 - **A page can also move by itself between two actions**, or open a tab that goes elsewhere. The next action is then
   refused without being run, every other tab is closed and the session's tab starts again from a blank page.
 
