@@ -96,7 +96,8 @@ The tool ignores provider keys in the server's environment.
 Some providers do not work here:
 
 - `exa` works for searches only, because it cannot return pages as Markdown.
-- `oxylabs`, `brightdata` and `agentcore` need a second value, and the tool has no setting for it.
+- `oxylabs`, `brightdata` and `agentcore` do not work. Each needs more than a key for the calls it
+  serves, and the tool has no setting for the rest.
 
 Most providers need a key once you name them, even those that WebRouter uses without a key by default.
 `exa-mcp` for searches and `jina` for pages work without one.
@@ -123,6 +124,7 @@ Most providers need a key once you name them, even those that WebRouter uses wit
 - Open WebUI stores tool settings, keys included, as plain text by default. To
   [encrypt them](https://docs.openwebui.com/reference/plugins/arguments-and-valves#encrypting-valve-values-at-rest),
   set `ENABLE_VALVE_ENCRYPTION=true` and a fixed `WEBUI_SECRET_KEY` on the server, then save the settings
-  again. If the secret key changes, Open WebUI cannot read the saved settings and uses the defaults.
+  again. If the secret key changes, Open WebUI cannot read the saved settings. The tool then uses the
+  defaults, so enter your provider and key again.
 
 [Back to Integrations](/integrations/overview).
