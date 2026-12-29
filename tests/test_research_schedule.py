@@ -1,4 +1,4 @@
-"""How soon a finished research run is noticed, and how many status calls that takes. Nothing here sleeps."""
+"""How soon a finished job is noticed, and how many status calls that takes. Nothing here sleeps."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.conftest import FakeResearchProvider
+from tests.conftest import FakeBrowseProvider, FakeResearchProvider
 from web_router.constants import RESEARCH_POLL_MAX_INTERVAL
 from web_router.providers import base
-from web_router.types import ResearchRequest
+from web_router.types import BrowseRequest, ResearchRequest
 
 
 @pytest.fixture
@@ -41,3 +41,12 @@ async def test_a_finished_run_is_noticed_soon_without_many_status_calls(slept: l
         in_first_minute += waited <= 60
     assert in_first_minute <= 15
     assert max(slept) == RESEARCH_POLL_MAX_INTERVAL
+
+
+def test_a_browse_task_keeps_the_gaps_of_any_job(slept: list[float]) -> None:
+    provider = type("Slow", (FakeBrowseProvider,), {"polls_before_done": 8})()
+
+    provider.browse(BrowseRequest(task="find the opening hours"), timeout=None)
+
+    assert slept[:4] == [2.0, 3.0, 4.5, 6.75]
+    assert slept[-1] == 15.0

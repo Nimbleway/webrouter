@@ -1133,8 +1133,8 @@ class BrowseProvider(_BrowseReattach, JobProvider[BrowseRequest, BrowseProgress,
 class BrowseJob(Job[BrowseRequest, BrowseProgress, BrowseResponse]):
     """A browse task in progress, and the handle you wait on.
 
-    Returned by :meth:`WebRouter.submit_browse`, and polled, waited on and
-    cancelled exactly as a :class:`ResearchJob` is.
+    Returned by :meth:`WebRouter.submit_browse`, and waited on and cancelled
+    as a :class:`ResearchJob` is, with polls that back off faster.
     """
 
     default_timeout = BROWSE_TIMEOUT
