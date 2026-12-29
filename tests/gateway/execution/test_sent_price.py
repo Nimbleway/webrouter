@@ -129,3 +129,12 @@ def test_an_attempt_is_held_at_no_less_than_its_listed_price_and_as_the_policy_s
     hold = plan_hold(estimated("search", [listed], 0.0, None), Grant(SET), policy)
     with price_snapshot(deep_prices()):  # vendor-a lists 0.001 here, below its 0.002 in the estimate
         assert hold.sent_price(sent("vendor-a", **options)) == held
+
+
+def test_deny_passes_over_an_attempt_unpriced_as_sent_under_a_per_call_cap_holding_nothing() -> None:
+    reserved: list[tuple[str, int]] = []
+    taken = holds(Hold(1000, None, LISTED, cap_micros=5000, deny=True), reserved)
+    with price_snapshot(deep_prices()):
+        assert not taken.could_run(sent("vendor-a", provider_options={"tier": "x"}))
+        assert not taken.before(sent("vendor-a", provider_options={"tier": "x"}))
+    assert reserved == [] and taken.taken[0].attempt is None
