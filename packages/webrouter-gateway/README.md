@@ -181,6 +181,7 @@ browser:
 
 - **The agent asks per session**, with `browser_open`'s `solve_captchas: true`. Without a `captcha` section the
   argument is not listed, and is refused. No other permission is needed: every key that may open a session may ask.
+  The library's own `browser_open` needs the user's consent for this; here, your `captcha` section stands in for it.
 - **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
   the minutes of each such session: to the hold when it opens and to the charge when it ends, also when that is
   all 10 minutes. An open that the vendor clearly refuses still costs nothing. The Gateway does not read what a
