@@ -28,14 +28,14 @@ The Gateway is not on PyPI yet, so `uv` installs it from the WebRouter repositor
 To try it without installing anything, `uvx` runs it once:
 
 ```bash
-uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@942b47c17b3515a28d13bfb2b40781a0741d737e#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
+uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@731eb2c3d41885a573e91a59ce4591f5d1e74b21#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
 ```
 
 It prints the Gateway's version, built from the commit named after `@` in about 20 seconds.
 For the steps below, install it as a command instead, so each step starts at once:
 
 ```bash
-uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@942b47c17b3515a28d13bfb2b40781a0741d737e#subdirectory=packages/webrouter-gateway"
+uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@731eb2c3d41885a573e91a59ce4591f5d1e74b21#subdirectory=packages/webrouter-gateway"
 webrouter-gateway --version
 ```
 
@@ -75,8 +75,9 @@ export WEB_ROUTER_GATEWAY_CONFIG="$PWD/gateway.yaml"
 webrouter-gateway export-config
 ```
 
-`export-config` prints the configuration back, with `env:EXA_API_KEY` still as a reference. A typo
-in the file is reported here, by where it is.
+`export-config` prints the configuration back, with `env:EXA_API_KEY` still as a reference. A
+misspelled field, or a set naming an undefined credential, is reported here by where it is. A
+misspelled vendor name is not: calls then answer 503 `credentials_unavailable`.
 
 ## 4. Create the database and the first keys
 
@@ -90,7 +91,7 @@ webrouter-gateway admin keys create first-key --limit 1 --period day
   first.
 - `admin bootstrap` prints the admin key, which opens the admin listener only.
 - `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. Without
-  `--limit`, a key has no budget and can spend without a cap.
+  `--limit`, a key has no budget: it can spend without a cap, and its spend is not counted.
 
 Each key is printed once and only its hash is kept, so copy both now. Set the virtual key for the next
 step:
@@ -111,7 +112,8 @@ grep serving gateway.log
 
 The loop waits for the readiness probe to answer, and prints the log instead if `up` exits. The
 last line reads `serving data on 127.0.0.1:4000 and admin on 127.0.0.1:4001`, then the schema version. An unset variable
-that a credential names is warned about here, and the calls that need it fail until `up` restarts.
+that a credential names is warned about here, and every call through a credential set that names it
+fails until `up` restarts.
 
 ## 6. Make a charged search
 
@@ -145,7 +147,7 @@ amount. The admin reads any key on the admin listener, with the admin key:
 curl -s http://127.0.0.1:4001/admin/v1/keys/first-key/usage -H "Authorization: Bearer wra_..."
 ```
 
-Once the budget is spent, the key's calls are refused before any vendor is called. On SQLite, one
+A call whose estimate is more than what is left of the budget is refused before any vendor is called. On SQLite, one
 process owns the database: while `up` runs, read usage through the admin listener as above, not with
 `webrouter-gateway admin keys usage`.
 
@@ -182,13 +184,14 @@ as a REST call. Over MCP the Gateway picks the vendor itself.
 kill %1
 ```
 
-The Gateway waits up to 10 seconds for open calls, takes up to 10 more to settle any it cut off,
-then exits. To start over, delete `data/`: it holds every key, budget and charge.
+The Gateway waits up to 10 seconds for open calls and up to 10 more to settle any it cut off. With
+a background budget check running, a stop takes up to 22 seconds in all. To start over, delete `data/`: it holds every key, budget and charge.
 
 ## Run it with Docker
 
-The Gateway's image serves callers only behind a TLS proxy: `up` in a plain container refuses to bind
-anything but loopback, and exits with code 2. [Docker Compose with HTTPS](/gateway/compose) runs it
+The Gateway's image serves callers only behind a TLS proxy. In a plain container, `up` serves on the
+container's own loopback, which a published port cannot reach, and with `WEB_ROUTER_GATEWAY_HOST=0.0.0.0`
+and no trusted proxy it exits with code 2. [Docker Compose with HTTPS](/gateway/compose) runs it
 with Caddy in front.
 
 ## Next steps

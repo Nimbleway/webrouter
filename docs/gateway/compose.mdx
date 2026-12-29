@@ -71,8 +71,10 @@ The first `up` builds the image, then reports each service `Healthy`. The last l
 local CA, and `root.crt` is that CA: give it to every client of this stack.
 
 On a real host, point a DNS name at it and export `WEB_ROUTER_GATEWAY_DOMAIN` before `up`. Caddy then
-gets a certificate from Let's Encrypt. Skip the `root.crt` line, and in every command on this page call
-`https://` and your domain in place of `https://localhost`, without `--cacert root.crt`.
+gets a certificate from Let's Encrypt. Export the domain in every shell that runs `docker compose`, or
+put it in `.env`: without it, the next `up` recreates Caddy for `localhost`. Skip the `root.crt` line,
+and in every command on this page call `https://` and your domain in place of `https://localhost`,
+without `--cacert root.crt`.
 
 ## 4. Create the keys
 
@@ -129,7 +131,7 @@ from the file, then recreate the containers and wait until they are healthy:
 
 ```bash
 (umask 077 && grep -v '^EXA_API_KEY=' gateway.env > gateway.env.new; mv gateway.env.new gateway.env)
-docker compose up -d --wait --force-recreate gateway
+docker compose up -d --wait
 ```
 
 The Gateway and its migration step start again without the variable, and the key is kept only

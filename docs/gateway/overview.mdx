@@ -34,8 +34,11 @@ a key of their own that you can cap and disable.
 
 - The data listener, on `127.0.0.1:4000` by default, serves the REST API under `/v1` and MCP at
   `/mcp` to callers with a virtual key. `GET /v1/openapi.json` lists the routes.
-- The admin listener, on `127.0.0.1:4001`, serves the key API at `/admin/v1/keys` and `/metrics`.
-  It binds loopback only.
+- The admin listener, on `127.0.0.1:4001`, serves the key and team API under `/admin/v1`, and
+  `/metrics` once a scrape token is set. It binds loopback only.
+
+Every change made through the admin API or the `admin` commands is recorded in the database's audit
+log.
 
 The Gateway does not terminate TLS. It binds the data listener to anything but loopback only behind
 a TLS proxy it trusts, which the Compose setup provides.
@@ -53,6 +56,10 @@ calls with no listed price run unmetered.
   charged search. The listeners stay on loopback.
 - [Docker Compose with HTTPS](/gateway/compose): Caddy, the Gateway and PostgreSQL on one host,
   with backups and encrypted credentials.
+- OpenTofu or Terraform examples for
+  [Google Cloud Run](https://github.com/Nimbleway/webrouter/tree/main/deploy/terraform/examples/google-cloud-run)
+  and [AWS ECS Fargate](https://github.com/Nimbleway/webrouter/tree/main/deploy/terraform/examples/aws-ecs),
+  each with managed PostgreSQL. Neither has been run in its cloud yet.
 
 The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md)
 is the full reference: every `gateway.yaml` section, limits, timeouts, MCP, metrics and the master key.
