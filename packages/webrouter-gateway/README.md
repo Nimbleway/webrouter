@@ -467,7 +467,7 @@ team one with `profile`:
 
 ```yaml
 routing:
-  external_deciders: false
+  external_routers: false
   profiles:
     - { id: cheap, router: optimize_for, options: { optimize_for: cost } }
     - id: ranked
@@ -493,7 +493,7 @@ teams:
   `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
   whatever the switch. A router name an application registered itself, `fallback` and `auto`
   included, counts as a network router.
-- **Every other router needs `external_deciders: true`.** That covers `remote`, `llm`, `gemini` and
+- **Every other router asks an outside service and needs `external_routers: true`.** That covers `remote`, `llm`, `gemini` and
   `systemone`, a self-hosted endpoint on the same host included, any installed plugin router, and a
   `fallback` with any such member. While the switch is off, a routed call on such a profile is refused with
   `routing_unavailable` (503), and nothing is sent to the decider or to any vendor. A call that names its

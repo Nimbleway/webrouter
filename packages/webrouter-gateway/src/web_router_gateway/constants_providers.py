@@ -43,7 +43,9 @@ MSG_SECRET_MISSING = "a secret of the requested credential set cannot be read; c
 MSG_UNKNOWN_VENDOR = "a credential of the requested set names a vendor that is neither a backend nor a data API"
 MSG_UNKNOWN_VALUE = "a credential of the requested set names a value its vendor does not take; {vendor} takes {known}"
 MSG_VENDOR_TWICE = "the requested credential set holds two credentials for one vendor; keep one"
-MSG_DECIDERS_OFF = "the routing profile asks a decider over the network, and gateway.yaml sets external_deciders off"
+MSG_EXTERNAL_ROUTERS_OFF = (
+    "the routing profile's router asks a service over the network, and gateway.yaml sets external_routers off"
+)
 MSG_BACKEND_NOT_HELD = "the call names a backend the credential set does not hold, and gateway.yaml sets keyless off"
 MSG_POOL_FULL = "all {cap} pooled routers are in use; retry once a call ends"
 MSG_POOL_CLOSED = "the router pool is closed; the Gateway is shutting down"

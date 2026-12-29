@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from tests.gateway.providers.test_profiles import FREE, _config
 from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config.routers import router_arguments
-from web_router_gateway.constants_providers import MSG_DECIDERS_OFF
+from web_router_gateway.constants_providers import MSG_EXTERNAL_ROUTERS_OFF
 from web_router_gateway.providers.profiles import profile_refusal
 
 TAKEN = [
@@ -42,7 +42,7 @@ def _priced(profile: dict[str, Any]) -> dict[str, Any]:
 def test_a_local_name_a_registered_factory_took_over_may_decide_anywhere(taken: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="decision_cost_usd: 0"):
         _config(taken, external=True)
-    assert profile_refusal(_config(taken), "p") == MSG_DECIDERS_OFF
+    assert profile_refusal(_config(taken), "p") == MSG_EXTERNAL_ROUTERS_OFF
     assert profile_refusal(_config(_priced(taken), external=True), "p") is None
 
 
