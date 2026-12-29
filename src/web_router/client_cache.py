@@ -27,10 +27,14 @@ from web_router.constants_cache_messages import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_typed import InvalidParameterError
+from web_router.hooks_attempts import policing
 from web_router.types_cache_info import CacheInfo
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from web_router.hooks import PolicyHook
+    from web_router.types import ExtractResponse
 
 _ResponseT = TypeVar("_ResponseT")
 
@@ -51,6 +55,7 @@ class RouterCache:
     """The cache a router was built with, shared by both routers."""
 
     _cache: Cache | None
+    _hooks: tuple[PolicyHook, ...]
     _cache_owned: bool
     _async_cache = False
 
@@ -59,11 +64,20 @@ class RouterCache:
         """The cache this router looks up before it calls a vendor, or None when it has none."""
         return self._cache
 
+    def _policed(self) -> bool:
+        """Whether policy hooks check this call, which then neither reads nor writes the cache (:func:`.policing`)."""
+        return bool(self._hooks) or policing()
+
     def _bypassed(self, response: _ResponseT, reason: str) -> _ResponseT:
         """``response``, answered without the cache this router has, saying why; unchanged with no cache."""
         if self._cache is None:
             return response
         return cast("_ResponseT", marked(cast("Any", response), CacheInfo(status="bypass", reason=reason)))
+
+    def _bypassed_pages(self, response: ExtractResponse, reason: str) -> ExtractResponse:
+        """An extract answered without the cache this router has, each page saying why."""
+        info = CacheInfo(status="bypass", reason=reason)
+        return response.model_copy(update={"documents": [marked(page, info) for page in response.documents]})
 
     def _init_cache(self, cache: CacheArg, then: Callable[[], None]) -> None:
         """Build or take the router's cache, in the router's environment, and finish building the router with ``then``:

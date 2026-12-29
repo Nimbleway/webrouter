@@ -1127,6 +1127,7 @@
                   "target",
                   "local",
                   "upstream",
+                  "policy",
                   "network_blocked",
                   "unreachable"
                 ],

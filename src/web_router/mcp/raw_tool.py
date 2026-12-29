@@ -24,6 +24,7 @@ from web_router.constants_mcp_browser import MCP_MSG_BROWSER_READ_CUT_RAW
 from web_router.constants_mcp_context import (
     MCP_ARG_OFFSET,
     MCP_MSG_NO_RAW,
+    MCP_MSG_RAW_CHECKING,
     MCP_MSG_RAW_NEXT_PAGE,
     MCP_MSG_RAW_PAGE,
 )
@@ -62,6 +63,8 @@ async def fetch_raw_tool(tools: WebRouterTools, arguments: Mapping[str, Any]) ->
     page of a read page's text instead of its payload.
     """
     record = tools.record(MCP_TOOL_FETCH_RAW, arguments)
+    if record.handle in tools.store.checking:
+        raise ValueError(MCP_MSG_RAW_CHECKING.format(handle=record.handle))
     as_text: object = arguments.get(MCP_ARG_TEXT)
     if as_text is not None and not isinstance(as_text, bool):
         raise ValueError(MCP_MSG_TEXT_NOT_BOOLEAN.format(name=MCP_ARG_TEXT, value=as_text))
