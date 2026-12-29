@@ -16,12 +16,9 @@ for file in "$dir"/*; do
   verify "$@" "$file"
   cp "$file" "$changed"
   printf x >> "$changed"
-  if said=$(verify "$@" "$changed" 2>&1); then
-    echo "::error::cosign accepted a changed $file"
-    exit 1
-  fi
+  said=$(verify "$@" "$changed" 2>&1) || true
   if [[ "$said" != *"digests do not match"* ]]; then
-    echo "::error::cosign refused a changed $file for another reason: $said"
+    echo "::error::cosign did not refuse a changed $file for its digest. It said: $said"
     exit 1
   fi
   echo "refused, as it should be: a changed $file"

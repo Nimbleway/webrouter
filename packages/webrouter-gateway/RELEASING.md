@@ -12,6 +12,8 @@ A run builds four files:
 - `webrouter-gateway-image-linux-amd64.tar.gz`: the image, for `docker load`
 - `webrouter-gateway-image.spdx.json`: the SBOM, a list of the packages found in the image
 
+The browser worker's image is not part of a release.
+
 ## Verify a download
 
 Install [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3. Then, in the folder that holds

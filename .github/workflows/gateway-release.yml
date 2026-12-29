@@ -66,6 +66,8 @@ jobs:
           uv venv "$RUNNER_TEMP/clean"
           uv pip install --no-sources --python "$RUNNER_TEMP/clean/bin/python" "${wheels[@]}"
           "$RUNNER_TEMP/clean/bin/webrouter-gateway" --help
+          # --help does not load the MCP server, which needs more of the library.
+          "$RUNNER_TEMP/clean/bin/python" -c "import web_router_gateway.mcp"
           if [ "$LOCAL_LIBRARY" = false ]; then
             version=$("$RUNNER_TEMP/clean/bin/python" -c "import web_router; print(web_router.__version__)")
             echo "library=$version" >> "$GITHUB_OUTPUT"
@@ -77,6 +79,7 @@ jobs:
         run: |
           docker build -f packages/webrouter-gateway/Dockerfile --build-arg LIBRARY_VERSION -t webrouter-gateway:release .
           docker run --rm webrouter-gateway:release --help
+          docker run --rm --entrypoint python webrouter-gateway:release -c "import web_router_gateway.mcp"
           docker save webrouter-gateway:release | gzip > dist/webrouter-gateway-image-linux-amd64.tar.gz
           docker load -i dist/webrouter-gateway-image-linux-amd64.tar.gz
 
@@ -141,7 +144,7 @@ jobs:
           subject-path: dist/*
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: v3.1.7 # the first with --rekor-threshold
+          cosign-release: v3.1.7
       - name: Files verify as signed by this workflow on this tag, and a changed one is refused
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
