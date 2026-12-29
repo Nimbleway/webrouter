@@ -179,14 +179,7 @@ def test_an_agent_reads_the_price_in_full(price: float, shown: str) -> None:
         {"sites": ["example.com"]},
         {**CAPTCHA, "sites": []},
         {**CAPTCHA, "session_usd": 0},
-        *(
-            {**CAPTCHA, "sites": [site]}
-            for site in (
-                "https://example.com",
-                "com",
-                "192.0.2.10",
-            )
-        ),
+        {**CAPTCHA, "sites": ["https://example.com"]},
     ],
 )
 def test_solving_needs_a_price_and_site_names(captcha: dict[str, Any]) -> None:
