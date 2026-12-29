@@ -1,6 +1,6 @@
 """Why no vendor could take a call, said so its caller can fix it: the option or vendor at fault, and what to do.
 
-``details.fields`` names options and ``details.provider`` a vendor, that one only when the caller named it and it is
+``details.fields`` names options and ``details.vendor`` a vendor, that one only when the caller named it and it is
 a name the library knows; a value the caller sent is never echoed. ``details.reason`` says why a vendor cannot run.
 """
 
@@ -52,15 +52,15 @@ def unsupported(fields: list[str], call: Call) -> ApiError:
         message = c.MSG_NO_VENDOR_TAKES.format(fields=names)
         return ApiError(ApiCode.UNSUPPORTED_PARAMETER, message, {"fields": fields})
     message = c.MSG_VENDOR_TAKES_NOT.format(vendor=vendor, fields=names)
-    return ApiError(ApiCode.UNSUPPORTED_PARAMETER, message, {"fields": fields, c.PROVIDER_FIELD: vendor})
+    return ApiError(ApiCode.UNSUPPORTED_PARAMETER, message, {"fields": fields, c.VENDOR_FIELD: vendor})
 
 
 def vendor_refused(call: Call, reason: str, message: str) -> ApiError:
     """The refusal of the vendor ``call`` names, for ``reason``; an unknown one is not named back."""
     vendor = backend(call.provider)
-    details = {"fields": [c.PROVIDER_FIELD], "reason": reason}
+    details = {"fields": [c.VENDOR_FIELD], "reason": reason}
     if vendor in every_provider_name():
-        details[c.PROVIDER_FIELD] = vendor
+        details[c.VENDOR_FIELD] = vendor
     message = message.format(vendor=vendor, method=call.method) + c.MSG_NAME_ANOTHER
     if call.method != LIVE_DATA:  # which always needs a vendor named
         message += c.MSG_OR_NAME_NONE

@@ -21,3 +21,9 @@ MSG_HOST_INVALID = "the entry is not a valid hostname"
 MSG_DUPLICATE_VENDOR = "a vendor is listed more than once: give each vendor one rule"
 MSG_DUPLICATE_KEY = "the policy file repeats a key"
 MSG_NOT_JSON = "the policy file is not JSON: check that it is UTF-8 text and not nested too deeply"
+MSG_NO_COMMON_ENTRY = (
+    "the {field} allow lists of {layers} share no entry, so no call could pass: widen one or drop a layer"
+)
+MAX_HOST_LENGTH = 253
+"""The longest name DNS can hold, without its trailing dot: a longer domain entry could match no site."""
+MSG_UNKNOWN_FIELD = "unknown field: this rule takes {fields}"

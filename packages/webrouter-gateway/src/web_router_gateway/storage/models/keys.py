@@ -38,6 +38,7 @@ virtual_key = Table(
     Column("disabled_at", DateTime(timezone=True), nullable=True),
     Column("deleted_at", DateTime(timezone=True), nullable=True),  # soft delete: the kid stays taken
     Column("allowed_cidrs", Text, nullable=True),  # space-separated ranges; NULL lets any address in
+    Column("service_account", String(63), nullable=True),  # in this key's team; NULL for a person's key
     # A key's name is unique in its team, so the admin can address it by name.
     Index("uq_virtual_key_team_alias", "team", "alias", unique=True),
 )

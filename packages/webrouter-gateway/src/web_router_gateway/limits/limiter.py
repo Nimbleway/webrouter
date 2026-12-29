@@ -2,8 +2,8 @@
 
 Permits are always taken key first, then team, then lane, so two callers never wait on each other in a
 cycle. If one refuses, the permits already taken go back before the refusal reaches the caller, and a
-refused call never counts toward any rate. A lane is counted by its id alone, so new secrets in its
-credential set, and the new router they bring, add no room to it.
+refused call never counts toward any rate. A lane is counted by its id alone, so more credential
+sets or new secrets, and the routers they bring, add no room to it.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ class Limiter:
 
     @asynccontextmanager
     async def admit(self, principal: Principal, *, lane: bool = True) -> AsyncIterator[tuple[Permit, ...]]:
-        """Hold the caller's permits for the body of the ``async with``; ``lane=False`` for a read no vendor serves.
+        """Hold the caller's permits for the body of the ``async with``; ``lane=False`` leaves its lane out.
 
         Raises:
             LimitError: a limit refused the call; no permit is held and no provider was called.

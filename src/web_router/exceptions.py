@@ -5,7 +5,8 @@ handle failures uniformly regardless of which backend served the request:
 
     WebRouterError
     ├── ConfigurationError          bad or missing configuration
-    │   └── LiveDataBackendChoiceError  a bare live data source could be on several backends
+    │   ├── LiveDataBackendChoiceError  a bare live data source could be on several backends
+    │   └── PolicyConflict              governance policies whose allow lists share nothing
     ├── VendorNotFoundError         no vendor goes by that name; raised as one of these two
     │   ├── ProviderNotFoundError       no backend registered under that name
     │   │   └── NoAnswerProviderError       answer() named no backend and none could be chosen
@@ -22,6 +23,7 @@ handle failures uniformly regardless of which backend served the request:
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
     ├── ProviderError               the backend itself failed
     ├── VendorWriteRefusedError     a vendor call would change data and allow_writes was not given
+    ├── GatewayError                a Gateway refused the call or could not be reached
     ├── GovernanceError             an attempt hook stopped the call before its attempt was sent
     │   ├── GovernanceViolation         the hook denied the attempt
     │   └── GovernanceUnavailable       the hook raised or gave no valid decision

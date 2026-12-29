@@ -38,9 +38,9 @@ async def test_a_named_backend_the_set_does_not_hold_is_refused_with_422(
 ) -> None:
     body = {"urls": ["https://docs.example/"]} if method == "extract" else {"query": "q"}
     async with rig.client(rig.app(config(**HOLDS_A), pool=held_pool)) as client:
-        refused = await client.post(f"/v1/{method}", json={**body, "provider": provider})
+        refused = await client.post(f"/v1/{method}", json={**body, "vendor": provider})
         assert not vendor.ledger.calls
-        held = await client.post(f"/v1/{method}", json={**body, "provider": "vendor-a"})
+        held = await client.post(f"/v1/{method}", json={**body, "vendor": "vendor-a"})
     refusal(refused, 422, "no_backend_configured")
     assert held.status_code == 200 and [call.provider for call in vendor.ledger.calls] == ["vendor-a"]
 
@@ -48,7 +48,7 @@ async def test_a_named_backend_the_set_does_not_hold_is_refused_with_422(
 @pytest.mark.parametrize("provider", [*LOCAL_FETCH_BACKENDS, "LITEPARSE", "extract:obscura"])
 async def test_keyless_on_still_never_runs_a_local_fetch(rig: Rig, provider: str) -> None:
     async with rig.client(rig.app(config(keyless=True))) as client:
-        body = {"urls": ["https://docs.example/"], "provider": provider}
+        body = {"urls": ["https://docs.example/"], "vendor": provider}
         refusal(await client.post("/v1/extract", json=body), 422, "no_backend_configured")
 
 

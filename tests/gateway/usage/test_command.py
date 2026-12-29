@@ -17,7 +17,7 @@ from web_router_gateway.cli import main
 from web_router_gateway.storage.command import EXIT_STORE
 from web_router_gateway.usage import command, roll_up, rollup
 
-HEADER = "day,owner,provider,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
+HEADER = "day,owner,service_account,vendor,method,outcome,charges,spent_usd,assumed_charges,assumed_usd\n"
 RED = ("team-usage", "red", "--from", str(DAY), "--to", str(DAY))
 
 
@@ -39,7 +39,7 @@ def test_it_counts_new_events_then_prints_one_team_and_what_has_none(
     for _ in range(2):  # a second run finds nothing new and prints the same
         assert main(RED) == 0
         out, err = capsys.readouterr()
-        assert out == HEADER + f"{DAY},,exa,search,answered,1,0.015000,0,0.000000\n"
+        assert out == HEADER + f"{DAY},,,exa,search,answered,1,0.015000,0,0.000000\n"
         amounts = "0.002500 USD settled and 0.010000 USD unconfirmed"
         assert err == f"webrouter-gateway: not in any team's usage: 2 charge(s), {amounts}\n"
 
@@ -54,7 +54,7 @@ def test_it_counts_every_batch_and_prints_each_day_of_the_range(
     assert main(("team-usage", "red", "--from", str(DAY), "--to", str(NEXT_DAY))) == 0
 
     first, last = (
-        f"{day},,exa,search,answered,1,{usd},0,0.000000\n" for day, usd in ((DAY, "0.000100"), (NEXT_DAY, "0.000200"))
+        f"{day},,,exa,search,answered,1,{usd},0,0.000000\n" for day, usd in ((DAY, "0.000100"), (NEXT_DAY, "0.000200"))
     )
     assert capsys.readouterr().out == HEADER + first + last
 
@@ -77,7 +77,7 @@ def test_events_that_keep_arriving_cannot_keep_the_report_from_printing(
         charge(store, reservation_id, 100, on(DAY))
 
     assert main(RED) == 0
-    assert capsys.readouterr().out == HEADER + f"{DAY},,exa,search,answered,2,0.000200,0,0.000000\n"
+    assert capsys.readouterr().out == HEADER + f"{DAY},,,exa,search,answered,2,0.000200,0,0.000000\n"
 
 
 @pytest.mark.parametrize("lead", ["", "=", "+", "-", "@", "\t", "\r", "\n"])
@@ -92,6 +92,24 @@ def test_an_owner_that_a_spreadsheet_would_run_as_a_formula_is_printed_as_text(
 
     (row,) = csv.DictReader(io.StringIO(capsys.readouterr().out, newline=""))
     assert row["owner"] == (f"'{owner}" if lead else owner)
+
+
+def test_each_service_account_has_its_own_row_beside_an_owned_key(
+    store: Store, capsys: pytest.CaptureFixture[str]
+) -> None:
+    holders = (("a", 15_000, None, "bot-a"), ("b", 40_000, None, "bot-b"), ("c", 100, "ada", None))
+    for name, micros, owner, account in holders:
+        key = create_key(store.engine, name, owner=owner, service_account=account)
+        charge(store, name, micros, on(DAY, replace(CALL, key_id=key.kid, team_id=DEFAULT_TEAM)))
+
+    assert main(("team-usage", DEFAULT_TEAM, *RED[2:])) == 0
+
+    rows = csv.DictReader(io.StringIO(capsys.readouterr().out, newline=""))
+    assert {(row["owner"], row["service_account"], row["spent_usd"]) for row in rows} == {
+        ("", "bot-a", "0.015000"),
+        ("", "bot-b", "0.040000"),
+        ("ada", "", "0.000100"),
+    }
 
 
 def test_a_team_with_no_usage_is_named_instead_of_reading_as_no_spend(

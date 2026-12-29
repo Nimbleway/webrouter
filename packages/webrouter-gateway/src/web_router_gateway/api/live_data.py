@@ -21,7 +21,8 @@ from starlette.routing import Route
 from web_router import AsyncWebRouter, ProviderError
 from web_router.exceptions_live_data import LiveDataSourceNotFoundError
 from web_router_gateway.api import constants as c
-from web_router_gateway.api.bodies import LIVE_DATA_PROVIDER_DESCRIPTION, check_live_data_backend, errors_of
+from web_router_gateway.api.bodies import LIVE_DATA_VENDOR_DESCRIPTION, check_live_data_backend, errors_of
+from web_router_gateway.api.names import refuse_old_names, vendor_named
 from web_router_gateway.api.refusals import unserved
 from web_router_gateway.api.registry import UNSERVED, ApiCode, ApiError
 from web_router_gateway.api.routes import NO_STORE_HEADERS, REQUEST_ID, _principal, error_response, stopped
@@ -44,7 +45,7 @@ class SourceQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    provider: str = Field(min_length=1, description=LIVE_DATA_PROVIDER_DESCRIPTION)
+    vendor: str = Field(min_length=1, description=LIVE_DATA_VENDOR_DESCRIPTION)
     include_raw: bool = Field(
         default=False,
         description="Return the backend's untouched payloads in 'raw'. Left out by default, and from any response"
@@ -68,14 +69,14 @@ def discovery_routes(executor: Executor, grants: Grants, limiter: Limiter) -> li
 
     async def page(router: AsyncWebRouter, query: Any, _: Request) -> BaseModel:
         options = query.model_dump(include={"query", "limit", "offset"})
-        listed: BaseModel = await router.live_data_sources(provider=query.provider, **options)
+        listed: BaseModel = await router.live_data_sources(provider=query.vendor, **options)
         return listed
 
     async def one(router: AsyncWebRouter, query: Any, request: Request) -> BaseModel:
         name = request.path_params["name"]
         if not name:
             raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_QUERY)
-        described: BaseModel = await router.live_data_source(name, provider=query.provider)
+        described: BaseModel = await router.live_data_source(name, provider=query.vendor)
         return described
 
     return [
@@ -93,16 +94,16 @@ def _handler(
             query = _query(model, request)
             principal = _principal(request)
             grant = grants(principal)
-            grant.check(LIVE_DATA, query.provider)
+            grant.check(LIVE_DATA, query.vendor)
             async with limiter.admit(principal), executor.lease(grant) as router:
                 try:
                     found = await read(router, query, request)
                 except LiveDataSourceNotFoundError:  # the caller's mistake, which the registry words as a 400
                     raise
                 except UNSERVED as error:
-                    raise unserved(error, Call(LIVE_DATA, {}, query.provider)) from error
+                    raise unserved(error, Call(LIVE_DATA, {}, query.vendor)) from error
                 except ProviderError as error:  # its message can quote the backend's answer
-                    raise ExecutionError(ExecutionCode.PROVIDER_ERROR) from error
+                    raise ExecutionError(ExecutionCode.VENDOR_ERROR) from error
                 found = await asyncio.to_thread(masked, found, router)
             return JSONResponse(
                 shown(found, include_raw=query.include_raw), headers={**NO_STORE_HEADERS, REQUEST_ID: request_id}
@@ -123,17 +124,18 @@ def shown(found: BaseModel, *, include_raw: bool) -> dict[str, Any]:
     body: dict[str, Any] = found.model_dump(mode="json", exclude=None if include_raw and not failed else RAW)
     if failed:
         body[c.FAILURES_FIELD] = dict.fromkeys(failed, c.MSG_PART_UNANSWERED)
-    return body
+    return vendor_named(body)
 
 
 def _query(model: type[SourceQuery], request: Request) -> SourceQuery:
     """The query string, checked: each name given once, none the route does not take."""
     params = request.query_params
+    refuse_old_names(params)
     if any(len(params.getlist(name)) > 1 for name in params):
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_QUERY_TWICE)
     try:
         query = model.model_validate(dict(params))
     except ValidationError as error:
         raise ApiError(ApiCode.INVALID_REQUEST, c.MSG_BAD_QUERY, {"errors": errors_of(error)}) from None
-    check_live_data_backend(query.provider)
+    check_live_data_backend(query.vendor)
     return query
