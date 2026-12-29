@@ -16,6 +16,7 @@ from web_router_gateway.auth import Principal
 from web_router_gateway.browser.constants import PRICED_METHOD, SESSION_MINUTES
 from web_router_gateway.budgets import estimate_micros, renew, settle
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.constants import ANSWERED, FAILED, HOLD_SECONDS, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -38,9 +39,11 @@ class Meter:
     request_id: str
     vendor: str
     minute_usd: Decimal
+    fee_usd: Decimal
+    """Added once to the price of the minutes: the flat price of solving CAPTCHAs, or 0."""
 
     def micros(self, minutes: int) -> int:
-        return estimate_micros(self.minute_usd * minutes)
+        return estimate_micros(self.minute_usd * minutes + self.fee_usd)
 
     def reserve(self, grant: Grant) -> None:
         """Hold the price of the longest session, or refuse the open as any paid call is refused."""
@@ -56,7 +59,7 @@ class Meter:
             return renew(connection, self.request_id, expires_at)
 
     def settle(self, seconds: float, *, opened: bool, refused: bool, released: bool) -> bool:
-        """Charge the minutes begun in ``seconds``; all of the hold unless the vendor confirmed the release.
+        """Charge the minutes begun in ``seconds`` and the fee; all of the hold unless the vendor confirmed the release.
 
         Returns whether the charge is known to be recorded.
 
@@ -99,3 +102,8 @@ def minute_price(vendor: str) -> Decimal:
     if listed is None:
         raise ExecutionError(ExecutionCode.UNPRICED_DENIED)
     return Decimal(str(listed))
+
+
+def captcha_fee(captcha: Captcha | None) -> Decimal:
+    """What a session that solves CAPTCHAs costs on top of its minutes, or 0 for one that does not."""
+    return Decimal(str(captcha.session_usd)) if captcha else Decimal(0)
