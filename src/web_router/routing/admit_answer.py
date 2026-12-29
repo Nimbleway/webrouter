@@ -31,6 +31,11 @@ class CallEndedError(DeadlineExceededError):
         self.deadline = deadline
 
 
+class CheckTimedOutError(GovernanceUnavailable):
+    """Raised by an isolated check whose hook gave no answer in time: the one :class:`GovernanceUnavailable` a hook
+    that fails open may let through."""
+
+
 def decided(admit: Callable[[Attempt], object], attempt: Attempt) -> bool:
     """``admit``'s answer on ``attempt``; raises for a :class:`Deny`, an awaitable, and anything else not a ``bool``."""
     try:
@@ -51,6 +56,8 @@ def decided(admit: Callable[[Attempt], object], attempt: Attempt) -> bool:
     return answer
 
 
-def unavailable(attempt: Attempt, detail: str) -> GovernanceUnavailable:
+def unavailable(
+    attempt: Attempt, detail: str, kind: type[GovernanceUnavailable] = GovernanceUnavailable
+) -> GovernanceUnavailable:
     """The error for a hook that gave no valid decision on ``attempt``, saying why in ``detail``."""
-    return GovernanceUnavailable(MSG_GOVERNANCE_UNAVAILABLE.format(attempt=attempt.id, detail=detail))
+    return kind(MSG_GOVERNANCE_UNAVAILABLE.format(attempt=attempt.id, detail=detail))

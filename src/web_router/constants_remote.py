@@ -85,6 +85,10 @@ only."""
 CANDIDATE_MEASURED_KEY = "measured"
 """A candidate's ``measured`` on the wire: sent only when ``False``, for a keyless tier or a member with options."""
 
+OPTIMIZE_FOR_KEY = "optimize_for"
+"""``optimize_for`` on the wire: in a request, the goal in force, the call's own or else its router's; in a decision,
+the goal ranked by. Left out when unset. ``prefer`` carries the same goal beside it, for a peer that reads only that."""
+
 PREFER_KEY = "prefer"
 """``prefer`` on the wire, in a request or a decision: left out when unset. A request's value this version does not
 know reads as unset, so a later value never makes a service refuse the call."""
@@ -100,11 +104,10 @@ WIRE_REQUEST_TITLE = "web-router RouteRequest, wire schema v1"
 WIRE_RESPONSE_TITLE = "web-router RouteDecision, wire schema v1"
 
 MSG_REMOTE_NO_URL = "router='remote' needs router_config={{'url': ...}}, the router service's URL."
-MSG_REMOTE_URL = "router_config[{field!r}] is not an absolute http(s) URL with a host that parses one way."
-MSG_REMOTE_URL_PARTS = "router_config[{field!r}] may not carry a query or a fragment: pass the key as api_key."
-MSG_REMOTE_HTTPS = (
-    "router_config[{field!r}] must use https; plain http is allowed only to localhost, 127.0.0.0/8 or ::1."
-)
+REMOTE_CONFIG_NAME = "router_config[{field!r}]"
+MSG_REMOTE_URL = "{name} is not an absolute http(s) URL with a host that parses one way."
+MSG_REMOTE_URL_PARTS = "{name} may not carry a query or a fragment: pass the key as api_key."
+MSG_REMOTE_HTTPS = "{name} must use https; plain http is allowed only to localhost, 127.0.0.0/8 or ::1."
 MSG_REMOTE_TIMEOUT = "router_config['timeout_s'] must be a positive number of seconds; got {value!r}."
 MSG_REMOTE_KEY = (
     "router_config['api_key'], or WEB_ROUTER_REMOTE_ROUTER_API_KEY, must be a string of visible ASCII characters."
@@ -128,13 +131,16 @@ REMOTE_EXCLUDE_FIELD = "exclude"
 REMOTE_PARAMS_FIELD = "params"
 """The decision field whose option names, under each tool, a record shows when it ignores one."""
 REMOTE_TOOLS_FIELD = "tools"
-"""The decision field of tool names, each one the wire refuses unless it is a known tool: never redacted."""
+"""The decision field of tool names, each one the wire refuses unless it is a known tool."""
+REMOTE_WHOLE_FIELDS = frozenset({REMOTE_TOOLS_FIELD, OPTIMIZE_FOR_KEY, PREFER_KEY})
+"""The decision fields the wire reads only known values from, so an echo cannot hide there: never redacted."""
 REMOTE_KEY_REDACTED = "[redacted]"
 """What an echo of the service's own bearer key in its answer's text becomes, before the answer is read."""
 MSG_REMOTE_CLOSE_FAILED = "The router service at {host}: its connection pool did not close ({why}) and is dropped."
 REMOTE_WHY_CLOSE_SLOW = "not closed within {wait} s"
 REMOTE_WHY_CLOSE_LOOP = "its event loop is not running"
 REMOTE_WHY_DECISION = "a decision that does not fit the wire schema"
+REMOTE_WHY_GOAL = "optimize_for takes {known} or null"
 
 REMOTE_HTTP_OK = 200
 """The one status a decision is read from; a redirect is never followed, so a 3xx is a router error too."""

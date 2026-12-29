@@ -57,6 +57,7 @@ from web_router.types import (
     SearchResponse,
 )
 from web_router.types_answer import AnswerResponse
+from web_router.types_vendor import one_vendor
 
 
 class WebRouterSearch(_WebRouterTool):
@@ -185,6 +186,8 @@ def web_router_tools(
     async_router: AsyncWebRouter | None = None,
     provider: str | Provider | None = None,
     extract_provider: str | Provider | None = None,
+    vendor: str | Provider | None = None,
+    extract_vendor: str | Provider | None = None,
     **search_options: Any,
 ) -> list[BaseTool]:
     """Both tools on one router: a search and an extract.
@@ -195,12 +198,14 @@ def web_router_tools(
     it does not, since a name that searches is not always one that extracts;
     when that default cannot extract either, it raises ``ConfigurationError``.
     Left unset, ``router`` is one default router the two tools share.
+    ``vendor`` and ``extract_vendor`` are the other names for ``provider`` and ``extract_provider``.
     """
     router = router if router is not None else WebRouter()
-    search_name = tool_provider(provider)
+    provider = one_vendor(provider, vendor)
+    extract_provider = one_vendor(extract_provider, extract_vendor, name="extract_provider")
     extract_name = extract_provider_for(provider, extract_provider, router, async_router)
     return [
-        WebRouterSearch(router=router, async_router=async_router, provider=search_name, **search_options),
+        WebRouterSearch(router=router, async_router=async_router, provider=tool_provider(provider), **search_options),
         WebRouterExtract(router=router, async_router=async_router, provider=extract_name),
     ]
 

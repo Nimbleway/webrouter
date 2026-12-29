@@ -1,0 +1,1 @@
+A cut `extract` or `web_run` page result in the MCP server now says where its text stopped, and `fetch_raw` with `text=true` and that `offset` returns the rest of the page text, at most 20,000 characters per call, instead of the raw payload. Called without `text`, `fetch_raw` returns the raw payload as before.
