@@ -491,8 +491,8 @@ request. Each row is the vendor tier web-router's normalized `effort` maps to
 | Backend | Mode | What web-router sends | Estimated price | Source | Checked |
 |---|---|---|---|---|---|
 | nimble | `low` | Web Search Agent `effort=low`, 10 to 30 s | $0.025 per run | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-10-07 |
-| nimble | `medium` | `medium`, 1 to 3 minutes | $0.10 per run | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-10-07 |
-| nimble | `high` (default) | `high`, 5 to 15 minutes | $0.50 per run; Nimble's own default | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-12-29 |
+| nimble | `medium` (default) | `medium`, 1 to 3 minutes | $0.10 per run; sent when no effort is set; Nimble's own default is `high` | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-12-29 |
+| nimble | `high` | `high`, 5 to 15 minutes | $0.50 per run | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-10-07 |
 | nimble | `max` | `x-high` | sends x-high, Nimble's deepest open tier; its $2.00 per run is not recorded yet | [docs.nimbleway.com](https://docs.nimbleway.com/nimble-sdk/web-search-agents/efforts.md) | 2026-10-07 |
 | parallel | `low` | processor `lite` | $0.005 per run | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-10-07 |
 | parallel | `medium` (default) | `core` | $0.025 per run | [docs.parallel.ai](https://docs.parallel.ai/getting-started/pricing) | 2026-10-07 |

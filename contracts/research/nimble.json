@@ -10,7 +10,7 @@
   ],
   "keyless": null,
   "always_sent": {
-    "body.effort": "high",
+    "body.effort": "medium",
     "body.input": "probe query",
     "body.trust_mode": "full_trust",
     "body.use_case": "research"
@@ -41,10 +41,10 @@
         "body.effort": "low"
       },
       "medium": {
-        "body.effort": "medium"
+        "unchanged": "no wire change"
       },
       "high": {
-        "unchanged": "no wire change"
+        "body.effort": "high"
       },
       "max": {
         "body.effort": "x-high"
