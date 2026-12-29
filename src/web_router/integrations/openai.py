@@ -5,7 +5,7 @@
     from web_router.integrations.openai import WebRouterTools
 
     client = OpenAI()
-    tools = WebRouterTools(WebRouter(), provider="nimble", max_results=5)
+    tools = WebRouterTools(WebRouter(), vendor="nimble", max_results=5)
     request = {"model": "gpt-4.1", "instructions": tools.guide(), "tools": tools.definitions()}
     response = client.responses.create(input=question, **request)
     while calls := [item for item in response.output if item.type == "function_call"]:

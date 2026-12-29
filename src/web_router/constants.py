@@ -994,7 +994,7 @@ INTEGRATION_TRUNCATION_MARKER = " ... [truncated]"
 
 MSG_INTEGRATION_NO_EXTRACT_PROVIDER = (
     "The extract tool has no backend: {default!r}, the router's default, does not extract, and no "
-    "extract_provider was given. Pass extract_provider=, one of: {available}."
+    "extract backend was given. Pass extract_vendor= (or extract_provider=), one of: {available}."
 )
 
 EXTRA_LANGCHAIN = "langchain"
