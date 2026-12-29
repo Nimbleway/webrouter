@@ -12,7 +12,7 @@ import pytest
 
 import web_router
 from web_router import WebRouter
-from web_router.client_names import CallNames
+from web_router.client_names import CallNames, WebCallNames
 from web_router.types_vendor import VendorNames
 
 PAGE = (Path(__file__).parents[1] / "docs/names.mdx").read_text(encoding="utf-8")
@@ -23,7 +23,8 @@ def _options(method: Callable[..., Any]) -> set[str]:
     parameters = inspect.signature(method).parameters
     unpacked = re.fullmatch(r"Unpack\[(\w+)\[\w+\]\]", parameters["names"].annotation)
     assert unpacked is not None
-    return set(parameters) | {"CallNames": CallNames, "VendorNames": VendorNames}[unpacked[1]].__optional_keys__
+    names = {"CallNames": CallNames, "VendorNames": VendorNames, "WebCallNames": WebCallNames}
+    return set(parameters) | names[unpacked[1]].__optional_keys__
 
 
 @pytest.mark.parametrize("tool", ["Search", "Extract", "Answer", "Research", "Browse"])
