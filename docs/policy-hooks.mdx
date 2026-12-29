@@ -145,9 +145,12 @@ when the policy service gives no decision. It is `off` by default.
 From Python, hooks run on `search`, `extract`, `answer`, `research`, `browse`,
 `run()` and `plan()`. They do not run on:
 
-- submitted jobs: `submit_research` and `submit_browse`;
-- `live_data` and the live data source lookups;
-- data APIs: `call_data_api`, and `search(data_apis_only=True)`, which reads the local catalog;
+- submitted jobs: `submit_research`, `submit_browse` and the async router's `submit_planned`, and a job picked up again with `reattach_research` or `reattach_browse`;
+- `live_data` and the live data source lookups `live_data_sources` and `live_data_source`, under their older names `templates`, `template` and `run_template` too;
+- data APIs: `call_data_api` and `data_api_request`, under their older names `call_vendor` and `vendor_request` too, and `search(data_apis_only=True)`, which reads the local catalog;
 - browser sessions opened with `open_browser`;
 - `benchmark`, `benchmark_extract`, `evaluate` and `github_read`;
 - the `webrouter` CLI, which builds its router with no hooks.
+
+Methods that send a backend nothing, such as the data API catalog lookups, `estimate` and `warmup`, have nothing
+to check.
