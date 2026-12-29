@@ -57,8 +57,10 @@ def test_a_search_is_priced_at_its_depth_and_research_at_its_effort() -> None:
     assert attempt_cost(deep) == pytest.approx(0.015)
     low = Attempt(tool="research", provider="parallel", request=ResearchRequest(query="q", effort="low"))
     assert attempt_cost(low) == pytest.approx(0.005)
-    unknown = Attempt(tool="research", provider="nimble", request=ResearchRequest(query="q"))
-    assert attempt_cost(unknown) is None, "nimble's default effort is priced unknown"
+    default = Attempt(tool="research", provider="nimble", request=ResearchRequest(query="q"))
+    assert attempt_cost(default) == pytest.approx(0.5), "the call sends high"
+    unknown = Attempt(tool="research", provider="you", request=ResearchRequest(query="q"))
+    assert attempt_cost(unknown) is None, "you.com's default effort is priced unknown"
 
 
 def test_an_extract_is_priced_per_url(priced: Table) -> None:

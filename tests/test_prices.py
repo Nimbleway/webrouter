@@ -60,8 +60,14 @@ def test_every_builtin_backend_answers_a_call_that_sets_no_mode() -> None:
         if provider not in EXEMPT and prices.price(provider, method) is None
     ]
     assert unanswered == []
-    # Nimble's research default effort is the vendor's own: a row, priced unknown.
-    assert prices.estimate("nimble", "research") is None
+    # You.com's research default is its own: a row, priced unknown.
+    assert prices.estimate("you", "research") is None
+
+
+def test_a_nimble_research_call_without_an_effort_is_priced_at_the_effort_it_sends() -> None:
+    default = prices.price("nimble", "research")
+    assert default is not None and default.mode == "high"
+    assert prices.estimate("nimble", "research") == prices.estimate("nimble", "research", "high") == pytest.approx(0.5)
 
 
 def test_estimate_is_the_cost_of_one_call() -> None:

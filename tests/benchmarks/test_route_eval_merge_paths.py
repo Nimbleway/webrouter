@@ -113,7 +113,7 @@ def test_no_effort_runs_the_default_mode_row_before_the_priced_default(
     assert outcome.served_by == served and outcome.unscorable == 0
 
 
-@pytest.mark.parametrize(("effort", "served"), [(None, "parallel"), ("medium", "parallel"), ("high", None)])
+@pytest.mark.parametrize(("effort", "served"), [(None, "parallel"), ("medium", "parallel"), ("max", None)])
 def test_a_one_method_research_set_matches_the_effort_too(
     route_eval: ModuleType, tmp_path: Path, effort: str | None, served: str | None
 ) -> None:
@@ -124,6 +124,6 @@ def test_a_one_method_research_set_matches_the_effort_too(
     decision = RouteDecision(providers={"research": ["parallel"]}, params=params)
     outcome = route_eval.replay(lambda _: decision, q, route_eval.static_router("research"))
     if served is None:
-        assert outcome.unscorable == 2 and outcome.served_by is None, "a default-mode row is no high run, on either"
+        assert outcome.unscorable == 2 and outcome.served_by is None, "a default-mode row is no max run, on either"
     else:
         assert outcome.served_by == served and outcome.unscorable == 0, "the default-mode row is medium's call"

@@ -87,7 +87,7 @@ def test_the_tables_p90_wins_over_a_price_list_prior(monkeypatch: pytest.MonkeyP
 def test_when_no_measured_effort_fits_the_default_stays_and_says_whether_it_fits() -> None:
     choice = map_effort("nimble", Budget(max_cost_usd=0.01))
     assert (choice.effort, choice.source) == (None, None)
-    assert choice.misfit is not None and "no known price" in choice.misfit
+    assert choice.misfit == "research:nimble at effort default is estimated at $0.5, over the $0.01 cost cap"
     assert map_effort("parallel", Budget(time_limit_s=30.0)).misfit == (
         "research:parallel at effort default has a p90 of 73.907s, over the 30s time limit"
     )
