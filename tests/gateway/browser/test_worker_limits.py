@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import ssl
+from collections.abc import AsyncIterator
 
 import httpx
 import pytest
@@ -117,14 +118,20 @@ async def test_what_a_worker_that_speaks_no_http_said_is_cut_short(fleet: Fleet)
 async def test_an_error_too_long_to_be_one_is_not_read(fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
     session = session_on(FIRST)
     await session.open()
+    parts = iter([b'{"error": {"type": "BrowserActionError", "detail": "no"}}', b" ", b" "])
+
+    async def error() -> AsyncIterator[bytes]:
+        for part in parts:
+            yield part
 
     async def answering(_request: httpx.Request) -> httpx.Response:
-        return httpx.Response(422, json={"error": {"type": "BrowserActionError", "detail": "no"}})
+        return httpx.Response(422, content=error())
 
     fleet.answering = answering
     monkeypatch.setattr(constants, "MAX_WORKER_ERROR_ANSWER", 20)
     with pytest.raises(PageClosedError):
         await session.press("Enter")
+    assert len(list(parts)) == 2
 
 
 async def test_a_session_is_closed_once_even_when_its_closer_gives_up(

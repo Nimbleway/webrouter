@@ -167,11 +167,13 @@ class WorkerSession:
         limits = httpx.Timeout(None, connect=None if path else c.WORKER_CONNECT_SECONDS)
         asking = self._client.stream(method, self._url + path, content=content, timeout=limits)
         async with asyncio.timeout(seconds), asking as response:
-            answer = bytearray()
+            answer, limit = bytearray(), c.MAX_WORKER_ANSWER if response.is_success else c.MAX_WORKER_ERROR_ANSWER
             async for chunk in response.aiter_raw():  # not unpacked, since a small answer could unpack huge
                 answer += chunk
-                if len(answer) > c.MAX_WORKER_ANSWER:
-                    raise _TooLarge
+                if len(answer) > limit:
+                    break
+        if response.is_success and len(answer) > limit:
+            raise _TooLarge
         if response.status_code != 404:  # which a worker that restarted since, and lost the session, answers
             self._answered = self._clock()
         return response.status_code, bytes(answer)
