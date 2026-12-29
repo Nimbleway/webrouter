@@ -359,8 +359,9 @@ was already running when you upgraded to this release may end sooner, so let it 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
 It also leaves the changes made through it out of the audit log.
-Go back to it only if you use no lifetime budget, stored zone, service account or member credential. Taking the
-database itself back to an older schema turns off the keys members made, and they stay off after you upgrade again.
+Go back to it only if you use no lifetime budget, stored zone or service account, and no member has made a key.
+Taking the database itself back to an older schema turns off the keys members made, and they stay off after you
+upgrade again. Have the members make new keys instead of enabling the old ones.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next
