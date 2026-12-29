@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 
 import pytest
 
 from tests.routing_helpers import Ranker
 from tests.test_hooks_attempts import NoClosed, Sent, sent
-from web_router import AsyncWebRouter, GovernanceUnavailable, PolicyUnavailableError, WebRouter
+from web_router import AsyncWebRouter, Budget, GovernanceUnavailable, PolicyUnavailableError, WebRouter
 from web_router.hooks import PolicyCall
 from web_router.routing import isolated_check
 
@@ -88,3 +89,19 @@ async def test_a_prompt_check_still_running_refuses_the_plan(
             with WebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
                 await asyncio.to_thread(router.plan, "read https://example.com/a", tool="extract")
     assert ranker.seen == []
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_a_prompt_check_waits_no_longer_than_the_run_has_left(
+    fake_extract_provider: object, asynchronous: bool
+) -> None:
+    ranker, config = Ranker("fake"), {"auto": {"chain": ["fake"]}, "fake": {}}
+    budget, started = Budget(time_limit_s=0.2), time.monotonic()  # well under a check's own 2 s
+    with pytest.raises(PolicyUnavailableError):
+        if asynchronous:
+            async with AsyncWebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
+                await router.run("read https://example.com/a", budget=budget, tool="extract")
+        else:
+            with WebRouter(provider_config=config, router=ranker, hooks=[StallsOnPrompts()]) as router:
+                await asyncio.to_thread(router.run, "read https://example.com/a", budget=budget, tool="extract")
+    assert time.monotonic() - started < 1

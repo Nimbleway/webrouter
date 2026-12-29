@@ -90,7 +90,8 @@ Each step gets a `PolicyCall`. It holds:
 and again before it is sent, with the options a router or budget set. A request
 already allowed for that backend is not checked again. `plan()` checks each
 backend it may offer the same way, and its prompt as `{"prompt": ...}` under
-each method it may offer, before a router reads it.
+each method it may offer, before a router reads it. Each prompt check gets
+2 seconds, or less when the call's time limit leaves less.
 A refusal of any of them stops the call.
 
 ## When the policy service does not answer
