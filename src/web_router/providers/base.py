@@ -66,6 +66,7 @@ from web_router.constants import (
     MSG_SEARCH_FAILED,
     MSG_UNSUPPORTED_PROXY_COUNTRY,
     MSG_UNSUPPORTED_STEALTH,
+    RESEARCH_POLL_BACKOFF,
     RESEARCH_TIMEOUT,
 )
 from web_router.constants_live_data import (
@@ -1026,13 +1027,12 @@ class ResearchProvider(_ResearchReattach, JobProvider[ResearchRequest, ResearchP
 class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
     """A research run in progress, and the handle you wait on.
 
-    Returned by :meth:`WebRouter.submit_research`. Polling backs off as the run
-    goes on, so a job that takes an hour is not asked about two thousand times,
-    and :meth:`result` can be called more than once -- the answer is kept once
-    it arrives rather than re-fetched.
+    Returned by :meth:`WebRouter.submit_research`. Polling backs off as the run goes on, and :meth:`result` can be
+    called more than once -- the answer is kept once it arrives rather than re-fetched.
     """
 
     default_timeout = RESEARCH_TIMEOUT
+    poll_backoff = RESEARCH_POLL_BACKOFF
 
     # Restated rather than inherited so the public signature still shows RESEARCH_TIMEOUT as the default, as it did
     # before the core existed. The annotation keeps Job's sentinel only because an override may not narrow it.
@@ -1133,8 +1133,8 @@ class BrowseProvider(_BrowseReattach, JobProvider[BrowseRequest, BrowseProgress,
 class BrowseJob(Job[BrowseRequest, BrowseProgress, BrowseResponse]):
     """A browse task in progress, and the handle you wait on.
 
-    Returned by :meth:`WebRouter.submit_browse`, and polled, waited on and
-    cancelled exactly as a :class:`ResearchJob` is.
+    Returned by :meth:`WebRouter.submit_browse`, and waited on and cancelled
+    as a :class:`ResearchJob` is, with polls that back off faster.
     """
 
     default_timeout = BROWSE_TIMEOUT
