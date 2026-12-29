@@ -128,8 +128,9 @@ browser:
   the first one in `vendors` that the key's credential set holds, and tries no other when that open fails.
   With none of them, the tools are still listed and `browser_open` is refused.
 - **The tools** are `browser_open`, `browser_goto`, `browser_snapshot`, `browser_click`, `browser_type`,
-  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. `browser_open` takes no arguments:
-  profiles, proxies, stealth and vendor options are not offered. CAPTCHA solving is turned off.
+  `browser_press`, `browser_read`, `browser_screenshot` and `browser_close`. Profiles, proxies, stealth and vendor
+  options are not offered. `browser_open` takes no arguments, and CAPTCHA solving is turned off at the vendor,
+  unless you [offer it](#captcha-solving).
 - **A session ends by itself** 10 minutes after it opened, or after 5 minutes without an action. The vendor
   is sent the 10 minutes as its own limit too. It also ends if its budget hold is lost. An action still running
   at the end gets an error instead of its answer.
@@ -165,6 +166,41 @@ browser:
 The Gateway needs no local Chromium, but it must reach the vendor's browser host directly (see
 [Outbound proxy and CA](#outbound-proxy-and-ca)).
 
+### CAPTCHA solving
+
+An agent can ask for a session in which the vendor solves the CAPTCHAs it meets. Offer it by naming the sites
+and a price:
+
+```yaml
+browser:
+  enabled: true
+  captcha:
+    sites: [example.com]
+    session_usd: 0.05
+```
+
+- **The agent asks per session**, with `browser_open`'s `solve_captchas: true`. Without a `captcha` section the
+  argument is not listed, and is refused. No other permission is needed: every key that may open a session may ask.
+  The library's own `browser_open` needs the user's consent for this; here, your `captcha` section stands in for it.
+- **The fee is flat, and charged even when no CAPTCHA appears** or one is not solved. `session_usd` is added to
+  the minutes of each such session: to the hold when it opens and to the charge when it ends, also when that is
+  all 10 minutes. An open that the vendor clearly refuses still costs nothing. The Gateway does not read what a
+  vendor solved, so it cannot charge by the CAPTCHA.
+- **Only Browserbase and Hyperbrowser solve**, on their paid plans; their price pages list no charge per solve.
+  Your plan must include solving: on a free plan, Hyperbrowser refuses the open, which costs nothing.
+  Steel bills each solve, so no hold could cover a session's worst case. Such a session passes Steel over, and is
+  refused when the key can use neither of the others.
+- **Such a session opens pages only on `sites`** and their subdomains. A page elsewhere is refused, also when a
+  click or a redirect leads there. Frames, scripts and images may come from any site, since CAPTCHAs do. On an
+  allowed page, the agent sees another site's frame in `browser_snapshot` and `browser_screenshot`, and can click and
+  type in it. `browser_read` returns nothing from inside a frame.
+- **A redirect is caught only after the vendor's browser followed it.** The agent gets nothing from that page, but
+  the vendor may have begun to solve a CAPTCHA on it. An action that was already waiting for an element when the page
+  redirected may also have clicked or typed on that page before it was refused. The session's tab then leaves the
+  page. A tab that opened there by itself is closed, at the next action at the latest.
+- **A page can also move by itself between two actions**, or open a tab that goes elsewhere. The next action is then
+  refused without being run, every other tab is closed and the session's tab starts again from a blank page.
+
 ## Keys
 
 `webrouter-gateway admin bootstrap` prints the first admin key once. `webrouter-gateway admin keys create
@@ -187,6 +223,12 @@ must exist before it takes keys: a team `gateway.yaml` sets always does, and oth
 - A team made here has no team budget and no lane, so a budget on another team, `default` included, does
   not cover its keys. Name it in `gateway.yaml` to give it a budget, a lane or its own limits, or give
   each of its keys a budget: `--limit`/`--period` on `keys create`, or `admin keys budget` for one it has.
+- A service account holds keys for a team rather than a named person, such as a bot's or CI's.
+  `admin service-accounts create TEAM NAME` (or `POST /admin/v1/teams/TEAM/service-accounts`) makes one,
+  and `admin keys create NAME --team TEAM --service-account NAME` gives it a key; a key has an owner or a
+  service account, not both. `admin service-accounts revoke TEAM NAME` disables every key it
+  holds in the same write, effective within a second without a restart; its keys cannot be enabled again,
+  and its name stays taken. A team with a live service account cannot be deleted.
 - Every admin key manages every team.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
@@ -239,7 +281,8 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 ## Usage
 
 `webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner, vendor, method and outcome. Days are UTC and both dates are included.
+team's days as CSV, by key owner or service account, vendor, method and outcome. Days are UTC and both dates
+are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
@@ -252,7 +295,7 @@ was already running when you upgraded to this release may end sooner, so let it 
 
 Stop every older Gateway before you run `migrate` for this release. An older one fails every call on a key with a
 lifetime budget, and it ignores the zone that `admin timezone` stored, which can give a key budget a second limit.
-Go back to it only if you use neither.
+Go back to it only if you use no lifetime budget, stored zone or service account.
 
 A changed limit applies from the next period; a new lifetime limit applies at once. A budget added mid-period
 starts at zero. One cleared and set again in the same period keeps its spend, and its old limit until the next

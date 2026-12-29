@@ -14,6 +14,7 @@ from web_router.providers.auto_answer import AutoAnswerProvider
 from web_router.registry import available_extract_providers
 from web_router.registry_answer import available_answer_providers, default_answer_provider
 from web_router.types import Provider, provider_name
+from web_router.types_vendor import one_vendor
 
 
 def tool_provider(provider: str | Provider | None) -> str | None:
@@ -72,25 +73,32 @@ def answer_provider_for(
     return name
 
 
+Named = tuple[str | Provider | None, str | Provider | None]
+"""One backend as passed under its provider name and under its vendor name."""
+
+
 def backends(
-    methods: Sequence[str],
-    provider: str | Provider | None,
-    extract_provider: str | Provider | None,
-    answer_provider: str | Provider | None,
-    router: WebRouter | AsyncWebRouter,
-) -> tuple[str | None, str | None]:
-    """The extract and answer tools' backends, resolved once; a tool not exposed keeps the name it was given."""
-    extract = (
+    methods: Sequence[str], router: WebRouter | AsyncWebRouter, search: Named, extract: Named, answer: Named
+) -> tuple[str | None, str | None, str | None]:
+    """The search, extract and answer tools' backends, resolved once; a tool not exposed keeps the name it was given.
+
+    Raises:
+        TypeError: for both names of one backend, as the router's methods do.
+    """
+    provider = one_vendor(*search)
+    extract_provider = one_vendor(*extract, name="extract_provider")
+    answer_provider = one_vendor(*answer, name="answer_provider")
+    extract_name = (
         extract_provider_for(provider, extract_provider, router)
         if "extract" in methods
         else tool_provider(extract_provider)
     )
-    answer = (
+    answer_name = (
         answer_provider_for(provider, answer_provider, router)
         if "answer" in methods
         else tool_provider(answer_provider)
     )
-    return extract, answer
+    return tool_provider(provider), extract_name, answer_name
 
 
 def exposed(methods: Sequence[str]) -> tuple[str, ...]:
