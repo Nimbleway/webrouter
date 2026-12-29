@@ -2,24 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
+from web_router.governance.policy import Host
 from web_router_gateway.config.base import Section, Usd
 from web_router_gateway.config.schema_limits import Cap
 
 BrowserVendor = Literal["steel", "browserbase", "hyperbrowser"]
 """The vendors with a known price per minute and a session limit of their own; nothing else may be named."""
 
-Site = Annotated[str, StringConstraints(pattern=r"^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$")]
-"""A lowercase domain name, an international one in its ``xn--`` form; it covers its subdomains."""
-
 
 class Captcha(Section):
     """What a session that has its vendor solve CAPTCHAs may open, and what is added to its price for it."""
 
-    sites: tuple[Site, ...] = Field(min_length=1)
+    # Each covers its subdomains, and is kept as the browser writes it: ``Bücher.de`` as ``xn--bcher-kva.de``.
+    sites: tuple[Host, ...] = Field(min_length=1)
     # Charged once a session opens, whether or not a CAPTCHA appears: the Gateway does not read what was solved.
     session_usd: Usd
 
