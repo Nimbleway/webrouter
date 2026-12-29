@@ -10,14 +10,15 @@ import httpx
 import pytest
 import uvicorn
 from tests.gateway.browser.conftest import MINUTE_MICROS, Stand, until
-from tests.gateway.browser.fleet import FIRST, SECOND, Fleet, fleet
+from tests.gateway.browser.fleet import FIRST, MINUTE_USD, SECOND, Fleet, fleet
+from tests.gateway.execution.conftest import TEAM
 
 from web_router.exceptions import BrowserActionError, PageClosedError
 from web_router_gateway.browser import constants, worker_session
 from web_router_gateway.browser.worker_session import NotTaken, WorkerSession
 from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema_browser import Workers
-from web_router_gateway.execution import ExecutionError
+from web_router_gateway.execution import ExecutionCode, ExecutionError
 
 __all__ = ["fleet"]
 
@@ -187,3 +188,13 @@ async def test_a_vendor_listed_before_the_workers_keeps_its_own_price(stand: Sta
     await (await open_session()).close()
     assert stand.holds() == [("settled", MINUTE_MICROS)]
     assert not fleet.asked
+
+
+async def test_a_spent_budget_refuses_the_open_before_a_worker_is_asked(stand: Stand, fleet: Fleet) -> None:
+    team = {"id": TEAM, "budgets": [{"limit_usd": 10 * MINUTE_USD, "period": "day"}]}  # one longest session
+    _, open_session = stand.browsers(browser=fleet.section(), teams=[team])
+    await (await open_session()).close()
+    fleet.asked.clear()
+    with pytest.raises(ExecutionError) as caught:
+        await open_session()
+    assert (caught.value.code, fleet.asked) == (ExecutionCode.BUDGET_EXCEEDED, [])
