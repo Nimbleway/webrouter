@@ -38,6 +38,7 @@ exported, and the stored credentials and backups below are useless without the s
 
 To use ports other than 80 and 443, export `WEB_ROUTER_GATEWAY_HTTP_PORT` and
 `WEB_ROUTER_GATEWAY_HTTPS_PORT` too, and add the HTTPS port to each `https://localhost` address below.
+This is for `localhost` only: a real domain, below, needs ports 80 and 443 open.
 
 ## 2. Add the vendor key
 
@@ -70,11 +71,11 @@ The first `up` builds the image, then reports each service `Healthy`. The last l
 `{"status": "ready"}`. With the default domain, `localhost`, Caddy signs the certificate with its own
 local CA, and `root.crt` is that CA: give it to every client of this stack.
 
-On a real host, point a DNS name at it and export `WEB_ROUTER_GATEWAY_DOMAIN` before `up`. Caddy then
-gets a certificate from Let's Encrypt. Export the domain in every shell that runs `docker compose`, or
-put it in `.env`: without it, the next `up` recreates Caddy for `localhost`. Skip the `root.crt` line,
-and in every command on this page call `https://` and your domain in place of `https://localhost`,
-without `--cacert root.crt`.
+On a real host, point a DNS name at it, open ports 80 and 443, and export `WEB_ROUTER_GATEWAY_DOMAIN`
+before `up`. Caddy then gets a certificate from Let's Encrypt. Export the domain in every shell that
+runs `docker compose`, or put it in `.env`: without it, the next `up` recreates Caddy for `localhost`.
+Skip the `root.crt` line, and in every command on this page call `https://` and your domain in place
+of `https://localhost`, without `--cacert root.crt`.
 
 ## 4. Create the keys
 
@@ -153,7 +154,8 @@ Three things to know:
 Back up and restore the database with the commands in the Compose README's
 [Back up and restore](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md#back-up-and-restore)
 section. Virtual keys, budgets, spend and stored credentials come back as they were, given the same
-`secrets/` and master key.
+`secrets/`, master key and edited `gateway.yaml`, and `gateway.env` while a credential still reads a
+variable from it. On a new host, copy those files over before the restore.
 
 A restore onto new volumes, such as after `docker compose down -v` or on a new host, also gets a new
 `caddy-data` volume. Caddy then makes a new local CA, and clients holding the old `root.crt` fail

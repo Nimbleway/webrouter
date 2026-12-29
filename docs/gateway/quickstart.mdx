@@ -56,13 +56,11 @@ printf 'Exa key: '; read -rs EXA_API_KEY; echo; export EXA_API_KEY
 
 The last line asks for your Exa key at a hidden prompt, so it stays out of your shell history.
 
-The master key encrypts credentials stored in the database and signs request records. Keep a copy of
-it if you keep this database: the Gateway never makes one for you.
+The master key encrypts stored credentials and signs request records. Keep a copy: the Gateway has none.
 
 ## 3. Name the vendor key
 
-Create `gateway.yaml`. It holds no secret: `env:EXA_API_KEY` tells the Gateway which variable to
-read.
+Create `gateway.yaml`. It holds no secret: `env:EXA_API_KEY` names the variable the Gateway reads.
 
 ```bash
 cat > gateway.yaml <<'EOF'
@@ -91,7 +89,8 @@ webrouter-gateway admin keys create first-key --limit 1 --period day
   first.
 - `admin bootstrap` prints the admin key, which opens the admin listener only.
 - `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. Without
-  `--limit`, a key has no budget: it can spend without a cap, and its spend is not counted.
+  `--limit`, a key has no budget and can spend without a cap. Its calls are still recorded, and
+  `webrouter-gateway team-usage` lists them.
 
 Each key is printed once and only its hash is kept, so copy both now. Set the virtual key for the next
 step:
@@ -184,19 +183,18 @@ as a REST call. Over MCP the Gateway picks the vendor itself.
 kill %1
 ```
 
-The Gateway waits up to 10 seconds for open calls and up to 10 more to settle any it cut off. With
-a background budget check running, a stop takes up to 22 seconds in all. To start over, delete `data/`: it holds every key, budget and charge.
+The Gateway waits up to 10 seconds for open calls and up to 10 more to settle any it cut off. With a
+background budget check running, a stop takes up to 22 seconds in all. To start over, delete `data/`:
+it holds every key, budget and charge.
 
 ## Run it with Docker
 
-The Gateway's image serves callers only behind a TLS proxy. In a plain container, `up` serves on the
-container's own loopback, which a published port cannot reach, and with `WEB_ROUTER_GATEWAY_HOST=0.0.0.0`
-and no trusted proxy it exits with code 2. [Docker Compose with HTTPS](/gateway/compose) runs it
-with Caddy in front.
+The Gateway's image serves callers only behind a TLS proxy. In a plain container, `up` serves on its
+own loopback, which a published port cannot reach; with `WEB_ROUTER_GATEWAY_HOST=0.0.0.0` and no
+trusted proxy it exits with code 2. [Docker Compose with HTTPS](/gateway/compose) puts Caddy in front.
 
 ## Next steps
 
-- [Docker Compose with HTTPS](/gateway/compose): PostgreSQL, Caddy, backups and encrypted
-  credentials.
+- [Docker Compose with HTTPS](/gateway/compose): PostgreSQL, Caddy, backups and encrypted credentials.
 - The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md):
   more vendors in `credentials`, per-key grants, limits, timeouts and the MCP tools in depth.
