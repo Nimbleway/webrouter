@@ -11,6 +11,14 @@ from typing import Any, Literal, get_args
 
 from web_router._chains import chain as _chain
 from web_router.constants_answer import MCP_ANSWER_PROPERTIES, MCP_DESC_ANSWER
+from web_router.constants_brightdata import BRIGHTDATA_API_KEY_PREFIX as BRIGHTDATA_API_KEY_PREFIX
+from web_router.constants_brightdata import BRIGHTDATA_BASE_URL as BRIGHTDATA_BASE_URL
+from web_router.constants_brightdata import BRIGHTDATA_ERROR_CODE_HEADER as BRIGHTDATA_ERROR_CODE_HEADER
+from web_router.constants_brightdata import BRIGHTDATA_ERROR_HEADER as BRIGHTDATA_ERROR_HEADER
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_DEFAULT_FORMAT as BRIGHTDATA_EXTRACT_DEFAULT_FORMAT
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_FORMATS as BRIGHTDATA_EXTRACT_FORMATS
+from web_router.constants_brightdata import BRIGHTDATA_EXTRACT_PATH as BRIGHTDATA_EXTRACT_PATH
+from web_router.constants_brightdata import BRIGHTDATA_RESPONSE_FORMAT as BRIGHTDATA_RESPONSE_FORMAT
 from web_router.constants_extract import MCP_DESC_EXTRACT, MCP_EXTRACT_PROPERTIES
 from web_router.constants_fetch_raw import MCP_ARG_HANDLE as MCP_ARG_HANDLE
 from web_router.constants_fetch_raw import MCP_ARG_MAX_CHARS as MCP_ARG_MAX_CHARS
@@ -661,9 +669,11 @@ after them: its Web Unlocker returns rendered HTML alone, so it serves only ``fo
 AUTO_EXTRACT_FORMATS: frozenset[ExtractFormat] = frozenset({"markdown", "html", "text"})
 """What some member of the chain can return: the union, not the intersection.
 
-Each request goes only to the members that return the format it asks for, so a format here is never relabelled: a member
-that cannot return it, Tavily for ``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
-importing ``auto`` does not drag in each member's SDK. ``tests/test_auto.py`` asserts it really is the union.
+Each request goes only to the members that return the format it asks for, so a
+format here is never relabelled: a member that cannot return it, Tavily for
+``html`` or Nimble for ``text``, is passed over. Listed rather than computed so
+importing ``auto`` does not drag in each member's SDK.
+``tests/test_auto.py`` asserts it really is the union.
 """
 
 EXTRACT_DEFAULT_FORMAT: ExtractFormat = "markdown"
@@ -678,10 +688,12 @@ format instead, and :attr:`~web_router.ExtractedDocument.format` says which.
 AUTO_EXTRACT_DEFAULT_FORMAT: ExtractFormat = EXTRACT_DEFAULT_FORMAT
 """Pinned rather than left to each member's own default.
 
-The members disagree -- Nimble defaults to HTML, Tavily to markdown -- so letting the default fall through would make
-``auto``'s output depend on which backend answered, which is the one thing this package exists to prevent.
-``AutoExtractProvider`` sends this format explicitly when the caller names none, and routes it like any other: a call
-naming no format never reaches ``exa`` or ``anchor``.
+The members disagree -- Nimble defaults to HTML, Tavily to markdown -- so
+letting the default fall through would make ``auto``'s output depend on which
+backend answered, which is the one thing this package exists to prevent.
+``AutoExtractProvider`` sends this format explicitly when the caller names none,
+and routes it like any other: a call naming no format never reaches ``exa`` or
+``anchor``.
 """
 
 AUTO_AGGREGATE_FAILURE = "no backend in the chain could serve the request: {failures}"
@@ -2799,47 +2811,7 @@ KEENABLE_TITLE = "web-router"
 
 # Oxylabs' realtime endpoint, extract formats and search source are in constants_oxylabs.py.
 
-# --- Bright Data ------------------------------------------------------------
-# Extract only: the Web Unlocker fetches a URL through Bright Data's network.
-# Verified live on 2026-11-03. See tests/providers/test_brightdata.py.
-
-BRIGHTDATA_BASE_URL = "https://api.brightdata.com"
-BRIGHTDATA_EXTRACT_PATH = "/request"
-BRIGHTDATA_API_KEY_PREFIX = "Bearer "
-
-BRIGHTDATA_RESPONSE_FORMAT = "json"
-"""Always ask for the JSON envelope, never ``format="raw"``.
-
-``raw`` returns the fetched page as the HTTP body itself -- no status code, no
-headers, and not JSON, so decoding it would fail. The envelope carries the same
-body under ``body`` plus the target's status and headers, which is strictly more
-to normalize from. Bright Data's own reference shows the envelope beside a
-``raw`` request, which reads as though ``raw`` returned it too; it does not.
-"""
-
-BRIGHTDATA_EXTRACT_FORMATS: dict[ExtractFormat, dict[str, Any]] = {
-    # `data_format` post-processes what the unlocker fetched; absent, the
-    # envelope's `body` holds the page's own HTML.
-    "html": {},
-    "markdown": {"data_format": "markdown"},
-}
-
-BRIGHTDATA_EXTRACT_DEFAULT_FORMAT: ExtractFormat = "html"
-
-BRIGHTDATA_ERROR_HEADER = "x-brd-error"
-"""The envelope header in which the unlocker says why it could not fetch the page.
-
-Seen live on 2026-10-16: an unresolvable host answers 200 with an envelope whose
-``status_code`` is 502, ``body`` is empty, and this header holds the reason. A
-target that answers an error page of its own carries no such header -- that page
-was fetched, and stays a document with the target's status.
-"""
-
-BRIGHTDATA_ERROR_CODE_HEADER = "x-brd-error-code"
-"""The short code beside :data:`BRIGHTDATA_ERROR_HEADER` (``proxy_error`` live).
-
-Read on its own too, so a failure that names only a code is still a failure.
-"""
+# Bright Data's endpoint, envelope, extract formats and error headers are in constants_brightdata.py.
 
 # Firecrawl's endpoints, extract formats and search options are in constants_firecrawl.py.
 

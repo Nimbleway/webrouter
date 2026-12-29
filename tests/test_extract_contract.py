@@ -12,6 +12,8 @@ from typing import Any, get_args
 
 import pytest
 
+from tests.extract_stubs import STUB_PAYLOADS as _STUB_PAYLOADS
+from tests.extract_stubs import body as _body
 from web_router import AsyncWebRouter, WebRouter
 from web_router.constants import EXTRACT_ENV_BY_PROVIDER
 from web_router.exceptions import ProviderError, UnsupportedFormatError, UnsupportedParameterError
@@ -62,8 +64,9 @@ def _build(name: str) -> ExtractProvider:
 def _request_shape(provider: ExtractProvider, request: ExtractRequest, urls: list[str]) -> str:
     """Everything that distinguishes one call from another, however the provider sends it.
 
-    The whole call where there is one to inspect, so a format carried in a header counts; the body alone for an
-    SDK-backed provider, where the body *is* the call.
+    The whole call where there is one to inspect, so a format carried in a
+    header counts; the body alone for an SDK-backed provider, where the body
+    *is* the call.
     """
     build = getattr(provider, "_call_kwargs", None) or provider._build_payload
     return repr(build(request, urls))
@@ -425,44 +428,6 @@ def _answered(provider: ExtractProvider, urls: list[str]) -> ExtractResponse:
     response = provider.extract(ExtractRequest(urls=urls))
     assert calls, "the provider never reached its own mapping"
     return response
-
-
-def _body(url: str) -> str:
-    return f"body of {url}"
-
-
-_STUB_PAYLOADS: dict[str, Any] = {
-    "nimble": lambda urls: {"url": urls[0], "status": "success", "data": {"markdown": _body(urls[0])}},
-    "tavily": lambda urls: {"results": [{"url": url, "raw_content": _body(url)} for url in urls]},
-    "exa": lambda urls: {"results": [{"id": url, "url": url, "text": _body(url)} for url in urls]},
-    "firecrawl": lambda urls: {
-        "success": True,
-        "data": {"markdown": _body(urls[0]), "metadata": {"sourceURL": urls[0]}},
-    },
-    "oxylabs": lambda urls: {
-        # Asked for markdown -- the default now -- Oxylabs adds a markdown result beside the raw HTML.
-        "results": [
-            {"url": urls[0], "content": "<html>", "type": "raw"},
-            {"url": urls[0], "content": _body(urls[0]), "type": "markdown"},
-        ],
-    },
-    "brightdata": lambda urls: {"status_code": 200, "body": _body(urls[0])},
-    "jina": lambda urls: {"data": {"url": urls[0], "content": _body(urls[0])}},
-    "linkup": lambda urls: {"markdown": _body(urls[0]), "favicon": "https://favicons.linkup.so?domain=example.com"},
-    "webiq": lambda urls: {"url": urls[0], "title": "", "content": _body(urls[0]), "traceId": "t"},
-    "keenable": lambda urls: {"url": urls[0], "title": "", "content": _body(urls[0]), "description": ""},
-    "deepseek": lambda urls: {"title": "", "content": _body(urls[0])},
-    "browserbase": lambda urls: {"statusCode": 200, "content": _body(urls[0]), "contentType": "text/html"},
-    "specstream": lambda urls: {"data": {"results": [{"url": u, "status": "ok", "text": _body(u)} for u in urls]}},
-    "apify": lambda urls: {"url": urls[0], "fetch": {"httpStatusCode": 200}, "markdown": _body(urls[0])},
-    "diffbot": lambda urls: {"objects": [{"pageUrl": urls[0], "type": "other", "content": _body(urls[0])}]},
-    "anchor": lambda urls: {"content": _body(urls[0]), "content_type": "text/html"},
-}
-"""The shape each backend really answers with, trimmed to what is mapped.
-
-Keyed by provider so a new backend has to be added here to pass the guarantees below -- which is the point: they are
-the ones a single-URL test cannot check.
-"""
 
 
 @pytest.mark.parametrize("name", TRANSLATING)
