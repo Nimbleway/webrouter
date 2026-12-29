@@ -9,39 +9,36 @@ This page runs the WebRouter Gateway on your own machine, with SQLite and both l
 loopback. At the end, a caller holding a virtual key makes a search, and the Gateway charges its cost
 to that key's budget. It takes about five minutes once `uv` is installed.
 
-**Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each
-call the Gateway makes. WebRouter's price list puts an Exa search at about $0.017, and the Gateway
-holds that much of the key's budget before each call. The Gateway itself
-needs no account and calls no service of its own.
+**Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each call
+the Gateway makes. WebRouter's price list puts an Exa search at about $0.017, and the Gateway holds that much
+of the key's budget before each call. With `keyless: true` in `gateway.yaml`, search and extract also run on
+the [free backends](/free-web-access) with no key; a credential set is still required, but it can hold a placeholder.
 
 ## Before you start
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which fetches the right Python
-  itself. Check with `uv --version`.
-- `openssl` and `curl`.
+  itself (check with `uv --version`), plus `openssl` and `curl`.
 - Ports 4000 and 4001 free on `127.0.0.1`.
-
-The Gateway is not on PyPI yet, so `uv` installs it from the WebRouter repository.
 
 ## 1. Install the Gateway
 
-To try it without installing anything, `uvx` runs it once:
+The Gateway is not on PyPI yet, so `uv` installs it from the WebRouter repository. To try it without
+installing anything, `uvx` runs it once:
 
 ```bash
-uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@731eb2c3d41885a573e91a59ce4591f5d1e74b21#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
+uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@16540fa713672e9f66f13043415497662c43ceac#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
 ```
 
 It prints the Gateway's version, built from the commit named after `@` in about 20 seconds.
 For the steps below, install it as a command instead, so each step starts at once:
 
 ```bash
-uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@731eb2c3d41885a573e91a59ce4591f5d1e74b21#subdirectory=packages/webrouter-gateway"
+uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@16540fa713672e9f66f13043415497662c43ceac#subdirectory=packages/webrouter-gateway"
 webrouter-gateway --version
 ```
 
-If the shell then cannot find `webrouter-gateway`, run `uv tool update-shell` and open a new terminal.
-To update, put a newer commit of `main` after `@` and run the install again with `--force`.
-`uv tool uninstall webrouter-gateway` removes it.
+If the shell then cannot find `webrouter-gateway`, run `uv tool update-shell` and open a new terminal. To
+update, put a newer commit of `main` after `@` and install again with `--force`; `uv tool uninstall` removes it.
 
 ## 2. Set the environment
 
@@ -54,9 +51,8 @@ export WEB_ROUTER_GATEWAY_DATA_DIR="$PWD/data"
 printf 'Exa key: '; read -rs EXA_API_KEY; echo; export EXA_API_KEY
 ```
 
-The last line asks for your Exa key at a hidden prompt, so it stays out of your shell history.
-
-The master key encrypts stored credentials and signs request records. Keep a copy: the Gateway has none.
+The last line asks for your Exa key at a hidden prompt, so it stays out of your shell history. The master
+key encrypts stored credentials and signs request records. Keep a copy: the Gateway has none.
 
 ## 3. Name the vendor key
 
@@ -85,18 +81,15 @@ webrouter-gateway admin bootstrap
 webrouter-gateway admin keys create first-key --limit 1 --period day
 ```
 
-- `migrate` creates `data/gateway.sqlite3` and prints its schema version. `admin` commands need it
-  first.
+- `migrate` creates `data/gateway.sqlite3` and prints its schema version. `admin` commands need it first.
 - `admin bootstrap` prints the admin key, which opens the admin listener only.
 - `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. Without
-  `--limit`, a key has no budget and can spend without a cap. Its calls are still recorded, and
-  `webrouter-gateway team-usage` lists them.
+  `--limit`, a key has no cap, and its calls are still recorded, as [the last step](#stop-and-clean-up) shows.
 
-Each key is printed once and only its hash is kept, so copy both now. Set the virtual key for the next
-step:
+Each key is printed once and only its hash is kept, so copy both now. Paste the virtual key at a prompt:
 
 ```bash
-export KEY=wrk_...   # the key admin keys create printed
+printf 'Virtual key: '; read -rs KEY; echo
 ```
 
 ## 5. Start the Gateway
@@ -109,10 +102,9 @@ until curl -sf -o /dev/null http://127.0.0.1:4000/readyz; do kill -0 $! 2>/dev/n
 grep serving gateway.log
 ```
 
-The loop waits for the readiness probe to answer, and prints the log instead if `up` exits. The
-last line reads `serving data on 127.0.0.1:4000 and admin on 127.0.0.1:4001`, then the schema version. An unset variable
-that a credential names is warned about here, and every call through a credential set that names it
-fails until `up` restarts.
+The loop waits for the readiness probe, and prints the log instead if `up` exits. The last line reads
+`serving data on 127.0.0.1:4000 and admin on 127.0.0.1:4001`, then the schema version. An unset variable
+that a credential names is warned about here, and calls through its set fail until `up` restarts.
 
 ## 6. Make a charged search
 
@@ -126,10 +118,8 @@ curl -si http://127.0.0.1:4000/v1/search \
 The response is `200 OK` with the results from Exa. Three headers say what happened:
 
 - `x-webrouter-cost-usd`: what the call cost, in dollars.
-- `x-webrouter-cost-source`: `reported` when the vendor reported the cost, `estimated` when it came
-  from WebRouter's price list.
-- `x-webrouter-request-id`: the Gateway's id for the call. An error body carries the same id as
-  `error.request_id`.
+- `x-webrouter-cost-source`: `reported` when the vendor reported the cost, `estimated` from the price list.
+- `x-webrouter-request-id`: the Gateway's id for the call, also in an error body as `error.request_id`.
 
 ## 7. Check the charge
 
@@ -140,21 +130,23 @@ curl -s http://127.0.0.1:4000/v1/me -H "Authorization: Bearer $KEY"
 ```
 
 The `day` budget shows `spent_usd` at the cost of that search, and `remaining_usd` lower by the same
-amount. The admin reads any key on the admin listener, with the admin key:
+amount. The admin reads any key on the admin listener. Paste the admin key at a hidden prompt first:
 
 ```bash
-curl -s http://127.0.0.1:4001/admin/v1/keys/first-key/usage -H "Authorization: Bearer wra_..."
+printf 'Admin key: '; read -rs ADMIN_KEY; echo
 ```
 
-A call whose estimate is more than what is left of the budget is refused before any vendor is called. On SQLite, one
-process owns the database: while `up` runs, read usage through the admin listener as above, not with
-`webrouter-gateway admin keys usage`.
+```bash
+curl -s http://127.0.0.1:4001/admin/v1/keys/first-key/usage -H "Authorization: Bearer $ADMIN_KEY"
+```
+
+A call whose estimate is more than what is left is refused before any vendor is called. While `up` runs,
+it owns the SQLite database, so read usage as above, not with `webrouter-gateway admin keys usage`.
 
 ## Connect an MCP client
 
-The same key works over MCP, at `http://127.0.0.1:4000/mcp`, with the header
-`Authorization: Bearer <virtual key>`. An MCP client that speaks streamable HTTP takes those two
-settings. To see it answer, list the tools:
+The same key works over MCP, at `http://127.0.0.1:4000/mcp`, with the header `Authorization: Bearer
+<virtual key>`. An MCP client that speaks streamable HTTP takes those two settings. List the tools:
 
 ```bash
 curl -s http://127.0.0.1:4000/mcp \
@@ -164,7 +156,8 @@ curl -s http://127.0.0.1:4000/mcp \
   -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'
 ```
 
-The result lists `search`, `extract`, `answer` and `fetch_raw`. Then call `search`:
+The result lists `search`, `extract`, `answer` and `fetch_raw`. With Exa alone, `extract` answers
+`no_backend_configured` unless `keyless: true` adds the [free backends](/free-web-access). Call `search`:
 
 ```bash
 curl -s http://127.0.0.1:4000/mcp \
@@ -180,12 +173,18 @@ as a REST call. Over MCP the Gateway picks the vendor itself.
 ## Stop and clean up
 
 ```bash
-kill %1
+kill %1; wait
 ```
 
 The Gateway waits up to 10 seconds for open calls and up to 10 more to settle any it cut off. With a
-background budget check running, a stop takes up to 22 seconds in all. To start over, delete `data/`:
-it holds every key, budget and charge.
+background budget check running, a stop takes up to 22 seconds in all. Once it has stopped, list the
+day's charges by vendor and method for the `default` team, which a key joins without `--team`:
+
+```bash
+webrouter-gateway team-usage default --from "$(date -u +%F)" --to "$(date -u +%F)"
+```
+
+To start over, delete `data/`: it holds every key, budget and charge.
 
 ## Run it with Docker
 
@@ -196,5 +195,6 @@ trusted proxy it exits with code 2. [Docker Compose with HTTPS](/gateway/compose
 ## Next steps
 
 - [Docker Compose with HTTPS](/gateway/compose): PostgreSQL, Caddy, backups and encrypted credentials.
-- The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md):
-  more vendors in `credentials`, per-key grants, limits, timeouts and the MCP tools in depth.
+- The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md),
+  which describes `main` and can be ahead of the commit installed above: more vendors in `credentials`,
+  per-key grants, limits, timeouts and the MCP tools in depth.

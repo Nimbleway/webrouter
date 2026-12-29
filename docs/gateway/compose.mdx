@@ -9,9 +9,10 @@ This page runs the WebRouter Gateway on one host with Docker Compose: Caddy for 
 PostgreSQL. It ends with a charged search over HTTPS, then covers encrypted vendor keys and a restore.
 The first `up` builds the Gateway's image, which takes a few minutes; later starts take seconds.
 
-**Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each
-call the Gateway makes. The stack calls no other service, except Let's Encrypt when you give it a
-domain.
+**Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each call
+the Gateway makes. With `keyless: true` in `gateway.yaml`, search and extract also run on the
+[free backends](/free-web-access) with no key; a credential set is still required, but it can hold a placeholder.
+The stack calls no other service, except Let's Encrypt when you give it a domain.
 
 The [Compose README](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) is
 the full reference for this stack: every service, port, volume and upgrade step.
@@ -33,8 +34,9 @@ export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
 ```
 
 `init-secrets.sh` prints where it wrote `secrets/`: the PostgreSQL password and the Gateway's database
-URL. Save the master key in your secret manager now. Every shell that runs `docker compose` needs it
-exported, and the stored credentials and backups below are useless without the same key.
+URL. Save the master key in your secret manager now: `printf '%s\n' "$WEB_ROUTER_GATEWAY_MASTER_KEY"`
+prints it, and your shell history keeps only the variable's name. Every shell that runs `docker compose`
+needs it exported, and the stored credentials and backups below are useless without the same key.
 
 To use ports other than 80 and 443, export `WEB_ROUTER_GATEWAY_HTTP_PORT` and
 `WEB_ROUTER_GATEWAY_HTTPS_PORT` too, and add the HTTPS port to each `https://localhost` address below.
@@ -42,11 +44,15 @@ This is for `localhost` only: a real domain, below, needs ports 80 and 443 open.
 
 ## 2. Add the vendor key
 
-Type the key at a hidden prompt, so it stays out of your shell history. The next line writes it into
-`gateway.env`, readable only by you, and the heredoc names it in `gateway.yaml`:
+Type the key at a hidden prompt, so it stays out of your shell history:
 
 ```bash
 printf 'Exa key: '; read -rs K; echo
+```
+
+Then write it into `gateway.env`, readable only by you, and name it in `gateway.yaml`:
+
+```bash
 (umask 077 && printf 'EXA_API_KEY=%s\n' "$K" > gateway.env); unset K
 cat >> gateway.yaml <<'EOF'
 credentials:
@@ -67,7 +73,7 @@ docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > ro
 curl https://localhost/readyz --cacert root.crt
 ```
 
-The first `up` builds the image, then reports each service `Healthy`. The last line prints
+`up` reports each service `Healthy`, and the last line prints
 `{"status": "ready"}`. With the default domain, `localhost`, Caddy signs the certificate with its own
 local CA, and `root.crt` is that CA: give it to every client of this stack.
 
@@ -81,21 +87,29 @@ of `https://localhost`, without `--cacert root.crt`.
 
 ```bash
 docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day
+```
+
+It prints a virtual key for callers, with a hard budget of $1.00 a day, once: only its hash is kept. The
+`admin` commands run in the container and need no admin key. For a tool that calls the admin API at
+`/admin/v1/keys`, `admin bootstrap` prints one:
+
+```bash
 docker compose exec -T gateway webrouter-gateway admin bootstrap
 ```
 
-- `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day.
-- `admin bootstrap` prints the admin key, for the admin API at `/admin/v1/keys`. The commands above
-  run in the container and need no admin key, so you can skip it until a tool needs the API.
-
-Each key is printed once and only its hash is kept. The admin listener is never published: Caddy
-answers 404 for `/admin`, and only a process inside the Gateway's container reaches it.
+The admin listener is never published: Caddy answers 404 for `/admin`, and only the Gateway's container reaches it.
 
 ## 5. Make a charged search
 
+Paste the virtual key at a hidden prompt, then make the call:
+
+```bash
+printf 'Virtual key: '; read -rs KEY; echo
+```
+
 ```bash
 curl -si https://localhost/v1/search --cacert root.crt \
-  -H "Authorization: Bearer wrk_..." \
+  -H "Authorization: Bearer $KEY" \
   -H 'content-type: application/json' \
   -d '{"query": "WebRouter"}'
 ```
@@ -119,10 +133,13 @@ credentials:
   - { id: exa-main, vendor: exa, stored: true }
 ```
 
-Type the key at a hidden prompt and store it, then check the credential:
+Type the key at a hidden prompt, then store it and check the credential:
 
 ```bash
 printf 'Exa key: '; read -rs K; echo
+```
+
+```bash
 printf '%s\n' "$K" | docker compose run --rm -T gateway set-credential exa-main api_key; unset K
 docker compose run --rm -T gateway check-credentials
 ```
