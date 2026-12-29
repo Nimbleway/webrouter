@@ -139,7 +139,7 @@ ANCHOR_TASK_SUCCESS = "success"
 
 # --- Anchor extract -----------------------------------------------------------
 # Anchor's Web Unlocker, from its guide (docs.anchorbrowser.io/advanced/web-unlocker) and checked against
-# live fetches on 2026-12-28. See tests/providers/test_anchor_extract.py.
+# live fetches on 2026-12-28. See tests/providers/test_anchor_extract_live.py.
 
 ANCHOR_EXTRACT_PATH = "/v1/tools/fetch/webpage"
 
@@ -154,6 +154,13 @@ a caller asked for."""
 
 ANCHOR_UNTYPED = "a body with no content type"
 """What :data:`MSG_ANCHOR_NOT_HTML` names when Anchor's answer carries no ``Content-Type`` at all."""
+
+ANCHOR_BINARY_ENCODING = "base64"
+"""The ``encoding`` beside a kept body that is not UTF-8 text, such as a PDF: its bytes, Base64-encoded.
+
+The unlocker answers with the bytes themselves, so the encoding is ours, not Anchor's: it is what lets ``raw``
+hold a body JSON cannot carry. A body that is text is kept as text and has no ``encoding``.
+"""
 
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
 

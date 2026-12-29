@@ -1,21 +1,21 @@
 """Anchor extract provider tests, over the Web Unlocker.
 
-The mapping was checked live on 2026-12-28, by the integration tests at the end
+The mapping was checked live on 2026-12-28, by ``test_anchor_extract_live.py``
 and the extract checks in ``tests/test_integration_surface.py``. A fetch answers
-with the page itself and its ``Content-Type``, not with JSON, which is what the
+with the body itself and its ``Content-Type``, not with JSON, which is what the
 recorded answers below are.
 """
 
 from __future__ import annotations
 
+import base64
 import json
-import os
 from typing import Any
 
 import httpx
 import pytest
 
-from web_router import ExtractFailedError, WebRouter
+from web_router import ExtractFailedError
 from web_router.constants_anchor import ANCHOR_EXTRACT_TIMEOUT
 from web_router.exceptions import UnsupportedFormatError
 from web_router.providers.anchor_extract import AnchorExtractProvider
@@ -24,25 +24,24 @@ from web_router.types import ExtractRequest
 KEY = "test-key"
 URL = "https://example.com"
 UNREACHABLE = "https://not-a-real-domain-zzz9.invalid"
+ATTACHED = "https://example.com/report"
+"""A URL that serves something other than a page, when a test says what."""
+PDF_BYTES = b"%PDF-1.4 \xe4\xfc\xf6\xdf"
 PAGE = "<!DOCTYPE html><html><head><title>Example Domain</title></head><body><h1>Example Domain</h1></body></html>"
 HTML = "text/html; charset=utf-8"
-
-RENDERED = "https://quotes.toscrape.com/js/"
-"""A page whose ten quotes are written by its JavaScript: the source it is served as holds none of these elements."""
-QUOTE = '<div class="quote"'
-CHALLENGED = "https://cookiesfordays.com/halloween-sugar-cookies"
-"""Behind a Cloudflare challenge, as in ``test_anchor_browser.py``: a client it turns away gets "Just a moment..."."""
-PDF = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
 
 
 class _Unlocker:
     """A recorded Web Unlocker: answers each fetch with a body and its type, and remembers what it was sent."""
 
-    def __init__(self, content_type: str | None = HTML, body: bytes = PAGE.encode()) -> None:
+    def __init__(
+        self, content_type: str | None = HTML, body: bytes = PAGE.encode(), attached: tuple[str, bytes] | None = None
+    ) -> None:
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
         self.headers: list[httpx.Headers] = []
         self.content_type = content_type
         self.body = body
+        self.attached = attached
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         sent = json.loads(request.content)
@@ -50,6 +49,8 @@ class _Unlocker:
         self.headers.append(request.headers)
         if sent["url"] == UNREACHABLE:
             return httpx.Response(422, json={"error": "Could not resolve host"})
+        if sent["url"] == ATTACHED and self.attached is not None:
+            return httpx.Response(200, content=self.attached[1], headers={"content-type": self.attached[0]})
         headers = {"content-type": self.content_type} if self.content_type else {}
         return httpx.Response(200, content=self.body, headers=headers)
 
@@ -104,7 +105,7 @@ def test_a_body_that_is_not_a_page_is_a_failure_naming_its_type(
     monkeypatch: pytest.MonkeyPatch, content_type: str | None, named: str
 ) -> None:
     """The unlocker passes other content through as served; labelling it ``html`` would misdescribe it."""
-    api = _Unlocker(content_type, body=b"%PDF-1.4 \xe4\xfc\xf6\xdf")
+    api = _Unlocker(content_type, body=PDF_BYTES)
 
     with pytest.raises(ExtractFailedError, match=named) as caught:
         _provider(api, monkeypatch).extract(ExtractRequest(urls=[URL]))
@@ -112,6 +113,29 @@ def test_a_body_that_is_not_a_page_is_a_failure_naming_its_type(
     failure = caught.value.url_failures[0]
     assert failure.url == URL
     assert "not an HTML page" in failure.error
+
+
+@pytest.mark.parametrize(
+    ("content_type", "body", "kept"),
+    [
+        ("application/pdf", PDF_BYTES, {"content": base64.b64encode(PDF_BYTES).decode(), "encoding": "base64"}),
+        ("application/json", b'{"report": "Q3"}', {"content": '{"report": "Q3"}'}),
+    ],
+    ids=["pdf-as-base64", "json-as-text"],
+)
+def test_a_body_that_is_not_a_page_is_kept_whole_in_raw_beside_the_page_that_came_back(
+    monkeypatch: pytest.MonkeyPatch, content_type: str, body: bytes, kept: dict[str, str]
+) -> None:
+    """The page is the document and the other body a failure, and `raw` still holds what Anchor sent for both."""
+    api = _Unlocker(attached=(content_type, body))
+
+    response = _provider(api, monkeypatch).extract(ExtractRequest(urls=[URL, ATTACHED]))
+
+    assert response.urls == [URL]
+    assert [failure.url for failure in response.failures] == [ATTACHED]
+    assert {"content": PAGE, "content_type": HTML} in response.raw
+    assert {**kept, "content_type": content_type} in response.raw
+    assert len(response.raw) == 2
 
 
 @pytest.mark.parametrize("content_type", ["application/xhtml+xml", "Text/HTML; Charset=UTF-8"], ids=["xhtml", "case"])
@@ -152,42 +176,3 @@ def test_the_unlockers_own_option_reaches_it_through_provider_options(monkeypatc
     )
 
     assert payload == {"url": URL, **options}
-
-
-@pytest.mark.integration
-@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
-def test_live_a_plain_a_rendered_and_a_challenged_page_come_back_as_html() -> None:
-    """The rendered page holds what only its JavaScript writes, and the challenged one is the page, not a challenge."""
-    with WebRouter("anchor") as router:
-        response = router.extract([URL, RENDERED, CHALLENGED])
-
-    assert response.failures == []
-    plain, rendered, challenged = response.documents
-    assert {document.format for document in response.documents} == {"html"}
-    assert plain.title == "Example Domain"
-    assert rendered.content.count(QUOTE) == 10
-    assert challenged.title != "Just a moment..."
-    assert "Halloween Sugar Cookies" in challenged.title
-
-
-@pytest.mark.integration
-@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
-def test_live_a_host_that_does_not_resolve_is_a_failure_beside_the_page_that_came_back() -> None:
-    with WebRouter("anchor") as router:
-        response = router.extract([URL, UNREACHABLE])
-
-    assert response.urls == [URL]
-    assert [failure.url for failure in response.failures] == [UNREACHABLE]
-    assert "422" in response.failures[0].error
-
-
-@pytest.mark.integration
-@pytest.mark.skipif(not os.getenv("ANCHOR_API_KEY"), reason="ANCHOR_API_KEY not set")
-@pytest.mark.parametrize(
-    ("url", "content_type"),
-    [(PDF, "application/pdf"), ("https://httpbin.org/json", "application/json")],
-    ids=["pdf", "json"],
-)
-def test_live_a_document_that_is_not_a_page_is_a_failure_naming_its_type(url: str, content_type: str) -> None:
-    with WebRouter("anchor") as router, pytest.raises(ExtractFailedError, match=content_type):
-        router.extract(url)

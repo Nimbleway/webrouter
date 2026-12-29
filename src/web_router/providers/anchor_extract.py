@@ -6,15 +6,17 @@ providers in :mod:`web_router.providers.anchor` and
 ``ANCHOR_API_KEY`` the same way. Install with the ``extract`` extra.
 
 Checked live on 2026-12-28, by the tests in
-``tests/providers/test_anchor_extract.py``: a plain page, a page built by
+``tests/providers/test_anchor_extract_live.py``: a plain page, a page built by
 JavaScript and one behind a Cloudflare challenge came back as HTML, a host that
 does not resolve answered 422, and a PDF and a JSON document came back under
-their own content type. Only ``format`` is mapped. The unlocker's one option,
+their own content type. Neither is a page, so each is a failure, with its body
+kept whole in ``raw``. Only ``format`` is mapped. The unlocker's one option,
 ``options.return_partial_on_timeout``, is reachable through ``provider_options``.
 """
 
 from __future__ import annotations
 
+import base64
 from typing import Any, ClassVar
 
 import httpx
@@ -23,6 +25,7 @@ from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
 from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_BASE_URL,
+    ANCHOR_BINARY_ENCODING,
     ANCHOR_EXTRACT_PATH,
     ANCHOR_EXTRACT_TIMEOUT,
     ANCHOR_UNTYPED,
@@ -73,15 +76,16 @@ class AnchorExtractProvider(HttpExtractProvider):
         return build_payload(request, url=urls[0])
 
     def _payload(self, response: httpx.Response) -> dict[str, Any]:
-        # A fetch answers with the page itself, not JSON about it, so the body
-        # and its type are kept as the two things there are to know. A body
-        # that is not a page is not decoded: a PDF is bytes, not text.
+        # A fetch answers with the body itself, not JSON about it, so the body
+        # and its type are kept as the two things there are to know.
         self._raise_for_status(response)
         content_type = response.headers.get(EXTRACT_CONTENT_TYPE_HEADER, "")
-        return {"content": response.text if is_html(content_type) else None, "content_type": content_type}
+        if is_html(content_type):
+            return {"content": response.text, "content_type": content_type}
+        return {**_kept(response.content), "content_type": content_type}
 
     def _to_response(self, request: ExtractRequest, urls: list[str], payload: dict[str, Any]) -> ExtractResponse:
-        if payload["content"] is None:
+        if not is_html(payload["content_type"]):
             error = MSG_ANCHOR_NOT_HTML.format(content_type=payload["content_type"] or ANCHOR_UNTYPED)
             failure = ExtractFailure(url=urls[0], error=error)
             return ExtractResponse(provider=self.name, failures=[failure], raw=[payload])
@@ -90,3 +94,11 @@ class AnchorExtractProvider(HttpExtractProvider):
         # the one asked for labels the document and ``status_code`` stays unset.
         document = ExtractedDocument(url=urls[0], content=payload["content"], format=self.format_of(request))
         return ExtractResponse(provider=self.name, documents=[document], raw=[payload])
+
+
+def _kept(body: bytes) -> dict[str, str]:
+    """A body that is not a page, whole, for ``raw``: as text when it is UTF-8, else Base64 with its ``encoding``."""
+    try:
+        return {"content": body.decode()}
+    except UnicodeDecodeError:
+        return {"content": base64.b64encode(body).decode("ascii"), "encoding": ANCHOR_BINARY_ENCODING}

@@ -38,7 +38,7 @@
   "batches_urls": false,
   "source": "https://docs.anchorbrowser.io/api-reference/tools/web-unlocker",
   "verified": {
-    "format": "live: tests/providers/test_anchor_extract.py::test_live_a_plain_a_rendered_and_a_challenged_page_come_back_as_html"
+    "format": "live: tests/providers/test_anchor_extract_live.py::test_live_a_plain_a_rendered_and_a_challenged_page_come_back_as_html"
   },
   "vendor_options": {
     "options": {
