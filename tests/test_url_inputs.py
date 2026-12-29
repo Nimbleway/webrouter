@@ -88,6 +88,15 @@ from web_router.routing.url_inputs import input_urls
         ({"u": " http: 404 ", "v": "\x01data:,x"}, ["http: 404", "data:,x"]),
         ({"q": "10.0.0.1:\thttps://example.com/"}, ["https://example.com/", "10.0.0.1:https://example.com/"]),
         ({"q": "fi\tle: /etc/passwd"}, ["file: /etc/passwd"]),
+        ({"a": "http:", "b": " https: ", "c": "file:/", "d": "http: 404"}, ["file:/", "http: 404"]),
+        (
+            {"q": "w=https://e.net/;s3:/b,http: (https://e.org/,ftp:/f)"},
+            ["https://e.net/;s3:/b,http", "s3:/b,http", "https://e.org/,ftp:/f", "ftp:/f"],
+        ),
+        (
+            {"q": "go=https://e.com/a&next=javascript:x v=https://e.com:80/x|//e.org/"},
+            ["https://e.com/a&next=javascript:x", "javascript:x", "https://e.com:80/x|//e.org/", "//e.org/"],
+        ),
         ({"q": "localhost\\https://example.com/"}, ["localhost\\https://example.com/"]),
         (
             {

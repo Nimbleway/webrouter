@@ -279,15 +279,17 @@ or `oxylabs` answers 422, and `unpriced: flat:<usd>` or `unmetered` opens them. 
 cost, so a vendor that bills a source above that price costs the operator more than the key is charged. Listing and
 describing sources (`GET /v1/live_data/sources`) is not billed, but the key's grant and rate limits apply.
 Every URL in a run's `inputs` is checked as an `extract` URL is: in keys and values at any depth, a whole string
-that starts like a URL, and each word of a longer string, read as written and again with its tabs and line breaks
-removed, as a URL parser reads it. A word counts as a URL when it holds `://`, starts with two slashes or
-backslashes, starts with a scheme followed by `/` (`dict:/x`, and so also `page:/2`), or starts with a scheme a
-fetcher follows or a browser refuses, such as `http:`, `file:`, `data:` or `javascript:`, with anything after it
-(`data:true` and `//TODO` are refused too). A URL glued to other text, as in `url=https://...`, `url:https://...`,
-`{"url":"https://..."}` or `[docs](https://...)`, is read from its scheme, and each later URL in that word is
-checked too. When the text before it holds any of `/ \ @ . : ? # %`, as in `10.0.0.1/x?u=https://...`, the whole
-word is checked instead; a colon that ends a name, as in `url:`, does not count unless the name is one of those
-schemes. When the host part after such a start runs on past a space to an `@`, the host after it is checked too.
+that starts like a URL and holds more than its start, and each word of a longer string, read as written and again
+with its tabs and line breaks removed, as a URL parser reads it. A word counts as a URL when it holds `://`, starts
+with two slashes or backslashes, starts with a scheme followed by `/` (`dict:/x`, and so also `page:/2`), or starts
+with a scheme a fetcher follows or a browser refuses, such as `http:`, `file:`, `data:` or `javascript:`, with
+anything after it (`data:true` and `//TODO` are refused too). A URL glued to other text, as in `url=https://...`,
+`url:https://...`, `{"url":"https://..."}` or `[docs](https://...)`, is read from its scheme, and each later address
+in that word, such as a second URL, a `file:` path or `//host`, is checked too. When the text before it holds any of
+`/ \ @ . : ? # %`, as in `10.0.0.1/x?u=https://...`, the whole word is checked instead; a colon that ends a name, as
+in `url:`, does not count unless the name is one of those schemes. When the host part after such a start runs on
+past a space to an `@`, the host after it is checked too. A word that starts with a URL is that one URL: what
+follows is its path or query, as in an archive link, and its host is what is checked.
 Only a well-formed http(s) URL the key's URL policy allows passes, at most 50 per call; a bare host such as
 `intranet.example/x` is passed to the backend as given. `inputs` may nest 8 deep and hold 1000 values, keys
 included.

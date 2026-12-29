@@ -33,8 +33,7 @@ async def run_call(
     """Run ``call`` for ``principal``: refused by its grant or limits before any URL is resolved or vendor called."""
     grants(principal).check(call.method, call.provider)
     async with limiter.admit(principal):
-        if call.params.get(c.URLS_FIELD) or call.params.get(c.INPUTS_FIELD):
-            await asyncio.to_thread(check_named, call.params, rule)
+        await check_named(call.params, rule)
         try:
             executed = await executor.run(principal, call, request_id=request_id, retry_key=retry_key)
         except UNSERVED as error:

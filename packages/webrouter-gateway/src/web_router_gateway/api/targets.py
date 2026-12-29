@@ -9,6 +9,7 @@ quotes the URL, which may carry a signed query.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -39,10 +40,11 @@ def input_urls(inputs: object) -> list[str]:
     return urls
 
 
-def check_named(params: Mapping[str, Any], rule: PolicyRule) -> None:
-    """:func:`check_urls` on every URL ``params`` name (:func:`named_urls`). Finding them reads every input, and
-    checking them resolves names, so both block: call it on a worker thread."""
-    check_urls(named_urls(params), rule)
+async def check_named(params: Mapping[str, Any], rule: PolicyRule) -> None:
+    """:func:`check_urls` on every URL ``params`` name (:func:`named_urls`), on a worker thread: finding them reads
+    every input, and checking them resolves names, so both block. Starts none when ``params`` name no URL field."""
+    if params.get(c.URLS_FIELD) or params.get(c.INPUTS_FIELD):
+        await asyncio.to_thread(lambda: check_urls(named_urls(params), rule))
 
 
 def check_urls(urls: Sequence[str], rule: PolicyRule) -> None:

@@ -1,14 +1,14 @@
 """The URLs among a call's free-form inputs, such as a live data run's: one rule for the library and the Gateway.
 
-Every string counts, keys included, at any depth. A whole string that, with what a parser trims removed, starts
-with a followed scheme (``http:``, ``file:``, ``javascript:``, ...) or two slashes is a URL, as a fetcher reads it.
-Each word of it counts on its own too, so a URL in free text is found, and the text is read again with the tabs and
-line breaks a parser drops removed. A word is a URL when it holds ``://``, starts with two slashes or backslashes,
-starts with a scheme followed by ``/``, or starts with a followed scheme and anything after it. A word with a URL
-glued to other text (``url=https://...``, ``[docs](https://...)``) is read from the scheme before its ``://``, so
-the URL a parser would find there is checked, with each later URL in the word, unless that text could name a host
-or a scheme itself (``10.0.0.1/x?u=https://...``, not ``"url":"https://...``): then the whole word is checked. An
-id, ``isbn:123``, a drive path such as ``C:\\x``, or a bare ``http`` is not one.
+Every string counts, keys included, at any depth. A whole string that, with what a parser trims removed, starts with
+a followed scheme (``http:``, ``file:``, ``javascript:``, ...) or two slashes, and holds more, is a URL, as a
+fetcher reads it. Each word counts on its own too, and the text is read again with the tabs and line breaks a parser
+drops removed. A word is a URL when it holds ``://``, starts with two slashes or backslashes, starts with a scheme
+followed by ``/``, or starts with a followed scheme and anything after it. A word with a URL glued to other text
+(``url=https://...``, ``[docs](https://...)``) is read from the scheme before its ``://``, with each later address
+in it, unless that text could name a host or a scheme itself (``10.0.0.1/x?u=https://...``, not
+``"url":"https://...``): then the whole word is checked. A word that starts with a URL is that one URL. An id,
+``isbn:123``, a drive path such as ``C:\\x``, or a bare ``http`` or ``http:`` is not one.
 """
 
 from __future__ import annotations
@@ -43,6 +43,11 @@ _ADDRESS_MARKS = frozenset("/\\@.:?#%")
 """Characters of a host, a path or a scheme: text glued before a URL that holds one is read with the URL, never
 cut off (``10.0.0.1/x?u=https://``, ``10.0.0.1:\thttps://``)."""
 _FOLLOWED = INPUT_URL_SCHEMES | MCP_BROWSER_REFUSED_SCHEMES
+_LATER = re.compile(
+    rf"(?<![{_SCHEME_CHARS}])(?:[a-zA-Z][{_SCHEME_CHARS}]*:(?=/)"
+    rf"|(?i:{'|'.join(map(re.escape, sorted(_FOLLOWED)))}):(?=.))|(?<![:/\\])[/\\]{{2}}"
+)
+"""An address inside a word: a scheme and a slash, a followed scheme and more, or two slashes after no colon."""
 _CLOSERS = {opener: closer for closer, opener in URL_BRACKETS.items()}
 """Each opening bracket's closer: an opener cut from a word's end leaves one more of its closers unmatched."""
 
@@ -75,12 +80,11 @@ def input_urls(inputs: object, *, max_depth: int | None = None, max_values: int 
 def _text_urls(text: str) -> list[str]:
     """Every URL in ``text``, once each: its words as written; again with the tabs and line breaks a parser drops
     removed, where a word with ``://`` counts only when it starts with a followed scheme or two slashes or the text
-    before its scheme could name a host, so the word before a line break is not glued onto the URL after it; and
-    the whole text when it starts like a URL but its first word holds no ``://``, as in ``file:/`` or ``http: 404``
-    (a first word with one is found on its own, and the host part running on past it is read by the ``@`` rule)."""
+    before its scheme could name a host, so the word before a line break is not glued onto the URL after it; and the
+    whole text when it starts like a URL, holds more, and its first word holds no ``://``, as in ``http: 404``."""
     joined = text.translate(INPUT_URL_IGNORED)
     bare = joined.strip(URL_PARSER_TRIMMED)
-    whole = _prefix(bare) is not None and "://" not in bare.split(maxsplit=1)[0]
+    whole = (prefix := _prefix(bare)) is not None and prefix[1] < len(bare) and "://" not in bare.split(maxsplit=1)[0]
     found = _scan(text, glued=False) + (_scan(joined, glued=True) if joined != text else [])
     return list(dict.fromkeys(found + ([bare] if whole else [])))
 
@@ -97,7 +101,7 @@ def _scan(text: str, *, glued: bool) -> list[str]:
     for token in _WORD.finditer(text):
         lead = token.group().lstrip(INPUT_URL_TRIMMED)
         cut = _url_start(lead)
-        lead = lead[cut:]
+        front, lead = cut or lead != token.group(), lead[cut:]  # text glued in front, punctuation included
         prefix, url = _prefix(lead), _is_url(lead)  # a word that is a URL once trimmed is one before
         if prefix is None and not url:
             continue
@@ -106,7 +110,7 @@ def _scan(text: str, *, glued: bool) -> list[str]:
         # glued: the text before the scheme is read with the URL only when it could name a host or a scheme
         if url and (prefix or not glued or mark < 0 or _names_address(lead[: _scheme_start(lead, mark)])):
             urls.append(word if _is_url(word) else lead)
-            urls.extend(_later_urls(lead) if cut else ())
+            urls.extend(_later_urls(lead) if front else ())
         if prefix is None:
             continue
         after = bisect_left(ends, start + prefix[1])
@@ -132,12 +136,8 @@ def _url_start(word: str) -> int:
 
 
 def _later_urls(word: str) -> list[str]:
-    """Each URL after the first in ``word``, up to the scheme of the next, so many URLs cost about one pass."""
-    starts = []
-    mark = word.find("://", word.find("://") + 3)
-    while mark > 0:
-        starts.append(_scheme_start(word, mark))
-        mark = word.find("://", mark + 3)
+    """Each address after the first in ``word`` (``_LATER``), up to the start of the next: one pass."""
+    starts = [mark.start() for mark in _LATER.finditer(word, 1)]
     return [_bare(word[start:end]) for start, end in pairwise([*starts, len(word)])]
 
 
