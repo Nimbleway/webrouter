@@ -16,14 +16,14 @@ from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
+from web_router_gateway.execution.constants import DECISION_BILLED, LIVE_DATA, MS_PER_SECOND, UNSENT
 from web_router_gateway.execution.errors import ExecutionError
 from web_router_gateway.execution.settlement import Settled, decided, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
 from web_router_gateway.routing import deciding
 from web_router_gateway.storage.events.clean import identifier
 
-HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
+HTTP_OK, HTTP_BAD_REQUEST, HTTP_BAD_GATEWAY = 200, 400, 502
 
 log = logging.getLogger(__name__)
 
@@ -63,12 +63,13 @@ class Dispatched:
 class Sent:
     """Whether a call on ``credential_set`` was handed to its router: one never handed over gives its hold back.
 
-    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing.
+    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing, or to
+    the refusal of a request every backend refused unsent after its routing decision was billed.
     """
 
     credential_set: str
     started: bool = False
-    refused: ClaimError | None = None
+    refused: ClaimError | WebRouterError | None = None
 
 
 async def dispatch(
@@ -107,8 +108,10 @@ async def dispatch(
             if cause is not None:
                 done = _settled(call, None, results, holds, started)
                 await outliving_cancels(asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds))
-                if decided(holds):
-                    raise  # a decision was billed: the claim is kept, so a retry with its key is not billed again
+                if decided(holds):  # billed: the claim completes, so a retry with its key is not billed again
+                    error.add_note(DECISION_BILLED)
+                    sent.refused = error
+                    return Dispatched(None, done), HTTP_BAD_REQUEST
                 raise NotSent from cause  # nothing reached a backend or a decider: the claim is freed
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:

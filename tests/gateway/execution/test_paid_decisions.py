@@ -27,10 +27,11 @@ from tests.gateway.isolation.gateway_adapter import GatewayPool
 from web_router import AsyncWebRouter, RouteDecision
 from web_router.exceptions_typed import InvalidParameterError
 from web_router.routing.registry import register_router, unregister_router
+from web_router_gateway.api.registry import failure_of
 from web_router_gateway.config.routers import router_arguments
 from web_router_gateway.execution import ExecutionCode, ExecutionError, dispatch
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.requests import ClaimError
+from web_router_gateway.requests import ClaimCode, ClaimError
 from web_router_gateway.routing.priced import DecisionNotHeldError, Priced
 from web_router_gateway.storage.models import budget_reservations, spend_events
 
@@ -141,10 +142,12 @@ async def test_a_decision_is_settled_when_every_backend_refuses_the_request_unse
 ) -> None:
     _refuse_unsent(monkeypatch)
     request_id, executor = new_id(), rig.executor()
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(InvalidParameterError) as refused:
         await executor.run(WIDE, search("call"), request_id=request_id, retry_key="once")
-    with pytest.raises(ClaimError):  # the decision was billed: a retry with the key is not decided and billed again
+    with pytest.raises(ClaimError) as retried:  # the decision was billed: a retry is not decided and billed again
         await executor.run(WIDE, search("call"), request_id=new_id(), retry_key="once")
+    assert "routing decision was billed" in (told := failure_of(refused.value)).message and not told.may_retry
+    assert retried.value.code is ClaimCode.ALREADY_COMPLETED  # known: not "may have reached the vendor"
 
     assert len(decider.reqs) == 1 and _decided(rig) == [(f"{request_id}:decision:0", 500)]
     assert _vendor_holds(rig) == {"released"}  # vendor-b's own hold too, which the call took before it refused

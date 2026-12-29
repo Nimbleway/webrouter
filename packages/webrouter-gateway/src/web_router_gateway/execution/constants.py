@@ -62,4 +62,7 @@ UNSENT = frozenset(kind.__name__ for kind in (*UNSUPPORTED_ERRORS, InvalidParame
 request is one. A source found missing by a request is not: the library reports that attempt by the HTTP status
 that request got, since it was sent and may be billed."""
 PROVIDER_FIELD = "provider"
+DECISION_BILLED = "its routing decision was billed and no vendor was sent; it is not run again"
+"""The note on a request every backend refused unsent after a decider was charged: its answer says so, not retryable."""
+LOG_DECISION_NOT_HELD = "routing decision not held: %s"
 MSG_AUTO_SPELLED = "auto takes no mode or other method here: send auto or {method}:auto, or name a backend"
