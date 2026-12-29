@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from scripts.prices import BLOCK, PRICING_MD, regenerate, select
+from scripts.prices import BLOCK, PRICING_MD, regenerate, render, select
 from web_router import prices, registry, registry_answer
 from web_router.constants import PROVIDER_AUTO, PROVIDER_LOCAL, PROVIDER_MAX
 from web_router.prices import Price
@@ -111,6 +111,22 @@ def test_browser_sessions_are_priced_per_minute() -> None:
     assert steel.unit == "per_browser_minute"
     assert steel.estimate_usd is not None
     assert steel.estimate_usd * 60 == pytest.approx(0.10, abs=1e-6)
+
+
+def test_a_browser_row_states_a_fee_per_session_and_what_a_cost_cap_holds_for_use() -> None:
+    anchor = prices.price("anchor", "open_browser")
+    assert anchor is not None and anchor.session_usd == pytest.approx(0.01)
+    assert anchor.allowance_usd is not None and anchor.allowance_usd * 60 == pytest.approx(0.20, abs=1e-6)
+    assert "| $0.05 an hour plus $0.01 a session; a cost cap holds $0.20 an hour more for " in render([anchor])
+
+
+@pytest.mark.parametrize("field", ["session_usd", "allowance_usd"])
+def test_a_fee_and_an_allowance_belong_on_a_browser_row_and_are_never_negative(field: str) -> None:
+    Price.model_validate(_row(unit="per_browser_minute", **{field: 0.01}))
+    with pytest.raises(ValidationError, match=field):
+        Price.model_validate(_row(**{field: 0.01}))
+    with pytest.raises(ValidationError, match=field):
+        Price.model_validate(_row(unit="per_browser_minute", **{field: -0.01}))
 
 
 @pytest.mark.parametrize(

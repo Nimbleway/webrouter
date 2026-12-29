@@ -44,6 +44,11 @@ def _price_text(row: Price) -> str:
         base = "free"
     elif row.unit == "per_browser_minute":
         base = f"{_usd(round(row.price_usd * MINUTES_PER_HOUR, 4))} an hour"
+        if row.session_usd:
+            base += f" plus {_usd(row.session_usd)} a session"
+        if row.allowance_usd:
+            held = _usd(round(row.allowance_usd * MINUTES_PER_HOUR, 4))
+            base += f"; a cost cap holds {held} an hour more for what is billed by use"
     else:
         base = f"{_usd(row.price_usd)} {UNIT_TEXT[row.unit]}"
     depths = " and ".join(f"`{depth}`" for depth in row.same_price_depths)

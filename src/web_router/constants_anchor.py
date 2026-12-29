@@ -76,6 +76,17 @@ guide shows an optional ``type`` field (example: ``"anchor_residential"``) but
 does not require one, so it is left unset -- ``provider_options`` reaches it.
 """
 
+ANCHOR_CREDIT_LIMIT_FIELD = "credit_limit"
+"""Under ``session``: the most credits, which are US dollars, the session may spend before Anchor ends it.
+
+Sent only under a cost cap, as the price the cap holds for the session, so that the data Anchor bills on top
+of the minutes ends the session instead of adding to its bill. https://docs.anchorbrowser.io/advanced/credit-limit
+describes the field. Checked live on 2026-12-29, by ``tests/providers/test_anchor_browser_spend_limit_live.py``:
+Anchor read the limit back and ended a session at it with ``exit_reason: "credit_limit"``; the creation fee,
+the seconds and data with no proxy all counted. It ends a session some seconds after its data passes the
+limit: one that fetched 30 MB in 6 seconds was ended 20 seconds in, at $0.0167 against a limit of $0.0142.
+"""
+
 ANCHOR_CONTROL_URL_FIELD = "live_view_url"
 """Anchor's live view, interactive unless the session was opened with ``session.live_view.read_only``."""
 

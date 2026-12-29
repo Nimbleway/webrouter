@@ -17,7 +17,9 @@ way when offered and another when run.
   result is charged. A search ``effort`` is priced at the tier the backend sends for it
   (:mod:`.effort_tiers`), unknown beside a pinned mode. An extract is charged per URL, and a browser session
   per minute of its lifetime (``timeout``), rounded up to whole minutes as
-  vendors bill: unknown without one, and unknown with any option that can
+  vendors bill, with the row's fee for opening it (``session_usd``) and what
+  each minute may spend on what is billed by use (``allowance_usd``): unknown
+  without a lifetime, and unknown with any option that can
   turn on an extra billed apart -- a proxy, stealth, CAPTCHA solving, a
   profile -- unless the backend is free. CAPTCHA solving is unknown on a free
   backend too, whose solver bills each solve.
@@ -177,12 +179,23 @@ def attempt_cost(attempt: Attempt, snapshot: PriceSnapshot | None = None) -> flo
         return cost * len(attempt.request.urls)
     if isinstance(attempt.request, BrowserRequest) and attempt.request.solve_captchas:
         return None  # each solve is billed, on ``local`` too, where the browser itself is free
-    if cost and isinstance(attempt.request, BrowserRequest):
-        lifetime = attempt.request.timeout
-        if lifetime is None or attempt.request.specified_parameters() - BROWSER_UNBILLED_OPTIONS:
-            return None
-        return cost * math.ceil(lifetime / SECONDS_PER_MINUTE)
+    if cost is not None and isinstance(attempt.request, BrowserRequest):
+        return _session_cost(cost, prices.price(provider, attempt.tool, mode), attempt.request)
     return cost
+
+
+def _session_cost(minute: float, row: prices.Price | None, request: BrowserRequest) -> float | None:
+    """What the session ``request`` opens costs at ``minute`` dollars a minute, with ``row``'s fee and allowance.
+
+    Free with none of the three, whatever its options. Otherwise unknown with no lifetime, and with an option
+    that can turn on an extra billed apart.
+    """
+    opening, allowance = (0.0, 0.0) if row is None else (row.session_usd or 0.0, row.allowance_usd or 0.0)
+    if not (minute or opening or allowance):
+        return minute
+    if request.timeout is None or request.specified_parameters() - BROWSER_UNBILLED_OPTIONS:
+        return None
+    return opening + (minute + allowance) * math.ceil(request.timeout / SECONDS_PER_MINUTE)
 
 
 def _unpriced_mode(attempt: Attempt) -> bool:
