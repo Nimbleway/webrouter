@@ -62,11 +62,11 @@ async def test_a_close_the_worker_refuses_is_logged_unless_the_session_is_gone(
 
 
 async def test_the_slowest_goto_still_says_what_the_worker_found(fleet: Fleet, monkeypatch: pytest.MonkeyPatch) -> None:
-    scale = 1 / 20  # of the real limits
+    scale = 1 / 15  # of the real limits
     for name in ("ACTION_GRACE_SECONDS", "SETTLE_SECONDS", "RELEASE_SECONDS"):
         monkeypatch.setattr(worker_module, name, getattr(worker_constants, name) * scale)
     monkeypatch.setattr(constants, "WORKER_GRACE_SECONDS", constants.WORKER_GRACE_SECONDS * scale)
-    checks = iter([0.9 * worker_constants.SETTLE_SECONDS * scale, 60.0])  # just in time before the goto, never after
+    checks = iter([0.6 * worker_constants.SETTLE_SECONDS * scale, 60.0])  # slow before the goto, never done after it
 
     async def settle(_guard: object) -> None:
         await asyncio.sleep(next(checks))

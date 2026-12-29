@@ -45,7 +45,7 @@ LONGEST_SECONDS = 7 * 24 * 3600.0
 ACTION_GRACE_SECONDS = 5.0
 """What an action may take beyond its own timeout, which does not cover a page too busy to give its title."""
 SETTLE_SECONDS = 10.0
-"""How long the worker may take after an action to look up the names a page went to, and to send it away."""
+"""How long the worker may take, before a goto and after any action, to look up a page's names and send it away."""
 RELEASE_SECONDS = 30.0
 """How long a session's end may take before the worker exits all the same, browser and all."""
 
