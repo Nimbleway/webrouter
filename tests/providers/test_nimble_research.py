@@ -114,7 +114,7 @@ def test_a_bare_question_is_a_research_run_that_names_its_level_and_trust(provid
     ],
     ids=["prose", "schema", "enrichment"],
 )
-def test_two_calls_in_a_row_share_nothing_but_their_options(
+def test_a_second_call_sends_its_own_question_and_options_and_nothing_else(
     provider: NimbleResearchProvider, options: dict[str, Any], also_sent: set[str]
 ) -> None:
     """Each run gets an agent of its own, so the exact fields are listed: no name or id may join them unseen."""
