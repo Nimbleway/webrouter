@@ -64,10 +64,14 @@ class AttemptHolds:
         try:
             self._reserve(taken.id, micros, datetime.now(UTC))
         except ExecutionError as error:
-            self.refused = error.after_sending() if any(one.attempt for one in self.taken) else error
+            self.refused = error.after_sending() if self.sent() else error
             return False
         self.taken.append(taken)
         return True
+
+    def sent(self) -> bool:
+        """Whether any attempt was held, so a backend may have been called; none is held before it may run."""
+        return any(one.attempt for one in self.taken)
 
     def _price(self, attempt: Attempt) -> int | None:
         """``attempt``'s price as sent (:meth:`Hold.sent_price`), or ``None`` when it may not run.

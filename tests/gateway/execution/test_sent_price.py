@@ -7,11 +7,11 @@ The estimate lists ``vendor-a`` at 0.001, but a ``deep`` search on it costs 0.00
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from tests.fixtures.fake_provider import FakeVendor, Step
-from tests.gateway.execution.conftest import KEYS, PRICES, SET, Rig, new_id, search
+from tests.gateway.execution.conftest import KEYS, PRICES, SET, Rig, config, new_id, search
 from tests.gateway.execution.test_key_budgets import keyed, windows
 from tests.gateway.isolation.accounts import config as backend_config
 from tests.gateway.isolation.gateway_adapter import GatewayPool
@@ -22,10 +22,14 @@ from web_router.routing.contract import Candidate
 from web_router.routing.estimate import estimated
 from web_router.routing.registry import register_router, unregister_router
 from web_router.types import SearchRequest
+from web_router_gateway.auth import Principal
+from web_router_gateway.budgets import release, reserve
 from web_router_gateway.constants_providers import URL_POLICY
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.hold import Hold, plan_hold
+from web_router_gateway.execution.windows import windows_for
+from web_router_gateway.requests import ClaimCode, ClaimError
 
 DEEP = {**PRICES, ("search", "vendor-a", "deep"): 0.003, ("search", "vendor-b", "deep"): 0.004}
 DEEP[("search", "vendor-a", "lite")] = 0.0005
@@ -73,6 +77,41 @@ async def test_a_router_that_asks_for_another_depth_holds_the_dearer_of_its_pric
         assert refused.value.code is ExecutionCode.BUDGET_EXCEEDED
     assert len(vendor.ledger.calls) == (0 if spent is None else 1)
     assert windows(routed)[f"key:{key.kid}:day"] == (spent or 0, 0)
+
+
+@pytest.mark.parametrize("routed", ["deep"], indirect=True)
+async def test_a_call_refused_as_its_hold_grows_frees_its_retry_key(routed: Rig, vendor: FakeVendor) -> None:
+    key, executor = keyed(routed, 3500, hard=True), routed.executor(grants=lambda _: Grant(SET), prices=deep_prices)
+    other = held_elsewhere(routed, key)  # room for the listed 0.001, not for the deep 0.003
+    vendor.script("vendor-a", "search", Step.ok(0.003))
+    with pytest.raises(ExecutionError) as refused:
+        await executor.run(key, search("call"), request_id=new_id(), retry_key="k1")
+    assert refused.value.code is ExecutionCode.BUDGET_TEMPORARILY_RESERVED and not vendor.ledger.calls
+    with routed.engine.connect() as connection:
+        release(connection, other)
+    await executor.run(key, search("call"), request_id=new_id(), retry_key="k1")
+    assert len(vendor.ledger.calls) == 1
+
+
+async def test_a_call_refused_after_an_attempt_was_sent_keeps_its_retry_key(rig: Rig, vendor: FakeVendor) -> None:
+    key, executor = keyed(rig, 3500, hard=True), rig.executor(grants=lambda _: Grant(SET))
+    held_elsewhere(rig, key)  # room for vendor-a's 0.001, not for vendor-b's 0.002 after it
+    vendor.script("vendor-a", "search", Step.fail(503))
+    with pytest.raises(ExecutionError):
+        await executor.run(key, search("call"), request_id=new_id(), retry_key="k1")
+    with pytest.raises(ClaimError) as again:
+        await executor.run(key, search("call"), request_id=new_id(), retry_key="k1")
+    assert again.value.code is ClaimCode.ALREADY_COMPLETED and len(vendor.ledger.calls) == 1
+
+
+def held_elsewhere(rig: Rig, key: Principal) -> str:
+    """1000 of ``key``'s budget, held by another call."""
+    now = datetime.now(UTC)
+    with rig.engine.connect() as connection:
+        reserve(
+            connection, "other", windows_for(connection, config(), key, now), 1000, expires_at=int(now.timestamp()) + 60
+        )
+    return "other"
 
 
 def sent(provider: str, **options: object) -> Attempt:
