@@ -14,10 +14,11 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 @pytest.mark.parametrize(
     ("accepts", "says", "error"),
     [
+        ("*", "", "did not refuse a changed"),
         ("*/dist/*", "unknown flag", "It said: unknown flag"),
         ("*/sdist", "digests do not match", ""),
     ],
-    ids=["broken-command", "one-file-only"],
+    ids=["any-file", "broken-command", "one-file-only"],
 )
 def test_the_check_fails_when_cosign_is_wrong(tmp_path: Path, accepts: str, says: str, error: str) -> None:
     (tmp_path / "dist").mkdir()
