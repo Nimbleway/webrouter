@@ -99,6 +99,22 @@ def test_the_admin_api_reads_a_change_back(engine: Engine, cache: KeyCache) -> N
         assert client.get(AUDIT, headers={"Authorization": bearer(made["key"])}).status_code == 401
 
 
+def test_member_credential_changes_are_read_back_but_not_with_the_credential(engine: Engine, cache: KeyCache) -> None:
+    key = create_admin_key(engine, actor="dana")
+    with TestClient(build_admin_app(engine, cache), headers={"Authorization": bearer(key.token)}) as client:
+        client.post(TEAMS, json={"id": "growth"})
+        client.post(f"{TEAMS}/growth/members", json={"member": "ana"})
+        path = f"{TEAMS}/growth/member-credentials/ana"
+        made = client.post(path, json={"budget": {"period": "day", "limit_usd": "2"}}).json()
+        assert client.get(AUDIT, headers={"Authorization": bearer(made["key"])}).status_code == 401
+        assert client.delete(path).status_code == 204
+        revoked, issued = client.get(AUDIT, params={"team": "growth", "limit": "2"}).json()["items"]
+    assert (revoked["action"], revoked["target"]) == ("member_credential.revoke", "ana")
+    assert (issued["action"], issued["target"]) == ("member_credential.issue", "ana")
+    assert issued["delta"] == {"period": "day", "limit_micros": 2_000_000, "max_keys": 5, "days": 90}
+    assert made["key"].split("_")[2] not in str(issued)
+
+
 @pytest.mark.parametrize(("team", "actor"), [("growth", "ana\u00a0lee"), ("a" * 40, "b" * 40)])
 def test_filter_by_a_name_the_way_the_log_records_it(engine: Engine, cache: KeyCache, team: str, actor: str) -> None:
     key = create_admin_key(engine, actor=actor)

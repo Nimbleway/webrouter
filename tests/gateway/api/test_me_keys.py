@@ -19,6 +19,7 @@ from web_router_gateway.admin.keys import create_key
 from web_router_gateway.api import constants as c
 from web_router_gateway.api import me, openapi_document
 from web_router_gateway.api.me_keys import ME_KEYS_PATH as KEYS
+from web_router_gateway.audit.log import read_log
 from web_router_gateway.auth import create_admin_key, create_virtual_key
 
 OTHER_TEAM = "sales"
@@ -95,6 +96,8 @@ async def test_what_a_member_does_is_recorded_under_their_credential(rig: Rig) -
     assert {tuple(row[f"actor_{part}"] for part in ("kind", "key_id", "name")) for row in rows} == {who}
     assert {(row["team"], row["target"], row["target_key_id"]) for row in rows} == {(TEAM, "ci", made["kid"])}
     assert not any(secret.split("_")[2] in str(rows) for secret in (token, made["key"]))
+    [disabled] = read_log(rig.engine, {"actor": "ana", "team": TEAM, "action": "key.disable", "limit": "2"})[1:]
+    assert disabled["actor"] == dict(zip(("kind", "key_id", "name"), who, strict=True))
 
 
 async def test_a_member_reaches_no_key_but_the_ones_they_made(rig: Rig) -> None:

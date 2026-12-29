@@ -291,8 +291,8 @@ name and their credential's key id. Changes made with the commands are recorded 
   `admin audit --team growth --since 2026-01-31` or `?team=growth&since=2026-01-31`. `since` includes its moment
   and `until` does not; a time without a zone is UTC. A filter matches a name as the log shows it, so names shown
   alike are returned together. For older rows, ask again with `until` set to the last row's `at`; a row written in
-  that same microsecond is skipped. Any admin key can read every team's rows; a virtual key can read none. On
-  SQLite, use the API while `up` runs, because it holds the database.
+  that same microsecond is skipped. Any admin key can read every team's rows; a virtual key or a member credential
+  can read none. On SQLite, use the API while `up` runs, because it holds the database.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
