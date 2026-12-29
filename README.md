@@ -70,8 +70,8 @@ and an audit log.
   Firecrawl, Nimble and more. The same call and the same typed
   result from every vendor that serves a method; switching is one argument. Nothing is lost:
   unmapped fields stay in `extra` and the raw payload in `raw`.
-- **A catalog of vendor APIs.** `call_data_api` reaches 3,500+ endpoints from
-  475+ data APIs (Google Ads, Datadog, contact-data services…) with your
+- **A catalog of vendor APIs.** `call_data_api` reaches 9,700+ endpoints from
+  690+ data APIs (Google Ads, Datadog, contact-data services…) with your
   account's credentials where needed. Each answers in its own shape; most entries are
   transcribed from vendor docs and not yet verified live. See
   [VENDORS.md](VENDORS.md) and the [Data Catalog](https://docs.webrouter.net/data-apis).
