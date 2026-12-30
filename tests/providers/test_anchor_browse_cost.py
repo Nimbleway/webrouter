@@ -34,6 +34,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     provider_on,
 )
 from web_router import Budget, SharedBudget, SpendEntry, WebRouter
+from web_router.exceptions import ProviderError
 from web_router.mcp.redaction import redact
 from web_router.mcp.shaping import shape_browse
 from web_router.types import BrowseRequest
@@ -98,16 +99,7 @@ def test_a_session_that_could_not_be_ended_is_not_read_for_a_cost(end_status: in
     assert response.raw == [ANSWERED["data"]]
 
 
-CANNOT_BE_READ: dict[str, int | Exception] = {
-    "404": 404,
-    "503": 503,
-    "dropped": httpx.ConnectError("connection dropped"),
-    "anything-else": LookupError("no failure a request is known to raise"),
-}
-"""What a read of the session may come to. Whatever it is, the answer is in hand and goes back without a cost."""
-
-
-@pytest.mark.parametrize("session", CANNOT_BE_READ.values(), ids=CANNOT_BE_READ.keys())
+@pytest.mark.parametrize("session", [404, 503, httpx.ConnectError("connection dropped")], ids=["404", "503", "dropped"])
 def test_a_session_that_cannot_be_read_does_not_lose_the_answer(
     session: int | Exception, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -122,7 +114,7 @@ def test_a_session_that_cannot_be_read_does_not_lose_the_answer(
     assert "could not read what task session" in caplog.text
 
 
-@pytest.mark.parametrize("session", CANNOT_BE_READ.values(), ids=CANNOT_BE_READ.keys())
+@pytest.mark.parametrize("session", [503, httpx.ConnectError("connection dropped")], ids=["503", "dropped"])
 async def test_a_session_that_cannot_be_read_does_not_lose_the_answer_on_the_async_path(
     session: int | Exception,
 ) -> None:
@@ -132,6 +124,17 @@ async def test_a_session_that_cannot_be_read_does_not_lose_the_answer_on_the_asy
 
     assert api.calls[-1] == READ_SESSION
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+def test_a_fault_in_the_read_is_not_taken_for_a_session_that_cannot_be_read() -> None:
+    """The read keeps the answer for the failures it expects. Anything else is a fault in the code, and is let
+    out as any failed poll is: kept quiet, it would leave every answer without a cost and nobody the wiser."""
+    api = Anchor(session=LookupError("no failure a read is known to come to"))
+
+    with pytest.raises(ProviderError, match="no failure a read is known to come to") as caught:
+        provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert isinstance(caught.value.original, LookupError)
 
 
 def test_a_failed_read_is_logged_without_the_reply_it_got(caplog: pytest.LogCaptureFixture) -> None:
