@@ -242,6 +242,32 @@ def test_a_read_no_thread_can_be_started_for_does_not_lose_the_answer(
     assert "(RuntimeError)" in caplog.text
 
 
+def test_the_client_for_optional_calls_is_built_by_the_first_sync_read_and_shut_with_the_provider() -> None:
+    """The read is sent on connections of its own: ``test_anchor_browse_cost_stalled.py`` has why."""
+    provider = provider_on(Anchor())
+    assert provider._optional_sync is None
+    provider.close()
+    assert provider._optional_sync is None, "closing builds no client"
+
+    provider.browse(BrowseRequest(task=TASK))
+    tasks, reads = provider._sync, provider._optional_sync
+    assert tasks is not None and reads is not None and reads is not tasks
+
+    provider.close()
+    assert tasks.is_closed and reads.is_closed
+
+
+async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
+    """An async call that is late is cancelled, and gives its connection back: it needs no pool of its own."""
+    provider = provider_on(Anchor())
+
+    response = await provider.abrowse(BrowseRequest(task=TASK))
+    await provider.aclose()
+
+    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
+    assert provider._sync is None and provider._optional_sync is None
+
+
 def test_a_wait_with_time_left_reads_the_cost() -> None:
     api = Anchor()
 

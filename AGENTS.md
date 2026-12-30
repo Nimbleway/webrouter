@@ -959,6 +959,8 @@ things: how its API starts a run, and how its API reports one. Do not put a poll
 loop, a sleep or a timeout in a provider. A call a finished run's answer can go
 without, such as one that reads what the run cost, goes through `_optional` or
 `_aoptional` from `_deadline.py`, which say how long the answer waits for it.
+A sync one over HTTP is sent with `_optional_get`, on connections of its own,
+because it runs on in its thread when it is late.
 A backend that answers inside the
 request that started it sets `resumable = False`, returns a completed progress
 from `_start`, and implements nothing else.

@@ -143,6 +143,26 @@ def test_a_sync_read_that_never_ends_does_not_hold_an_answer_past_its_callers_wa
     assert answered == ANSWER
 
 
+def test_a_read_left_behind_holds_up_no_later_task(host: Host, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The read is sent on a client of its own, so the connection it keeps is none a task's own calls wait for.
+
+    One connection to a pool makes that plain. The first task's read is still going when the second task starts,
+    on a reply that never ends. The second task is answered all the same; its own read finds the other pool
+    taken, and so its answer too goes without a cost.
+    """
+    monkeypatch.setattr(_deadline, "OPTIONAL_CALL_WAIT", SHORT_WAIT)
+    provider = AnchorBrowseProvider(base_url=host.url, limits=httpx.Limits(max_connections=1))
+    started = time.monotonic()
+    try:
+        answered = [provider.browse(BrowseRequest(task=TASK), timeout=30) for _ in range(2)]
+    finally:
+        provider.close()
+
+    assert time.monotonic() - started < 2 * SHORT_WAIT + SLACK
+    assert [(response.answer, response.cost_usd, response.cost_source) for response in answered] == [ANSWER, ANSWER]
+    assert host.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION, START_CALL, POLL_CALL, END_SESSION]
+
+
 class _StalledRead(Anchor):
     """An Anchor whose answer to the session read never comes."""
 

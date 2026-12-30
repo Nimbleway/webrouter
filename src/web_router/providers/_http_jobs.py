@@ -131,6 +131,11 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
     another, a ``POST`` on a third. What is shared is the client, the
     credential, the redirect pin, HTTP error mapping, a task id that cannot
     rewrite a path, and every request clamped to the caller's remaining wait.
+
+    A call a finished task's answer can go without -- one that reads what the
+    task cost -- is made through :meth:`_optional`, and on the sync path sent
+    with :meth:`_optional_get`, which keeps it off the connections a task's
+    own calls use.
     """
 
     def __init__(self, *, timeout: float = BROWSE_HTTP_TIMEOUT, **kwargs: Any) -> None:
@@ -143,6 +148,26 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
         """
         super().__init__(timeout=timeout, **kwargs)
         self._browse_timeout = timeout
+        self._optional_sync: httpx.Client | None = None  # built on first use, as the base's two clients are
+
+    @property
+    def _optional_client(self) -> httpx.Client:
+        """A second sync client, with connections of its own, for a call made through :meth:`_optional`.
+
+        Its caller may stop waiting for such a call, which then runs on in its thread, and a request left there
+        keeps its connection until it ends: a reply that arrives a byte at a time can put that off for as long as
+        it likes. In this client's pool it can hold up other calls of its kind, and never a task's own. A
+        ``transport`` the caller passed is one pool whichever client sends through it.
+        """
+        with self._client_lock:
+            if self._optional_sync is None:
+                self._optional_sync = httpx.Client(**{**self._client_kwargs, "event_hooks": self._sync_hooks()})
+        return self._optional_sync
+
+    def close(self) -> None:
+        super().close()
+        if self._optional_sync is not None:  # the attribute, as in the base: closing never builds a client
+            self._optional_sync.close()
 
     def _call(self, method: str, path: str, payload: dict[str, Any] | None = None) -> httpx.Response:
         """Send one request and raise on an HTTP error, for a call whose success may have no body."""
@@ -166,6 +191,13 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
 
     async def _aget(self, path: str) -> dict[str, Any]:
         return self._payload(await self._acall("GET", path))
+
+    def _optional_get(self, path: str) -> dict[str, Any]:
+        """:meth:`_get` on :attr:`_optional_client`, for a call made through :meth:`_optional`.
+
+        Sync only: an async call that is late is cancelled, and gives its connection back.
+        """
+        return self._payload(self._optional_client.request("GET", path, timeout=self._budget()))
 
     def _task_path(self, template: str, job_id: str) -> str:
         """``template`` with the task id in it, quoted so an id cannot point the request elsewhere."""

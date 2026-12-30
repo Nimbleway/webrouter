@@ -151,7 +151,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
         try:
-            return _session_in(self._optional(lambda: self._get(session)), session)
+            return _session_in(self._optional(lambda: self._optional_get(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None

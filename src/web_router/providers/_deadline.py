@@ -250,8 +250,12 @@ class _DeadlineMixin:
         The answer waits for it, so it is given :data:`OPTIONAL_CALL_WAIT` seconds, or what is left of the deadline
         in force when that is less, and given them as a whole. Nothing cancels a sync call, and httpx limits each
         wait of a request, not their sum: a reply sent a byte at a time never runs one out. So the call runs in a
-        thread that is left behind when it is late, and must do no harm there. The deadline set around it is for
-        the call left there, whose requests then wait no longer either.
+        thread that is left behind when it is late, and must do no harm there.
+
+        The deadline set around it is for the call left there: none of its requests waits longer, so one that gets
+        no answer ends about when its caller stops waiting. A reply that keeps arriving keeps a request, and its
+        connection, for as long as it does. So an HTTP backend sends such a call through a client of its own,
+        where it can hold up only others of its kind: ``HttpBrowseProvider._optional_get``.
 
         This is where that wait is set, for every backend: a provider sets none of its own.
 
