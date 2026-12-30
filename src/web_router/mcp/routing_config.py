@@ -96,11 +96,11 @@ class McpRouting:
     full_decision: bool = field(default_factory=lambda: switch(ENV_MCP_DECISION) == MCP_DECISION_FULL)
     """Whether a ``web_run`` result carries the whole decision record (``WEB_ROUTER_MCP_DECISION``), read at
     startup so a value the switch does not take stops the server."""
-    search_first: bool = field(default_factory=lambda: switch(ENV_MCP_SEARCH_FIRST) == MCP_SEARCH_FIRST_ON)
-    """Whether ``web_run`` searches where its router picks research (``WEB_ROUTER_MCP_SEARCH_FIRST``)."""
     relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
     """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
     read at startup so a value the switch does not take stops the server."""
+    search_first: bool = field(default_factory=lambda: switch(ENV_MCP_SEARCH_FIRST) == MCP_SEARCH_FIRST_ON)
+    """Whether ``web_run`` searches where its router picks research (``WEB_ROUTER_MCP_SEARCH_FIRST``)."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
