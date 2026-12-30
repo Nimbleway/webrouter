@@ -27,6 +27,7 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
+from web_router.constants_policy import MCP_MSG_ANSWER_UNCHECKED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
@@ -134,6 +135,8 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     if response is None:
         handle = tools.store.add(plan.tool, job=job).handle
         pending = shape_pending(job, handle, wait=waited, note=note)
+        if job.progress.is_terminal:  # the router's hooks gave no decision on its answer
+            pending["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=plan.tool, handle=handle)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
     return _shaped(tools, response, plan.prompt)
 

@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 import threading
 from collections.abc import Sequence
-from concurrent.futures import Future, wait
+from concurrent.futures import Future
 from typing import Any, TypeVar
 
-from web_router.exceptions_policy import PolicyError
+from web_router.constants_policy import POLICY_CHECK_CANCELLED
+from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.hooks import PolicyCall, PolicyHook, acheck_response, apart, policy_call
 from web_router.hooks_attempts import check_attempt
 from web_router.providers._deadline import no_deadline
@@ -25,15 +26,18 @@ _Outcome = tuple[Any, BaseException | None]
 class JobGate:
     """Holds a job's answer until the hooks have checked it (``Job.gate``).
 
-    The first poll to see the answer starts the check, and every other poll waits for that one. Each then gets the
-    answer as the hooks leave it, or the same refusal. A check that ends any other way, such as with no decision, is
-    not kept: the next poll asks the hooks again about the same answer, without polling the backend.
+    Polls that overlap on one event loop, or on threads, wait for one check. A thread and a loop, or two loops, each
+    run their own, as waiting for each other's could block forever. The first check to pass or refuse the answer
+    decides it for every poll. One that ends any other way, such as with no decision, is not kept: the next poll asks
+    the hooks again about the same answer, without polling the backend.
     """
 
     def __init__(self, hooks: Sequence[PolicyHook], call: PolicyCall) -> None:
         self._hooks, self._call = hooks, call
         self._answered: Any = None  # the progress that brought the answer, unchecked: never shown
-        self._check: Future[_Outcome] | None = None
+        self._decided: _Outcome | None = None  # kept for every poll: the answer that passed, or the refusal
+        self._check: Future[_Outcome] | None = None  # the sync polls' last check
+        self._task: asyncio.Task[_Outcome] | None = None  # the last one an async poll started, on its own loop
         self._lock = threading.Lock()
 
     def held(self, progress: Any) -> Any:
@@ -53,41 +57,47 @@ class JobGate:
         """
         if self._answered is None or progress.response is not None:
             return progress
-        check = self._checking()
-        wait([check])
-        return self._shown(check)
+        with self._lock:
+            if self._decided is not None:
+                return self._shown(self._decided)
+            if self._check is None or self._check.done():
+                self._check = apart(self._outcome())
+            check = self._check
+        return self._shown(check.result())
 
     async def apassed(self, progress: Any) -> Any:
-        """:meth:`passed`, awaited. A poll cancelled while it waits leaves the check running for the others."""
+        """:meth:`passed`, awaited: the check runs on this poll's loop, where a hook may use the async router it is
+        set on. A poll cancelled while it waits leaves the check running for the others."""
         if self._answered is None or progress.response is not None:
             return progress
-        check = self._checking()
-        await asyncio.wrap_future(check)
-        return self._shown(check)
-
-    def _checking(self) -> Future[_Outcome]:
-        """The one check of the answer, started here unless another poll did."""
-        with self._lock:
-            if self._check is None:
-                self._check = apart(self._outcome())
-            return self._check
+        if self._decided is not None:
+            return self._shown(self._decided)
+        task, loop = self._task, asyncio.get_running_loop()
+        if task is None or task.done() or task.get_loop() is not loop:
+            task = self._task = loop.create_task(self._outcome())
+        return self._shown(await asyncio.shield(task))
 
     async def _outcome(self) -> _Outcome:
+        """One check's end, or the decision another reached first. It never raises, so each poll can be handed it."""
         try:
             with no_deadline():  # the first poll's own, which must not cut short the check every other one waits for
-                return await acheck_response(self._hooks, self._call, self._answered.response), None
-        except BaseException as error:  # handed to every poll that waits, rather than raised in the check's own thread
-            return None, error
+                outcome: _Outcome = await acheck_response(self._hooks, self._call, self._answered.response), None
+        except PolicyError as error:
+            outcome = None, error
+        except asyncio.CancelledError:  # the hook's own, or its loop's end; raised, it would read as the poll's
+            return self._decided or (None, PolicyUnavailableError(POLICY_CHECK_CANCELLED))
+        except BaseException as error:
+            return self._decided or (None, error)
+        with self._lock:
+            self._decided = self._decided or outcome
+            return self._decided
 
-    def _shown(self, check: Future[_Outcome]) -> Any:
-        response, error = check.result()
+    def _shown(self, outcome: _Outcome) -> Any:
+        response, error = outcome
         if error is None:
             return self._answered.model_copy(update={"response": response, "detail": None})
         if isinstance(error, PolicyError):
             raise error.with_traceback(None)  # one error for every poll: else each would add its frames to the last's
-        with self._lock:
-            if self._check is check:
-                self._check = None
         raise error
 
 

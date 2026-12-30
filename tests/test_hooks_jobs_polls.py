@@ -53,12 +53,12 @@ def polled(fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch) -> list
     return log
 
 
-async def test_polls_from_a_thread_and_a_loop_share_one_check() -> None:
+async def test_polls_on_threads_share_one_check_and_so_do_polls_on_one_loop() -> None:
     hook = Answers("filtered")
     hook.go.clear()
     job = WebRouter("fake", hooks=[hook]).submit_research("q")
-    with ThreadPoolExecutor(1) as thread:
-        sync = thread.submit(job.status)
+    with ThreadPoolExecutor(2) as threads:
+        sync = [threads.submit(job.status) for _ in range(2)]
         await asyncio.to_thread(hook.checking.wait, 5)
         polls = [asyncio.create_task(job.astatus()) for _ in range(2)]
         await asyncio.sleep(0.05)
@@ -67,8 +67,8 @@ async def test_polls_from_a_thread_and_a_loop_share_one_check() -> None:
         await asyncio.sleep(0)
         hook.go.set()
         assert (await polls[1]).response.answer == "filtered"
-        assert (await asyncio.wrap_future(sync)).response.answer == "filtered"
-    assert polls[0].cancelled() and hook.checks == 1
+        assert [(await asyncio.wrap_future(poll)).response.answer for poll in sync] == ["filtered"] * 2
+    assert polls[0].cancelled() and hook.checks == 2, "one for the threads, one for the loop"
 
 
 def test_a_refusal_is_kept_without_polling_or_asking_again(polled: list[str]) -> None:
@@ -88,7 +88,7 @@ def test_a_refusal_is_kept_without_polling_or_asking_again(polled: list[str]) ->
 def test_a_check_that_decides_nothing_is_asked_again_on_the_next_poll(end: BaseException, polled: list[str]) -> None:
     hook = Answers(end, "filtered")
     job = WebRouter("fake", hooks=[hook]).submit_research("q")
-    with pytest.raises(type(end)) as raised:
+    with pytest.raises(PolicyUnavailableError if isinstance(end, asyncio.CancelledError) else type(end)) as raised:
         job.result()
     if isinstance(end, ValueError):
         assert "after_call" in [frame.name for frame in raised.traceback], "a hook's own bug shows where it is"
