@@ -84,12 +84,20 @@ async def test_a_browser_opened_under_the_mcp_budgets_cost_cap_ends_at_the_price
 
 
 @pytest.mark.usefixtures("sent")
-def test_an_auto_browser_open_that_anchor_may_serve_fits_a_cost_cap() -> None:
-    """Anchor's price was unknown, so a cost cap refused every ``auto`` open it was a member of."""
+@pytest.mark.parametrize(
+    "options",
+    [{}, {"headless": True}, {"viewport": {"width": 1024, "height": 768}}],
+    ids=["no-option", "headless", "viewport"],
+)
+def test_an_auto_browser_open_that_anchor_may_serve_fits_a_cost_cap(options: dict[str, Any]) -> None:
+    """Anchor's price was unknown, so a cost cap refused every ``auto`` open it was a member of.
+
+    With ``headless`` or ``viewport`` that was an open ``local`` had served before Anchor mapped the two.
+    """
     auto = AutoBrowserProvider()
     router: Any = SimpleNamespace(get_browser_provider=lambda name: auto)
     budget = ConnectionBudget(Budget(max_cost_usd=1.0))
 
-    with budget.bound(), browser_charged(router, {"timeout": TEN_MINUTES}):
+    with budget.bound(), browser_charged(router, {"timeout": TEN_MINUTES, **options}):
         assert budget.status()["reserved_usd"] == pytest.approx(0.0517, abs=1e-4), "Anchor's: a local one is free"
         assert spend_limit(PROVIDER_ANCHOR) == pytest.approx(0.0517, abs=1e-4)
