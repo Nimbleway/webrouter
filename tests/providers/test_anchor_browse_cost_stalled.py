@@ -230,19 +230,37 @@ def test_a_read_no_thread_can_be_started_for_does_not_lose_the_answer(
     assert "(RuntimeError)" in caplog.text
 
 
-def test_the_client_for_optional_calls_is_built_by_the_first_sync_read_and_shut_with_the_provider() -> None:
-    """The read is sent on connections of its own: ``test_anchor_browse_cost_stalled.py`` has why."""
-    provider = provider_on(Anchor())
-    assert provider._optional_sync is None
+def test_the_client_for_optional_calls_is_a_second_one_built_on_first_use_and_shut_with_the_provider() -> None:
+    """A second client, so that a read left behind keeps no connection a task's own calls wait for."""
+    provider = AnchorBrowseProvider()
     provider.close()
-    assert provider._optional_sync is None, "closing builds no client"
+    assert provider._sync is None and provider._optional_sync is None, "closing builds no client"
 
-    provider.browse(BrowseRequest(task=TASK))
-    tasks, reads = provider._sync, provider._optional_sync
-    assert tasks is not None and reads is not None and reads is not tasks
+    tasks, reads = provider._client, provider._optional_client
+    assert reads is not tasks and provider._optional_client is reads
 
     provider.close()
     assert tasks.is_closed and reads.is_closed
+
+
+def test_on_a_transport_of_the_callers_there_is_one_client_and_the_transport_is_closed_once() -> None:
+    """The caller's transport is one pool whichever client sends through it, so a second would only close it again."""
+
+    class Counted(httpx.MockTransport):
+        closed = 0
+
+        def close(self) -> None:
+            self.closed += 1
+
+    transport = Counted(Anchor())
+    provider = AnchorBrowseProvider(transport=transport)
+
+    response = provider.browse(BrowseRequest(task=TASK))
+    assert response.cost_source == "reported"
+    assert provider._optional_client is provider._client and provider._optional_sync is None
+
+    provider.close()
+    assert transport.closed == 1
 
 
 async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
@@ -256,7 +274,7 @@ async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
     assert provider._sync is None and provider._optional_sync is None
 
 
-def test_the_client_of_a_read_left_behind_is_one_that_close_shuts(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_client_of_a_read_left_behind_is_one_that_close_shuts(host: Host, monkeypatch: pytest.MonkeyPatch) -> None:
     """The read's client is built before the read is handed to its thread.
 
     Built in there, it could come after a ``close()`` that then never shut it. Here the thread gets to run only
@@ -273,9 +291,9 @@ def test_the_client_of_a_read_left_behind_is_one_that_close_shuts(monkeypatch: p
 
     monkeypatch.setattr(_total_limit, "threading", SimpleNamespace(Thread=Later))
     monkeypatch.setattr(_total_limit, "wait", lambda calls, _: (set(), set(calls)))
-    provider = provider_on(Anchor())
+    provider = AnchorBrowseProvider(base_url=host.url)
 
-    response = provider.browse(BrowseRequest(task=TASK))
+    response = provider.browse(BrowseRequest(task=TASK), timeout=30)
     client = provider._optional_sync
     provider.close()
     for run in held_back:
@@ -284,3 +302,4 @@ def test_the_client_of_a_read_left_behind_is_one_that_close_shuts(monkeypatch: p
     assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
     assert client is not None and client.is_closed, "built before the read was handed over, so close() found it"
     assert provider._optional_sync is client, "and the read left behind built no other"
+    assert host.calls == [START_CALL, POLL_CALL, END_SESSION], "the read never went out: its client was shut first"

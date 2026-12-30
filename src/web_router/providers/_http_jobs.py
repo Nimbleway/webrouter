@@ -122,6 +122,10 @@ class HttpPolledResearchProvider(HttpResearchProvider):
         )
 
 
+_CALLERS_POOL = frozenset({"transport", "mounts"})
+"""The client options through which a caller hands httpx a transport of their own, and with it a pool."""
+
+
 class HttpBrowseProvider(_HttpProvider, BrowseProvider):
     """A browse backend over a plain HTTP endpoint.
 
@@ -153,13 +157,17 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
 
     @property
     def _optional_client(self) -> httpx.Client:
-        """A second sync client, with connections of its own, for :meth:`_optional_get`.
+        """The sync client :meth:`_optional_get` sends through: a second one, with connections of its own.
 
         Its caller may stop waiting for such a call, which then runs on in its thread, and a request left there
         keeps its connection until it ends: a reply that arrives a byte at a time can put that off for as long as
-        it likes. In this client's pool it can hold up other calls of its kind, and never a task's own. A
-        ``transport`` the caller passed is one pool whichever client sends through it.
+        it likes. In this client's pool it can hold up other calls of its kind, and never a task's own.
+
+        A caller who passed a ``transport`` or ``mounts`` has one pool whichever client sends through it, and two
+        clients would each close it. There this is :attr:`_client`.
         """
+        if self._client_kwargs.keys() & _CALLERS_POOL:
+            return self._client
         with self._client_lock:
             if self._optional_sync is None:
                 self._optional_sync = self._new_sync_client()
