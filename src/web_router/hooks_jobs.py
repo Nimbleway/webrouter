@@ -37,7 +37,7 @@ class JobGate:
         self._answered: Any = None  # the progress that brought the answer, unchecked: never shown
         self._decided: _Outcome | None = None  # kept for every poll: the answer that passed, or the refusal
         self._check: Future[_Outcome] | None = None  # the sync polls' last check
-        self._tasks: dict[asyncio.AbstractEventLoop, asyncio.Task[_Outcome]] = {}  # the async polls', by their loop
+        self._tasks: dict[asyncio.AbstractEventLoop, asyncio.Task[_Outcome]] = {}  # the async polls', until done
         self._lock = threading.Lock()
 
     def held(self, progress: Any) -> Any:
@@ -61,6 +61,7 @@ class JobGate:
             if self._decided is not None:
                 return self._shown(self._decided)
             if self._check is None or self._check.done():
+                self._forget(None)
                 self._check = apart(self._outcome())
             check = self._check
         return self._shown(check.result())
@@ -76,7 +77,14 @@ class JobGate:
         task = self._tasks.get(loop)
         if task is None or task.done():
             task = self._tasks[loop] = loop.create_task(self._outcome())
+            task.add_done_callback(self._forget)
         return self._shown(await asyncio.shield(task))
+
+    def _forget(self, finished: asyncio.Task[_Outcome] | None) -> None:
+        """Let go of ``finished``, and of each check whose loop closed under it, which would keep that loop alive."""
+        for loop, task in list(self._tasks.items()):  # a copy: another loop's poll may add its own meanwhile
+            if task is finished or loop.is_closed():
+                self._tasks.pop(loop, None)
 
     async def _outcome(self) -> _Outcome:
         """One check's end, or the decision another reached first. It never raises, so each poll can be handed it."""

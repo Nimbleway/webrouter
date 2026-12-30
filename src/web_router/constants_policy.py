@@ -13,7 +13,7 @@ MSG_POLICY_REMOVED = "Removed by your organization's policy: {reason}"
 MSG_POLICY_PAGE_REMOVED = "The page text was removed by your organization's policy."
 MSG_POLICY_UNAVAILABLE = "Refused: the policy service did not answer ({reason}). Try again later."
 LOG_POLICY_FAIL_OPEN = "The policy service did not answer, so the call goes through: %s"
-LOG_POLICY_ANSWER_UNCHECKED = "A planned job is returned without its answer: its policy check ended in %s"
+LOG_POLICY_ANSWER_UNCHECKED = "A job is returned without its answer: its policy check ended in %s"
 MCP_MSG_ANSWER_UNCHECKED = (
     "The run finished, but its answer has not passed your organization's policy check yet. Poll {tool}_status with "
     "handle {handle!r} to check it again -- calling {tool} again would start, and bill for, a second run."

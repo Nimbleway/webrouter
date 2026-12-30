@@ -39,7 +39,6 @@ from web_router.mcp.shaping_fit import compact as compact
 from web_router.mcp.shaping_fit import render as render
 from web_router.mcp.shaping_fit import truncate as truncate
 from web_router.mcp.shaping_fit import vendor_fields as vendor_fields
-from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import (
     BrowseResponse,
     Citation,
@@ -213,16 +212,4 @@ def shape_progress(progress: ResearchProgress | BrowseProgress, handle: str) -> 
         "state": progress.state,
         "detail": progress.detail,
         "truncated": False,
-    }
-
-
-def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, note: str) -> dict[str, Any]:
-    """A job still going when the tool's wait ran out. ``note`` says which tool polls it."""
-    return {
-        "handle": handle,
-        "job_id": job.job_id,
-        **vendor_fields(job.provider),
-        "state": job.state,
-        "truncated": False,
-        "note": note.format(wait=wait, handle=handle),
     }

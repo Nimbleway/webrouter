@@ -11,8 +11,6 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from web_router.constants import (
-    MCP_MSG_BROWSE_PENDING,
-    MCP_MSG_RESEARCH_PENDING,
     MCP_TOOL_ANSWER,
     MCP_TOOL_BROWSE,
     MCP_TOOL_EXTRACT,
@@ -27,12 +25,12 @@ from web_router.constants_mcp import (
 )
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
-from web_router.constants_policy import MCP_MSG_ANSWER_UNCHECKED
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
+from web_router.mcp.jobs import PENDING, shape_unanswered
 from web_router.mcp.page_read import shape_read
-from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
+from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.shaping_extract import shape_extract
 from web_router.providers._deadline import call_deadline
@@ -63,10 +61,6 @@ _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
 
 _CAPS = ("max_cost_usd", "time_limit_s")
 """``web_run``'s own caps on one call, each held to the same rule as ``budget_start``'s limits."""
-
-_JOBS: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_BROWSE: MCP_MSG_BROWSE_PENDING}
-"""The methods that run as jobs, and the note a handle to one carries: ``web_run`` waits for them as their own
-tools do, then hands back a handle."""
 
 
 def _shown(tools: WebRouterTools, record: DecisionRecord | None, *, full: bool = False) -> dict[str, Any] | None:
@@ -119,7 +113,7 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
 
 async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict[str, Any]:
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
-    if plan.tool in _JOBS:
+    if plan.tool in PENDING:
         return await _job_ran(tools, plan, budget)
     return _shaped(tools, await tools.router.run(plan, budget=budget), plan.prompt)
 
@@ -130,13 +124,10 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
     The start is held to the call's own budget, never to the wait: a deadline is time the budget counts as left,
     so waiting under one turned away every backend whose p90 is longer than the wait -- every measured one.
     """
-    note, wait = _JOBS[plan.tool], {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
+    wait = {MCP_TOOL_RESEARCH: tools.research_wait, MCP_TOOL_BROWSE: tools.browse_wait}
     job, response, waited = await tools.router.submit_planned(plan, budget, wait[plan.tool])
     if response is None:
-        handle = tools.store.add(plan.tool, job=job).handle
-        pending = shape_pending(job, handle, wait=waited, note=note)
-        if job.progress.is_terminal:  # the router's hooks gave no decision on its answer
-            pending["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=plan.tool, handle=handle)
+        pending = shape_unanswered(tools.store, plan.tool, job, waited)
         return {"tool": plan.tool, **pending, "decision": _shown(tools, job.decision or plan.decision)}
     return _shaped(tools, response, plan.prompt)
 

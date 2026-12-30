@@ -132,6 +132,7 @@ def test_a_loop_that_closes_mid_check_leaves_the_answer_to_the_next_poll(cancels
 
     with loop_thread() as other:  # a daemon thread, which a poll that never ends does not keep the suite waiting on
         assert on(other, poll()).response.answer == "check 2"
+    assert not job.gate._tasks  # the check it closed on included
 
 
 @pytest.mark.usefixtures("fake_research_provider")
@@ -168,3 +169,15 @@ def test_polls_that_two_loops_take_in_turns_share_one_check_a_loop() -> None:
         hook.go.set()
         assert [poll.result(WAIT_S).response.answer for poll in polls] == ["filtered"] * 6
     assert hook.checks == 2
+
+
+@pytest.mark.usefixtures("fake_research_provider")
+def test_a_job_polled_from_many_loops_keeps_none_of_the_closed_ones() -> None:
+    hook = Answers(*[PolicyUnavailableError("down")] * 5, "filtered")
+    job = WebRouter("fake", hooks=[hook]).submit_research("q")
+    for _ in range(5):
+        with pytest.raises(PolicyUnavailableError):
+            asyncio.run(job.astatus())
+        assert not job.gate._tasks
+    assert asyncio.run(job.astatus()).response.answer == "filtered"
+    assert not job.gate._tasks

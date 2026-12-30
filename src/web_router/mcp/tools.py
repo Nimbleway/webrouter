@@ -34,11 +34,9 @@ from web_router.constants import (
     MCP_ARG_HANDLE,
     MCP_BROWSE_WAIT,
     MCP_BROWSER_SNAPSHOT_MAX_CHARS,
-    MCP_MSG_BROWSE_PENDING,
     MCP_MSG_MISSING_ARGUMENT,
     MCP_MSG_NO_BACKEND,
     MCP_MSG_NOT_A_JOB,
-    MCP_MSG_RESEARCH_PENDING,
     MCP_MSG_UNKNOWN_HANDLE,
     MCP_MSG_UNKNOWN_TOOL,
     MCP_RESEARCH_WAIT,
@@ -59,7 +57,6 @@ from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
-from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.mcp import allowlist, key_maps, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_actions import BrowserActions
@@ -69,7 +66,7 @@ from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
 from web_router.mcp.handles import HandleStore, Record
-from web_router.mcp.jobs import settle, shape_waited, tool_waits
+from web_router.mcp.jobs import answered, settle, shape_unanswered, shape_waited, tool_waits
 from web_router.mcp.key_text import env_hint, no_backend_hint, nothing_configured, server_instructions
 from web_router.mcp.live_data_tools import live_data_source_tool, live_data_sources_tool, live_data_tool
 from web_router.mcp.methods import METHODS
@@ -83,7 +80,6 @@ from web_router.mcp.shaping import (
     redaction_note,
     result_budget,
     shape_browse,
-    shape_pending,
     shape_research,
     shape_search,
 )
@@ -262,13 +258,9 @@ class WebRouterTools:
 
     async def _research(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         job = await self.router.submit_research(**self.arguments(MCP_TOOL_RESEARCH, arguments))
-        try:
-            response = await job.aresult(timeout=(waited := wait_left(self.research_wait)))
-        except ResearchTimeoutError:
-            # Not a failure: the run is still going, and a stdio session cannot
-            # be held open for the ten minutes it may take.
-            handle = self.store.add(MCP_TOOL_RESEARCH, job=job).handle
-            return shape_pending(job, handle, wait=waited, note=MCP_MSG_RESEARCH_PENDING)
+        if (response := await answered(job, waited := wait_left(self.research_wait))) is None:
+            # Not a failure: a run still going is polled, as a stdio session cannot be held open for its ten minutes.
+            return shape_unanswered(self.store, MCP_TOOL_RESEARCH, job, waited)
         record = self.store.add(MCP_TOOL_RESEARCH, raw=response.raw, job=job)
         return shape_research(response, record.handle, budget=result_budget(MCP_TOOL_RESEARCH))
 
@@ -286,12 +278,8 @@ class WebRouterTools:
         kwargs = self.arguments(MCP_TOOL_BROWSE, arguments)
         await ascreen(MCP_TOOL_BROWSE, [kwargs["start_url"]] if "start_url" in kwargs else [])
         job = await self.router.submit_browse(**kwargs)
-        try:
-            response = await job.aresult(timeout=(waited := wait_left(self.browse_wait)))
-        except BrowseTimeoutError:
-            # As for research: the task is still going, and is polled rather than waited on.
-            handle = self.store.add(MCP_TOOL_BROWSE, job=job).handle
-            return shape_pending(job, handle, wait=waited, note=MCP_MSG_BROWSE_PENDING)
+        if (response := await answered(job, waited := wait_left(self.browse_wait))) is None:
+            return shape_unanswered(self.store, MCP_TOOL_BROWSE, job, waited)
         record = self.store.add(MCP_TOOL_BROWSE, raw=response.raw, job=job)
         return shape_browse(response, record.handle, budget=result_budget(MCP_TOOL_BROWSE))
 
