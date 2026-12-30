@@ -649,13 +649,13 @@ The read is best effort: an answer is never lost for it, and `cost_usd` stays
 
 - The task failed or was cancelled. It returns no answer, though Anchor bills
   it.
-- Another router started the task, and this one picked it up with
-  `reattach_browse()`. The id does not say whether the session was the task's
-  alone.
+- The task was started elsewhere and picked up with `reattach_browse()`. Only
+  the `AnchorBrowseProvider` object that started a task knows its session was
+  the task's alone. Each router builds its own unless you pass it one.
 - The task was sent into a session of your own. Such a session may be charged
   for more than the task.
-- This router has already seen the task finish, and you pick it up again with
-  `reattach_browse()`.
+- That object has already seen the task finish, and you pick the task up
+  again with `reattach_browse()`.
 - The session could not be ended or read, or what was read states no charge
   for it. The read is given five seconds at most, and no more than is left of
   your `timeout`.
