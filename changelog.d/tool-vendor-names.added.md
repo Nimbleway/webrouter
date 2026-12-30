@@ -1,1 +1,0 @@
-The Claude and OpenAI tools take `vendor`, `extract_vendor` and `answer_vendor` beside `provider`, `extract_provider` and `answer_provider`, and the LangChain `web_router_tools()` takes `extract_vendor` beside `extract_provider`. The provider names keep working; passing both names of one backend raises `TypeError`, as the router methods do.

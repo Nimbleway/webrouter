@@ -1,1 +1,0 @@
-`WEB_ROUTER_MCP_PAGE_VIEW=relevant` makes a `web_run` in the MCP server that reads one long page show the page's opening and the parts that match the prompt, rather than only its first characters. Each skipped part gives the offset that `fetch_raw` with `text=true` reads it from. The default, `start`, shows the page as before.

@@ -1,1 +1,0 @@
-A URL with a tab or line break hidden among the slashes after its scheme is refused by `url_policy="public_only"`, the MCP tools and the Gateway. It could hide the real host, so a loopback, private or cloud metadata address passed as public.
