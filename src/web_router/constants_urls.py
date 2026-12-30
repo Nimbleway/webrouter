@@ -72,6 +72,9 @@ AUTHORITY_REFUSED = "\\@%"
 """Characters ``public_only`` refuses in a URL's authority: a browser ends the host at a backslash, ``@`` brings
 userinfo, and a browser decodes a ``%``-encoded host, so each can make it connect somewhere other than checked."""
 
+BEFORE_AUTHORITY = "/\t\r\n"
+"""What may stand between a URL's scheme and its host: slashes, and the characters a browser drops from any URL."""
+
 MSG_PLAN_EXTRACT_NO_URL = "plan() has extract to run but found no http(s) URL in the prompt: write the URL into it."
 MSG_PLAN_EXTRACT_REFUSED = "plan() has extract to run but found only URLs url_policy refuses ({refused})."
 

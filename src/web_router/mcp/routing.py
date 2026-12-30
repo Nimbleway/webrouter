@@ -28,6 +28,7 @@ from web_router.constants_mcp import (
 from web_router.constants_mcp_context import ENV_MCP_TOOLS, MCP_MSG_PLAN_NOT_SERVED
 from web_router.constants_mcp_env import MCP_DECISION_BRIEF_FIELDS
 from web_router.mcp.budget import budget_start, budget_status, positive_limit
+from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
 from web_router.mcp.page_read import shape_read
 from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research
@@ -112,6 +113,7 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
             return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
         if blocked:
             raise ValueError(blocked)
+        await check_plan(plan.tool, plan.params)
         return await _ran(tools, plan, budget)
 
 
@@ -141,16 +143,19 @@ def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[s
     """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
 
     A search too long to show whole shows of each result the passages that match ``prompt``, not its first characters.
+    With ``WEB_ROUTER_MCP_PAGE_VIEW=relevant``, one long page read shows its opening and the parts that match ``prompt``
+    rather than only its start; its full text stays in the handle.
     """
     tool, shape = _SHAPERS[type(response)]
-    request = {"request": prompt} if tool == MCP_TOOL_SEARCH else {}
+    matching = {"request": prompt} if tool == MCP_TOOL_SEARCH else {}
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     if isinstance(response, ExtractResponse):
-        shaped = shape_read(tools.store.add, MCP_TOOL_WEB_RUN, response)
+        request = prompt if tools.routing.relevant_view else None
+        shaped = shape_read(tools.store.add, MCP_TOOL_WEB_RUN, response, request=request)
     else:
         handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
-        shaped = shape(response, handle, budget=result_budget(tool), **request)
+        shaped = shape(response, handle, budget=result_budget(tool), **matching)
     return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 

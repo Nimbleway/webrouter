@@ -27,8 +27,9 @@ class Record:
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
     text_unmoved: int | None = field(default=None, repr=False, compare=False)
-    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
-    no offset given out is in doubt."""
+    """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
+    text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
+    """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
 
 
 class HandleStore:
@@ -41,6 +42,8 @@ class HandleStore:
         self.tag = ""
         self._records: OrderedDict[str, Record] = OrderedDict()
         self._issued = 0
+        self.checking: list[str] = []
+        """Handles whose result a policy hook is checking, once per check: ``fetch_raw`` refuses them until it ends."""
 
     def add(
         self, tool: str, *, raw: Any = None, job: ResearchJob | BrowseJob | None = None, text: str | None = None
@@ -61,6 +64,10 @@ class HandleStore:
     def get(self, handle: str) -> Record | None:
         """The record under ``handle``, or ``None`` once it has been evicted."""
         return self._records.get(handle)
+
+    def drop(self, handle: str) -> None:
+        """Forget ``handle``: its record is gone for every later call, as if evicted."""
+        self._records.pop(handle, None)
 
     def __len__(self) -> int:
         return len(self._records)

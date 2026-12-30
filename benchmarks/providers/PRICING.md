@@ -431,6 +431,7 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | specstream | default | — | markdown (default) or text | — | $0.80 per 1k; per page read; a page that gives no text is not charged | [specstream.ai](https://specstream.ai/agents.md) | 2026-11-19 |
 | apify | default | — | markdown (default), html or text | — | $1.50 per 1k; per successful fetch through Apify's unblocker, Free and Starter (Bronze) Store tiers; $1.25 on Silver, $1 on Gold and above | [apify.com](https://apify.com/apify/web-fetch) | 2026-11-25 |
 | diffbot | default | — | markdown (`mode=llm`, default) or text | — | $1 per 1k; 1 credit per page. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/credits) | 2026-12-11 |
+| anchor | default | — | html | — | $0.95 per 1k; Web Unlocker: $0.00095 per fetch that answers 200; a failed fetch is free, and no browser-hour or proxy charge applies | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-28 |
 <!-- /prices -->
 
 ## Templates (Extract Templates)
@@ -536,7 +537,7 @@ Billed by the browser-hour while a session is open, plus proxy traffic. The
 | steel | $0.10 an hour; Launch: no fee, $30 one-time credit; $0.08 an hour on Scale ($250/mo); proxy $10 / $6 per GB; CAPTCHA solves $3 / $1 per 1k; stealth is Enterprise-only (web-router does not map it for Steel) | [docs.steel.dev](https://docs.steel.dev/overview/pricinglimits) | 2026-10-07 |
 | browserbase | $0.12 an hour; past the included hours (Developer $20/mo, 100 h); $0.10 an hour (Startup $99/mo, 500 h); proxy $12 / $10 per GB past 1 / 5 GB included, none on Free; advanced stealth (web-router's `stealth="high"`) only on Scale, custom price | [www.browserbase.com](https://www.browserbase.com/pricing) | 2026-10-07 |
 | hyperbrowser | $0.10 an hour; 100 credits an hour, 1 credit = $0.001; proxy $10 per GB; plan tiers and stealth prices not published on a page that could be read; `stealth="high"` maps to ultra stealth | [hyperbrowser.ai](https://hyperbrowser.ai/docs/pricing) | 2026-10-07 |
-| anchor | $0.05 an hour; plus $0.01 per browser created; proxy $8 per GB (Anchor's proxy), $0.20 per GB own or none; plans Free ($5 credit) to Growth ($2,000/mo); stealth and captcha are plan features. The pricing page's worked example shows $0.09 an hour and no creation fee: recheck before quoting | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-10-07 |
+| anchor | $0.05 an hour; plus $0.01 per browser created; proxy $8 per GB (Anchor's proxy), $0.20 per GB own or none; plans Free ($5 credit) to Growth ($2,000/mo); stealth and captcha are plan features | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-28 |
 | kernel | no price recorded here yet | — | — |
 | local | free; the caller's own Chromium | — | — |
 | lightpanda | free; runs on your own machine: an open-source (AGPL-3.0) binary, no account and no per-minute charge | [github.com](https://github.com/lightpanda-io/browser) | 2026-12-20 |

@@ -15,7 +15,7 @@ tries the backends you hold keys for and falls back to the keyless ones. Backend
 frozen ranking (Keenable through Apify, Jina, Oxylabs and Diffbot) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot,
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot, Anchor,
 the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
 (documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
@@ -196,6 +196,12 @@ src/web_router/
 ├── client_requests.py  the routers' request builders: a method's arguments in, its
 │                       normalized request out; JsonSchema; the sync router's
 │                       async_client check
+├── client_gateway.py   what a router built with gateway_url= and api_key= becomes: it calls a
+│                       Gateway and no vendor, and refuses all it does not list.
+│                       client_gateway_provider.py reads and checks the vendor names,
+│                       client_gateway_extract.py the addresses extract() sends,
+│                       client_gateway_transport.py sends the request, client_gateway_answer.py
+│                       reads the reply, exceptions_gateway.py holds its errors
 ├── evals/              accuracy: a question set, judged — installed by [evals]
 │   ├── types.py        EvaluationReport / EvaluationRow / ProviderScore, Grade
 │   ├── datasets.py     Dataset / Question — SimpleQA, SimpleQA Verified, FRAMES,
@@ -223,7 +229,7 @@ src/web_router/
 │                       kept apart for the same reason
 ├── constants_browserbase.py Browserbase's host, header, session, browse and Fetch
 │                       settings, kept apart for the same reason
-├── constants_anchor.py Anchor's host, header, session and browse settings,
+├── constants_anchor.py Anchor's host, header, session, browse and extract settings,
 │                       kept apart for the same reason
 ├── prices.py           estimated list prices per (provider, method, mode), read
 │                       from data/prices.json; PRICING.md's tables are made from it
@@ -584,6 +590,7 @@ src/web_router/
     ├── parallel_search.py  search, via httpx
     ├── perplexity.py   search + research, via httpx; re-exports perplexity_answer.py
     ├── perplexity_answer.py  answer, and the answer text and sources research reads
+    ├── _perplexity_programs.py  the pages an agent's programs printed, its only sources at `high` effort
     ├── linkup.py       search + extract + research, via httpx
     ├── webiq.py        search, via httpx — Microsoft AI's Web Search API
     ├── keenable.py     search, via httpx — keyless on its /public twins;
@@ -612,6 +619,8 @@ src/web_router/
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
     ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
     │                   session is ended when it finishes or is cancelled
+    ├── anchor_extract.py extract, via httpx: the Web Unlocker, which answers with
+    │                   the rendered HTML itself rather than JSON about it
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race
@@ -1252,7 +1261,9 @@ nobody holds. Where a session may go is `mcp/navigation.py`'s `NavigationPolicy`
 only http(s) and `about:blank`, `file:` only under
 `WEB_ROUTER_MCP_ALLOW_FILE_URLS`, never metadata hosts or the session's own CDP
 host:port, with IPv4 read in every spelling a browser accepts. A server with its
-own rules passes `BrowserSessions` a `policy`. It is enforced
+own rules passes `BrowserSessions` a `policy`, whose `sites` limits which hosts
+a page (not what it loads) may be on, and is checked before each action as well
+as after it. The policy is enforced
 before `browser_goto`; in a context `route()` installed through
 `AsyncBrowserHandle.on_connect`, which sees only a chain's first request; by
 recording every navigation request (redirect hops included) and every

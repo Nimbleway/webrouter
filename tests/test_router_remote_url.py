@@ -23,6 +23,7 @@ SECRET = "s3cr3t-in-the-url"
         "http://127.0.0.1/route",
         "http://127.8.9.10/route",
         "http://[::1]:9000/route",
+        "https://\u05d01.example./route",
     ],
 )
 def test_https_or_localhost_or_a_loopback_literal_is_accepted(url: str) -> None:
@@ -44,6 +45,8 @@ def test_https_or_localhost_or_a_loopback_literal_is_accepted(url: str) -> None:
         ("ftp://router.example.com/route", "not an absolute http"),
         ("/route", "not an absolute http"),
         ("https:///route", "not an absolute http"),
+        ("https://a..b", "not an absolute http"),
+        ("https://xn--a.example", "not an absolute http"),
         ("https://router.example.com/route?token=abc", "may not carry"),
         ("https://router.example.com/route#frag", "may not carry"),
         ("", "needs router_config"),

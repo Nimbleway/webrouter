@@ -27,6 +27,8 @@ from time import monotonic
 
 from web_router.client_plan_jobs import AsyncPlanJobs
 from web_router.client_planner import _Planner
+from web_router.hooks import acheck_response, check_response
+from web_router.hooks_attempts import acheck_prompt, check_prompt, policed
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget, OptimizeFor, ToolName
 from web_router.routing.goal import checked_goal, goal_option
@@ -75,10 +77,13 @@ class SyncPlan(_Planner, SyncRouted):
             InvalidParameterError: for an unknown ``optimize_for``.
         """
         goal = checked_goal(optimize_for)  # before the URL policy may look a host up
-        with self._priced():
+        with self._priced(), policed(self._hooks, "plan", {"prompt": prompt}) as checked:  # each candidate too
             parts = self._plan_request(prompt, budget, tool, self._screen(prompt), allowed_tools, goal)
-            outcome = None if parts.router is None else parts.router.call(parts.req)
-            return self._planned(parts, outcome)
+            if parts.router is None:
+                return self._planned(parts, None)
+            if parts.router is self._router:  # before the attached router reads it; a goal's own ranks locally
+                check_prompt(self._hooks, checked, parts.req.candidates, prompt)
+            return self._planned(parts, parts.router.call(parts.req))
 
     def run(
         self,
@@ -99,10 +104,12 @@ class SyncPlan(_Planner, SyncRouted):
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = self.plan(plan, budget=budget, tool=tool, **goal_option(goal))
+            checked = stack.enter_context(policed(self._hooks, plan.tool, dict(plan.params)))
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(getattr(chain, plan.tool)(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with
-            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            answered = self._spent(metered(answered, plan.tool, request, started), plan.tool)
+        return check_response(self._hooks, checked, answered)  # type: ignore[no-any-return]
 
 
 class AsyncPlan(_Planner, AsyncPlanJobs):
@@ -117,12 +124,14 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
     ) -> Plan:
         """As :meth:`SyncPlan.plan`, asking the router without blocking the event loop."""
         goal = checked_goal(optimize_for)
-        with self._priced():
-            parts = self._plan_request(
-                prompt, budget, tool, await asyncio.to_thread(self._screen, prompt), allowed_tools, goal
-            )
-            outcome = None if parts.router is None else await parts.router.acall(parts.req)
-            return self._planned(parts, outcome)
+        with self._priced(), policed(self._hooks, "plan", {"prompt": prompt}) as checked:
+            screened = await asyncio.to_thread(self._screen, prompt)
+            parts = self._plan_request(prompt, budget, tool, screened, allowed_tools, goal)
+            if parts.router is None:
+                return self._planned(parts, None)
+            if parts.router is self._router:
+                await acheck_prompt(self._hooks, checked, parts.req.candidates, prompt)
+            return self._planned(parts, await parts.router.acall(parts.req))
 
     async def run(
         self,
@@ -138,10 +147,12 @@ class AsyncPlan(_Planner, AsyncPlanJobs):
             if isinstance(plan, str):
                 stack.enter_context(call_deadline(None if budget is None else budget.time_limit_s))
                 plan = await self.plan(plan, budget=budget, tool=tool, **goal_option(goal))
+            checked = stack.enter_context(policed(self._hooks, plan.tool, dict(plan.params)))
             chain, request, scope = self._run_scope(stack, plan, budget)
             answered = scope.settle(self._settled(await getattr(chain, f"a{plan.tool}")(request), plan))
         with self._priced(snapshot=snapshot):  # the snapshot the run started with
-            return self._spent(metered(answered, plan.tool, request, started), plan.tool)  # type: ignore[no-any-return]
+            answered = self._spent(metered(answered, plan.tool, request, started), plan.tool)
+        return await acheck_response(self._hooks, checked, answered)
 
 
 __all__ = ["AsyncPlan", "RunResponse", "SyncPlan"]

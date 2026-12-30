@@ -22,6 +22,7 @@ from web_router_gateway.budgets.money import settled_micros
 from web_router_gateway.budgets.periods import PERIODS, Period
 from web_router_gateway.budgets.windows import Window, current_window
 from web_router_gateway.budgets.zones import budget_timezone
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import budget_windows, key_budgets
 from web_router_gateway.storage.models.key_budgets import budget_id
 
@@ -69,7 +70,7 @@ def check_period(period: str) -> Period:
 
 
 def set_budget(
-    engine: Engine,
+    engine: Engine | Connection,
     kid: str,
     period: Period,
     micros: int | None,
@@ -83,7 +84,7 @@ def set_budget(
     ``hard=None`` keeps the budget's setting (hard for a new one). A stated setting reaches the current
     window, if open, in the same transaction.
     """
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         write_budget(connection, kid, period, micros, hard=hard, timezone=timezone, now=now)
 
 
@@ -120,10 +121,10 @@ def write_budget(
 
 
 def read_usage(
-    engine: Engine, kid: str, *, timezone: str | None = None, now: datetime | None = None
+    engine: Engine | Connection, kid: str, *, timezone: str | None = None, now: datetime | None = None
 ) -> list[BudgetUsage]:
     """Every budget on the key, in period order, with what its current window holds."""
-    with engine.connect() as connection:
+    with transaction(engine) as connection:
         return usage_in(connection, kid, timezone=timezone, now=now)
 
 
