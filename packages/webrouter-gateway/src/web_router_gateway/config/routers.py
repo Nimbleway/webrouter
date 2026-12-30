@@ -105,12 +105,12 @@ def _hidden(reason: str, written: JsonValue) -> str:
 
     A key or value is taken out quoted, and bare too once it is long enough not to hit the reason's own words.
     """
-    keys, values = _parts(written)
-    texts = [(repr(key), HIDDEN) for key in keys]  # repr() escapes a backslash and some quotes
-    texts += [(repr(value), repr(HIDDEN) if isinstance(value, str) else HIDDEN) for value in values - keys]
-    texts += [(str(part), HIDDEN) for part in keys | values if len(str(part)) >= _HIDDEN_FROM]
     # Every match is found before any is hidden: two that overlap go as one, so neither leaves the rest of the other.
-    found = [(at.start(), -len(text), to) for text, to in texts for at in re.finditer(f"(?={re.escape(text)})", reason)]
+    found = [
+        (at.start(), -len(text), to)
+        for text, to in _texts(written)
+        for at in re.finditer(f"(?={re.escape(text)})", reason)
+    ]
     shown, end = "", 0
     for start, length, hidden in sorted(found):
         shown += reason[end:start] + hidden if start >= end else ""
@@ -118,19 +118,19 @@ def _hidden(reason: str, written: JsonValue) -> str:
     return shown + reason[end:]
 
 
-def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
-    """The keys and their sides not shaped like an option, and the long values, anywhere in ``written``."""
-    keys: set[str] = set()
-    values: set[str | int | float] = set()
+def _texts(written: JsonValue) -> set[tuple[str, str]]:
+    """What ``_hidden`` looks for and shows instead: each as text, since a set takes 1234567 and 1234567.0 for one."""
+    texts: set[tuple[str, str]] = set()
     if isinstance(written, dict):
-        keys |= {part for key in written for part in _sides(key) if not _OPTION_SHAPE.fullmatch(part)}
+        sides = {side for key in written for side in _sides(key) if not _OPTION_SHAPE.fullmatch(side)}
+        texts |= {(repr(side), HIDDEN) for side in sides}  # repr() escapes a backslash and some quotes
+        texts |= {(side, HIDDEN) for side in sides if len(side) >= _HIDDEN_FROM}
     if isinstance(written, dict | list):
         for inner in written.values() if isinstance(written, dict) else written:
-            more_keys, more_values = _parts(inner)
-            keys, values = keys | more_keys, values | more_values
+            texts |= _texts(inner)
     elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
-        values.add(written)
-    return keys, values
+        texts |= {(repr(written), repr(HIDDEN) if isinstance(written, str) else HIDDEN), (str(written), HIDDEN)}
+    return texts
 
 
 def _sides(key: str) -> set[str]:

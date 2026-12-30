@@ -24,6 +24,14 @@ def test_a_refused_profile_never_echoes_what_its_options_hold(scores: dict[str, 
     assert "cannot be built" in message and PASTED not in message and "123456789" not in message
 
 
+@pytest.mark.parametrize("numbers", [[1234567.0, 1234567], [1234567, 1234567.0], [-1234567.0, -1234567]])
+def test_a_refused_profile_hides_equal_numbers_each_as_it_is_written(numbers: list[float]) -> None:
+    with pytest.raises(ValidationError) as refused:  # equal in Python, but the reason spells them differently
+        _config({"router": "remote", "options": {"url": URL, "route_tools": numbers}, "secret": SECRET})
+
+    assert refused.value.errors()[0]["msg"].endswith("got [(hidden), (hidden)].")
+
+
 @pytest.mark.parametrize("pasted", ["pasted\\into", "pasted'into", 'pasted"into', "pasted'in\"to"])
 @pytest.mark.parametrize("where", ["prefer", "score"])
 def test_a_refused_profile_hides_a_value_its_reason_quotes_escaped(pasted: str, where: str) -> None:
