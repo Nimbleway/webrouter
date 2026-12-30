@@ -98,7 +98,16 @@ def test_a_session_that_could_not_be_ended_is_not_read_for_a_cost(end_status: in
     assert response.raw == [ANSWERED["data"]]
 
 
-@pytest.mark.parametrize("session", [404, 503, httpx.ConnectError("connection dropped")], ids=["404", "503", "dropped"])
+CANNOT_BE_READ: dict[str, int | Exception] = {
+    "404": 404,
+    "503": 503,
+    "dropped": httpx.ConnectError("connection dropped"),
+    "anything-else": LookupError("no failure a request is known to raise"),
+}
+"""What a read of the session may come to. Whatever it is, the answer is in hand and goes back without a cost."""
+
+
+@pytest.mark.parametrize("session", CANNOT_BE_READ.values(), ids=CANNOT_BE_READ.keys())
 def test_a_session_that_cannot_be_read_does_not_lose_the_answer(
     session: int | Exception, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -113,7 +122,7 @@ def test_a_session_that_cannot_be_read_does_not_lose_the_answer(
     assert "could not read what task session" in caplog.text
 
 
-@pytest.mark.parametrize("session", [503, httpx.ConnectError("connection dropped")], ids=["503", "dropped"])
+@pytest.mark.parametrize("session", CANNOT_BE_READ.values(), ids=CANNOT_BE_READ.keys())
 async def test_a_session_that_cannot_be_read_does_not_lose_the_answer_on_the_async_path(
     session: int | Exception,
 ) -> None:

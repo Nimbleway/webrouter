@@ -55,10 +55,6 @@ _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
 """What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
 or a connection that dropped."""
 
-_UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError, RuntimeError)
-"""What reading an ended session back may raise without losing the task's answer: the same, a body that is
-not JSON, a read there is no time for or that is late, and no thread to make a sync read in."""
-
 _CREDITS = re.compile(ANCHOR_CREDITS_PATTERN)
 
 logger = logging.getLogger(__name__)
@@ -184,17 +180,19 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         """What the ended session says its task cost, as an answer's cost fields; none when it cannot be read.
 
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
+        And nothing that goes wrong in it is let out, whatever it is: the answer is in hand, and goes back
+        without a cost. ``BrowserProvider._already_ended`` treats its own probe so.
         """
         try:
             return _cost_in(self._optional_get(self._session(session)), session)
-        except _UNREADABLE as error:
+        except Exception as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
 
     async def _aread(self, session: str) -> dict[str, Any]:
         try:
             return _cost_in(await self._aoptional_get(self._session(session)), session)
-        except _UNREADABLE as error:
+        except Exception as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
 

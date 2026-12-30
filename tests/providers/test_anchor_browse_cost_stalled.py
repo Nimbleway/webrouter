@@ -286,6 +286,42 @@ def test_mounts_that_hold_no_transport_leave_the_second_client_in_place(mounts: 
         provider.close()
 
 
+CANNOT_BE_BUILT: dict[str, Exception] = {
+    "a-certificate-file-that-cannot-be-read": PermissionError(13, "Permission denied"),
+    "a-proxy-httpx-cannot-use": httpx.InvalidURL("Invalid port"),
+    "a-package-that-is-missing": ImportError("socksio"),
+}
+"""What building a client may raise that sending a request does not."""
+
+
+@pytest.mark.parametrize("failure", CANNOT_BE_BUILT.values(), ids=CANNOT_BE_BUILT.keys())
+def test_a_second_client_that_cannot_be_built_does_not_lose_the_answer(
+    failure: Exception, host: Host, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The task's own client was built as the task started. The one for the read is built once the task is over,
+    and what it takes to build, a certificate file for one, may be gone by then."""
+    provider = AnchorBrowseProvider(base_url=host.url)
+    build = provider._new_sync_client
+    built: list[httpx.Client] = []
+
+    def once() -> httpx.Client:
+        if built:
+            raise failure
+        built.append(build())
+        return built[0]
+
+    monkeypatch.setattr(provider, "_new_sync_client", once)
+    try:
+        with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+            response = provider.browse(BrowseRequest(task=TASK), timeout=30)
+    finally:
+        provider.close()
+
+    assert host.calls == [START_CALL, POLL_CALL, END_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
+    assert f"({type(failure).__name__})" in caplog.text
+
+
 async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
     """An async call that is late is cancelled, and gives its connection back: it needs no pool of its own."""
     provider = provider_on(Anchor())
