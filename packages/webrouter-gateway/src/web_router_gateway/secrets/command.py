@@ -9,6 +9,9 @@ import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from sqlalchemy import Connection
+
+from web_router_gateway.audit.recorder import CLI, perform
 from web_router_gateway.config import GatewayConfig, load_config
 from web_router_gateway.config.refs import exact
 from web_router_gateway.constants import PROG
@@ -55,7 +58,11 @@ def run_set(args: argparse.Namespace) -> int:
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
         exact(value, f"the value of {name}")
     with _opened(config) as store:
-        bootstrap(store.engine, config).write(args.id, values)
+
+        def write(connection: Connection, credential_id: str) -> None:
+            bootstrap(connection, config).write(credential_id, values, connection)
+
+        perform(store.engine, CLI, "credential.write", write, args.id)
     print(f"{PROG}: {MSG_STORED.format(id=args.id)}")
     return 0
 
@@ -80,13 +87,26 @@ def run_rotate(args: argparse.Namespace) -> int:
     config = load_config(args.config).config
     with _opened(config) as store:
         vault = unlock(store.engine, config)
-        rotated = None if vault is None else vault.rotate()
-    if vault is None:
-        message = MSG_NOTHING_TO_ROTATE
-    else:
-        message = MSG_ALREADY_ROTATED if rotated is None else MSG_ROTATED.format(count=rotated)
+        if vault is None:
+            message = MSG_NOTHING_TO_ROTATE
+        else:
+            try:
+                message = MSG_ROTATED.format(count=perform(store.engine, CLI, "master_key.rotate", _rotate, vault))
+            except _AlreadyRotated:
+                message = MSG_ALREADY_ROTATED
     print(f"{PROG}: {message}")
     return 0
+
+
+class _AlreadyRotated(Exception):
+    """Ends the transaction without an audit row: the database already uses the first key."""
+
+
+def _rotate(connection: Connection, vault: Vault) -> int:
+    count = vault.rotate(connection)
+    if count is None:
+        raise _AlreadyRotated
+    return count
 
 
 def _refusal(vault: Vault | None, credential_id: str) -> str | None:
@@ -107,11 +127,10 @@ def _stored_ids(config: GatewayConfig) -> list[str]:
 @contextmanager
 def _opened(config: GatewayConfig) -> Iterator[Store]:
     try:
-        store = open_store(config)
+        with open_store(config) as store:
+            yield store
     except GatewayStoreError as exc:
         raise SecretsError(str(exc)) from None
-    with store:
-        yield store
 
 
 def _typed(names: list[str]) -> list[str]:

@@ -23,9 +23,10 @@ handle failures uniformly regardless of which backend served the request:
     ├── RouterError                 an attached router failed, under fail_on_router_error=True
     ├── ProviderError               the backend itself failed
     ├── VendorWriteRefusedError     a vendor call would change data and allow_writes was not given
+    ├── GatewayError                a Gateway refused the call or could not be reached
     ├── GovernanceError             an attempt hook stopped the call before its attempt was sent
-    │   ├── GovernanceViolation         the hook denied the attempt
-    │   └── GovernanceUnavailable       the hook raised or gave no valid decision
+    │   ├── GovernanceViolation         the hook denied the attempt; PolicyError is one
+    │   └── GovernanceUnavailable       the hook raised or gave no valid decision; PolicyUnavailableError is one
     └── BrowserActionError          a page action on an open browser session failed
         ├── StaleElementError           a snapshot ref no longer names an element
         ├── ElementNotFoundError        a selector matched nothing in time

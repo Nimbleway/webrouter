@@ -344,12 +344,12 @@ def test_a_run_that_takes_several_polls_answers_and_backs_off(clock: _Clock) -> 
     An hour-long run polled every two seconds is two thousand requests for one
     answer; a ceiling keeps a run that finishes late from being noticed late.
     """
-    provider = _fake(polls_before_done=8)
+    provider = _fake(polls_before_done=25)
 
     response = provider.research(_request())
 
     assert response.answer == "the answer"
-    assert provider.polls == 8
+    assert provider.polls == 25
     assert clock.slept[0] == RESEARCH_POLL_INTERVAL
     assert clock.slept[1] == RESEARCH_POLL_INTERVAL * RESEARCH_POLL_BACKOFF
     assert clock.slept == sorted(clock.slept), f"the gap between polls shrank: {clock.slept}"
@@ -357,7 +357,7 @@ def test_a_run_that_takes_several_polls_answers_and_backs_off(clock: _Clock) -> 
 
 
 async def test_the_async_path_waits_on_the_same_schedule(clock: _Clock) -> None:
-    provider = _fake(polls_before_done=8)
+    provider = _fake(polls_before_done=25)
 
     response = await provider.aresearch(_request())
 

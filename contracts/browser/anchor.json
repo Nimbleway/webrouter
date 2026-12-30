@@ -74,12 +74,26 @@
         "body": "<removed>",
         "body.session.timeout.idle_timeout": 1
       }
+    },
+    "viewport": {
+      "sample": {
+        "body": "<removed>",
+        "body.browser.viewport.height": 720,
+        "body.browser.viewport.width": 1280
+      }
+    },
+    "headless": {
+      "true": {
+        "body": "<removed>",
+        "body.browser.headless.active": true
+      },
+      "false": {
+        "body": "<removed>",
+        "body.browser.headless.active": false
+      }
     }
   },
-  "not_mapped": [
-    "headless",
-    "viewport"
-  ],
+  "not_mapped": [],
   "source": [
     "https://docs.anchorbrowser.io/api-reference/browser-sessions/start-browser-session",
     "https://docs.anchorbrowser.io/api-reference/browser-sessions/end-browser-session"
@@ -90,8 +104,10 @@
     "solve_captchas": "docs: https://docs.anchorbrowser.io/api-reference/browser-sessions/start-browser-session",
     "profile": "live: tests/providers/test_anchor_browser.py::test_live_a_login_saved_to_a_profile_is_there_in_the_next_session",
     "persist_profile": "live: tests/providers/test_anchor_browser.py::test_live_a_login_saved_to_a_profile_is_there_in_the_next_session",
-    "timeout": "docs: https://docs.anchorbrowser.io/api-reference/browser-sessions/start-browser-session",
-    "idle_timeout": "docs: https://docs.anchorbrowser.io/api-reference/browser-sessions/start-browser-session"
+    "timeout": "live: tests/providers/test_anchor_browser_live.py::test_live_session_serves_headless_viewport_and_both_timeouts",
+    "idle_timeout": "live: tests/providers/test_anchor_browser_live.py::test_live_session_serves_headless_viewport_and_both_timeouts",
+    "viewport": "live: tests/providers/test_anchor_browser_live.py::test_live_session_serves_headless_viewport_and_both_timeouts",
+    "headless": "live: tests/providers/test_anchor_browser_live.py::test_live_session_serves_headless_viewport_and_both_timeouts"
   },
   "vendor_options": {
     "integrations": {

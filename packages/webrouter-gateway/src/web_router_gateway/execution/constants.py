@@ -54,3 +54,5 @@ UNSENT = frozenset(kind.__name__ for kind in (*UNSUPPORTED_ERRORS, InvalidParame
 """How an attempt refused before reaching its backend reports its error. A source the library refuses without any
 request is one. A source found missing by a request is not: the library reports that attempt by the HTTP status
 that request got, since it was sent and may be billed."""
+PROVIDER_FIELD = "provider"
+MSG_AUTO_SPELLED = "auto takes no mode or other method here: send auto or {method}:auto, or name a backend"

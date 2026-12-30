@@ -13,7 +13,8 @@ half-finished work. The table releases a session on ``browser_close``, when its
 page is lost, when it goes :data:`~web_router.constants.MCP_BROWSER_IDLE_TIMEOUT`
 without a call, and, all at once, when the server shuts down. Each session is
 also held to a :class:`~web_router.mcp.navigation.NavigationPolicy`, installed on its
-page when the first action connects and checked again after every action.
+page when the first action connects and checked again after every action, and
+before each one too when it names ``sites``.
 """
 
 from __future__ import annotations
@@ -224,6 +225,9 @@ class BrowserSessions:
                 if self._sessions.get(session_id) is not session:
                     # Closed while this call waited its turn.
                     raise BrowserToolError(self._ended_message(session_id))
+                # A page may have left its sites by itself since the last action: nothing is typed or clicked there.
+                if session.guard.policy.sites and (refusal := await self._settled(session, tool, before=True)):
+                    raise refusal
                 try:
                     result = await action(session.handle)
                 except PageClosedError as exc:
@@ -340,10 +344,10 @@ class BrowserSessions:
         while len(self._ended) > MCP_BROWSER_ENDED_LIMIT:
             self._ended.popitem(last=False)
 
-    async def _settled(self, session: _Session, tool: str) -> BrowserToolError | None:
-        """The refusal to raise if the action left the page somewhere its policy forbids, after sending it back."""
+    async def _settled(self, session: _Session, tool: str, *, before: bool = False) -> BrowserToolError | None:
+        """The refusal to raise if the page is somewhere its policy forbids, after sending it back."""
         with anyio.CancelScope(shield=True):
-            reason = await session.guard.settle()
+            reason = await session.guard.settle(before=before)
         if reason is None:
             return None
         return BrowserToolError(self.scrub_text(MCP_MSG_BROWSER_URL_REFUSED.format(tool=tool, reason=reason)))
