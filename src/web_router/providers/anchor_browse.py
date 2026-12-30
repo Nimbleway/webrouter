@@ -44,6 +44,7 @@ from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._cost import stated_cost
 from web_router.providers._deadline import call_deadline, current_deadline
 from web_router.providers._http import HttpBrowseProvider
+from web_router.providers._total_limit import within
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
 from web_router.types_browse import BrowseProgress
@@ -54,7 +55,7 @@ or a connection that dropped."""
 
 _UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
 """What reading an ended session back may raise without losing the task's answer: the same, a body that is
-not JSON, and an async read cut off when its time is up."""
+not JSON, and a read that is not over when its time is up."""
 
 _CREDITS = re.compile(ANCHOR_CREDITS_PATTERN)
 
@@ -77,11 +78,11 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     reported ``cost_usd``. The read is best effort, as ending the session is:
     an answer is never lost for it, and the read is given five seconds at most
     and no more than is left of its caller's wait. So an answer whose session
-    could not be read in that time, or whose caller has under a second left,
-    states no cost. A task that failed or was cancelled has no answer to carry
-    one. The session itself is not added to ``raw``: it names the account's
-    key, and its own id under a plain ``id``, which nothing that shows ``raw``
-    to a model would take out.
+    could not be read in that time, or whose caller has under half a second
+    left, states no cost. A task that failed or was cancelled has no answer to
+    carry one. The session itself is not added to ``raw``: it names the
+    account's key, and its own id under a plain ``id``, which nothing that
+    shows ``raw`` to a model would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -151,16 +152,18 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _read(self, session: str) -> dict[str, Any] | None:
         """The ended session as Anchor reports it, which states what its task cost.
 
-        ``None`` when the read fails, when it outlasts the time :func:`_read_wait` gives it, or when there is none.
+        ``None`` when the read fails, when it is not over in the time :func:`_read_wait` gives it, or when that
+        is no time at all.
         """
         wait = _read_wait()
         if wait is None:
             return None
         try:
-            # Nothing cancels a sync request: it waits once to connect and once to be answered, each for as long
-            # as its timeout allows. Half of the wait for each keeps the two together inside it.
-            with call_deadline(wait / 2):
-                return _session_in(self._get(session), session)
+            # Nothing cancels a sync request, and httpx limits each of its waits, not their sum: a reply sent a
+            # byte at a time never runs one out. So the read runs in a thread, which is left behind when it is
+            # late. The deadline is for the request left there: none of its waits is given longer than the read.
+            with call_deadline(wait):
+                return _session_in(within(wait, lambda: self._get(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
@@ -170,7 +173,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         if wait is None:
             return None
         try:
-            # Cancelled by the clock: a request's timeout bounds each wait on the socket, not the reply as a whole.
+            # Cancelled by the clock, for the same reason.
             return _session_in(await asyncio.wait_for(self._aget(session), timeout=wait), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
@@ -278,12 +281,12 @@ def _read_wait() -> float | None:
 
     :data:`ANCHOR_SESSION_READ_WAIT`, or what is left of the caller's wait when that is less: a read that stalls
     holds an answer neither for the two minutes a browse client allows a request nor past the time its caller
-    gave. A call inside a job is allowed :data:`MIN_JOB_BUDGET` even when less is left, and a sync read waits
-    twice, so with under twice that left the session is not read, on either path.
+    gave. With under :data:`MIN_JOB_BUDGET` left the session is not read: a request inside a job is given that
+    long even when less is left, so the read would be started only to be left behind.
     """
     deadline = current_deadline()
     wait = ANCHOR_SESSION_READ_WAIT if deadline is None else min(ANCHOR_SESSION_READ_WAIT, deadline.left())
-    return wait if wait >= 2 * MIN_JOB_BUDGET else None
+    return wait if wait >= MIN_JOB_BUDGET else None
 
 
 def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:

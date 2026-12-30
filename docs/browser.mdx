@@ -645,9 +645,9 @@ session, with `cost_source` `reported`: the browser, its seconds, its data and
 the task's AI steps. The read is best effort, and an answer is never lost for
 it. The read is given five seconds at most, and no more than is left of your
 `timeout`. `cost_usd` stays `None` when the session could not be ended, could
-not be read in that time, or when your `timeout` has less than a second left.
-A task that fails or is cancelled returns no answer, so it reports no cost,
-though Anchor bills it.
+not be read in that time, or when your `timeout` has less than half a second
+left. A task that fails or is cancelled returns no answer, so it reports no
+cost, though Anchor bills it.
 </Accordion>
 <Accordion title="Skyvern">
 **Skyvern** answers in an object whose keys its agent chose unless a

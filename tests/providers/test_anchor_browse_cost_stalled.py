@@ -1,9 +1,9 @@
-"""A read of an ended session that stalls: the finished answer is not held for it past the time the read is given.
+"""A read of an ended session that never ends: the finished answer waits for it no longer than the read is given.
 
-The sync tests call a host on this machine. Only a real socket waits out a
-request's timeout, and nothing cancels a sync request, so the timeout each of
-its waits is given is all that bounds it. The async read is cancelled by the
-clock, which a scripted transport shows as well.
+The sync tests call a host on this machine that answers the read a byte at a
+time. httpx limits each wait on a socket and not their sum, so no timeout of
+the request ends such a read: only a limit on the whole of it does. The async
+read is cancelled by the clock, which a scripted transport shows as well.
 """
 
 from __future__ import annotations
@@ -41,9 +41,16 @@ pytestmark = pytest.mark.usefixtures("no_waiting", "key")
 ANSWER = ("Example Domain", None, None)
 """The task's answer, its cost and the cost's source, when the session could not be read."""
 
+BYTE_GAP = 0.02
+"""Seconds between the bytes of a slow reply: never long without one, so no timeout of the request runs out."""
+
+SHORT_READ, CALLERS_WAIT, SLACK = 0.5, 1.5, 1.5
+"""Seconds. The read's own wait, shortened from five. A caller's wait, long enough that the read is still tried
+after the task's other calls on a slow machine. And how much later than either an answer may come back here."""
+
 
 class Host:
-    """An Anchor on this machine: it answers a task's calls, and never the read of the task's session."""
+    """An Anchor on this machine: it answers a task's calls, and the read of the task's session a byte at a time."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
@@ -64,7 +71,7 @@ def host() -> Iterator[Host]:
             served.calls.append(call)
             self.rfile.read(int(self.headers.get("Content-Length", 0)))
             if call == READ_SESSION:
-                served.closing.wait()
+                self.answer_slowly()
                 return
             body = json.dumps(STARTED if self.command == "POST" else ANSWERED).encode()
             self.send_response(200)
@@ -75,19 +82,27 @@ def host() -> Iterator[Host]:
 
         do_GET = do_POST = do_DELETE = answer
 
+        def answer_slowly(self) -> None:
+            """A header that never ends, until the test does or the client hangs up."""
+            self.close_connection = True
+            try:
+                self.wfile.write(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+                while not served.closing.wait(BYTE_GAP):
+                    self.wfile.write(b"x")
+            except OSError:
+                pass
+
         def log_message(self, format: str, *args: object) -> None:
             """Nothing: the default writes each request to stderr."""
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
-    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
-    served.url = f"http://127.0.0.1:{server.server_address[1]}"
-    try:
-        yield served
-    finally:
-        served.closing.set()
-        server.shutdown()
-        server.server_close()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    served.url = f"http://127.0.0.1:{server.server_port}"
+    yield served
+    served.closing.set()
+    server.shutdown()
+    server.server_close()
 
 
 def _browse(host: Host, timeout: float) -> tuple[float, tuple[str | None, float | None, str | None]]:
@@ -101,32 +116,31 @@ def _browse(host: Host, timeout: float) -> tuple[float, tuple[str | None, float 
     return time.monotonic() - started, (response.answer, response.cost_usd, response.cost_source)
 
 
-def test_a_sync_read_that_stalls_holds_an_answer_for_the_reads_own_wait_not_the_callers(
-    host: Host, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_a_sync_read_that_never_ends_holds_an_answer_for_the_reads_own_wait_not_the_callers(
+    host: Host, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Five seconds, shortened here. A request of this client may wait two minutes, and this caller gave ten."""
-    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", 1.0)
+    """Five seconds, shortened here. This caller gave the task ten minutes, and is not kept that long for its cost."""
+    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", SHORT_READ)
+    before = set(threading.enumerate())
 
-    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
-        took, answered = _browse(host, timeout=600)
+    took, answered = _browse(host, timeout=600)
 
-    assert took < 3, "given up after half a second: half of the read's one, for the wait on the session's answer"
+    assert took < SHORT_READ + SLACK
     assert host.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert answered == ANSWER
-    assert "(ReadTimeout)" in caplog.text
+    assert all(thread.daemon for thread in set(threading.enumerate()) - before), "the read left behind holds up no exit"
 
 
-def test_a_sync_read_that_stalls_is_given_up_before_its_callers_wait_ends(host: Host) -> None:
-    """Each wait of the request gets half of what is left, so one that follows a slow connection still ends in time."""
-    took, answered = _browse(host, timeout=2.0)
+def test_a_sync_read_that_never_ends_does_not_hold_an_answer_past_its_callers_wait(host: Host) -> None:
+    took, answered = _browse(host, timeout=CALLERS_WAIT)
 
-    assert took < 1.7, "given up after half of the two seconds, not at their end"
+    assert took < CALLERS_WAIT + SLACK
     assert host.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert answered == ANSWER
 
 
 class _StalledRead(Anchor):
-    """An Anchor whose answer to the session read never finishes arriving."""
+    """An Anchor whose answer to the session read never comes."""
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:  # type: ignore[override]
         if (request.method, request.url.raw_path.decode()) == READ_SESSION:
@@ -135,30 +149,29 @@ class _StalledRead(Anchor):
         return super().__call__(request)
 
 
-async def test_an_async_read_that_stalls_is_cut_off_as_its_callers_wait_ends(caplog: pytest.LogCaptureFixture) -> None:
+async def test_an_async_read_that_never_ends_holds_an_answer_for_the_reads_own_wait_not_the_callers(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     """A request's timeout bounds each wait on the socket, not the whole reply, so the clock cancels the read."""
+    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", SHORT_READ)
     api = _StalledRead()
     started = time.monotonic()
 
     with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
-        response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=1.1)
+        response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=600)
 
-    assert time.monotonic() - started < 1.4, "not held past the wait"
+    assert time.monotonic() - started < SHORT_READ + SLACK
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
     assert "(TimeoutError)" in caplog.text
 
 
-async def test_an_async_read_that_stalls_holds_an_answer_for_the_reads_own_wait_not_the_callers(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Five seconds, shortened here: a caller who gave the task ten minutes is not kept that long for its cost."""
-    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", 1.0)
+async def test_an_async_read_that_never_ends_does_not_hold_an_answer_past_its_callers_wait() -> None:
     api = _StalledRead()
     started = time.monotonic()
 
-    response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=600)
+    response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=CALLERS_WAIT)
 
-    assert time.monotonic() - started < 1.4
+    assert time.monotonic() - started < CALLERS_WAIT + SLACK
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ANSWER

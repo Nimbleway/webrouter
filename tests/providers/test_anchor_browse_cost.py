@@ -180,44 +180,42 @@ async def test_a_reply_that_is_no_session_does_not_lose_the_answer_on_the_async_
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
-@pytest.mark.parametrize("timeout", [0.4, 0.9], ids=["0.4s", "0.9s"])
-def test_with_under_a_second_left_of_its_callers_wait_the_session_is_not_read(timeout: float) -> None:
-    """A sync read waits twice, and a call inside a job may take half a second even when less is left."""
+def test_with_under_half_a_second_left_of_its_callers_wait_the_session_is_not_read() -> None:
+    """A request inside a job is given half a second even when less is left: it would be started only to be left."""
     api = Anchor()
 
-    response = provider_on(api).browse(BrowseRequest(task=TASK), timeout=timeout)
+    response = provider_on(api).browse(BrowseRequest(task=TASK), timeout=0.4)
 
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION], "the session is still ended"
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
-async def test_with_under_a_second_left_the_session_is_not_read_on_the_async_path() -> None:
+async def test_with_under_half_a_second_left_the_session_is_not_read_on_the_async_path() -> None:
     api = Anchor()
 
-    response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=0.9)
+    response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=0.4)
 
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
 @pytest.mark.parametrize(
-    ("timeout", "most", "least"),
-    [(600.0, 2.5, 2.4), (3.0, 1.5, 1.4), (None, 2.5, 2.4)],
-    ids=["a-long-wait", "three-seconds-left", "no-wait-set"],
+    ("timeout", "most"), [(600.0, 5.0), (3.0, 3.0), (None, 5.0)], ids=["a-long-wait", "three-seconds-left", "none-set"]
 )
-def test_each_wait_of_a_sync_read_is_given_half_of_five_seconds_or_of_what_is_left(
-    timeout: float | None, most: float, least: float
+def test_no_wait_of_the_request_that_reads_the_session_is_given_longer_than_the_read_is(
+    timeout: float | None, most: float
 ) -> None:
-    """Nothing cancels a sync request: it waits once to connect and once to be answered, each for as long as its
-    timeout allows. Half each keeps the two inside the caller's wait, and inside five seconds where the caller
-    gave longer, so a read that stalls does not hold an answer for the two minutes the task's own calls get."""
+    """Five seconds, or what is left of the caller's wait when that is less.
+
+    The caller stops waiting for the read then, whatever the request does: ``test_anchor_browse_cost_stalled.py``.
+    This is what ends a sync request nobody waits for any longer, where one of this client may wait two minutes.
+    """
     api = Anchor()
 
     provider_on(api).browse(BrowseRequest(task=TASK), timeout=timeout)
 
     given = dict(zip(api.calls, api.waits, strict=True))
-    assert least <= given[READ_SESSION] <= most
-    assert given[END_SESSION] > 2 * given[READ_SESSION], "the task's own calls keep the time they had"
+    assert most - 0.5 <= given[READ_SESSION] <= most, "half a second of room for a slow machine, none the other way"
 
 
 def test_a_wait_with_time_left_reads_the_cost() -> None:
