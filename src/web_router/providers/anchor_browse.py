@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 import httpx
 
-from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
+from web_router.constants import ENV_ANCHOR_API_KEY, MIN_JOB_BUDGET, PROVIDER_ANCHOR
 from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_ASYNC_BODY,
@@ -33,17 +33,23 @@ from web_router.constants_anchor import (
     ANCHOR_TASK_SUCCESS,
     LOG_ANCHOR_SESSION_NOT_ENDED,
     LOG_ANCHOR_SESSION_NOT_READ,
+    MSG_ANCHOR_SESSION_NOT_AN_OBJECT,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._cost import stated_cost
+from web_router.providers._deadline import current_deadline
 from web_router.providers._http import HttpBrowseProvider
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
 from web_router.types_browse import BrowseProgress
 
 _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
-"""What ending a finished task's session, or reading it back, may raise without losing its answer: an error
-answer, the deadline, or a connection that dropped."""
+"""What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
+or a connection that dropped."""
+
+_UNREADABLE = (*_CLEANUP_ERRORS, ValueError)
+"""What reading an ended session back may raise without losing the task's answer: the same, and a body that
+is not JSON or not a session."""
 
 logger = logging.getLogger(__name__)
 
@@ -61,10 +67,13 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     A task's answer states no cost, and an ended session does: its creation,
     its seconds, its data and the task's AI steps. So once an answered task's
     session has ended it is read back, and the answer carries that figure as a
-    reported ``cost_usd``. A task that failed or was cancelled has no answer
-    to carry one. The session itself is not added to ``raw``: it names the
-    account's key, and its own id under a plain ``id``, which nothing that
-    shows ``raw`` to a model would take out.
+    reported ``cost_usd``. The read is best effort, as ending the session is:
+    an answer is never lost or held back for it, so one whose session could
+    not be read, or whose caller has no time left to wait, states no cost. A
+    task that failed or was cancelled has no answer to carry one. The session
+    itself is not added to ``raw``: it names the account's key, and its own id
+    under a plain ``id``, which nothing that shows ``raw`` to a model would
+    take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -102,7 +111,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
         # The session is ended whatever became of the task; only an answer has a cost to carry.
-        if session and self._end(session) and progress.response is not None:
+        if session and self._end(session) and progress.response is not None and _time_to_read():
             return _costed(progress, self._read(session))
         return progress
 
@@ -110,7 +119,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
-        if session and await self._aend(session) and progress.response is not None:
+        if session and await self._aend(session) and progress.response is not None and _time_to_read():
             return _costed(progress, await self._aread(session))
         return progress
 
@@ -134,15 +143,15 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _read(self, session: str) -> dict[str, Any] | None:
         """The ended session as Anchor reports it, which states what its task cost; ``None`` when the read fails."""
         try:
-            return _data(self._get(session))
-        except _CLEANUP_ERRORS as error:
+            return _session_in(self._get(session))
+        except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
             return None
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
         try:
-            return _data(await self._aget(session))
-        except _CLEANUP_ERRORS as error:
+            return _session_in(await self._aget(session))
+        except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
             return None
 
@@ -223,6 +232,23 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     # Anchor wraps each answer in `data`; the task calls repeat its fields at the top level too.
     data = payload.get("data")
     return data if isinstance(data, dict) else payload
+
+
+def _session_in(reply: Any) -> dict[str, Any]:
+    """The session a read answered with. Raises ``ValueError`` for a reply that is not an object: it states nothing."""
+    if not isinstance(reply, dict):
+        raise ValueError(MSG_ANCHOR_SESSION_NOT_AN_OBJECT)
+    return _data(reply)
+
+
+def _time_to_read() -> bool:
+    """Whether the caller's wait leaves time to read the session back: always, with no deadline in force.
+
+    A call inside a job is allowed :data:`MIN_JOB_BUDGET` even when less is left, so with less than that the read
+    could hold a finished answer past the time its caller gave.
+    """
+    deadline = current_deadline()
+    return deadline is None or deadline.left() >= MIN_JOB_BUDGET
 
 
 def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:

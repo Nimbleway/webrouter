@@ -119,12 +119,13 @@ class Anchor:
         self,
         polled: list[dict[str, Any]] | None = None,
         end_status: int | Exception = 200,
-        session: dict[str, Any] | int | Exception = ENDED_SESSION,
+        session: Any = ENDED_SESSION,
     ) -> None:
         self.polled = polled or [ANSWERED]
         self.end_status = end_status
         self.session = session
-        """What reading the session back answers: a payload, an HTTP error status, or a failure to raise."""
+        """What reading the session back answers: a JSON reply, an HTTP error status, a body sent as it is
+        (``bytes``), or a failure to raise."""
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[dict[str, Any]] = []
         self.headers: list[httpx.Headers] = []
@@ -147,8 +148,10 @@ class Anchor:
     def _read_back(self) -> httpx.Response:
         if isinstance(self.session, Exception):
             raise self.session
-        if isinstance(self.session, int):
+        if isinstance(self.session, int) and not isinstance(self.session, bool):
             return httpx.Response(self.session, json={"error": {"code": self.session, "message": "Session not found"}})
+        if isinstance(self.session, bytes):
+            return httpx.Response(200, content=self.session)
         return httpx.Response(200, json=self.session)
 
 

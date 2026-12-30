@@ -125,6 +125,61 @@ async def test_a_session_that_cannot_be_read_does_not_lose_the_answer_on_the_asy
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
+NOT_A_SESSION = pytest.mark.parametrize(
+    "body",
+    [b"", b"<html>502</html>", b"[]", b'"completed"', b"3", b"null"],
+    ids=["empty", "html", "list", "text", "number", "null"],
+)
+"""A reply with a success status that is no session: a body that is not JSON, and JSON that is not an object."""
+
+
+@NOT_A_SESSION
+def test_a_reply_that_is_no_session_does_not_lose_the_answer(body: bytes, caplog: pytest.LogCaptureFixture) -> None:
+    api = Anchor(session=body)
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert api.calls[-1] == READ_SESSION
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "could not read what task session" in caplog.text
+
+
+@NOT_A_SESSION
+async def test_a_reply_that_is_no_session_does_not_lose_the_answer_on_the_async_path(body: bytes) -> None:
+    response = await provider_on(Anchor(session=body)).abrowse(BrowseRequest(task=TASK))
+
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+def test_an_answer_is_not_held_past_its_callers_wait_to_read_what_it_cost() -> None:
+    """A call inside a job may take half a second even when less is left, so the read is skipped by then."""
+    api = Anchor()
+
+    response = provider_on(api).browse(BrowseRequest(task=TASK), timeout=0.4)
+
+    assert api.calls == [START_CALL, POLL_CALL, END_SESSION], "the session is still ended"
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+async def test_an_answer_is_not_held_past_its_callers_wait_on_the_async_path() -> None:
+    api = Anchor()
+
+    response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=0.4)
+
+    assert api.calls == [START_CALL, POLL_CALL, END_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+def test_a_wait_with_time_left_reads_the_cost() -> None:
+    api = Anchor()
+
+    response = provider_on(api).browse(BrowseRequest(task=TASK), timeout=60)
+
+    assert api.calls[-1] == READ_SESSION
+    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
+
+
 @pytest.mark.parametrize(
     "credits_used",
     ["0.00000", 0, None, "n/a", "", "-0.01", "nan", "inf", True, ["0.11021"]],

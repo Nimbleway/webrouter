@@ -190,3 +190,6 @@ LOG_ANCHOR_SESSION_NOT_ENDED = "anchor: could not end task session %s (%s); it e
 
 LOG_ANCHOR_SESSION_NOT_READ = "anchor: could not read what task session %s cost (%s); its answer states no cost"
 """Debug log when reading an ended session back fails; the task's answer is kept, with no cost on it."""
+
+MSG_ANCHOR_SESSION_NOT_AN_OBJECT = "the reply is JSON, but not an object, so it is no session"
+"""Why a session read with a success status states nothing: what :data:`LOG_ANCHOR_SESSION_NOT_READ` then names."""
