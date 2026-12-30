@@ -62,19 +62,24 @@ def _api() -> httpx.AsyncClient:
     return httpx.AsyncClient(base_url=ANCHOR_BASE_URL, headers=headers, timeout=30)
 
 
-async def test_live_a_session_under_a_cost_cap_is_ended_by_anchor_once_its_data_has_spent_the_price_held() -> None:
+async def _fetch_thirty_megabytes(cdp_url: str) -> None:
+    """Fetch the test file three times in a page of the session. Anchor may end the session under a fetch."""
     from playwright.async_api import Error, async_playwright
 
+    async with async_playwright() as playwright:
+        with contextlib.suppress(Error):
+            browser = await playwright.chromium.connect_over_cdp(cdp_url)
+            page = await browser.contexts[0].new_page()
+            await page.goto(FILES)
+            for _ in range(3):
+                await page.evaluate(FETCH, TEN_MEGABYTES)
+
+
+async def test_live_a_session_under_a_cost_cap_is_ended_by_anchor_once_its_data_has_spent_the_price_held() -> None:
     async with AsyncWebRouter() as router, _api() as api:
         handle, held = await _opened(router)
         opened = (await api.get(ANCHOR_SESSION_PATH.format(session_id=handle.session_id))).json()["data"]
-        async with async_playwright() as playwright:
-            with contextlib.suppress(Error):  # Anchor may end the session under a fetch
-                browser = await playwright.chromium.connect_over_cdp(handle.cdp_url)
-                page = await browser.contexts[0].new_page()
-                await page.goto(FILES)
-                for _ in range(3):
-                    await page.evaluate(FETCH, TEN_MEGABYTES)
+        await _fetch_thirty_megabytes(handle.cdp_url)
         ended = await _ended(api, handle.session_id)
         await handle.release()
 
