@@ -658,7 +658,8 @@ The read is best effort, and `cost_usd` stays `None` in these cases:
 - The session could not be ended or read, or what was read states no charge
   for it. The read is given five seconds at most, and no more than is left of
   your `timeout`.
-- Your `timeout` has less than half a second left when the task finishes.
+- Your `timeout` has less than half a second left once the task's session has
+  been ended.
 </Accordion>
 <Accordion title="Skyvern">
 **Skyvern** answers in an object whose keys its agent chose unless a
