@@ -1,1 +1,0 @@
-Perplexity at `high` effort returns its sources again, on `research(effort="high")` and on `answer` in the `perplexity-high` mode. Perplexity now runs that level's searches inside programs, and their pages were left out of `citations`. They carry no number, so `[web:0]` markers in the text stay untied.
