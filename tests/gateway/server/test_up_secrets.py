@@ -72,7 +72,7 @@ def test_a_profiles_unset_variable_warns_naming_the_profile_and_a_file_reference
     monkeypatch.setenv("GW_TEST_BLANK", "  ")
     monkeypatch.setenv("GW_TEST_SET", "test-router-key")
     monkeypatch.delenv("GW_TEST_UNSET", raising=False)
-    options = {"url": "https://router.example.com/route"}
+    options = {"url": "https://router.example.com/route", "decision_cost_usd": 0}
     references = {
         "unset": "env:GW_TEST_UNSET",
         "blank": "env:GW_TEST_BLANK",
@@ -82,7 +82,10 @@ def test_a_profiles_unset_variable_warns_naming_the_profile_and_a_file_reference
     profiles = [{"id": one, "router": "remote", "options": options, "secret": ref} for one, ref in references.items()]
     profiles.append({"id": "local", "router": "optimize_for", "options": {"optimize_for": "cost"}})  # takes no secret
     config = load_config(str(_config(tmp_path))).config
-    warn_unset_variables(config.model_copy(update={"routing": Routing.model_validate({"profiles": profiles})}))
+    for external in (False, True):  # off, no profile's key is used, so nothing is said of it
+        assert capsys.readouterr().err == ""
+        routing = Routing.model_validate({"external_routers": external, "profiles": profiles})
+        warn_unset_variables(config.model_copy(update={"routing": routing}))
 
     blank, unset = capsys.readouterr().err.splitlines()
     assert "GW_TEST_BLANK is not set or is empty" in blank and "routing profile blank has no key; set it" in blank
