@@ -29,8 +29,8 @@ This guide was tested with Open WebUI 0.14.3, tool 0.1.1 and WebRouter 0.21.0.
 1. Sign in to openwebui.com, open the
    [tool's page](https://openwebui.com/posts/bc0880c9-663b-4033-ad03-9a2207c514af) and choose
    **Get tool**.
-2. Enter the address of your Open WebUI instance and choose **Import to WebUI**. The code opens in
-   your tool editor.
+2. Enter the address of your Open WebUI instance and choose **Import** or **Import to WebUI**, whichever
+   the button says. The code opens in your tool editor.
 3. Read the code, since tools run Python on your server.
 4. Choose **Save & Create**, then **Confirm**. WebRouter appears under **Workspace > Tools**, switched on.
 
@@ -73,6 +73,9 @@ Search the web for the latest Python release and link your sources.
 The chat shows a status such as `Found 5 results via exa-mcp`, and the results appear as sources. The
 last word names the backend that answered, so yours can differ. If no status appears, the model did not
 call the tool, or the tool is switched off or not shared with you.
+
+If the reply is empty too, and you use Gemini through Google's OpenAI-compatible endpoint, set the
+model's **Function Calling** to **Legacy**. Open WebUI drops that endpoint's tool calls otherwise.
 
 ## Settings
 
@@ -133,7 +136,9 @@ Most providers need a key once you name them, even those that WebRouter uses wit
   [encrypt them](https://docs.openwebui.com/reference/plugins/arguments-and-valves#encrypting-valve-values-at-rest).
   Before you turn that on or recreate the container, make sure that `WEBUI_SECRET_KEY` is set to the key
   the server already uses. [A changed key](https://docs.openwebui.com/reference/env-configuration/#webui_secret_key)
-  signs users out and can stop Open WebUI from starting. After you turn encryption on, save the tool's
-  settings again.
+  signs users out and can stop Open WebUI from starting. If it does start, it reads encrypted tool
+  settings as empty, so the tool goes back to its keyless defaults. Set the old key again to get them
+  back. If you keep the new key, enter the provider and its API key again and save. After you turn
+  encryption on, save the tool's settings again.
 
 [Back to Integrations](/integrations/overview).
