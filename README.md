@@ -5,7 +5,7 @@
 <h1 align="center">WebRouter</h1>
 
 <p align="center"><strong>Give your agents the best route to the web.</strong><br>
-The open source web gateway for AI agents: a Python library and MCP server across 35+ vendors.</p>
+The open source web gateway for AI agents. Web search, browsers and 690+ data APIs in one Python library and MCP server.</p>
 
 <p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
@@ -28,15 +28,14 @@ The open source web gateway for AI agents: a Python library and MCP server acros
 
 > **Developer preview:** the API may change before 1.0. Share feedback on [Discord](https://discord.gg/MGztFWSjZh).
 
-No single search engine, browser or data provider is best at everything, and
-each has its own SDK, parameters and response shape.
+No single search engine, browser or data provider is best at everything.
 
 WebRouter is built for teams that want to:
 
-- **Connect** their agents to web search, browsers and 690+ data APIs through one interface.
-- **Manage** multiple vendors, credentials, budgets and fallback policies in one place.
-- **Route** searches and answers to the best-performing vendors, based on published benchmarks.
+- **Connect** agents to web search, browsers and 690+ data APIs through one interface.
+- **Route** requests to the best-performing tool for each task, based on real-world benchmarks.
 - **Optimize** for quality, coverage, latency, cost and reliability.
+- **Manage** multiple providers, credentials, budgets and fallback policies in one place.
 
 Open source. Self-hosted. Bring your own keys.
 
@@ -49,7 +48,7 @@ with WebRouter() as router:  # no API key needed to start
     results = router.search("what is retrieval augmented generation", max_results=5, timeout=10)
     pages = router.extract(results.urls[:3], timeout=30)  # markdown, whichever backend serves it
 
-print(results.vendor, [doc.url for doc in pages.documents])
+print([doc.url for doc in pages.documents])
 ```
 
 ## Two ways to run it
@@ -69,12 +68,12 @@ and an audit log.
 | | Each vendor's SDK | WebRouter |
 | --- | --- | --- |
 | Switching vendor | Rewrite the call, options and parsing | One argument |
-| Response shape | Different per vendor | One typed model, raw payload kept |
+| Response shape | Different per vendor | One typed model per web method, raw payload kept |
 | An unsupported option | Varies by vendor | Raises an error instead of being dropped |
-| A vendor fails | Your retry code | Falls back to the next vendor, free ones included |
-| Which vendor to use | Guesswork | Order from published benchmarks, `benchmark()` on your queries |
-| Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
 | Agent tools | One integration per vendor | One MCP server and one set of tools |
+| Which tool and vendor to use | Guesswork | Search and answer order from published benchmarks, an opt-in router that picks the tool, `benchmark()` on your queries |
+| A vendor fails | Your retry code | Falls back to the next vendor, free ones included |
+| Spend | Per-vendor dashboards | Per-call and per-session caps, list prices in the package |
 
 ## Install
 
