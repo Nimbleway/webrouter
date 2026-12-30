@@ -13,7 +13,6 @@ session says the task cost was checked on 2026-12-30.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import re
 from typing import Any, ClassVar
@@ -21,7 +20,7 @@ from urllib.parse import quote
 
 import httpx
 
-from web_router.constants import ENV_ANCHOR_API_KEY, MIN_JOB_BUDGET, PROVIDER_ANCHOR
+from web_router.constants import ENV_ANCHOR_API_KEY, PROVIDER_ANCHOR
 from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_ASYNC_BODY,
@@ -30,7 +29,6 @@ from web_router.constants_anchor import (
     ANCHOR_CREDITS_FIELD,
     ANCHOR_CREDITS_PATTERN,
     ANCHOR_SESSION_PATH,
-    ANCHOR_SESSION_READ_WAIT,
     ANCHOR_TASK_PATH,
     ANCHOR_TASK_STATES,
     ANCHOR_TASK_STATUS_PATH,
@@ -42,9 +40,7 @@ from web_router.constants_anchor import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._cost import stated_cost
-from web_router.providers._deadline import call_deadline, current_deadline
 from web_router.providers._http import HttpBrowseProvider
-from web_router.providers._total_limit import within
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
 from web_router.types_browse import BrowseProgress
@@ -55,7 +51,7 @@ or a connection that dropped."""
 
 _UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
 """What reading an ended session back may raise without losing the task's answer: the same, a body that is
-not JSON, and a read that is not over when its time is up."""
+not JSON, and a read there is no time for or that is late."""
 
 _CREDITS = re.compile(ANCHOR_CREDITS_PATTERN)
 
@@ -76,13 +72,13 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     its seconds, its data and the task's AI steps. So once an answered task's
     session has ended it is read back, and the answer carries that figure as a
     reported ``cost_usd``. The read is best effort, as ending the session is:
-    an answer is never lost for it, and the read is given five seconds at most
-    and no more than is left of its caller's wait. So an answer whose session
-    could not be read in that time, or whose caller has under half a second
-    left, states no cost. A task that failed or was cancelled has no answer to
-    carry one. The session itself is not added to ``raw``: it names the
-    account's key, and its own id under a plain ``id``, which nothing that
-    shows ``raw`` to a model would take out.
+    an answer is never lost for it, and waits for it only as long as the base
+    class lets an answer wait for a call it can go without (:meth:`_optional`).
+    So an answer whose session could not be read in that time states no cost.
+    A task that failed or was cancelled has no answer to carry one. The session
+    itself is not added to ``raw``: it names the account's key, and its own id
+    under a plain ``id``, which nothing that shows ``raw`` to a model would
+    take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -150,31 +146,19 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         return True
 
     def _read(self, session: str) -> dict[str, Any] | None:
-        """The ended session as Anchor reports it, which states what its task cost.
+        """The ended session as Anchor reports it, which states what its task cost; ``None`` when it cannot be read.
 
-        ``None`` when the read fails, when it is not over in the time :func:`_read_wait` gives it, or when that
-        is no time at all.
+        The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
-        wait = _read_wait()
-        if wait is None:
-            return None
         try:
-            # Nothing cancels a sync request, and httpx limits each of its waits, not their sum: a reply sent a
-            # byte at a time never runs one out. So the read runs in a thread, which is left behind when it is
-            # late. The deadline is for the request left there: none of its waits is given longer than the read.
-            with call_deadline(wait):
-                return _session_in(within(wait, lambda: self._get(session)), session)
+            return _session_in(self._optional(lambda: self._get(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
-        wait = _read_wait()
-        if wait is None:
-            return None
         try:
-            # Cancelled by the clock, for the same reason.
-            return _session_in(await asyncio.wait_for(self._aget(session), timeout=wait), session)
+            return _session_in(await self._aoptional(lambda: self._aget(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
@@ -274,19 +258,6 @@ def _reason(error: BaseException) -> str:
     """
     kind, status = type(error).__name__, getattr(error, "status_code", None)
     return kind if status is None else MSG_ANCHOR_HTTP_FAILURE.format(error=kind, status=status)
-
-
-def _read_wait() -> float | None:
-    """The seconds a finished answer may be held to read its ended session, or ``None`` when there is no time to.
-
-    :data:`ANCHOR_SESSION_READ_WAIT`, or what is left of the caller's wait when that is less: a read that stalls
-    holds an answer neither for the two minutes a browse client allows a request nor past the time its caller
-    gave. With under :data:`MIN_JOB_BUDGET` left the session is not read: a request inside a job is given that
-    long even when less is left, so the read would be started only to be left behind.
-    """
-    deadline = current_deadline()
-    wait = ANCHOR_SESSION_READ_WAIT if deadline is None else min(ANCHOR_SESSION_READ_WAIT, deadline.left())
-    return wait if wait >= MIN_JOB_BUDGET else None
 
 
 def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:

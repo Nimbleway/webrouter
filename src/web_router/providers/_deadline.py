@@ -7,6 +7,7 @@ without importing the provider classes.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
@@ -20,9 +21,11 @@ from web_router.constants import (
     MIN_CALL_BUDGET,
     MIN_JOB_BUDGET,
 )
+from web_router.constants_production import OPTIONAL_CALL_WAIT
 from web_router.exceptions import DeadlineExceededError, ProviderError, WebRouterError
 from web_router.providers._deadline_slots import aslotted, slotted
 from web_router.providers._in_flight import InFlight, members_deadline_error
+from web_router.providers._total_limit import within
 from web_router.providers._within import _DeadlineReached, _within
 
 if TYPE_CHECKING:
@@ -154,6 +157,20 @@ def _budget(default: float, floor: float) -> float:
     return max(floor, min(default, deadline.left()))
 
 
+def _optional_wait() -> float:
+    """How long an optional call may take: :data:`OPTIONAL_CALL_WAIT`, or the time left when that is less.
+
+    Raises:
+        TimeoutError: with under :data:`MIN_JOB_BUDGET` left. A request inside a job is given that long even when
+            less is left, so the call would be started only to be left behind.
+    """
+    deadline = _DEADLINE.get()
+    wait = OPTIONAL_CALL_WAIT if deadline is None else min(OPTIONAL_CALL_WAIT, deadline.left())
+    if wait < MIN_JOB_BUDGET:
+        raise TimeoutError
+    return wait
+
+
 # The names the research providers were written against. Aliases rather than
 # wrappers, so there is one budget whichever name a provider reads it by.
 research_deadline = job_deadline
@@ -226,6 +243,33 @@ class _DeadlineMixin:
         starts never creates a coroutine nobody awaits.
         """
         return await aslotted(self, current_deadline(), lambda: self._awrapped(call(), message, **fields), _within)
+
+    def _optional(self, call: Callable[[], _ResultT]) -> _ResultT:
+        """``call``, which a finished job's answer can go without: one that reads what the run cost, say.
+
+        The answer waits for it, so it is given :data:`OPTIONAL_CALL_WAIT` seconds, or what is left of the deadline
+        in force when that is less, and given them as a whole. Nothing cancels a sync call, and httpx limits each
+        wait of a request, not their sum: a reply sent a byte at a time never runs one out. So the call runs in a
+        thread that is left behind when it is late, and must do no harm there. The deadline set around it is for
+        the call left there, whose requests then wait no longer either.
+
+        This is where that wait is set, for every backend: a provider sets none of its own.
+
+        Raises:
+            TimeoutError: if there is no time for the call, or it is late.
+        """
+        wait = _optional_wait()
+        with call_deadline(wait):
+            return within(wait, call)
+
+    async def _aoptional(self, call: Callable[[], Awaitable[_ResultT]]) -> _ResultT:
+        """Async counterpart of :meth:`_optional`, which cancels the call when it is late.
+
+        Takes a callable, as :meth:`_abounded` does, so a call there is no time for creates no coroutine.
+        """
+        wait = _optional_wait()
+        with call_deadline(wait):
+            return await asyncio.wait_for(call(), timeout=wait)
 
     def _refuse_past_deadline(self) -> None:
         """Raise :class:`DeadlineExceededError` when a deadline in force has already passed.

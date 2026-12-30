@@ -163,13 +163,6 @@ ANCHOR_CREDITS_PATTERN = r"[0-9]+(\.[0-9]+)?"
 -- digit separators (``"1_000"``), an exponent, a sign, spaces, other scripts' digits -- and none of it is a
 figure Anchor stated."""
 
-ANCHOR_SESSION_READ_WAIT = 5.0
-"""The most seconds a finished answer is held to read its ended session back.
-
-The read answered in about a tenth of a second on 2026-12-30. It is for the cost alone, and the answer is
-already in hand, so it is not given the two minutes a browse client allows a request.
-"""
-
 # --- Anchor extract -----------------------------------------------------------
 # Anchor's Web Unlocker, from its guide (docs.anchorbrowser.io/advanced/web-unlocker) and checked against
 # live fetches on 2026-12-28. See tests/providers/test_anchor_extract_live.py.

@@ -1,9 +1,13 @@
-"""A read of an ended session that never ends: the finished answer waits for it no longer than the read is given.
+"""A read of an ended session that never ends: the finished answer waits for it no longer than the base class allows.
 
 The sync tests call a host on this machine that answers the read a byte at a
 time. httpx limits each wait on a socket and not their sum, so no timeout of
 the request ends such a read: only a limit on the whole of it does. The async
 read is cancelled by the clock, which a scripted transport shows as well.
+
+How long an answer waits is the base class's to say, and
+``tests/test_deadline_optional.py`` has the tests of that. These show that
+Anchor's read goes through it on both paths.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     no_waiting,
     provider_on,
 )
-from web_router.providers import anchor_browse
+from web_router.providers import _deadline
 from web_router.providers.anchor_browse import AnchorBrowseProvider
 from web_router.types import BrowseRequest
 
@@ -44,9 +48,9 @@ ANSWER = ("Example Domain", None, None)
 BYTE_GAP = 0.02
 """Seconds between the bytes of a slow reply: never long without one, so no timeout of the request runs out."""
 
-SHORT_READ, CALLERS_WAIT, SLACK = 0.5, 1.5, 1.5
-"""Seconds. The read's own wait, shortened from five. A caller's wait, long enough that the read is still tried
-after the task's other calls on a slow machine. And how much later than either an answer may come back here."""
+SHORT_WAIT, CALLERS_WAIT, SLACK = 0.5, 1.5, 1.5
+"""Seconds. The base class's five, shortened. A caller's wait, long enough that the read is still made after the
+task's other calls on a slow machine. And how much later than either an answer may come back here."""
 
 
 class Host:
@@ -116,16 +120,16 @@ def _browse(host: Host, timeout: float) -> tuple[float, tuple[str | None, float 
     return time.monotonic() - started, (response.answer, response.cost_usd, response.cost_source)
 
 
-def test_a_sync_read_that_never_ends_holds_an_answer_for_the_reads_own_wait_not_the_callers(
+def test_a_sync_read_that_never_ends_holds_an_answer_for_the_optional_wait_not_the_callers(
     host: Host, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Five seconds, shortened here. This caller gave the task ten minutes, and is not kept that long for its cost."""
-    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", SHORT_READ)
+    """This caller gave the task ten minutes, and is not kept that long for its cost."""
+    monkeypatch.setattr(_deadline, "OPTIONAL_CALL_WAIT", SHORT_WAIT)
     before = set(threading.enumerate())
 
     took, answered = _browse(host, timeout=600)
 
-    assert took < SHORT_READ + SLACK
+    assert took < SHORT_WAIT + SLACK
     assert host.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert answered == ANSWER
     assert all(thread.daemon for thread in set(threading.enumerate()) - before), "the read left behind holds up no exit"
@@ -149,18 +153,18 @@ class _StalledRead(Anchor):
         return super().__call__(request)
 
 
-async def test_an_async_read_that_never_ends_holds_an_answer_for_the_reads_own_wait_not_the_callers(
+async def test_an_async_read_that_never_ends_holds_an_answer_for_the_optional_wait_not_the_callers(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A request's timeout bounds each wait on the socket, not the whole reply, so the clock cancels the read."""
-    monkeypatch.setattr(anchor_browse, "ANCHOR_SESSION_READ_WAIT", SHORT_READ)
+    monkeypatch.setattr(_deadline, "OPTIONAL_CALL_WAIT", SHORT_WAIT)
     api = _StalledRead()
     started = time.monotonic()
 
     with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
         response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=600)
 
-    assert time.monotonic() - started < SHORT_READ + SLACK
+    assert time.monotonic() - started < SHORT_WAIT + SLACK
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
     assert "(TimeoutError)" in caplog.text

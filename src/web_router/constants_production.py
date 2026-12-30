@@ -69,3 +69,10 @@ MSG_SYNC_ROUTER_IN_LOOP: Final = (
 
 MSG_BODY_PAST_DEADLINE: Final = "the response body was still arriving when the call's deadline passed"
 """The read timeout a sync HTTP call raises when its body is still arriving at the deadline."""
+
+OPTIONAL_CALL_WAIT: Final = 5.0
+"""The most seconds a finished job's answer is held for a call it can go without, such as reading what the run cost.
+
+Far below a request's own timeout: the answer is already in hand. Anchor's read of an ended session, the first
+such call, answered in about a tenth of a second on 2026-12-30.
+"""

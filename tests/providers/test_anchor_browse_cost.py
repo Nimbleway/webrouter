@@ -181,7 +181,7 @@ async def test_a_reply_that_is_no_session_does_not_lose_the_answer_on_the_async_
 
 
 def test_with_under_half_a_second_left_of_its_callers_wait_the_session_is_not_read() -> None:
-    """A request inside a job is given half a second even when less is left: it would be started only to be left."""
+    """The base class starts no call an answer can go without then: ``tests/test_deadline_optional.py``."""
     api = Anchor()
 
     response = provider_on(api).browse(BrowseRequest(task=TASK), timeout=0.4)
@@ -205,7 +205,7 @@ async def test_with_under_half_a_second_left_the_session_is_not_read_on_the_asyn
 def test_no_wait_of_the_request_that_reads_the_session_is_given_longer_than_the_read_is(
     timeout: float | None, most: float
 ) -> None:
-    """Five seconds, or what is left of the caller's wait when that is less.
+    """Five seconds, or what is left of the caller's wait when that is less: the base class's wait, not Anchor's.
 
     The caller stops waiting for the read then, whatever the request does: ``test_anchor_browse_cost_stalled.py``.
     This is what ends a sync request nobody waits for any longer, where one of this client may wait two minutes.

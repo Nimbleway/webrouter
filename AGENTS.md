@@ -956,7 +956,10 @@ A new job-shaped method does the same
 rather than copying the cycle, and tunes its wait and poll cadence through the
 class attributes on its `Job`, not by overriding. A provider translates two
 things: how its API starts a run, and how its API reports one. Do not put a poll
-loop, a sleep or a timeout in a provider. A backend that answers inside the
+loop, a sleep or a timeout in a provider. A call a finished run's answer can go
+without, such as one that reads what the run cost, goes through `_optional` or
+`_aoptional` from `_deadline.py`, which say how long the answer waits for it.
+A backend that answers inside the
 request that started it sets `resumable = False`, returns a completed progress
 from `_start`, and implements nothing else.
 
