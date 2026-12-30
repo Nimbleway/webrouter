@@ -66,6 +66,10 @@ with WebRouter(hooks=[NoSecrets()]) as router:
   changed copy to drop items, `None` to keep the response as it is, or raise
   `PolicyError` to refuse it. It has no time limit of its own and can outlast
   the call's, so give your service's client a timeout.
+- A paid call `after_call` makes on the same router spends from the
+  [shared budget](/budgets#a-budget-for-several-calls) in force, for a job the
+  one its poll ran in. A call that does not fit raises `BudgetExceededError` in
+  place of the answer, which is already billed.
 - When a hook changes the response, the response's `raw` is set to `None`. An
   `extract` whose every page a hook removed raises `PolicyError`.
 - Each hook's `before_call` on a backend runs on a thread and event loop of
@@ -126,8 +130,6 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   finished at once. That poll waits for the hook, past its own `timeout` too.
   A hook must not poll the job it is checking: it would wait for itself. It runs
   on an event loop of its own, an `AsyncWebRouter`'s job included.
-  A paid call the hook makes on the same router spends from the shared budget
-  that poll ran in.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
   you do not get the job. With no decision, or a hook that fails with an error of
   its own, you get the job without its answer, and a warning is logged.
