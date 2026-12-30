@@ -51,11 +51,13 @@ def test_a_callers_short_timeout_does_not_cool_a_healthy_backend_for_others() ->
     assert router.search("q", timeout=10).provider == "slow"
 
 
+@pytest.mark.usefixtures(hop_clock.__name__)
 async def test_the_call_deadline_cutting_an_async_hop_off_does_not_count() -> None:
     router = hop_router(AsyncWebRouter, chain=("hangs",), hop_timeout=False)
     for _ in range(TIMEOUT_COOLDOWN_AFTER):
         with pytest.raises(DeadlineExceededError):
             await router.search("q", timeout=0.2)
+    assert _Hangs.calls == TIMEOUT_COOLDOWN_AFTER, "started each time, then cut off"
     assert router._runtime.cooldowns.remaining("hangs") is None
 
 

@@ -36,7 +36,13 @@ class _Hangs(FakeProvider):
 
     async def _asearch(self, request: SearchRequest) -> SearchResponse:
         type(self).calls += 1
-        await asyncio.sleep(HANG)
+        try:
+            await asyncio.sleep(HANG)
+        except asyncio.CancelledError:
+            # Moves ``hop_clock`` just past the deadline that cut this off. On the real clock it blocks for the time
+            # left, so do not cancel a call to this member before its deadline.
+            time.sleep(call_budget(HANG) + 0.001)
+            raise
         raise AssertionError("cut off before this")
 
 
@@ -92,7 +98,7 @@ _MEMBERS = {"hangs": _Hangs, "healthy": _Healthy, "slow": _Slow, "fails": _Fails
 
 @pytest.fixture
 def hop_clock(clock: _Clock, monkeypatch: pytest.MonkeyPatch) -> _Clock:
-    """Only the fake members' waits should spend a sync call's deadline or cooldown, even if the runner pauses."""
+    """Only the fake members' waits should spend a call's deadline or cooldown, even if the runner pauses."""
     monkeypatch.setattr("tests.hop_helpers.time", clock)
     monkeypatch.setattr(_cooldown, "time", clock)
     return clock
