@@ -1067,6 +1067,15 @@ characters. The note says so, `fetch_raw` with `text=true` pages the same
 text, and `fetch_raw` without `text` has the addresses. A page that fits, and
 one read as HTML or plain text, is shown as it came.
 
+A `web_run` that reads one long page shows its first characters, as `extract`
+does. What a question asks about is often far down the page: set
+`WEB_ROUTER_MCP_PAGE_VIEW=relevant` to show the page's opening and the parts
+that match the prompt instead. Each skipped part is marked with its size
+and the `offset` that `fetch_raw` with `text=true` reads it from, and
+`truncated` is `true`, as for any page not shown whole. When the page's start
+already holds every matching part, it is shown instead. A caller who cannot call
+`fetch_raw` gets the parts and the sizes, without the offsets.
+
 Everything else — parameter names, vendor selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where
@@ -1284,10 +1293,12 @@ the cloud browsers are.
 | --- | --- | --- |
 | `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load vendor keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
+| `WEB_ROUTER_MCP_PAGE_VIEW` | `start` | What a `web_run` read of one long page shows first: `start` (its first characters) or `relevant` (its opening and the parts that match the prompt, each skipped part with the `offset` that `fetch_raw` with `text=true` reads it from). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router`, `reason` and `ignored` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |
+| `WEB_ROUTER_MCP_POLICY_FAIL_OPEN` | `off` | `on` lets a tool call through, with a warning, when a [policy hook](/policy-hooks)'s service gives no decision. A value it does not take stops the call. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOKEN` | unset | Under `--transport http`, the bearer token every request must carry; required on any host but `127.0.0.1`, `localhost` and `::1`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
 | `WEB_ROUTER_MCP_ALLOWED_ORIGINS` | unset | Under `--transport http`, extra browser origins the server accepts, comma-separated: an exact origin such as `chrome-extension://<id>`, or `chrome-extension://*`, `moz-extension://*` or `safari-web-extension://*` for every extension of that browser. Any other wildcard, or a value that is not an origin, stops the server from starting. Never replaces `WEB_ROUTER_MCP_TOKEN`. See [Serve over HTTP for a team](#serve-over-http-for-a-team). Read from the real environment only. |
 | `WEB_ROUTER_MCP_MAX_CHARS` | `8000` | How large one shaped tool result may be; a finished research run's may be five times as large. An unreadable value, or one of zero or less, falls back to the default rather than stopping the server. |

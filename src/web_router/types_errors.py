@@ -19,7 +19,9 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from web_router.types_errors_network import ERROR_KIND_NETWORK_BLOCKED, NETWORK_KINDS, NetworkKind, network_kind
 from web_router.types_errors_network import cause_chain as _chain
 
-_CallKind = Literal["auth", "rate_limit", "bad_request", "not_found", "timeout", "target", "local", "upstream"]
+_CallKind = Literal[
+    "auth", "rate_limit", "bad_request", "not_found", "timeout", "target", "local", "upstream", "policy"
+]
 ProviderErrorKind = Literal[_CallKind, NetworkKind]
 """Why a backend call failed.
 
@@ -32,6 +34,7 @@ ProviderErrorKind = Literal[_CallKind, NetworkKind]
   another backend would fail the same way.
 - ``local``: a failure on this side of the call: a closed event loop, or a provider's own parsing bug.
 - ``upstream``: anything else the backend did: a 5xx, a dropped connection, an answer that could not be read.
+- ``policy``: your organization's policy blocked it.
 - ``network_blocked``: this machine's proxy refused the backend's host (a refused CONNECT, a 407).
 - ``unreachable``: the backend's host did not resolve from here, or refused the connection.
 """

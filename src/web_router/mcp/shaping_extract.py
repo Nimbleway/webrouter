@@ -50,8 +50,7 @@ def shape_extract(
     def text_hint() -> str:
         if not single:
             return MCP_MSG_RAW_HINT_TEXT_PAGES
-        shown = documents[0].get("content", "").removesuffix(MCP_TRUNCATION_MARKER)
-        return MCP_MSG_RAW_HINT_CONTINUE_TEXT.format(offset=len(shown))
+        return MCP_MSG_RAW_HINT_CONTINUE_TEXT.format(offset=shown_chars(documents[0]))
 
     hint = text_hint if text_pages else None
     return _fit(payload, documents, ("content",), handle=handle, budget=budget, extra_note=note, raw_hint=hint)
@@ -62,3 +61,8 @@ def document_text(response: ExtractResponse) -> str:
     if len(response.documents) == 1:
         return response.documents[0].content
     return "\n\n".join(MCP_TEXT_PAGE_HEADER.format(url=d.url, content=d.content) for d in response.documents)
+
+
+def shown_chars(kept: dict[str, Any]) -> int:
+    """How many of a page's first characters its cut document still shows."""
+    return len(kept.get("content", "").removesuffix(MCP_TRUNCATION_MARKER))

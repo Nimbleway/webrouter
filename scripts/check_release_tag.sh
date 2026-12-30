@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Fails unless the release tag is vX.Y.Z, the run is on that tag (RUN_REF), and
+# Fails unless the release tag is PREFIX and X.Y.Z, the run is on that tag (RUN_REF), and
 # the tag still points at the commit the run started on (GITHUB_SHA), on main.
-# Both the release and the MCP Registry workflows run it right after checkout.
-# Usage: check_release_tag.sh <tag> <workflow file>
+# The release, MCP Registry and Gateway release workflows run it before they build.
+# Usage: check_release_tag.sh <tag> <workflow file> [prefix, v by default]
 set -euo pipefail
 tag="$1"
 workflow="$2"
+prefix="${3:-v}"
 # Plain releases only: no pre-release suffixes and no leading zeros, so the tag,
 # __version__ and the built file names are the same string.
-if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-  echo "::error::'$tag' is not a release tag (vX.Y.Z)"
+if ! [[ "$tag" =~ ^"$prefix"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo "::error::'$tag' is not a release tag (${prefix}X.Y.Z)"
   exit 1
 fi
 if [ "$RUN_REF" != "refs/tags/$tag" ]; then

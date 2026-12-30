@@ -28,6 +28,7 @@ from web_router.constants_gateway import (
     MSG_GATEWAY_REFUSED,
     MSG_GATEWAY_SUBCLASS,
     PROVIDER_OBJECT,
+    RETRY_KEY,
     SHARED_BUDGET_BLOCK,
 )
 from web_router.constants_live_data_any import MSG_LIVE_DATA_OTHER_BACKEND
@@ -41,8 +42,8 @@ from web_router.types_answer import AnswerResponse
 from web_router.types_live_data import LiveDataResponse, LiveDataSource
 
 _ModelT = TypeVar("_ModelT", SearchResponse, ExtractResponse, AnswerResponse, LiveDataResponse)
-_Call = tuple[str, NormalizedRequest, type[_ModelT], str, float | None]
-"""What a transport's ``call`` takes: the method, its request, the response model, the provider and the timeout."""
+_Call = tuple[str, NormalizedRequest, type[_ModelT], str, float | None, str | None]
+"""What a transport's ``call`` takes: method, request, response model, provider, timeout and retry key."""
 
 
 def enter_gateway_mode(router: _BaseRouter[Any], options: Mapping[str, Any]) -> None:
@@ -109,21 +110,20 @@ class _GatewayMode:
 
     def _search_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[SearchResponse]:
         given = self._given("search", args, options)
-        provider, timeout = self._provider("search", given), given.pop("timeout", None)
-        return "search", build_search_request(provider_options=None, **given), SearchResponse, provider, timeout
+        rest = self._provider("search", given), given.pop("timeout", None), given.pop(RETRY_KEY)
+        return "search", build_search_request(provider_options=None, **given), SearchResponse, *rest
 
     def _extract_call(
         self, args: tuple[Any, ...], options: dict[str, Any]
     ) -> tuple[GatewayExtract, _Call[ExtractResponse]]:
         given = self._given("extract", args, options)
         provider, prepared = self._provider("extract", given), gateway_extract(given["urls"], given.get("format"))
-        return prepared, ("extract", prepared.sent(), ExtractResponse, provider, given.get("timeout"))
+        return prepared, ("extract", prepared.sent(), ExtractResponse, provider, given.get("timeout"), given[RETRY_KEY])
 
     def _answer_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[AnswerResponse]:
         given = self._given("answer", args, options)
-        provider, timeout = self._provider("answer", given), given.pop("timeout", None)
-        request = WebRouter._answer_request(provider_options=None, **given)
-        return "answer", request, AnswerResponse, provider, timeout
+        rest = self._provider("answer", given), given.pop("timeout", None), given.pop(RETRY_KEY)
+        return "answer", WebRouter._answer_request(provider_options=None, **given), AnswerResponse, *rest
 
     def _live_data_call(self, args: tuple[Any, ...], options: dict[str, Any]) -> _Call[LiveDataResponse]:
         """As on a direct call, the router's default never stands in: a source's name belongs to one vendor."""
@@ -136,7 +136,7 @@ class _GatewayMode:
             names = {"source": source.name, "owner": owner, "provider": provider_name(named)}
             raise ConfigurationError(MSG_LIVE_DATA_OTHER_BACKEND.format(**names))
         request = WebRouter._live_data_request(_name_of_source(source), given.get("inputs"), given.get("format"), None)
-        return "live_data", request, LiveDataResponse, gateway_provider("live_data", owner), None
+        return "live_data", request, LiveDataResponse, gateway_provider("live_data", owner), None, given[RETRY_KEY]
 
     def _local_browser(self, args: tuple[Any, ...], options: dict[str, Any]) -> dict[str, Any]:
         given = self._given("open_browser", args, options)

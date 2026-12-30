@@ -15,6 +15,9 @@ GATEWAY_CONNECT_TIMEOUT_S: Final = 10.0
 GATEWAY_VENDOR_FIELD: Final = "vendor"
 """What a request and an answer call the backend, which the library's models call ``provider``."""
 GATEWAY_REQUEST_ID_HEADER: Final = "X-WebRouter-Request-Id"
+GATEWAY_RETRY_KEY_HEADER: Final = "Idempotency-Key"
+RETRY_KEY: Final = "idempotency_key"
+"""The argument whose value a call sends in that header."""
 
 GATEWAY_VENDOR_ERROR: Final = "vendor_error"
 """The Gateway's own code for a call every vendor it tried failed."""
@@ -27,6 +30,11 @@ EXTRA_FIELD_ERROR: Final = "extra_forbidden"
 
 MSG_GATEWAY_NO_URL: Final = "Calling a Gateway needs its url."
 MSG_GATEWAY_KEY: Final = "The Gateway's api_key must be a non-empty string of visible ASCII characters."
+MSG_GATEWAY_RETRY_KEY: Final = "must be a non-empty string of visible ASCII characters, with no space"
+MSG_RETRY_KEY_NEEDS_GATEWAY: Final = (
+    "idempotency_key needs a router in Gateway mode (gateway_url=), on search, extract, answer or live_data. A direct "
+    "call has nothing that remembers the key, so repeating it can be billed again."
+)
 MSG_GATEWAY_MAY_BILL: Final = " The Gateway may still finish the call and bill it."
 MSG_GATEWAY_MAY_HAVE_BILLED: Final = " The call may have been billed."
 MSG_GATEWAY_REQUEST_ID: Final = " (request {request_id})"
@@ -54,11 +62,11 @@ _SESSION_OPTIONS = {
     "solve_captchas",
 }
 GATEWAY_ACCEPTS: Final[dict[str, set[str]]] = {
-    "search": {"query", "provider", "vendor", "timeout", "max_results", "search_depth", "effort", "index"}
+    "search": {"query", "provider", "vendor", "timeout", "max_results", "search_depth", "effort", "index", RETRY_KEY}
     | _WEB_OPTIONS,
-    "extract": {"urls", "provider", "vendor", "timeout", "format"},
-    "answer": {"query", "provider", "vendor", "timeout"} | _WEB_OPTIONS,
-    "live_data": {"source", "inputs", "provider", "vendor", "format"},
+    "extract": {"urls", "provider", "vendor", "timeout", "format", RETRY_KEY},
+    "answer": {"query", "provider", "vendor", "timeout", RETRY_KEY} | _WEB_OPTIONS,
+    "live_data": {"source", "inputs", "provider", "vendor", "format", RETRY_KEY},
     "open_browser": {"provider", "vendor", "timeout", "provider_options", "vendor_options"} | _SESSION_OPTIONS,
 }
 """The router methods Gateway mode serves, with the arguments each may set. Every other one is refused."""

@@ -24,6 +24,9 @@ back with raw SQL. Nothing in `src/` imports them.
   amount > limit` in any hard window, the result is `402 budget_exceeded`, which
   takes precedence. Otherwise held funds are in the way and the result is
   `429 budget_temporarily_reserved`. Soft windows never block.
+- **Grow** (`budgets/reserve.py`): a hold still held is raised to a higher amount, room checked for the
+  difference. It locks the hold row first (`SELECT ... FOR UPDATE`), then its windows: the order settle,
+  release and recovery take them in, so a growing hold never deadlocks with them.
 - **Settle** (`budgets/settle.py`): one guarded `UPDATE ... WHERE state = 'held'`.
   Only the transaction that changes the state moves money, so a repeat does
   nothing. Actual cost goes into the windows the hold was taken in, even after a
@@ -51,6 +54,7 @@ holds. Across the ledger, each spend event has exactly one outbox row.
 | Two above-hold charges accumulate explicit overage | `test_settlement.py` |
 | A crash at any point of reserve or settle leaves the ledger untouched, and the retry posts once | `test_faults.py` |
 | A connection killed mid-transaction rolls back and frees its locks | `test_faults.py` |
+| A hold that grows while it is settled, released or recovered neither deadlocks nor moves money twice | `../budgets/test_grow_races.py` |
 | Orphans are charged once, even with racing recoverers; a verified difference posts once | `test_orphans.py` |
 | Random walks and concurrent churn over shared windows keep every invariant | `test_interleavings.py` |
 
