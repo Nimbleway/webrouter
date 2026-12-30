@@ -49,9 +49,9 @@ _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
 """What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
 or a connection that dropped."""
 
-_UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
+_UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError, RuntimeError)
 """What reading an ended session back may raise without losing the task's answer: the same, a body that is
-not JSON, and a read there is no time for or that is late."""
+not JSON, a read there is no time for or that is late, and no thread to make a sync read in."""
 
 _CREDITS = re.compile(ANCHOR_CREDITS_PATTERN)
 
