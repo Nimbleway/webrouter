@@ -106,11 +106,12 @@ def _hidden(reason: str, written: JsonValue) -> str:
     A key or value is taken out quoted, and bare too once it is long enough not to hit the reason's own words.
     """
     keys, values = _parts(written)
-    # Longest first, keys and values together: one hidden inside a longer one would leave the rest of it readable.
-    for part in sorted(keys | values, key=lambda one: len(str(one)), reverse=True):
-        quoted = repr(HIDDEN) if isinstance(part, str) and part not in keys else HIDDEN
-        reason = reason.replace(repr(part), quoted)  # repr() escapes a backslash and some quotes
-        reason = reason.replace(str(part), HIDDEN) if len(str(part)) >= _HIDDEN_FROM else reason
+    texts = [(repr(key), HIDDEN) for key in keys]  # repr() escapes a backslash and some quotes
+    texts += [(repr(value), repr(HIDDEN) if isinstance(value, str) else HIDDEN) for value in values - keys]
+    texts += [(str(part), HIDDEN) for part in keys | values if len(str(part)) >= _HIDDEN_FROM]
+    # Longest text first, as the reason spells it: one hidden inside a longer one would leave the rest readable.
+    for text, hidden in sorted(texts, key=lambda one: len(one[0]), reverse=True):
+        reason = reason.replace(text, hidden)
     return reason
 
 
@@ -130,9 +131,10 @@ def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
 
 
 def _sides(key: str) -> set[str]:
-    """``key`` and both sides of its first colon, as the library quotes an ``accuracy`` key; no vendor's own name."""
+    """``key`` and both sides of its first colon, as an ``accuracy`` key is quoted; no part of a vendor's name."""
     vendor, _, mode = key.partition(ID_SEP)
-    return {key, vendor, mode} - {"", *every_provider_name()}
+    public = every_provider_name()
+    return {side for side in (key, vendor, mode) if not any(side in name for name in public)}
 
 
 def _shape_problem(names: list[str], *, secret: bool) -> str | None:

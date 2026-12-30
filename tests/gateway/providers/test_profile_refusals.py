@@ -67,6 +67,7 @@ def test_a_refused_profile_hides_a_key_not_shaped_like_an_option(key: str) -> No
         {"route_tools": "KEY123", "timeout_s": "Pasted_KEY123"},
         {"timeout_s": "Pasted_KEY123", "route_tools": "KEY123"},
         {"route_tools": [{"KEY123": 1}, "Pasted_KEY123"]},
+        {"route_tools": [{"\x01\x01\x01Pasted": 1}, r"\x01\x01\x01"]},  # the key is longer only once it is escaped
     ],
 )
 def test_a_refused_profile_hides_what_holds_another_hidden_part(options: dict[str, Any]) -> None:
@@ -112,6 +113,7 @@ def test_a_refused_profile_hides_a_part_of_a_key_its_reason_quotes_alone(router:
         ("parallel:fast+parallel-turbo", "names mode (hidden) for parallel, which is spelled 'parallel-turbo+fast'"),
         ("exaa:exa-deep", "names 'exaa' for search, not one of its backends"),
         ("exa:", "names mode '' for exa, which it does not offer"),
+        ("exa-mcp:xa-mcp", "names mode 'xa-mcp' for exa-mcp, which it does not offer"),  # part of a vendor's name
         ("exa-mcp", "scores 'exa-mcp' for search at 2: a score is a finite number"),
     ],
 )
