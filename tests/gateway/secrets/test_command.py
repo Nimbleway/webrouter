@@ -98,10 +98,15 @@ def test_without_a_master_key_the_first_secret_is_refused_and_no_key_is_written(
     assert set(path.parent.rglob("*")) == before
 
 
-@pytest.mark.parametrize("piped", [b"\xef\xbb\xbfsk-123\n", b"sk-123\n"], ids=["byte order mark", "plain"])
-def test_a_byte_order_mark_is_not_part_of_the_secret(path: Path, monkeypatch: pytest.MonkeyPatch, piped: bytes) -> None:
-    assert _set(path, monkeypatch, piped.decode()) == 0
-    assert _stored(path) == {"api_key": "sk-123"}
+@pytest.mark.parametrize("encoding", ["utf-8", "latin-1"])  # the locale's own
+@pytest.mark.parametrize("mark", [b"\xef\xbb\xbf", b""], ids=["byte order mark", "plain"])
+def test_a_piped_value_is_read_as_utf8_without_its_byte_order_mark(
+    path: Path, monkeypatch: pytest.MonkeyPatch, mark: bytes, encoding: str
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(mark + b"sk-\xc3\xa9\r\n"), encoding=encoding))
+
+    assert _run(path, "set-credential", "exa-main", "api_key") == 0
+    assert _stored(path) == {"api_key": "sk-\u00e9"}
 
 
 def test_a_terminal_is_prompted_without_echo(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -124,9 +129,14 @@ def _closed(_prompt: str) -> str:
 
 
 @pytest.mark.parametrize(
-    ("prompt", "expected"), [(_echoing, "cannot hide what is typed"), (_closed, "closed before a value was typed")]
+    ("prompt", "expected"),
+    [
+        (_echoing, "cannot hide what is typed"),
+        (_closed, "closed before a value was typed"),
+        (lambda _prompt: "Zq9\udce9Xw7", "not UTF-8"),
+    ],
 )
-def test_a_prompt_that_would_echo_or_is_closed_is_refused(
+def test_a_prompt_that_would_echo_is_closed_or_gives_a_bad_byte_is_refused(
     path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -164,11 +174,13 @@ def test_bad_input_is_refused_without_repeating_it(
     assert expected in err and SECRET not in err
 
 
-@pytest.mark.parametrize("errors", ["strict", "surrogateescape"])  # how Python reads stdin depends on the locale
+@pytest.mark.parametrize(  # how Python would read stdin depends on the locale
+    ("encoding", "errors"), [("utf-8", "strict"), ("utf-8", "surrogateescape"), ("latin-1", "strict")]
+)
 def test_a_byte_that_is_not_utf8_is_refused_without_repeating_it(
-    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], errors: str
+    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], encoding: str, errors: str
 ) -> None:
-    piped = io.TextIOWrapper(io.BytesIO(b"good\nZq9\xe9Xw7\n"), encoding="utf-8", errors=errors)
+    piped = io.TextIOWrapper(io.BytesIO(b"good\nZq9\xe9Xw7\n"), encoding=encoding, errors=errors)
     monkeypatch.setattr("sys.stdin", piped)
 
     assert _run(path, "set-credential", "exa-main", "api_key", "app_key") == 2

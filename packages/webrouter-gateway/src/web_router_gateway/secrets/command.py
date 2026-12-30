@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import io
 import sys
 import warnings
 from collections.abc import Iterator
@@ -56,9 +57,9 @@ def run_set(args: argparse.Namespace) -> int:
         raise SecretsError(MSG_BAD_NAMES)
     try:
         values = dict(zip(names, _typed(names), strict=True))
-    except UnicodeDecodeError:  # a byte that is not UTF-8, which some locales let through instead
+    except UnicodeDecodeError:
         raise SecretsError(MSG_NOT_UTF8) from None
-    if not all_utf8(values.values()):
+    if not all_utf8(values.values()):  # typed at the prompt, where some locales let the byte through
         raise SecretsError(MSG_NOT_UTF8)
     for name, value in values.items():
         if not value.strip():
@@ -141,8 +142,10 @@ def _opened(config: GatewayConfig) -> Iterator[Store]:
 
 
 def _typed(names: list[str]) -> list[str]:
-    """One value per name: from a hidden prompt on a terminal, else one line each of standard input."""
+    """One value per name: from a hidden prompt on a terminal, else one line each of standard input, as UTF-8."""
     if not sys.stdin.isatty():
+        if isinstance(sys.stdin, io.TextIOWrapper):  # else a Latin-1 locale would read any byte as a character
+            sys.stdin.reconfigure(encoding="utf-8", errors="strict")
         lines = sys.stdin.read().removeprefix("\ufeff").removesuffix("\n").split("\n")  # no byte order mark
         if len(lines) != len(names):
             raise SecretsError(MSG_LINE_COUNT)

@@ -702,8 +702,8 @@ webrouter-gateway check-credentials
 ```
 
 `set-credential` replaces every value the credential held, and refuses a value that holds a byte that is not
-UTF-8. `check-credentials` names a credential stored with such a byte: store it again. On SQLite, stop the
-Gateway first: one process owns the database.
+UTF-8. Piped input is read as UTF-8 whatever the locale. `check-credentials` names a credential stored with such
+a byte: store it again. On SQLite, stop the Gateway first: one process owns the database.
 
 ### The master key
 
