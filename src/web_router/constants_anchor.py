@@ -186,7 +186,11 @@ hold a body JSON cannot carry. A body that is text is kept as text and has no ``
 # Kernel's endpoints, field table and session states are in constants_kernel.py.
 
 LOG_ANCHOR_SESSION_NOT_ENDED = "anchor: could not end task session %s (%s); it ends at Anchor's own timeout"
-"""Debug log when ending a finished task's session fails; the task's answer is kept either way."""
+"""Debug log when ending a finished task's session fails; the task's answer is kept either way.
+
+Like :data:`LOG_ANCHOR_SESSION_NOT_READ`, it names the failure's type and HTTP status, never its message: an HTTP
+error's message quotes the reply, and a reply about a session can name the account's key.
+"""
 
 LOG_ANCHOR_SESSION_NOT_READ = "anchor: could not read what task session %s cost (%s); its answer states no cost"
 """Debug log when reading an ended session back fails; the task's answer is kept, with no cost on it."""

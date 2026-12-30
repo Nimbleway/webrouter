@@ -125,6 +125,34 @@ async def test_a_session_that_cannot_be_read_does_not_lose_the_answer_on_the_asy
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
+def test_a_failed_read_is_logged_without_the_reply_it_got(caplog: pytest.LogCaptureFixture) -> None:
+    """An HTTP error's message quotes the reply, and a reply about a session can name the account's key."""
+    api = Anchor(session=(500, ENDED_SESSION))
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert (response.answer, response.cost_usd) == ("Example Domain", None)
+    assert "could not read what task session" in caplog.text
+    assert "(ProviderError, HTTP 500)" in caplog.text
+    assert KEY not in caplog.text and "credits_used" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("end_status", "reason"),
+    [(503, "(ProviderError, HTTP 503)"), (httpx.ConnectError("connection dropped"), "(ConnectError)")],
+    ids=["503", "dropped"],
+)
+def test_a_failed_end_is_logged_by_its_type_and_status_alone(
+    end_status: int | Exception, reason: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        provider_on(Anchor(end_status=end_status)).browse(BrowseRequest(task=TASK))
+
+    assert "could not end task session" in caplog.text and reason in caplog.text
+    assert "connection dropped" not in caplog.text and "success" not in caplog.text, "never the error's message"
+
+
 NOT_A_SESSION = pytest.mark.parametrize(
     "body",
     [b"", b"<html>502</html>", b"[]", b'"completed"', b"3", b"null"],

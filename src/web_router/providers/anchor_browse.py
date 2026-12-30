@@ -49,7 +49,7 @@ or a connection that dropped."""
 
 _UNREADABLE = (*_CLEANUP_ERRORS, ValueError)
 """What reading an ended session back may raise without losing the task's answer: the same, and a body that
-is not JSON or not a session."""
+is not JSON."""
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         try:
             self._call("DELETE", session)
         except _CLEANUP_ERRORS as error:
-            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
         return True
 
@@ -136,23 +136,23 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         try:
             await self._acall("DELETE", session)
         except _CLEANUP_ERRORS as error:
-            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
         return True
 
     def _read(self, session: str) -> dict[str, Any] | None:
         """The ended session as Anchor reports it, which states what its task cost; ``None`` when the read fails."""
         try:
-            return _session_in(self._get(session))
+            return _session_in(self._get(session), session)
         except _UNREADABLE as error:
-            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
         try:
-            return _session_in(await self._aget(session))
+            return _session_in(await self._aget(session), session)
         except _UNREADABLE as error:
-            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
 
     def _ended_session(self, task: dict[str, Any]) -> str | None:
@@ -234,11 +234,22 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     return data if isinstance(data, dict) else payload
 
 
-def _session_in(reply: Any) -> dict[str, Any]:
-    """The session a read answered with. Raises ``ValueError`` for a reply that is not an object: it states nothing."""
-    if not isinstance(reply, dict):
-        raise ValueError(MSG_ANCHOR_SESSION_NOT_AN_OBJECT)
-    return _data(reply)
+def _session_in(reply: Any, session: str) -> dict[str, Any] | None:
+    """The session a read answered with; ``None``, and a debug log, for JSON that is not an object."""
+    if isinstance(reply, dict):
+        return _data(reply)
+    logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, MSG_ANCHOR_SESSION_NOT_AN_OBJECT)
+    return None
+
+
+def _reason(error: BaseException) -> str:
+    """Why ending a session or reading it back failed, in parts that cannot hold a credential.
+
+    The error's type and, for an HTTP error, its status: never its message. An HTTP error's message quotes the
+    reply, and a reply about a session can name the account's key.
+    """
+    status = getattr(error, "status_code", None)
+    return type(error).__name__ if status is None else f"{type(error).__name__}, HTTP {status}"
 
 
 def _time_to_read() -> bool:

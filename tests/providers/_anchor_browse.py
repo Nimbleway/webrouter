@@ -124,8 +124,8 @@ class Anchor:
         self.polled = polled or [ANSWERED]
         self.end_status = end_status
         self.session = session
-        """What reading the session back answers: a JSON reply, an HTTP error status, a body sent as it is
-        (``bytes``), or a failure to raise."""
+        """What reading the session back answers: a JSON reply, an HTTP error status, a status with its JSON
+        body (a pair), a body sent as it is (``bytes``), or a failure to raise."""
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[dict[str, Any]] = []
         self.headers: list[httpx.Headers] = []
@@ -150,6 +150,8 @@ class Anchor:
             raise self.session
         if isinstance(self.session, int) and not isinstance(self.session, bool):
             return httpx.Response(self.session, json={"error": {"code": self.session, "message": "Session not found"}})
+        if isinstance(self.session, tuple):
+            return httpx.Response(self.session[0], json=self.session[1])
         if isinstance(self.session, bytes):
             return httpx.Response(200, content=self.session)
         return httpx.Response(200, json=self.session)
