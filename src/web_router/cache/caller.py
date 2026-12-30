@@ -14,7 +14,7 @@ from typing import Any, TypeVar, cast
 from pydantic import BaseModel
 
 from web_router._empty import empty_answer, empty_page, empty_search
-from web_router.constants_cache import CACHE_DEFAULT_SEARCH_INDEX, CACHE_URL_ROUTE
+from web_router.constants_cache import CACHE_DEFAULT_SEARCH_INDEX, CACHE_MODE_REPLACES, CACHE_URL_ROUTE
 from web_router.constants_cost import COST_CACHED
 from web_router.constants_extract import EXTRACT_FAILED_OVER
 from web_router.types import (
@@ -26,6 +26,7 @@ from web_router.types import (
 )
 from web_router.types_answer import AnswerResponse
 from web_router.types_cache_info import CacheInfo
+from web_router.types_decision import DecisionRecord
 from web_router.types_live_data import LiveDataResponse
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
@@ -82,10 +83,13 @@ def storable(response: Any, params: Mapping[str, Any]) -> bool:
     Nor an answer the vendor stopped early, a page with an error status, or a search the general web answered in place
     of the index it named (:attr:`~web_router.SearchResponse.index`).
 
-    What the call left open is no reason to refuse: the backend, the vendor mode, and the depth or count an attached
-    router chose are each a valid answer to it. A router never replaces an option the caller set.
+    What the call left open is no reason to refuse: the backend and the vendor mode an attached router chose are each a
+    valid answer to it. A depth or a count a router set is in ``params``, as one the caller set is. But a vendor mode
+    the router chose replaces a depth it set, so a search answered in one is not the answer at that depth.
     """
     if isinstance(response, SearchResponse):
+        if _depth_replaced(response.decision):
+            return False
         general = CACHE_DEFAULT_SEARCH_INDEX
         return not empty_search(response) and (response.index or general) == (params.get("index") or general)
     if isinstance(response, AnswerResponse):
@@ -94,6 +98,13 @@ def storable(response: Any, params: Mapping[str, Any]) -> bool:
         failed = response.status_code is not None and response.status_code >= 400
         return not (failed or empty_page(response) or EXTRACT_FAILED_OVER & {*response.warnings})
     return True
+
+
+def _depth_replaced(decision: DecisionRecord | None) -> bool:
+    """Whether the router set a depth and the attempt that answered, the last, ran in a vendor mode it chose."""
+    if decision is None or not decision.attempts or CACHE_MODE_REPLACES not in (decision.params or {}):
+        return False
+    return decision.attempts[-1].mode is not None
 
 
 def as_callers(payload: Any, info: CacheInfo, *, query: str | None, wanted: int | None, elapsed_s: float | None) -> Any:

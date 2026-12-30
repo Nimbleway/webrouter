@@ -1,8 +1,11 @@
 """The lookup around search, extract and answer, mixed into both routers.
 
 A routed call (:mod:`web_router.routing.routed`) runs through it, and it runs the live part. So whatever wraps a routed
-call sees a hit too, which asks no router, reserves no budget and calls no vendor: it is logged at zero cost from the
-``cached`` source. The cache itself is :mod:`web_router.client_cache`'s.
+call sees a hit too, which reserves no budget and calls no vendor: it is logged at zero cost from the ``cached`` source.
+The cache itself is :mod:`web_router.client_cache`'s.
+
+A hit on the request as the caller made it asks no router. On a miss the router may set options the caller left open:
+the request with them is then looked up in turn, and its response stored as if the caller had set them.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from web_router.cache.caller import marked
 from web_router.cache.lookup import CacheLookup
 from web_router.cache.pages import hits_only, merged_pages, missed_pages, page_params, paired, stored_under
-from web_router.cache.served import permitted, permitted_pages, pinned_vendor, request_params, served
+from web_router.cache.served import lookup_call, permitted, permitted_pages, pinned_vendor, served
 from web_router.client_cache import RouterCache, checked_max_age
 from web_router.client_names import _goal_keyed
 from web_router.constants_cache import CACHE_REASON_GOVERNANCE, CACHE_REASON_STORE_ERROR
@@ -47,22 +50,29 @@ class SyncCaching(RouterCache):
         goal: OptimizeFor | None,
         chain: Any,
         request: Any,
-        live: Callable[[Any], _ResponseT],
+        live: Callable[..., _ResponseT],
     ) -> _ResponseT:
         """What the cache holds, when fresh enough for this call; else the ``live`` response, stored when it may be."""
         checked_max_age(max_age)
         if self._cache is None or self._policed():
             return self._bypassed(live(request), CACHE_REASON_GOVERNANCE)
-        started = monotonic()
-        requested = getattr(request, "max_results", None)
-        keyed = _goal_keyed(request_params(chain, request), goal, chain)
-        looked = self._cache.lookup(tool, keyed, max_age=max_age, vendor=pinned_vendor(chain), requested=requested)
-        looked = permitted(looked, tool, chain, request)
-        hit = _hit(looked, request, started)
-        if hit is not None:
-            return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = live(request)
-        return cast("_ResponseT", marked(response, self._cache.store(looked, response, response.provider)))
+        started, cache = monotonic(), self._cache
+
+        looked = CacheLookup(CacheInfo(status="miss"))
+
+        def find(sent: Any) -> Any:
+            nonlocal looked
+            params, call = lookup_call(chain, sent, max_age)
+            looked = permitted(cache.lookup(tool, _goal_keyed(params, goal, chain), **call), tool, chain, sent)
+            return _hit(looked, sent, started)
+
+        response: Any = find(request)
+        if response is None:  # a store that just failed is not asked again: a call waits on one that is down once
+            down = looked.info.reason == CACHE_REASON_STORE_ERROR
+            response = live(request, None if down else find)
+        if looked.hit:
+            return cast("_ResponseT", self._spent(response, tool))
+        return cast("_ResponseT", marked(response, cache.store(looked, response, response.provider)))
 
     def _cached_pages(
         self,
@@ -118,27 +128,29 @@ class AsyncCaching(RouterCache):
         goal: OptimizeFor | None,
         chain: Any,
         request: Any,
-        live: Callable[[Any], Awaitable[_ResponseT]],
+        live: Callable[..., Awaitable[_ResponseT]],
     ) -> _ResponseT:
         """:meth:`SyncCaching._cached` on the async router."""
         checked_max_age(max_age)
         if self._cache is None or self._policed():
             return self._bypassed(await live(request), CACHE_REASON_GOVERNANCE)
-        started = monotonic()
-        requested = getattr(request, "max_results", None)
-        looked = await self._cache.alookup(
-            tool,
-            _goal_keyed(request_params(chain, request), goal, chain),
-            max_age=max_age,
-            vendor=pinned_vendor(chain),
-            requested=requested,
-        )
-        looked = permitted(looked, tool, chain, request)
-        hit = _hit(looked, request, started)
-        if hit is not None:
-            return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = await live(request)
-        return cast("_ResponseT", marked(response, await self._cache.astore(looked, response, response.provider)))
+        started, cache = monotonic(), self._cache
+
+        looked = CacheLookup(CacheInfo(status="miss"))
+
+        async def find(sent: Any) -> Any:
+            nonlocal looked
+            params, call = lookup_call(chain, sent, max_age)
+            looked = permitted(await cache.alookup(tool, _goal_keyed(params, goal, chain), **call), tool, chain, sent)
+            return _hit(looked, sent, started)
+
+        response: Any = await find(request)
+        if response is None:  # as on the sync router
+            down = looked.info.reason == CACHE_REASON_STORE_ERROR
+            response = await live(request, None if down else find)
+        if looked.hit:
+            return cast("_ResponseT", self._spent(response, tool))
+        return cast("_ResponseT", marked(response, await cache.astore(looked, response, response.provider)))
 
     async def _acached_pages(
         self,

@@ -1,0 +1,1 @@
+With `cache=` and a router that sets `max_results` or `search_depth`, a search that sends neither is no longer served the shorter or shallower response: it is stored under the options the router set. Entries stored by 0.20.0 or 0.21.0 can still be served until they expire, after 24 hours by default.

@@ -1,0 +1,1 @@
+With `cache=`, a repeat of a search whose `max_results` or `search_depth` a router set now asks that router before it is served from the cache, unless the cache holds a response to the search as you made it. If the router fails, the time runs out or no vendor fits the budget, the repeat runs live or fails, as with no cache.

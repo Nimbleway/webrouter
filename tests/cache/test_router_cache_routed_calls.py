@@ -1,4 +1,5 @@
-"""A cache hit is a routed call: whatever wraps one sees it, and it asks no router, budget or backend."""
+"""A cache hit is a routed call: whatever wraps one sees it, and one on the call as made asks no router, budget or
+backend."""
 
 from __future__ import annotations
 
