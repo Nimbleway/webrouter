@@ -122,6 +122,27 @@ def test_a_browser_row_states_a_fee_per_session_and_what_a_cost_cap_holds_for_us
     assert "| $0.05 an hour plus $0.01 a session; a cost cap holds $0.20 an hour more for " in render([anchor])
 
 
+@pytest.mark.parametrize(
+    ("fields", "shown"),
+    [
+        ({}, "| free |"),
+        ({"session_usd": 0.05}, "| $0.05 a session |"),
+        ({"allowance_usd": 0.001}, "| a cost cap holds $0.06 an hour more for what is billed by use |"),
+        ({"price_usd": 0.002, "session_usd": 0.05}, "| $0.12 an hour plus $0.05 a session |"),
+    ],
+    ids=["nothing-charged", "a-fee-alone", "an-allowance-alone", "a-rate-and-a-fee"],
+)
+def test_a_browser_row_reads_as_free_only_when_nothing_about_it_is_charged(
+    fields: dict[str, float], shown: str
+) -> None:
+    """A row with no rate by the minute still charges its fee, and a cost cap still holds its allowance."""
+    row = Price.model_validate(
+        _row(provider="acme", method="open_browser", unit="per_browser_minute", price_usd=0) | fields
+    )
+
+    assert shown in render([row])
+
+
 @pytest.mark.parametrize("field", ["session_usd", "allowance_usd"])
 def test_a_fee_and_an_allowance_belong_on_a_browser_row_and_are_finite_and_never_negative(field: str) -> None:
     Price.model_validate(_row(unit="per_browser_minute", **{field: 0.01}))
