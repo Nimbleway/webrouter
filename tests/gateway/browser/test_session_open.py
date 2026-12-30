@@ -61,12 +61,23 @@ async def test_a_vendor_with_no_listed_price_is_refused_whatever_the_unpriced_po
     await refused(stand, ExecutionCode.UNPRICED_DENIED, policy={"default": {"unpriced": "unmetered"}})
 
 
-async def test_a_vendor_the_key_cannot_use_is_not_opened(stand: Stand) -> None:
-    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=frozenset({"browserbase"}))
-    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": ["steel"]})
+async def test_a_team_whose_routing_profile_cannot_run_still_opens_a_session(stand: Stand) -> None:
+    _, open_session = stand.browsers(Grant(SET, methods=MAY_BROWSE.methods, routing_refused=True))
+    session = await open_session()  # a session names its vendor, so no routing decision is made for it
+    assert len(stand.steel.opens) == 1
+    await session.close()
+
+
+@pytest.mark.parametrize("routing_refused", [False, True])
+@pytest.mark.parametrize(("reached", "vendor"), [("browserbase", "steel"), ("browserbase", "browserbase")])
+async def test_a_vendor_the_key_cannot_use_is_not_opened(
+    stand: Stand, routing_refused: bool, reached: str, vendor: str
+) -> None:  # one the key may not reach, or one the credential set (Steel's alone) holds no key for
+    grant = Grant(SET, methods=MAY_BROWSE.methods, providers=frozenset({reached}), routing_refused=routing_refused)
+    _, open_session = stand.browsers(grant, browser={"enabled": True, "vendors": [vendor]})
     with pytest.raises(ApiError) as caught:
         await open_session()
-    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED
+    assert caught.value.code is ApiCode.NO_BACKEND_CONFIGURED and "solve_captchas" not in caught.value.message
     assert not stand.steel.opens and stand.holds() == []
 
 

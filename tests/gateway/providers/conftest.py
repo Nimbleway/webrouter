@@ -12,6 +12,9 @@ from web_router_gateway.config import GatewayConfig
 
 SECRETS = {"GW_TAVILY": "test-tavily-1", "GW_EXA": "test-exa-1", "GW_DATADOG_API": "test-dd-api"}
 """The variables the configuration names, each holding a made-up key."""
+SECRETS |= {"GW_ROUTER_KEY": "test-router-key"}
+REMOTE_URL = "https://router.example.com/route"
+"""A network decider's endpoint; nothing listens there, and tests capture every request to it."""
 POISON = {"TAVILY_API_KEY": "poison-tavily", "EXA_API_KEY": "poison-exa", "DD_API_KEY": "poison-dd"}
 """Variables the library would read by itself; the Gateway must never send them."""
 
@@ -32,7 +35,12 @@ def gateway_config(tmp_path: Path, **overrides: Any) -> GatewayConfig:
             {"id": "bulk", "members": ["exa-bulk"]},
         ],
         "lanes": [{"id": "live", "sets": [{"set": "main"}]}],
-        "routing": {"profiles": [{"id": "plain", "router": "auto"}, {"id": "ranked", "router": "data-driven"}]},
+        "routing": {
+            "profiles": [
+                {"id": "plain", "router": "preferred", "options": {"prefer": "cheap"}},
+                {"id": "ranked", "router": "remote", "options": {"url": REMOTE_URL}, "secret": "env:GW_ROUTER_KEY"},
+            ]
+        },
     }
     document.update(overrides)
     return GatewayConfig.model_validate(document)
