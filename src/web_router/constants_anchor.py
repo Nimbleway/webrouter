@@ -203,6 +203,13 @@ LOG_ANCHOR_SESSION_NOT_READ = "anchor: could not read what task session %s cost 
 MSG_ANCHOR_SESSION_NOT_AN_OBJECT = "the reply is JSON, but not an object, so it is no session"
 """Why a session read with a success status states nothing: what :data:`LOG_ANCHOR_SESSION_NOT_READ` then names."""
 
+MSG_ANCHOR_SESSION_NO_CREDITS = "the reply has no credits_used, so it is no session that ended"
+"""The same, for an object without the figure: an empty one, or an error sent with a success status."""
+
+MSG_ANCHOR_CREDITS_NOT_A_COST = "the reply's credits_used is not a figure above zero"
+"""The same, for a figure that is not what a task cost: zero, which a session reads while it runs, or no plain
+decimal. None of the three quotes the reply, which can name the account's key."""
+
 MSG_ANCHOR_HTTP_FAILURE = "{error}, HTTP {status}"
 """What the two logs name for a failure that has an HTTP status: the error's type, then the status. A failure
 with none is named by its type alone."""

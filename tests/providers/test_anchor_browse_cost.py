@@ -250,7 +250,9 @@ NOT_A_COST: dict[str, Any] = {
 
 
 @pytest.mark.parametrize("credits_used", NOT_A_COST.values(), ids=NOT_A_COST.keys())
-def test_a_figure_that_is_not_what_a_task_cost_states_nothing(credits_used: Any) -> None:
+def test_a_figure_that_is_not_what_a_task_cost_states_nothing(
+    credits_used: Any, caplog: pytest.LogCaptureFixture
+) -> None:
     """Zero is what a session reads while it runs; an ended one was charged for its creation at least.
 
     And only plain decimal text is a figure: ``float()`` reads ``"1_000"`` as a thousand dollars, which a budget
@@ -258,17 +260,32 @@ def test_a_figure_that_is_not_what_a_task_cost_states_nothing(credits_used: Any)
     """
     api = Anchor(session=ended_session(credits_used=credits_used))
 
-    response = provider_on(api).browse(BrowseRequest(task=TASK))
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
 
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "the reply's credits_used is not a figure above zero" in caplog.text
 
 
-def test_a_session_with_no_figure_states_nothing() -> None:
-    session = {"data": {name: value for name, value in ENDED_SESSION["data"].items() if name != "credits_used"}}
+NO_FIGURE: dict[str, dict[str, Any]] = {
+    "a-session-without-one": {"data": {k: v for k, v in ENDED_SESSION["data"].items() if k != "credits_used"}},
+    "an-empty-object": {},
+    "an-error-sent-with-a-success-status": {"error": {"code": 404, "message": "Session not found"}},
+}
+"""Objects a read may be answered with that hold no ``credits_used``."""
 
-    response = provider_on(Anchor(session=session)).browse(BrowseRequest(task=TASK))
+
+@pytest.mark.parametrize("reply", NO_FIGURE.values(), ids=NO_FIGURE.keys())
+def test_an_object_with_no_figure_states_nothing_and_the_log_says_which(
+    reply: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Such a reply is no session that ended, and reads apart from a session whose figure is not a cost."""
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(Anchor(session=reply)).browse(BrowseRequest(task=TASK))
 
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "the reply has no credits_used" in caplog.text
+    assert KEY not in caplog.text and "Session not found" not in caplog.text, "the reply is never quoted"
 
 
 @pytest.mark.parametrize(("credits_used", "cost"), [("2", 2.0), ("12.50", 12.5)], ids=["whole", "with-a-fraction"])

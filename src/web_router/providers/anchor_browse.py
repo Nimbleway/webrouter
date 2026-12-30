@@ -35,7 +35,9 @@ from web_router.constants_anchor import (
     ANCHOR_TASK_SUCCESS,
     LOG_ANCHOR_SESSION_NOT_ENDED,
     LOG_ANCHOR_SESSION_NOT_READ,
+    MSG_ANCHOR_CREDITS_NOT_A_COST,
     MSG_ANCHOR_HTTP_FAILURE,
+    MSG_ANCHOR_SESSION_NO_CREDITS,
     MSG_ANCHOR_SESSION_NOT_AN_OBJECT,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
@@ -145,23 +147,23 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             return False
         return True
 
-    def _read(self, session: str) -> dict[str, Any] | None:
-        """The ended session as Anchor reports it, which states what its task cost; ``None`` when it cannot be read.
+    def _read(self, session: str) -> dict[str, Any]:
+        """What the ended session says its task cost, as an answer's cost fields; none when it cannot be read.
 
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
         try:
-            return _session_in(self._optional_get(session), session)
+            return _cost_in(self._optional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
-            return None
+            return {}
 
-    async def _aread(self, session: str) -> dict[str, Any] | None:
+    async def _aread(self, session: str) -> dict[str, Any]:
         try:
-            return _session_in(await self._aoptional_get(session), session)
+            return _cost_in(await self._aoptional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
-            return None
+            return {}
 
     def _ended_session(self, task: dict[str, Any]) -> str | None:
         # Ending the session is best effort: the task is over, and an answer it
@@ -242,12 +244,25 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     return data if isinstance(data, dict) else payload
 
 
-def _session_in(reply: Any, session: str) -> dict[str, Any] | None:
-    """The session a read answered with; ``None``, and a debug log, for JSON that is not an object."""
-    if isinstance(reply, dict):
-        return _data(reply)
-    logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, MSG_ANCHOR_SESSION_NOT_AN_OBJECT)
-    return None
+def _cost_in(reply: Any, session: str) -> dict[str, Any]:
+    """An answer's cost fields, from the reply to a read of its ended ``session``.
+
+    None when the reply states no cost, with a debug log that says why, so that a reply that is no session reads
+    apart from a session with no figure to give.
+    """
+    stated = _reported_cost(_data(reply)) if isinstance(reply, dict) else {}
+    if not stated:
+        logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _no_cost(reply))
+    return stated
+
+
+def _no_cost(reply: Any) -> str:
+    """Why ``reply`` states no cost, in words that quote none of it."""
+    if not isinstance(reply, dict):
+        return MSG_ANCHOR_SESSION_NOT_AN_OBJECT
+    if ANCHOR_CREDITS_FIELD not in _data(reply):
+        return MSG_ANCHOR_SESSION_NO_CREDITS
+    return MSG_ANCHOR_CREDITS_NOT_A_COST
 
 
 def _reason(error: BaseException) -> str:
@@ -260,11 +275,11 @@ def _reason(error: BaseException) -> str:
     return kind if status is None else MSG_ANCHOR_HTTP_FAILURE.format(error=kind, status=status)
 
 
-def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:
-    """``progress``, its answer carrying what ``session`` says the task cost; as it came when that is unknown."""
-    if session is None or progress.response is None:
+def _costed(progress: BrowseProgress, cost: dict[str, Any]) -> BrowseProgress:
+    """``progress``, its answer carrying ``cost``; as it came when there is none."""
+    if not cost or progress.response is None:
         return progress
-    return progress.model_copy(update={"response": progress.response.model_copy(update=_reported_cost(session))})
+    return progress.model_copy(update={"response": progress.response.model_copy(update=cost)})
 
 
 def _reported_cost(session: dict[str, Any]) -> dict[str, Any]:
