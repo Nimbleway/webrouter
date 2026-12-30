@@ -8,7 +8,9 @@ figure 30 and 60 seconds later. The live check is in ``test_anchor_browse.py``.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -197,6 +199,30 @@ async def test_an_answer_is_not_held_past_its_callers_wait_on_the_async_path() -
 
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+class _StalledRead(Anchor):
+    """An Anchor whose answer to the session read never finishes arriving."""
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:  # type: ignore[override]
+        if (request.method, request.url.raw_path.decode()) == READ_SESSION:
+            self.calls.append(READ_SESSION)
+            await asyncio.Event().wait()
+        return super().__call__(request)
+
+
+async def test_an_async_read_that_outlasts_its_callers_wait_is_cut_off_there(caplog: pytest.LogCaptureFixture) -> None:
+    """A request's timeout bounds each read of the socket, not the whole reply, so the wait itself ends the read."""
+    api = _StalledRead()
+    started = time.monotonic()
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = await provider_on(api).abrowse(BrowseRequest(task=TASK), timeout=0.7)
+
+    assert time.monotonic() - started < 2, "not held for the read"
+    assert api.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "(TimeoutError)" in caplog.text
 
 
 def test_a_wait_with_time_left_reads_the_cost() -> None:

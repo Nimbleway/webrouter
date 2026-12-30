@@ -13,8 +13,10 @@ session says the task cost was checked on 2026-12-30.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from typing import Any, ClassVar
+from collections.abc import Awaitable
+from typing import Any, ClassVar, TypeVar
 from urllib.parse import quote
 
 import httpx
@@ -47,9 +49,11 @@ _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
 """What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
 or a connection that dropped."""
 
-_UNREADABLE = (*_CLEANUP_ERRORS, ValueError)
-"""What reading an ended session back may raise without losing the task's answer: the same, and a body that
-is not JSON."""
+_UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
+"""What reading an ended session back may raise without losing the task's answer: the same, a body that is
+not JSON, and the caller's wait running out under an async read."""
+
+_ReplyT = TypeVar("_ReplyT")
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +154,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
         try:
-            return _session_in(await self._aget(session), session)
+            return _session_in(await _within_the_wait(self._aget(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
@@ -250,6 +254,19 @@ def _reason(error: BaseException) -> str:
     """
     status = getattr(error, "status_code", None)
     return type(error).__name__ if status is None else f"{type(error).__name__}, HTTP {status}"
+
+
+async def _within_the_wait(read: Awaitable[_ReplyT]) -> _ReplyT:
+    """Await ``read``, cancelling it once the caller's wait is over; ``TimeoutError`` then.
+
+    A request's timeout bounds each read of the socket, not the reply as a whole, so a body that keeps arriving
+    could hold a finished answer past its caller's deadline. The sync path is held to that instant between the
+    chunks of a body, by the client's own response hook.
+    """
+    deadline = current_deadline()
+    if deadline is None:
+        return await read
+    return await asyncio.wait_for(read, timeout=max(0.0, deadline.left()))
 
 
 def _time_to_read() -> bool:
