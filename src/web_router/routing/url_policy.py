@@ -11,7 +11,8 @@ backend registered to fetch locally may be meant for an intranet.
 - ``"public_only"`` also refuses loopback, link-local and cloud metadata
   hosts, and private, shared (CGNAT) and reserved addresses, and any URL a
   browser could read a different host from (a backslash, ``@`` or ``%`` in
-  the authority; whitespace or a control character there or at either end) -- for a server
+  the authority; whitespace or a control character there or at either end; a tab
+  or line break among the slashes before it) -- for a server
   where a prompt could steer a locally fetching backend at its own network.
   For a cloud backend it mainly protects third parties.
 
@@ -41,9 +42,8 @@ from web_router._hosts import host_address, numeric_host
 from web_router._urls import host_of
 from web_router.constants_urls import (
     AUTHORITY_REFUSED,
-    LOCALHOST_SUFFIX,
+    BEFORE_AUTHORITY,
     MSG_URL_AMBIGUOUS,
-    MSG_URL_LOOPBACK,
     MSG_URL_NO_HOST,
     MSG_URL_POLICY,
     MSG_URL_SCHEME,
@@ -83,7 +83,8 @@ def _ambiguous(url: str) -> bool:
 
     Refused rather than reconciled: whitespace or a control character in the
     authority (a browser strips some of them, which can move the host boundary),
-    whitespace at either end of the whole URL, and in the authority a backslash
+    a tab or line break among the slashes before it, whitespace at either end of
+    the whole URL, and in the authority a backslash
     (a browser reads it as ``/``, ending the host early), an ``@`` (userinfo, the
     classic host confusion) or a ``%`` (a browser decodes a percent-encoded host).
     Whitespace in a path or query cannot change the host, so an ordinary search
@@ -92,6 +93,9 @@ def _ambiguous(url: str) -> bool:
     if url.strip() != url:
         return True
     _, sep, rest = url.partition(":")
+    slashes = rest[: len(rest) - len(rest.lstrip(BEFORE_AUTHORITY))]
+    if slashes.strip("/"):
+        return True  # http:/<tab>/host: a browser and urlsplit drop the tab, so the "//" below would not be seen
     authority = rest[2:] if sep and rest.startswith("//") else rest
     for end in "/?#":
         authority = authority.split(end, 1)[0]
@@ -133,8 +137,6 @@ def _public_refusal(url: str, *, resolve: bool) -> str | None:
     host = _as_browser_host(written)
     if host is None:
         return MSG_URL_AMBIGUOUS
-    if host.endswith(LOCALHOST_SUFFIX):
-        return MSG_URL_LOOPBACK
     if why := address_refusal(host):
         return why
     if numeric_host(host) and not _canonical_address(host):

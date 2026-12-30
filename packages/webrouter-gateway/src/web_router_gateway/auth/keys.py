@@ -36,6 +36,11 @@ _SHAPE = re.compile(
     rf"(?P<plane>wrk|wra)_(?P<kid>[a-z2-7]{{{KID_CHARS}}})_"
     rf"(?P<secret>[a-z2-7]{{{SECRET_CHARS}}})_(?P<crc>[a-z2-7]{{{CRC_CHARS}}})"
 )
+# Incomplete keys too. The lengths keep names such as ``wrk_integrations_team`` readable.
+_MASKED = re.compile(
+    rf"(?:((?:wrk|wra)_[a-z2-7]{{{KID_CHARS}}}_)[a-z2-7]{{16,}}|[a-z2-7]{{40,}})(?:_[a-z2-7]{{1,{CRC_CHARS}}})?",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,11 @@ def parse(token: str) -> ParsedKey | None:
     if not hmac.compare_digest(checksum(body), crc):
         return None
     return ParsedKey(plane=Plane(match["plane"]), kid=match["kid"], secret=match["secret"])
+
+
+def mask(text: str) -> str:
+    """``text`` with ``***`` for each stretch like a key secret; an intact ``<plane>_<kid>_`` before it stays."""
+    return _MASKED.sub(r"\1***", text)
 
 
 def _b32(raw: bytes) -> str:

@@ -20,6 +20,7 @@ from web_router_gateway.budgets.zones import store_timezone
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant, grant_for
 from web_router_gateway.execution.windows import windows_for
+from web_router_gateway.providers.keys import Route
 from web_router_gateway.storage.models import budget_windows
 
 SETS = {
@@ -44,6 +45,14 @@ def test_a_teams_lane_splits_its_calls_across_its_credential_sets_by_weight() ->
     drawn = Counter(grant_for(on_lane, NARROW).credential_set for _ in range(4000))
     assert drawn.keys() == {"first", "second"}
     assert abs(drawn["second"] - 3000) < 200  # over 7 standard deviations: chance alone does not fail this
+
+
+def test_a_lane_draws_the_set_and_the_teams_profile_routes_on_whichever_it_drew() -> None:
+    lanes = [{"id": "fast", "sets": [{"set": "first"}, {"set": "second", "weight": 3}]}]
+    routing = {"profiles": [{"id": "cheap", "router": "optimize_for", "options": {"optimize_for": "cost"}}]}
+    on_lane = gateway(lanes=lanes, routing=routing, teams=[{"id": TEAM, "lane": "fast", "profile": "cheap"}])
+    routes = {grant_for(on_lane, NARROW).route(None) for _ in range(200)}
+    assert routes == {Route("first", profile="cheap"), Route("second", profile="cheap")}
 
 
 @pytest.mark.parametrize(

@@ -16,7 +16,7 @@ from typing_extensions import Unpack
 
 from web_router.client_cache import checked_max_age
 from web_router.client_caching import AsyncCaching, SyncCaching
-from web_router.client_names import CallNames, call_names
+from web_router.client_names import WebCallNames, call_names
 from web_router.client_requests import with_timeout
 from web_router.client_search_plan import Matching, SearchPlan, WebSearch, search_options
 from web_router.constants_cache import CACHE_BYPASS_DATA_APIS_ONLY
@@ -55,7 +55,7 @@ class SyncSearch(SearchPlan, SyncCaching):
         data_apis_only: bool = False,
         configured_only: bool = False,
         max_age: float | None = None,
-        **names: Unpack[CallNames[SearchProvider]],
+        **names: Unpack[WebCallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default).
 
@@ -122,7 +122,7 @@ class AsyncSearch(SearchPlan, AsyncCaching):
         data_apis_only: bool = False,
         configured_only: bool = False,
         max_age: float | None = None,
-        **names: Unpack[CallNames[SearchProvider]],
+        **names: Unpack[WebCallNames[SearchProvider]],
     ) -> SearchResponse:
         """Search the web through ``provider`` (or the router's default), with the data APIs that match.
 

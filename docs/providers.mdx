@@ -19,7 +19,7 @@ The table has one row per vendor: 37 as of December 2026.
 | Vendor | Search | Extract | Live data | Answer | Research | Browser session | Browse |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AWS AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html) | ✓ |  |  |  |  |  |  |
-| [Anchor](https://anchorbrowser.io) |  |  |  |  |  | ✓ | ✓ |
+| [Anchor](https://anchorbrowser.io) |  | ✓ |  |  |  | ✓ | ✓ |
 | [Apify](https://apify.com) | ✓ | ✓ | ✓ |  |  |  |  |
 | [Brave](https://brave.com/search/api/) | ✓ |  |  | ✓ |  |  |  |
 | [Bright Data](https://brightdata.com) |  | ✓ | ✓ |  |  |  |  |
@@ -158,7 +158,8 @@ which ones this environment can use.
 | `VendorName.SPECSTREAM` | `specstream` | [SpecStream Extract](https://specstream.ai/agents.md) | `SPECSTREAM_API_KEY` | `markdown`, `text` |
 | `VendorName.DIFFBOT` | `diffbot` | [Diffbot Extract](https://www.diffbot.com/docs/extract/) (Analyze) | `DIFFBOT_API_TOKEN`, sent as the `token` query parameter | `markdown`, or `text` (only supported for article type pages). Sends `useProxy=none` (1 credit a page); pass `vendor_options={"useProxy": None}` to let Diffbot proxy where needed (up to 2 credits). |
 | `VendorName.APIFY` | `apify` | [Apify Web Fetch](https://apify.com/apify/web-fetch) | `APIFY_TOKEN` | `markdown` *(default)*, `html`, `text` |
-| `VendorName.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify and Diffbot | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
+| `VendorName.ANCHOR` | `anchor` | [Anchor Web Unlocker](https://docs.anchorbrowser.io/advanced/web-unlocker): the page as one of Anchor's browsers renders it, behind a residential proxy, with a bot challenge in front of it solved | `ANCHOR_API_KEY` | `html`. Anchor reports no status for the page, so a site's own error page comes back as a document |
+| `VendorName.AUTO` *(default)* | `auto` | — | the original backends you hold a key for, then the keyless ones, then Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot and Anchor | `markdown` *(default)*, `html`, `text`, each routed to a member that returns it; `profile` routed to one that maps it |
 | `VendorName.MAX` | `max` |  | the same members as `auto`, **all at once**; the first document back wins, and every fetch started is paid for -- see [The fastest answer any backend can give](/extract#the-fastest-answer-any-backend-can-give-max) | as `auto` |
 
 Two need more than a key. Oxylabs authenticates with the username and password
@@ -294,7 +295,7 @@ Every backend you hold a key for is a candidate, in a fixed order:
 | Method | Keyed members, in order | Then keyless | Then members added since, with a key |
 | --- | --- | --- | --- |
 | `search` | Perplexity, Nimble, WebIQ, Linkup, Tavily, Exa, Parallel, Brave, You.com | Nimble keyless, Tavily keyless, You.com MCP, Exa MCP, Parallel MCP, Keenable keyless | Keenable, DeepSeek, AgentCore, Exa LiteLLM, Tavily LiteLLM, Parallel LiteLLM, Valyu, Seltz, Octen, Keirolabs, SpecStream, Firecrawl, Apify, Context.dev, Jina, Oxylabs, Diffbot |
-| `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot |
+| `extract` | Nimble, Tavily, Firecrawl, Oxylabs, Bright Data | Nimble keyless, Tavily keyless, Jina Reader, Firecrawl keyless, Keenable keyless | Linkup, Exa, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot, Anchor |
 | `research` | Nimble, Parallel, Perplexity, Linkup, You.com, Diffbot | none | none |
 
 Search's keyed order is generated, not hand-written: `make chains` ranks the
@@ -348,7 +349,8 @@ That switch is the library's only; the MCP server always falls through.
 For `extract` the same goes for the format, which every backend, `auto`
 included, **pins** to `markdown` when you name none, rather than each applying
 its vendor's own default. `html` passes over Tavily, Exa, Keenable, WebIQ, DeepSeek,
-SpecStream and Diffbot, and `text` goes to Tavily, Exa, Jina Reader, WebIQ, SpecStream or Diffbot. A format is
+SpecStream and Diffbot, and `text` goes to Tavily, Exa, Jina Reader, WebIQ, SpecStream or Diffbot. Anchor returns
+`html` alone, so only a call that asks for `html` reaches it. A format is
 never relabelled: a member that cannot return it is not asked.
 
 A URL whose path ends in `.pdf`, `.docx`, `.doc`, `.pptx`, `.ppt`, `.xlsx` or `.xls` goes to
