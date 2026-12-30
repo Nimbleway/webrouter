@@ -644,8 +644,7 @@ once it has ended it. The answer's `cost_usd` is what Anchor charged that
 session, with `cost_source` `reported`: the browser, its seconds, its data and
 the task's AI steps.
 
-The read is best effort: an answer is never lost for it, and `cost_usd` stays
-`None` in these cases:
+The read is best effort, and `cost_usd` stays `None` in these cases:
 
 - The task failed or was cancelled. It returns no answer, though Anchor bills
   it.
