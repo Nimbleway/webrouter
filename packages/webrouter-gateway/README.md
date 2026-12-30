@@ -352,7 +352,8 @@ credential_sets:
   value and every notification address. Each is `env:NAME` (an environment variable) or
   `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
-  refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
+  refused rather than trimmed. A credential's value must be valid UTF-8: with any other byte in it, each call
+  that uses its credential set fails with a 503. A credential's secret is read when a call needs it. As `up` starts, it
   prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway. Each call
   that uses a credential set holding that credential fails with a 503 until `up` restarts with the variable set.
   With `routing.external_routers` on, `up` also warns about a routing profile's unset key, which fails, in the
@@ -700,8 +701,9 @@ webrouter-gateway set-credential exa-main api_key < key.txt   # or one line per 
 webrouter-gateway check-credentials
 ```
 
-`set-credential` replaces every value the credential held. On SQLite, stop the Gateway first: one process
-owns the database.
+`set-credential` replaces every value the credential held, and refuses a value that holds a byte that is not
+UTF-8. `check-credentials` names a credential stored with such a byte: store it again. On SQLite, stop the
+Gateway first: one process owns the database.
 
 ### The master key
 
@@ -714,7 +716,8 @@ separately from the database.
   `gateway.yaml`, if it is not the one that encrypted the database.
 
 To restore, put the database and the key on the new host and run `check-credentials` before sending
-traffic. It fails unless a configured master key opens every `stored: true` credential.
+traffic. It fails unless a configured master key opens every `stored: true` credential and each value is
+valid UTF-8.
 
 If the key is lost, give each credential a `values:` reference again: the database keeps refusing any
 other key.

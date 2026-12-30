@@ -16,7 +16,7 @@ from sqlalchemy import select, update
 from tests.gateway.secrets.helpers import SECRET, new_key
 from web_router_gateway.cli import main
 from web_router_gateway.config import load_config
-from web_router_gateway.secrets import unlock
+from web_router_gateway.secrets import bootstrap, unlock
 from web_router_gateway.storage import open_store
 from web_router_gateway.storage.models import vendor_credential
 
@@ -162,6 +162,30 @@ def test_bad_input_is_refused_without_repeating_it(
     assert _set(path, monkeypatch, stdin, *args) == 2
     err = capsys.readouterr().err
     assert expected in err and SECRET not in err
+
+
+@pytest.mark.parametrize("errors", ["strict", "surrogateescape"])  # how Python reads stdin depends on the locale
+def test_a_byte_that_is_not_utf8_is_refused_without_repeating_it(
+    path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], errors: str
+) -> None:
+    piped = io.TextIOWrapper(io.BytesIO(b"good\nZq9\xe9Xw7\n"), encoding="utf-8", errors=errors)
+    monkeypatch.setattr("sys.stdin", piped)
+
+    assert _run(path, "set-credential", "exa-main", "api_key", "app_key") == 2
+    err = capsys.readouterr().err.lower()
+    assert "not utf-8" in err and not [part for part in ("zq9", "xw7", "xe9", "dce9") if part in err]
+    assert _run(path, "check-credentials") == 1
+    assert "no secret is stored" in capsys.readouterr().err
+
+
+def test_check_reports_a_stored_value_that_is_not_utf8(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = load_config(path).config
+    with open_store(config) as store:
+        bootstrap(store.engine, config).write("exa-main", {"api_key": "Zq9\udce9Xw7"})
+
+    assert _run(path, "check-credentials") == 1
+    err = capsys.readouterr().err
+    assert "credential exa-main: a stored value holds a byte that is not UTF-8" in err and "Zq9" not in err
 
 
 def test_check_names_a_credential_with_no_secret(path: Path, capsys: pytest.CaptureFixture[str]) -> None:

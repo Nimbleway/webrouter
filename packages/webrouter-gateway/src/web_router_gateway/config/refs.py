@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Annotated
 
@@ -28,6 +28,7 @@ from web_router_gateway.constants import (
 from web_router_gateway.errors import GatewayConfigError, read_error_reason
 
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 
 def check_reference(text: str) -> str:
@@ -71,3 +72,11 @@ def exact(value: str, source: str) -> SecretStr:
     if value != value.strip():
         raise GatewayConfigError(MSG_SECRET_PADDED.format(source=source))
     return SecretStr(value)
+
+
+def all_utf8(values: Iterable[str]) -> bool:
+    """Whether every value is valid UTF-8: Python holds a byte that is not as a surrogate character.
+
+    Searched for rather than encoded, because a ``UnicodeEncodeError`` carries the whole secret.
+    """
+    return not any(map(_SURROGATE.search, values))

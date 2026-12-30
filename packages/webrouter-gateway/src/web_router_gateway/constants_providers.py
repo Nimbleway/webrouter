@@ -49,6 +49,7 @@ MSG_PROFILE_SECRET_MALFORMED = (
 MSG_PROFILE_SECRET_REFUSED = "the secret of this call's routing profile is missing or not usable; nothing was sent"
 """What the caller is told of either one; the log says which, and names the profile."""
 MSG_SECRET_MISSING = "a secret of the requested credential set cannot be read; check its env: and file: references"
+MSG_SECRET_NOT_UTF8 = "a secret of the requested credential set holds a byte that is not UTF-8; set it again"
 MSG_UNKNOWN_VENDOR = "a credential of the requested set names a vendor that is neither a backend nor a data API"
 MSG_UNKNOWN_VALUE = "a credential of the requested set names a value its vendor does not take; {vendor} takes {known}"
 MSG_VENDOR_TWICE = "the requested credential set holds two credentials for one vendor; keep one"

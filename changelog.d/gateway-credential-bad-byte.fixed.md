@@ -1,0 +1,1 @@
+**Gateway:** A vendor credential with a byte that is not UTF-8 now fails calls on its credential set with `credentials_unavailable` (503) and a log line naming the set, not a 500. `set-credential` refuses such a value, and `check-credentials` reports one already stored.
