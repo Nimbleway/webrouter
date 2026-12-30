@@ -162,7 +162,7 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
         """
         with self._client_lock:
             if self._optional_sync is None:
-                self._optional_sync = httpx.Client(**{**self._client_kwargs, "event_hooks": self._sync_hooks()})
+                self._optional_sync = self._new_sync_client()
         return self._optional_sync
 
     def close(self) -> None:
