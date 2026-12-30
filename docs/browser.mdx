@@ -642,16 +642,24 @@ model sets the price per step.
 Anchor's answer to a task states no cost, so WebRouter reads the task's session
 once it has ended it. The answer's `cost_usd` is what Anchor charged that
 session, with `cost_source` `reported`: the browser, its seconds, its data and
-the task's AI steps. The session is read only for a task this router started
-in a session Anchor opened for it. A task another router started, picked up
-here with `reattach_browse()`, reports no cost. Nor does a task sent into a
-session of your own. Such a session may be charged for more than the task. The
-read is best effort, and an answer is never lost for it. The read is given
-five seconds at most, and no more than is left of your `timeout`. `cost_usd`
-stays `None` when the session could not be ended, could not be read in that
-time, or when your `timeout` has less than half a second left. A task that
-fails or is cancelled returns no answer, so it reports no cost, though Anchor
-bills it.
+the task's AI steps.
+
+The read is best effort: an answer is never lost for it, and `cost_usd` stays
+`None` in these cases:
+
+- The task failed or was cancelled. It returns no answer, though Anchor bills
+  it.
+- Another router started the task, and this one picked it up with
+  `reattach_browse()`. The id does not say whether the session was the task's
+  alone.
+- The task was sent into a session of your own. Such a session may be charged
+  for more than the task.
+- This router has already seen the task finish, and you pick it up again with
+  `reattach_browse()`.
+- The session could not be ended or read, or what was read states no charge
+  for it. The read is given five seconds at most, and no more than is left of
+  your `timeout`.
+- Your `timeout` has less than half a second left when the task finishes.
 </Accordion>
 <Accordion title="Skyvern">
 **Skyvern** answers in an object whose keys its agent chose unless a
