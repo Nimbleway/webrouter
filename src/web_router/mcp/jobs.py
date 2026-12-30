@@ -23,7 +23,7 @@ from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATU
 from web_router.constants_policy import LOG_POLICY_ANSWER_UNCHECKED, MCP_MSG_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
 from web_router.exceptions_policy import PolicyError
-from web_router.mcp.shaping import shape_progress, vendor_fields
+from web_router.mcp.shaping import shape_pending, shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import BrowseResponse, ResearchProgress, ResearchResponse
 from web_router.types_browse import BrowseProgress
@@ -98,24 +98,23 @@ def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob
     """The handle to a ``job`` of ``tool``'s that has no answer to show, and a note that says why it has none."""
     note = MCP_MSG_ANSWER_UNCHECKED if job.unchecked else PENDING[tool]
     handle = store.add(tool, job=job).handle
-    return {
-        "handle": handle,
-        "job_id": job.job_id,
-        **vendor_fields(job.provider),
-        "state": job.state,
-        "truncated": False,
-        "note": note.format(tool=tool, wait=wait, handle=handle),
-    }
+    return shape_pending(job, handle, wait=wait, note=note.replace("{tool}", tool))
 
 
 def shape_waited(
-    job: ResearchJob | BrowseJob, handle: str, wait: float, tool: str, budget: ConnectionBudget
+    progress: ResearchProgress | BrowseProgress,
+    handle: str,
+    wait: float,
+    tool: str,
+    budget: ConnectionBudget,
+    *,
+    unchecked: bool = False,
 ) -> dict[str, Any]:
-    """Report progress and tell the caller whether it can keep polling a running job."""
-    shaped = shape_progress(job.progress, handle)
-    if job.unchecked:
+    """Report progress and tell the caller whether to keep polling: a job still running, or one ``unchecked``."""
+    shaped = shape_progress(progress, handle)
+    if unchecked:
         shaped["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=tool.removesuffix("_status"), handle=handle)
-    elif not job.progress.is_terminal:
+    elif not progress.is_terminal:
         note = MCP_STATUS_TIME_UP if budget.time_up() else MCP_STATUS_STILL_RUNNING
         shaped["note"] = note.format(wait=wait, tool=tool, handle=handle)
     return shaped
