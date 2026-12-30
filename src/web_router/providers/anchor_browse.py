@@ -137,9 +137,12 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         if progress.state == "running":
             return progress
         # Over. The session is ended whatever became of the task; only an answer has a cost to carry.
-        own, session = self._let_go(job_id), self._ended_session(task)
+        own, session = job_id in self._own_sessions, self._ended_session(task)
         if session and self._end(session) and progress.response is not None and self._measured(own, session):
-            return _costed(progress, self._read(session))
+            progress = _costed(progress, self._read(session))
+        # Let go of the task's start last. A poll that overlaps this one then reads the cost as well and states
+        # the same, and a provider that lives on holds the tasks still going, not every task it ever ran.
+        self._own_sessions.discard(job_id)
         return progress
 
     async def _afetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
@@ -147,9 +150,10 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         progress = self._progress(request, job_id, self._state(task), task)
         if progress.state == "running":
             return progress
-        own, session = self._let_go(job_id), self._ended_session(task)
+        own, session = job_id in self._own_sessions, self._ended_session(task)
         if session and await self._aend(session) and progress.response is not None and self._measured(own, session):
-            return _costed(progress, await self._aread(session))
+            progress = _costed(progress, await self._aread(session))
+        self._own_sessions.discard(job_id)
         return progress
 
     def _end(self, session: str) -> bool:
@@ -168,16 +172,6 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
         return True
-
-    def _let_go(self, job_id: str) -> bool:
-        """Whether this provider started ``job_id`` in a session Anchor opened for it, asked as the task is over.
-
-        The record of that start is let go here. So a provider that lives on holds the tasks still going, not
-        every task it ever ran, and asked again for the same task this says no.
-        """
-        own = job_id in self._own_sessions
-        self._own_sessions.discard(job_id)
-        return own
 
     def _measured(self, own: bool, session: str) -> bool:
         """``own``, with a debug log where it is not: what ``session`` was charged is then not read as a cost."""

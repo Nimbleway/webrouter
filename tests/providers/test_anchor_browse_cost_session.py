@@ -8,6 +8,7 @@ sent into a session of the caller's.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -149,6 +150,30 @@ def test_a_task_seen_to_be_over_is_let_go_of_and_states_no_cost_when_asked_for_a
 
     assert api.calls[-2:] == [POLL_CALL, END_SESSION], "ended again, which Anchor allows, and not read"
     assert (again.answer, again.cost_usd, again.cost_source) == NO_COST
+
+
+class _Unhurried(Anchor):
+    """An Anchor that lets another poll in before each of its answers, as a network does."""
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:  # type: ignore[override]
+        loop = asyncio.get_running_loop()
+        turn: asyncio.Future[None] = loop.create_future()
+        loop.call_soon(turn.set_result, None)
+        await turn  # not `asyncio.sleep(0)`, which the `no_waiting` fixture stills
+        return super().__call__(request)
+
+
+async def test_two_polls_that_overlap_as_the_task_ends_both_state_its_cost() -> None:
+    """The start is let go of once a poll has read the cost, not before. Let go of first, the second poll would
+    state no cost, and where it came back first a budget would settle the task at its estimate."""
+    provider = provider_on(_Unhurried())
+    job = await provider.asubmit(BrowseRequest(task=TASK))
+
+    polls = [provider.apoll(BrowseRequest(task=TASK), job.job_id) for _ in range(2)]
+    first, second = await asyncio.gather(*polls)
+
+    assert [progress.response.cost_usd for progress in (first, second) if progress.response] == [CHARGED, CHARGED]
+    assert provider._own_sessions == set()
 
 
 def test_a_task_still_going_is_held() -> None:
