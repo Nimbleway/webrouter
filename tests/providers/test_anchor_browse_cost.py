@@ -229,13 +229,35 @@ def test_a_wait_with_time_left_reads_the_cost() -> None:
     assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
 
 
-@pytest.mark.parametrize(
-    "credits_used",
-    ["0.00000", 0, None, "n/a", "", "-0.01", "nan", "inf", True, ["0.11021"]],
-    ids=["still-running", "zero", "null", "words", "empty", "negative", "nan", "infinite", "a-flag", "a-list"],
-)
+NOT_A_COST: dict[str, Any] = {
+    "still-running": "0.00000",
+    "zero": 0,
+    "null": None,
+    "words": "n/a",
+    "empty": "",
+    "negative": "-0.01",
+    "nan": "nan",
+    "infinite": "inf",
+    "a-flag": True,
+    "a-list": ["0.11021"],
+    "digit-separators": "1_000",
+    "an-exponent": "1e3",
+    "a-sign": "+0.5",
+    "a-space": " 0.5",
+    "no-whole-part": ".5",
+    "another-scripts-digits": "\u0660.\u0665",
+    "too-large-for-a-number": "9" * 400,
+}
+"""What ``credits_used`` may hold that is no figure Anchor stated for an ended session, by what is wrong with it."""
+
+
+@pytest.mark.parametrize("credits_used", NOT_A_COST.values(), ids=NOT_A_COST.keys())
 def test_a_figure_that_is_not_what_a_task_cost_states_nothing(credits_used: Any) -> None:
-    """Zero is what a session reads while it runs; an ended one was charged for its creation at least."""
+    """Zero is what a session reads while it runs; an ended one was charged for its creation at least.
+
+    And only plain decimal text is a figure: ``float()`` reads ``"1_000"`` as a thousand dollars, which a budget
+    would then settle at.
+    """
     api = Anchor(session=ended_session(credits_used=credits_used))
 
     response = provider_on(api).browse(BrowseRequest(task=TASK))
@@ -249,6 +271,15 @@ def test_a_session_with_no_figure_states_nothing() -> None:
     response = provider_on(Anchor(session=session)).browse(BrowseRequest(task=TASK))
 
     assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+
+
+@pytest.mark.parametrize(("credits_used", "cost"), [("2", 2.0), ("12.50", 12.5)], ids=["whole", "with-a-fraction"])
+def test_plain_decimal_text_is_a_figure_whole_or_with_a_fraction(credits_used: str, cost: float) -> None:
+    api = Anchor(session=ended_session(credits_used=credits_used))
+
+    response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert (response.cost_usd, response.cost_source) == (cost, "reported")
 
 
 def test_a_number_is_read_as_a_string_is() -> None:

@@ -158,6 +158,11 @@ task cost. Seen live on 2026-12-30: ``"0.00000"`` while the session still ran, t
 once after the session was ended, and the same figure 60 seconds later.
 """
 
+ANCHOR_CREDITS_PATTERN = r"[0-9]+(\.[0-9]+)?"
+"""A figure as Anchor states it: plain decimal text, the whole of the value. ``float()`` reads more than that
+-- digit separators (``"1_000"``), an exponent, a sign, spaces, other scripts' digits -- and none of it is a
+figure Anchor stated."""
+
 ANCHOR_SESSION_READ_WAIT = 5.0
 """The most seconds a finished answer is held to read its ended session back.
 

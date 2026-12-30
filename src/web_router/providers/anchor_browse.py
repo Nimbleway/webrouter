@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any, ClassVar
 from urllib.parse import quote
 
@@ -27,6 +28,7 @@ from web_router.constants_anchor import (
     ANCHOR_BASE_URL,
     ANCHOR_BROWSE_FIELDS,
     ANCHOR_CREDITS_FIELD,
+    ANCHOR_CREDITS_PATTERN,
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_READ_WAIT,
     ANCHOR_TASK_PATH,
@@ -53,6 +55,8 @@ or a connection that dropped."""
 _UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
 """What reading an ended session back may raise without losing the task's answer: the same, a body that is
 not JSON, and an async read cut off when its time is up."""
+
+_CREDITS = re.compile(ANCHOR_CREDITS_PATTERN)
 
 logger = logging.getLogger(__name__)
 
@@ -290,12 +294,10 @@ def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseP
 
 
 def _reported_cost(session: dict[str, Any]) -> dict[str, Any]:
-    # A decimal string. A session still running reads "0.00000" and an ended one was charged for its creation
-    # at least, so zero is not what a task cost: it states nothing.
+    # Plain decimal text, or a number. A session still running reads "0.00000" and an ended one was charged for
+    # its creation at least, so zero is not what a task cost: it states nothing.
     value = session.get(ANCHOR_CREDITS_FIELD)
-    try:
-        number = float(value) if isinstance(value, str) else value
-    except ValueError:
-        return {}
-    stated = stated_cost({ANCHOR_CREDITS_FIELD: number}, ANCHOR_CREDITS_FIELD)
+    if isinstance(value, str):
+        value = float(value) if _CREDITS.fullmatch(value) else None
+    stated = stated_cost({ANCHOR_CREDITS_FIELD: value}, ANCHOR_CREDITS_FIELD)
     return stated if stated.get("cost_usd") else {}
