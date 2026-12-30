@@ -80,11 +80,12 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     class lets an answer wait for a call it can go without (:meth:`_optional`).
     So an answer whose session could not be read in that time states no cost.
     A task that failed or was cancelled has no answer to carry one. Nor does a
-    task the client ran in a session of its caller's, through a ``sessionId``
-    in its ``params``: that session is charged for whatever else ran in it. The
-    session itself is not added to ``raw``: it names the account's key, and its
-    own id under a plain ``id``, which nothing that shows ``raw`` to a model
-    would take out.
+    task this provider did not start in a session Anchor opened for it -- one
+    started elsewhere and picked up by its id, or one sent into a session of
+    the caller's -- because that session may be charged for more than the
+    task. The session itself is not added to ``raw``: it names the account's
+    key, and its own id under a plain ``id``, which nothing that shows ``raw``
+    to a model would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -110,21 +111,24 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         # Tasks this provider stopped by ending their session. Anchor reports
         # such a task as an error like any other, so only this tells the two apart.
         self._cancelled: set[str] = set()
-        # Whether Anchor opens a session for each task, so that what the session cost is what the task cost.
-        self._own_sessions = ANCHOR_SESSION_PARAM not in httpx.QueryParams(self._client_kwargs.get("params"))
+        # Tasks this provider started in a session Anchor opened for them, so that what the
+        # session was charged is what the task cost. Any other id -- one sent into a session
+        # of the caller's, or one started elsewhere -- states no cost, because its session
+        # may be charged for more than the task.
+        self._own_sessions: set[str] = set()
 
     def _start(self, request: BrowseRequest) -> BrowseProgress:
-        return self._started(self._post(self.start_path, self._build_payload(request)))
+        return self._started(self._call("POST", self.start_path, self._build_payload(request)))
 
     async def _astart(self, request: BrowseRequest) -> BrowseProgress:
-        return self._started(await self._apost(self.start_path, self._build_payload(request)))
+        return self._started(await self._acall("POST", self.start_path, self._build_payload(request)))
 
     def _fetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
         # The session is ended whatever became of the task; only an answer has a cost to carry.
-        if session and self._end(session) and progress.response is not None and self._is_the_tasks(session):
+        if session and self._end(session) and progress.response is not None and self._own(job_id, session):
             return _costed(progress, self._read(session))
         return progress
 
@@ -132,14 +136,14 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
-        if session and await self._aend(session) and progress.response is not None and self._is_the_tasks(session):
+        if session and await self._aend(session) and progress.response is not None and self._own(job_id, session):
             return _costed(progress, await self._aread(session))
         return progress
 
     def _end(self, session: str) -> bool:
         """End a finished task's session, and say whether Anchor confirmed it."""
         try:
-            self._call("DELETE", session)
+            self._call("DELETE", self._session(session))
         except _CLEANUP_ERRORS as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
@@ -147,17 +151,19 @@ class AnchorBrowseProvider(HttpBrowseProvider):
 
     async def _aend(self, session: str) -> bool:
         try:
-            await self._acall("DELETE", session)
+            await self._acall("DELETE", self._session(session))
         except _CLEANUP_ERRORS as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
         return True
 
-    def _is_the_tasks(self, session: str) -> bool:
-        """Whether ``session`` was opened for its task alone, so that its charge is the task's; a debug log if not."""
-        if not self._own_sessions:
+    def _own(self, job_id: str, session: str) -> bool:
+        """Whether this provider started ``job_id`` in a session Anchor opened for it, so that what ``session``
+        was charged is what the task cost; a debug log if not."""
+        own = job_id in self._own_sessions
+        if not own:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, MSG_ANCHOR_SESSION_NOT_THE_TASKS)
-        return self._own_sessions
+        return own
 
     def _read(self, session: str) -> dict[str, Any]:
         """What the ended session says its task cost, as an answer's cost fields; none when it cannot be read.
@@ -165,14 +171,14 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
         try:
-            return _cost_in(self._optional_get(session), session)
+            return _cost_in(self._optional_get(self._session(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
 
     async def _aread(self, session: str) -> dict[str, Any]:
         try:
-            return _cost_in(await self._aoptional_get(session), session)
+            return _cost_in(await self._aoptional_get(self._session(session)), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
@@ -182,7 +188,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         # was billed for must not be lost to a failed cleanup. A session left
         # running ends at Anchor's own timeout.
         session_id = task.get("sessionId")
-        return self._session(str(session_id)) if session_id else None
+        return str(session_id) if session_id else None
 
     def _cancel(self, job_id: str) -> bool:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
@@ -210,10 +216,14 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _session(self, session_id: str) -> str:
         return self.session_path.format(session_id=quote(session_id, safe=""))
 
-    def _started(self, payload: dict[str, Any]) -> BrowseProgress:
-        task = _data(payload)
+    def _started(self, reply: httpx.Response) -> BrowseProgress:
+        task = _data(self._payload(reply))
         # A missing id surfaces here, at the malformed payload, rather than as a poll against an empty id later.
-        return BrowseProgress(job_id=str(task["workflow_id"]), state=self._state(task))
+        job_id = str(task["workflow_id"])
+        # Read off the request as it went out, whatever put the parameter there: the client's `params`, a hook.
+        if ANCHOR_SESSION_PARAM not in reply.request.url.params:
+            self._own_sessions.add(job_id)
+        return BrowseProgress(job_id=job_id, state=self._state(task))
 
     def _state(self, task: dict[str, Any]) -> JobState:
         return self.state_of(str(task.get("status")), ANCHOR_TASK_STATES)

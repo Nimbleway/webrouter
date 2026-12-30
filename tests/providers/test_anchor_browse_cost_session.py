@@ -1,0 +1,129 @@
+"""Whose charge an answer carries: that of a session Anchor opened for the task.
+
+A session is charged for all that ran in it, so its charge is a task's cost only when the task had the session
+to itself. The provider knows that of the tasks it started, from the request that started them. Of any other
+task it does not, so that task's answer states no cost: one started elsewhere and picked up by its id, or one
+sent into a session of the caller's.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import httpx
+import pytest
+
+from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
+    ANSWERED,
+    END_SESSION,
+    ENDED_SESSION,
+    POLL_CALL,
+    READ_SESSION,
+    RUNNING,
+    SESSION,
+    START_CALL,
+    TASK,
+    WORKFLOW,
+    Anchor,
+    ended_session,
+    key,
+    no_waiting,
+    provider_on,
+)
+from web_router.providers.anchor_browse import AnchorBrowseProvider
+from web_router.types import BrowseRequest
+
+pytestmark = pytest.mark.usefixtures("no_waiting", "key")
+
+CHARGED = 0.11021
+NO_COST = ("Example Domain", None, None)
+"""The task's answer, its cost and the cost's source, when the answer states no cost."""
+
+
+# -- A task this provider did not start in a session Anchor opened for it -------
+
+
+def test_a_task_started_elsewhere_and_picked_up_by_its_id_reports_no_cost(caplog: pytest.LogCaptureFixture) -> None:
+    """The id does not say how the task was started: the process that did may have sent it into a session of its
+    own. The session is still ended, as any finished task's is, and not read."""
+    api = Anchor()
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).reattach(BrowseRequest(task=TASK), WORKFLOW).result()
+
+    assert api.calls == [POLL_CALL, END_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+    assert "this provider did not start the task in a session Anchor opened for it" in caplog.text
+
+
+async def test_a_task_started_elsewhere_reports_no_cost_on_the_async_path() -> None:
+    api = Anchor()
+
+    job = await provider_on(api).areattach(BrowseRequest(task=TASK), WORKFLOW)
+    response = await job.aresult()
+
+    assert api.calls == [POLL_CALL, END_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+def test_a_task_picked_up_again_by_the_provider_that_started_it_reports_its_cost() -> None:
+    """Coming back to a task does not lose what its start knew, as long as the same provider is asked."""
+    api = Anchor(polled=[RUNNING, ANSWERED])
+    provider = provider_on(api)
+    started = provider.submit(BrowseRequest(task=TASK))
+
+    response = provider.reattach(BrowseRequest(task=TASK), started.job_id).result()
+
+    assert api.calls == [START_CALL, POLL_CALL, POLL_CALL, END_SESSION, READ_SESSION]
+    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
+
+
+SESSION_OF_THE_CALLERS: dict[str, Any] = {
+    "a-mapping": {"sessionId": SESSION},
+    "a-query-string": f"sessionId={SESSION}",
+    "pairs": [("sessionId", SESSION)],
+}
+"""The forms httpx takes a client's ``params`` in, each naming a session for every task to run in."""
+
+
+@pytest.mark.parametrize("params", SESSION_OF_THE_CALLERS.values(), ids=SESSION_OF_THE_CALLERS.keys())
+def test_a_task_sent_into_a_session_of_the_callers_reports_no_cost(params: Any) -> None:
+    """Such a session is charged for whatever else ran in it, so its charge is not what this task cost.
+
+    Anchor's pricing page says to give a task a session of its own to measure it. A budget then keeps its own
+    figure for the call.
+    """
+    api = Anchor()
+    provider = AnchorBrowseProvider(transport=httpx.MockTransport(api), params=params)
+
+    response = provider.browse(BrowseRequest(task=TASK))
+
+    assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"], "started, polled and ended: not read"
+    assert all(f"sessionId={SESSION}" in path for _, path in api.calls)
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+async def test_a_task_sent_into_a_session_of_the_callers_reports_no_cost_on_the_async_path() -> None:
+    api = Anchor()
+    provider = AnchorBrowseProvider(transport=httpx.MockTransport(api), params={"sessionId": SESSION})
+
+    response = await provider.abrowse(BrowseRequest(task=TASK))
+
+    assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"]
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+def test_the_parameter_is_read_off_the_request_that_started_the_task_whatever_put_it_there() -> None:
+    """A request hook, here: the provider looks at what went out, not at how its client was set up."""
+
+    def into_a_session(request: httpx.Request) -> None:
+        request.url = request.url.copy_merge_params({"sessionId": SESSION})
+
+    api = Anchor()
+    provider = AnchorBrowseProvider(transport=httpx.MockTransport(api), event_hooks={"request": [into_a_session]})
+
+    response = provider.browse(BrowseRequest(task=TASK))
+
+    assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"]
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
