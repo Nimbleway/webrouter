@@ -431,6 +431,7 @@ key at the proxy's own cost map. These are LiteLLM's published defaults; an oper
 | specstream | default | — | markdown (default) or text | — | $0.80 per 1k; per page read; a page that gives no text is not charged | [specstream.ai](https://specstream.ai/agents.md) | 2026-11-19 |
 | apify | default | — | markdown (default), html or text | — | $1.50 per 1k; per successful fetch through Apify's unblocker, Free and Starter (Bronze) Store tiers; $1.25 on Silver, $1 on Gold and above | [apify.com](https://apify.com/apify/web-fetch) | 2026-11-25 |
 | diffbot | default | — | markdown (`mode=llm`, default) or text | — | $1 per 1k; 1 credit per page. Credit pricing starts at $1/1k credits. Free plan includes 10k monthly credits. | [www.diffbot.com](https://www.diffbot.com/docs/credits) | 2026-12-11 |
+| anchor | default | — | html | — | $0.95 per 1k; Web Unlocker: $0.00095 per fetch that answers 200; a failed fetch is free, and no browser-hour or proxy charge applies | [docs.anchorbrowser.io](https://docs.anchorbrowser.io/pricing) | 2026-12-28 |
 <!-- /prices -->
 
 ## Templates (Extract Templates)

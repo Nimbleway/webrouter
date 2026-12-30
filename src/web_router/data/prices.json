@@ -3748,6 +3748,28 @@
       "latency_n": null,
       "latency_runs": null,
       "latency_measured": null
+    },
+    {
+      "provider": "anchor",
+      "method": "extract",
+      "mode": null,
+      "price_usd": 0.95,
+      "unit": "per_1k",
+      "note": "Web Unlocker: $0.00095 per fetch that answers 200; a failed fetch is free, and no browser-hour or proxy charge applies",
+      "source_url": "https://docs.anchorbrowser.io/pricing",
+      "checked": "2026-12-28",
+      "setup": null,
+      "setting": "html",
+      "does": null,
+      "kind": null,
+      "depth_assumed": null,
+      "adds_usd": null,
+      "writes": null,
+      "latency_p50_s": null,
+      "latency_p90_s": null,
+      "latency_n": null,
+      "latency_runs": null,
+      "latency_measured": null
     }
   ]
 }
