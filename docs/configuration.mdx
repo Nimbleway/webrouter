@@ -54,7 +54,7 @@ Keys are read from the environment, or passed explicitly through
 | Steel | `STEEL_API_KEY` | open_browser |
 | Browserbase | `BROWSERBASE_API_KEY` | extract, open_browser, browse |
 | Hyperbrowser | `HYPERBROWSER_API_KEY` | open_browser |
-| Anchor | `ANCHOR_API_KEY` | open_browser, browse |
+| Anchor | `ANCHOR_API_KEY` | extract, open_browser, browse |
 | Kernel | `KERNEL_API_KEY` | open_browser |
 | Browser Use | `BROWSER_USE_API_KEY` | browse |
 | Skyvern | `SKYVERN_API_KEY` | browse |
@@ -245,8 +245,10 @@ The router in Gateway mode:
 - Never calls a vendor itself, whatever the Gateway answers and also when it is down. The Gateway's refusals raise
   [`GatewayError`](/errors).
 - Sends no vendor key from your environment.
-- Raises `ConfigurationError` for every other method and constructor option, and when a call to the Gateway has an
-  argument it does not take, such as `vendor_options`, `optimize_for`, `budget` or `vendor="max"`. Nothing is sent.
+- Raises `ConfigurationError` for every other method and constructor option, [policy `hooks`](/policy-hooks)
+  included, and when a call to the Gateway has an argument it does not take, such as `vendor_options`,
+  `optimize_for`, `budget`, `vendor="max"`, or `auto` with a mode (`vendor="auto:fast"`): the Gateway runs `auto`
+  on your team's routing profile. Nothing is sent.
   `search` therefore lists no data APIs.
 - Raises `ConfigurationError` inside a `SharedBudget` or `attempt_hooks` block too, except for a local browser. The
   Gateway holds the limits of its callers.

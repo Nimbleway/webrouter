@@ -35,14 +35,13 @@ from web_router.constants_browserbase import (
     BROWSERBASE_EXTRACT_FORMATS,
     BROWSERBASE_EXTRACT_PATH,
     BROWSERBASE_FETCH_BINARY_ENCODING,
-    BROWSERBASE_HTML_CONTENT_TYPES,
     BROWSERBASE_PROFILE_FIELD,
     MSG_BROWSERBASE_FETCH_NO_TEXT,
     MSG_BROWSERBASE_FETCH_NOT_FORMAT,
 )
 from web_router.constants_mode_parts_extract import BROWSERBASE_EXTRACT_FLAGS
 from web_router.providers._http import HttpExtractProvider
-from web_router.providers._utils import build_payload
+from web_router.providers._utils import build_payload, is_html
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractFormat, ExtractRequest, ExtractResponse
 
 
@@ -111,7 +110,7 @@ def _unservable(payload: dict[str, Any], wanted: ExtractFormat) -> str | None:
     content_type = str(payload.get("contentType") or "")
     encoding = str(payload.get("encoding") or "")
     binary = encoding == BROWSERBASE_FETCH_BINARY_ENCODING
-    not_html = wanted == "html" and bool(content_type) and not content_type.startswith(BROWSERBASE_HTML_CONTENT_TYPES)
+    not_html = wanted == "html" and bool(content_type) and not is_html(content_type)
     if binary or not_html:
         return MSG_BROWSERBASE_FETCH_NOT_FORMAT.format(content_type=content_type, encoding=encoding, format=wanted)
     return None

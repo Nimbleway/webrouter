@@ -151,7 +151,12 @@ BROWSERBASE_FETCH_BINARY_ENCODING = "base64"
 """Fetch's ``encoding`` for a body it could not return as text -- a PDF, an image."""
 
 BROWSERBASE_HTML_CONTENT_TYPES: tuple[str, ...] = ("text/html", "application/xhtml")
-"""``contentType`` prefixes that are a page's HTML, so a ``raw`` body may be labelled ``html``."""
+"""Kept for code that imports it; nothing here reads it any more.
+
+The Fetch provider decides whether a ``raw`` body may be labelled ``html`` with
+:func:`~web_router.providers._utils.is_html`, which matches the media type whole against
+:data:`~web_router.constants_extract.EXTRACT_HTML_CONTENT_TYPES` rather than by these prefixes.
+"""
 
 MSG_BROWSERBASE_FETCH_NO_TEXT = "Fetch returned no text content (got {kind})"
 """A 200 whose ``content`` is missing or structured -- Fetch's ``json`` format -- is not a page's text."""

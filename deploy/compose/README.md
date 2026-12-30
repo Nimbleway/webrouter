@@ -223,4 +223,5 @@ docker build -f packages/webrouter-gateway/Dockerfile -t webrouter-gateway:local
 
 `docker compose build` does the same, but Compose reads the whole file first, so
 `WEB_ROUTER_GATEWAY_MASTER_KEY` must be set, as above. The image runs as uid 10001, holds no browser, and installs both
-wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag.
+wheels from `uv.lock`. Set `WEB_ROUTER_GATEWAY_IMAGE` to run another tag. To build this image alone, name
+`migrate`, the service that builds it: `docker compose build gateway` builds nothing.
