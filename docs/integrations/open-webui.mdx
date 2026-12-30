@@ -22,7 +22,7 @@ made with it, including calls from other users' chats.
 - A model that can call tools.
 - No WebRouter account or provider key.
 
-This guide was tested with Open WebUI 0.14.3, tool 0.1.1 and WebRouter 0.20.0.
+This guide was tested with Open WebUI 0.14.3, tool 0.1.1 and WebRouter 0.21.0.
 
 ## Install
 
@@ -90,7 +90,8 @@ Open **Workspace > Tools** and choose the gear icon next to WebRouter. All setti
 ## Add your own key
 
 1. Enter the provider's name, such as `tavily`, in **Search Provider** or **Extract Provider**.
-   [Providers](/providers) lists the names, and which ones search or read pages.
+   [Vendor support](/providers) lists the names, and which ones search or read pages. That page and
+   WebRouter's error messages call providers vendors.
 2. Enter your key in the matching key setting and choose **Save**.
 
 A search key is not used for page reading. To use one provider for both, enter its name and key twice.
@@ -114,11 +115,12 @@ Most providers need a key once you name them, even those that WebRouter uses wit
 - If a tool that you already saved cannot load, Open WebUI switches it off, and later chats leave it out
   with no error. Fix the cause, then switch it on again under **Workspace > Tools**. If the first save
   failed, there is no tool yet, so save it again instead.
-- `No API key for provider` means that you named a provider without its key. Enter the key in the
-  tool's settings, not in the environment variable that the message names.
+- `No API key for vendor`, or `No API key for provider` before WebRouter 0.21.0, means that you named a
+  provider without its key. Enter the key in the tool's settings, not in the environment variable that
+  the message names.
 - `Choose a specific provider before setting its API key` means that a key has no provider next to it.
-- `Unknown provider` means that the name is not exact. Use the lowercase name, such as `you`, not
-  `You.com`.
+- `Unknown vendor`, or `Unknown provider` before WebRouter 0.21.0, means that the name is not exact. Use
+  the lowercase name, such as `you`, not `You.com`.
 - `does not serve this method` means that the provider cannot search, or cannot read pages.
 
 ## Credentials and data
