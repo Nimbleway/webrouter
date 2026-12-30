@@ -91,6 +91,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while on
 
 ### Security
 
+- A URL with a tab or line break hidden among the slashes after its scheme is refused by `url_policy="public_only"`, the MCP tools and the Gateway. It could hide the real host, so a loopback, private or cloud metadata address passed as public.
+- With `WEB_ROUTER_MCP_PRIVATE_URLS=on`, the MCP browser tools refuse a cloud metadata address inside an IPv4-mapped, NAT64 (`64:ff9b::/96`) or 6to4 IPv6 address, and the session's own debugging port under any `*.localhost` name. A URL with no host is refused too.
 - Browser snapshots mask password fields: `snapshot()` and the MCP `browser_snapshot` tool show `(hidden)` in place of what one holds. A field is masked while the page has it as a password field, and this is not a guarantee that a snapshot holds no password. Tested on Chromium. Some ordinary fields may read `(hidden)` too, and so does all text of a page or iframe that does not answer.
 - `url_policy="public_only"` now reads a non-ASCII host as a browser does: `faß.example` is checked as `xn--fa-hia.example`, the name connected to. A non-ASCII host a browser refuses, such as one with a misplaced joiner or a bidi violation, is refused as ambiguous, as is one with a character newer than the running Python's Unicode tables, so that answer can differ by Python version.
 
