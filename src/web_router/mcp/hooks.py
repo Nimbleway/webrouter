@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator, Mapping
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
@@ -80,7 +80,8 @@ class ToolChecks:
         if self._call is None:
             return failure_result(exc)
         try:  # the error text can quote a backend's reply
-            with self._checking():
+            # a fetch's error decides nothing about the result, so it must not hold back a fetch beside it
+            with nullcontext() if self._name == MCP_TOOL_FETCH_RAW else self._checking():
                 checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, {"error": error_text(exc)})
         except Exception as refused:  # a hook's own failure too
             handle = str(self._arguments.get("handle", ""))

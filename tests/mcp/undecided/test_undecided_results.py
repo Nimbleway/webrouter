@@ -77,6 +77,37 @@ async def test_a_result_with_its_decision_is_not_checked_again(judge: Judge, too
     assert judge.checked == ["extract", "fetch_raw"]
 
 
+async def test_a_refused_fetch_raw_does_not_hold_back_the_one_beside_it(judge: Judge, tools: WebRouterTools) -> None:
+    judge.down = False
+    handle = await extracted(tools)
+    fetching, fetch = await judge.holding(BODY, call_tool(tools, "fetch_raw", {"handle": handle}))
+    refusing, refusal = await judge.holding("try again", call_tool(tools, "fetch_raw", {"handle": handle}))
+    fetch.set()  # the first ends while the second's error is still being checked
+    fetched = await fetching
+    refusal.set()
+    assert (await refusing).is_error and BODY in str(fetched)
+
+
+async def test_fetch_raw_waits_for_the_check_of_a_poll_s_error(
+    judge: Judge, tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    judge.down, call = False, tools.call
+    handle = await extracted(tools)
+
+    async def failing(name: str, arguments: Any) -> Any:
+        if name == "research_status":
+            raise ValueError("the poll failed")
+        return await call(name, arguments)
+
+    monkeypatch.setattr(tools, "call", failing)
+    poll = call_tool(tools, "research_status", {"handle": handle})
+    polling, polled = await judge.holding("the poll failed", poll)
+    assert "try again shortly" in str(await call_tool(tools, "fetch_raw", {"handle": handle}))
+    polled.set()
+    await polling
+    assert BODY in str(await call_tool(tools, "fetch_raw", {"handle": handle}))
+
+
 @BOTH
 async def test_the_result_of_a_plan_is_checked_as_the_call_it_ran(
     judge: Judge, tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch, raw: Any, asked: dict[str, Any]
