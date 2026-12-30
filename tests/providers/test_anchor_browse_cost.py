@@ -9,6 +9,7 @@ figure 30 and 60 seconds later. The live check is in ``test_anchor_browse.py``.
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -32,8 +33,9 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     no_waiting,
     provider_on,
 )
-from web_router import Budget, SharedBudget, WebRouter
+from web_router import Budget, SharedBudget, SpendEntry, WebRouter
 from web_router.mcp.redaction import redact
+from web_router.mcp.shaping import shape_browse
 from web_router.types import BrowseRequest
 
 pytestmark = pytest.mark.usefixtures("no_waiting", "key")
@@ -60,12 +62,20 @@ async def test_the_async_path_reports_the_same_cost() -> None:
     assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
 
 
-def test_the_router_keeps_the_reported_cost_and_does_not_estimate_one() -> None:
+def test_the_reported_cost_reaches_the_routers_answer_its_spend_log_and_the_mcp_result() -> None:
+    """The router estimates a cost only where the answer states none, so the three read Anchor's figure."""
+    entries: list[SpendEntry] = []
     with WebRouter() as router:
+        router.log_spend(SimpleNamespace(record=entries.append))
         response = router.browse(TASK, provider=provider_on(Anchor()))
 
     assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
     assert response.elapsed_s is not None
+    assert [(entry.method, entry.provider, entry.cost_usd, entry.cost_source) for entry in entries] == [
+        ("browse", "anchor", pytest.approx(CHARGED), "reported")
+    ]
+    shown = shape_browse(response, "handle", budget=4000)
+    assert (shown["cost_usd"], shown["cost_source"]) == (pytest.approx(CHARGED, abs=1e-4), "reported")
 
 
 def test_a_budget_settles_the_task_at_what_anchor_charged_not_at_its_flat_estimate() -> None:
