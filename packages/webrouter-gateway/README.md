@@ -354,8 +354,9 @@ credential_sets:
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
   prints a warning naming each unset or empty `env:` variable a credential or a routing profile uses, then
-  serves anyway. Each call that uses a credential set holding that credential, or that runs on that profile,
-  fails with a 503 until `up` restarts with the variable set.
+  serves anyway. Each call that uses a credential set holding that credential fails with a 503 until `up`
+  restarts with the variable set. So does each call that profile routes, once `routing.external_routers`
+  is on.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is

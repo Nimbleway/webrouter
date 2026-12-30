@@ -85,5 +85,5 @@ def test_a_profiles_unset_variable_warns_naming_the_profile_and_a_file_reference
     warn_unset_variables(config.model_copy(update={"routing": Routing.model_validate({"profiles": profiles})}))
 
     blank, unset = capsys.readouterr().err.splitlines()
-    assert "GW_TEST_BLANK is not set or is empty" in blank and "routing profile blank " in blank
-    assert "GW_TEST_UNSET is not set or is empty" in unset and "routing profile unset " in unset
+    assert "GW_TEST_BLANK is not set or is empty" in blank and "routing profile blank has no key; set it" in blank
+    assert "GW_TEST_UNSET is not set or is empty" in unset and "routing profile unset has no key; set it" in unset

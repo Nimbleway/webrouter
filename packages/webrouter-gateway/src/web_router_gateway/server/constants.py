@@ -36,6 +36,6 @@ MSG_UNSET_VARIABLE = (
     "{owner} fails until up restarts with it set"
 )
 MSG_UNSET_PROFILE_VARIABLE = (
-    "warning: {name} is not set or is empty, so routing profile {owner} cannot run until up restarts with it set"
+    "warning: {name} is not set or is empty, so routing profile {owner} has no key; set it and restart up"
 )
 MSG_SERVING = "serving data on {data} and admin on {admin}, schema version {version}"
