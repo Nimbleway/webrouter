@@ -139,6 +139,9 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   you do not get the job. With no decision, or a hook that fails with an error of
   its own, you get the job without its answer, and a warning is logged.
   `job.state` is then `completed`, and the job's next poll asks the hooks again.
+- `submit_planned` waits 25 seconds for the check, and the MCP server's job tools
+  25 seconds past their wait for the run. You then get the job, or its handle,
+  without the answer. The check keeps running, and the next poll waits for it.
 - A refused answer raises the same `PolicyError` on every later poll. A
   submitted run is still charged and logged, since the backend did the work.
 - With no decision, the poll raises `PolicyUnavailableError` and the next poll

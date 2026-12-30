@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+from typing import Final
+
+from web_router.constants import MCP_RESEARCH_WAIT
+
 POLICY_PAGE_FIELD = "page_text"
 """Where an MCP browser tool's page text rides in the response a hook checks, as one item of its own."""
 POLICY_NO_REASON = "no reason given"
 POLICY_EVERY_PAGE_REMOVED = "every page was removed"
 POLICY_CHECK_CANCELLED = "the check was cancelled"
+
+JOB_CHECK_WAIT: Final = MCP_RESEARCH_WAIT
+"""Seconds an MCP job tool, and ``submit_planned``, wait for the hooks to check a finished run's answer.
+
+As long as the tools wait for the run itself, so the two together stay under the 60 seconds many MCP clients give a
+call. The check goes on after it, and the job's next poll waits for that same check.
+"""
 
 MSG_POLICY_BLOCKED = "Blocked by your organization's policy: {reason}. Don't retry or reword; tell the user."
 MSG_POLICY_REMOVED = "Removed by your organization's policy: {reason}"

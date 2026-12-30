@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import ExitStack
 from functools import partial
@@ -10,7 +11,7 @@ from typing import Any
 
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
-from web_router.constants_policy import LOG_POLICY_ANSWER_UNCHECKED
+from web_router.constants_policy import JOB_CHECK_WAIT, LOG_POLICY_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_policy import PolicyError
@@ -74,8 +75,9 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
         logged once when first seen. The policy hooks check the start as :meth:`run` does, and the answer before it
-        is returned or a poll shows it. An answer they gave no decision on, or failed on, is not returned: the job
-        is then ``completed``, and its next poll asks them again.
+        is returned or a poll shows it. An answer they gave no decision on, failed on, or are still checking after
+        ``JOB_CHECK_WAIT`` is not returned: the job is then ``completed``, and its next poll asks them again, or waits
+        for the check still running.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
@@ -109,10 +111,10 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         gated(job, self._hooks, checked)  # after the settlement: a refused answer was still billed
         if answer is not None and checked is not None:
             try:
-                answer = await job.aresult()
+                answer = await asyncio.wait_for(job.aresult(), JOB_CHECK_WAIT)  # the check goes on after it
             except PolicyError:
                 raise
-            except Exception as error:  # no decision, or a hook's own bug: the billed run's job must not be lost
+            except Exception as error:  # no decision (in time), or a hook's bug: the billed run's job must not be lost
                 _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
                 answer = None
         return job, answer, waited

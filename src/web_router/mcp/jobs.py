@@ -7,6 +7,7 @@ stops, and otherwise says it is still going once its wait runs out.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Any, overload
 
@@ -20,7 +21,7 @@ from web_router.constants import (
     MCP_TOOL_WAITS,
 )
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
-from web_router.constants_policy import LOG_POLICY_ANSWER_UNCHECKED, MCP_MSG_ANSWER_UNCHECKED
+from web_router.constants_policy import JOB_CHECK_WAIT, LOG_POLICY_ANSWER_UNCHECKED, MCP_MSG_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
 from web_router.exceptions_policy import PolicyError
 from web_router.mcp.shaping import shape_pending, shape_progress
@@ -80,16 +81,18 @@ async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchRespons
     """``job``'s answer, or ``None`` when its handle is what there is to show.
 
     That is one still going after ``wait`` seconds, and one that finished with an answer the router's own policy
-    hooks could not decide on: it is billed, so an error in place of its handle would have the model pay for another.
+    hooks could not decide on, or are still checking ``JOB_CHECK_WAIT`` seconds after that wait: it is billed, so an
+    error in place of its handle would have the model pay for another. The check goes on, and the next poll joins it.
     """
+    limit = None if job.gate is None else wait + JOB_CHECK_WAIT
     try:
-        return await job.aresult(timeout=wait)
+        return await asyncio.wait_for(job.aresult(timeout=wait), limit)
     except PolicyError:
         raise
     except Exception as error:
-        if job.unchecked:  # a timeout too: it is the hook's own, as the run is over
+        if job.unchecked:  # a timeout too: the run is over, so it is the check's
             _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
-        elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError)):
+        elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError, TimeoutError)):
             raise
         return None
 
