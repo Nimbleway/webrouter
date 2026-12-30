@@ -45,7 +45,8 @@ for as `text: true`. WebIQ is left out too: Browse takes `contentFormat: markdow
 simplified markup rather than the page as fetched, so `html` is refused. It reads WebIQ's own index, so a page WebIQ
 has not crawled comes back as a failure. Keenable is left out as well: its Fetch API has no format field and returns
 markdown alone, so `html` and `text` are refused. WebRouter asks it for up to 500,000 characters, since it otherwise
-cuts a page at 50,000. DeepSeek is left out too: its Fetch API returns markdown alone.
+cuts a page at 50,000. DeepSeek is left out too: its Fetch API returns markdown alone. So is Anchor: its Web Unlocker
+returns the page's rendered HTML alone, so `markdown` and `text` are refused.
 
 A backend that cannot produce the format you asked for **raises rather than
 returning a different one under the same name**, because code that pipes
@@ -61,6 +62,7 @@ WebRouter(VendorName.TAVILY).extract("https://example.com", format="html")
 `document.format` always says which representation `document.content` holds. Leave `format` unset and you get
 `markdown` from every backend that can return it, Nimble, Oxylabs and Bright Data included, whose own APIs default to
 HTML: an agent reading the page pays for every character. Exa, which returns only text, returns `text` and says so.
+Anchor, which returns only HTML, returns `html` and says so.
 Ask for `html` by name to get the markup. `auto` takes all three formats and sends each call only to a member that
 returns the one asked for.
 
@@ -121,6 +123,9 @@ same rule turns these into failures rather than documents:
   Required!" page, a "verify you are human" check.
 - **A login wall.** A page titled "Sign in" or "Login", one that asks you to sign
   in to view it, or one LinkedIn sent to its `/authwall`.
+
+Anchor reports no status for the page it fetched, so the first rule cannot apply to it: a site's own "not found" page
+comes back from `anchor` as a document.
 
 Each failure carries a `kind` and the page's `status_code`. A 404 or 410 is `target`, whatever the page shows: the
 site says the page is gone, every backend would read the same, so `auto` does not try another for that URL. Any other
