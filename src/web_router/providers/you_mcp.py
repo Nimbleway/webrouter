@@ -93,11 +93,11 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
             **{YOU_FRESHNESS_FIELD: mapped(YOU_RECENCY, request.recency)},
         )
         # Measured on the payload, since provider_options may have replaced the query.
-        # You.com counts what is left once it has stripped its operators, a run of whitespace as one space.
-        counted = YOU_MCP_UNCOUNTED.sub(r"\1", str(payload["query"]))
+        # You.com strips its operators and counts a run of whitespace as one space, but a quoted phrase as written.
+        counted = YOU_MCP_UNCOUNTED.sub(lambda match: match[1] or " ", str(payload["query"])).strip()
         check_query_size(
             self.name,
-            " ".join(counted.split()),
+            counted,
             chars=YOU_MCP_QUERY_MAX_CHARS,
             words=YOU_MCP_QUERY_MAX_WORDS,
             message=MSG_YOU_MCP_QUERY_TOO_LONG,

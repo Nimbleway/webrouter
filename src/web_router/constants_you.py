@@ -188,11 +188,11 @@ YOU_MCP_QUERY_MAX_WORDS = 50
 """The longest query ``you-search`` takes; a longer one is an error naming the limit. Checked keyless on 2026-12-24:
 it counts characters, not UTF-16 units (400 emoji answered, 401 did not), and each ``-site:`` with them."""
 
-YOU_MCP_UNCOUNTED = re.compile(r'("[^"]*(?:"|\Z))|(?<!\S)(?:site|lang|loc):\S*', re.IGNORECASE)
-"""The operators ``you-search`` strips before it counts, whatever their value, or a quoted phrase, in group 1.
+YOU_MCP_UNCOUNTED = re.compile(r'("[^"]*(?:"|\Z))|(?:(?<!\S)(?:site|lang|loc):\S*|\s)+', re.IGNORECASE)
+"""A quoted phrase, in group 1, or what ``you-search`` counts as one space: whitespace and the operators it strips.
 
-It leaves the operators inside a phrase, an unclosed one running to the end, and counts any form it does not strip:
-``-site:``, ``+site:`` and ``(site:``."""
+A phrase, an unclosed one running to the end, counts with its operators and each space between its words (spaces checked
+keyless on 2026-12-30). So does any operator form it does not strip: ``-site:``, ``+site:`` and ``(site:``."""
 
 YOU_MCP_ARGUMENTS = frozenset({"query", "count", YOU_FRESHNESS_FIELD})
 """Every argument ``you-search`` takes on the free endpoint, so the only ``provider_options`` that reach it."""

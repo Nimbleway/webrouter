@@ -58,6 +58,36 @@ def test_operators_the_tool_strips_do_not_count_toward_the_limit(provider: YouMc
     assert provider._build_payload(SearchRequest(query=fifty_words))["query"] == fifty_words
     indented = "a" + " " * 400 + "b"  # You.com counts a run of whitespace as one space
     assert provider._build_payload(SearchRequest(query=indented))["query"] == indented
+    after_phrase = f'"coffee beans"{" " * 400}roast'  # the phrase ends at its quote, and so does counting each space
+    assert provider._build_payload(SearchRequest(query=after_phrase))["query"] == after_phrase
+    mid_query = f"{'w' * 199} site:a.com {'w' * 200}"  # 400 with the operator and its spaces as one space
+    assert provider._build_payload(SearchRequest(query=mid_query))["query"] == mid_query
+
+
+@pytest.mark.parametrize(
+    ("fits", "over", "size"),
+    [
+        (f'"coffee{" " * 387}beans"', f'"coffee{" " * 388}beans"', "401 characters and 2 words"),
+        (f'"coffee{" " * 388}beans', f'"coffee{" " * 389}beans', "401 characters and 2 words"),
+        (f'"{" ".join(["w"] * 50)}"', f'"{" ".join(["w"] * 51)}"', "103 characters and 51 words"),
+        (f'"site:a.com{" w" * 49}"', f'"site:a.com{" w" * 50}"', "112 characters and 51 words"),
+    ],
+    ids=["spaces", "spaces-unclosed", "words", "words-with-operator"],
+)
+def test_spaces_inside_a_quoted_phrase_count(fits: str, over: str, size: str) -> None:
+    """You.com counts a phrase as written, closed or not, with the operators it strips elsewhere."""
+    sent: list[httpx.Request] = []
+    reply = {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "{}"}]}}
+    transport = httpx.MockTransport(lambda request: sent.append(request) or httpx.Response(200, json=reply))
+    provider = YouMcpProvider(transport=transport)
+
+    provider.search(SearchRequest(query=fits))
+    assert len(sent) == 1
+
+    with pytest.raises(ProviderError, match=size) as caught:
+        provider.search(SearchRequest(query=over))
+    assert caught.value.kind == "bad_request" and not caught.value.retryable
+    assert len(sent) == 1
 
 
 def test_operators_typed_in_the_query_do_not_count_either(
