@@ -98,7 +98,7 @@ async def test_a_job_tool_hands_back_the_handle_of_a_run_its_hooks_could_not_dec
     ran = await ok_on(tools, tool, provider="fake", **ask)
     assert ran["state"] == "completed" and "answer" not in ran
     assert "still going" not in ran["note"] and f"{tool}_status with handle {ran['handle']!r}" in ran["note"]
-    assert "SECRET" not in caplog.text + str(ran) and "its policy check ended in" in caplog.text
+    assert "SECRET" not in caplog.text + str(ran) and "no decision from its policy check yet" in caplog.text
     assert (await ok_on(tools, f"{tool}_status", handle=ran["handle"]))["answer"] == "filtered"
     assert (backends[tool].starts, hook.checks) == (1, 2)
 

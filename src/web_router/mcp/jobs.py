@@ -90,7 +90,7 @@ async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchRespons
     except PolicyError:
         raise
     except Exception as error:
-        if job.unchecked:  # a timeout too: the run is over, so it is the check's
+        if job.awaits_check:  # a timeout too: the run is over, so it is the check's
             _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
         elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError, TimeoutError)):
             raise
@@ -99,7 +99,7 @@ async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchRespons
 
 def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob, wait: float) -> dict[str, Any]:
     """The handle to a ``job`` of ``tool``'s that has no answer to show, and a note that says why it has none."""
-    note = MCP_MSG_ANSWER_UNCHECKED if job.unchecked else PENDING[tool]
+    note = MCP_MSG_ANSWER_UNCHECKED if job.awaits_check else PENDING[tool]
     handle = store.add(tool, job=job).handle
     return shape_pending(job, handle, wait=wait, note=note.replace("{tool}", tool))
 

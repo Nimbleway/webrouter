@@ -181,6 +181,6 @@ def test_a_job_polled_from_many_loops_keeps_none_of_the_closed_ones() -> None:
     for _ in range(5):
         with pytest.raises(PolicyUnavailableError):
             asyncio.run(job.astatus())
-        assert job.unchecked and not job.gate._tasks
+        assert job.awaits_check and not job.gate._tasks
     assert asyncio.run(job.astatus()).response.answer == "filtered"
-    assert not job.unchecked and not job.gate._tasks
+    assert not job.awaits_check and not job.gate._tasks

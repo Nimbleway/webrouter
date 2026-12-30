@@ -39,7 +39,7 @@ class _JobAnswer(Generic[_ProgressT]):
         self._progress = self._stamped(self._progress)
 
     @property
-    def unchecked(self) -> bool:
+    def awaits_check(self) -> bool:
         """Whether the run has finished with an answer that its gate has not passed: not one that brought none."""
         return self.gate is not None and self.gate.holding and cast(Any, self._progress).response is None
 

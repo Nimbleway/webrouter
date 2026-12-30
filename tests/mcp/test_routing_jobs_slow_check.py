@@ -18,6 +18,7 @@ from web_router.constants import MCP_RESEARCH_WAIT, MCP_TOOL_BROWSE, MCP_TOOL_RE
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.mcp import jobs
 from web_router.mcp.tools import WebRouterTools
+from web_router.providers.base import ResearchJob
 from web_router.registry import (
     register_browse_provider,
     register_research_provider,
@@ -72,6 +73,8 @@ async def test_a_check_that_does_not_end_leaves_the_handle_and_the_next_poll_wai
     for shown in (ran, polled):
         assert shown["state"] == "completed" and "answer" not in shown
         assert f"{status} with handle {ran['handle']!r}" in shown["note"]
+    for module in (jobs, client_plan_jobs):
+        monkeypatch.setattr(module, "JOB_CHECK_WAIT", 5)
     hook.go.set()
     assert (await ok_on(tools, status, handle=ran["handle"]))["answer"] == "filtered"
     assert (hook.checks, len(kept.entries)) == (1, 1)
@@ -85,6 +88,18 @@ async def test_a_check_that_outlasts_the_tool_s_wait_for_the_run_still_brings_th
     tools.research_wait = tools.browse_wait = 0.0
     asyncio.get_running_loop().call_later(0.2, hook.go.set)
     assert (await ok_on(tools, tool, **_ASKS[tool]))["answer"] == "filtered"
+
+
+async def test_a_run_that_ends_late_in_the_wait_leaves_its_check_the_full_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    _limit(monkeypatch, 1.0)
+    monkeypatch.setattr(FakeResearchProvider, "polls_before_done", 2)
+    monkeypatch.setattr(ResearchJob, "poll_interval", 0.7)
+    hook = Answers("filtered")
+    hook.go.clear()
+    tools, _ = _tools(MCP_TOOL_RESEARCH, hook)
+    tools.research_wait = 1.0
+    asyncio.get_running_loop().call_later(1.3, hook.go.set)  # past the check's time alone, inside both
+    assert (await ok_on(tools, MCP_TOOL_RESEARCH, provider="fake", query="q"))["answer"] == "filtered"
 
 
 async def test_a_status_request_that_outlasts_both_waits_leaves_the_handle_too(monkeypatch: pytest.MonkeyPatch) -> None:
