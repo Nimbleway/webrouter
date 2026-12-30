@@ -1,1 +1,0 @@
-Anchor browser sessions now take `headless` and `viewport`, sent as `browser.headless.active` and `browser.viewport`. Both, and `timeout` and `idle_timeout`, were checked against live Anchor sessions.
