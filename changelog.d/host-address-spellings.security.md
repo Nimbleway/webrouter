@@ -1,0 +1,1 @@
+With `WEB_ROUTER_MCP_PRIVATE_URLS=on`, the MCP browser tools refuse a cloud metadata address inside an IPv4-mapped, NAT64 (`64:ff9b::/96`) or 6to4 IPv6 address, and the session's own debugging port under any `*.localhost` name. A URL with no host is refused too.

@@ -15,6 +15,7 @@ import socket
 from web_router.constants_urls import (
     IPV4_COMPATIBLE_PREFIX,
     LEGACY_IPV4_PATTERN,
+    LOCALHOST_SUFFIX,
     LOOPBACK_NAMES,
     METADATA_HOSTS,
     NAT64_PREFIX,
@@ -83,16 +84,24 @@ def legacy_ipv4(host: str) -> ipaddress.IPv4Address | None:
 
 
 def is_loopback(host: str) -> bool:
-    """``localhost``, ``0.0.0.0``, or any loopback or unspecified address."""
+    """``localhost``, ``0.0.0.0``, or any loopback or unspecified address.
+
+    Any ``*.localhost`` name too: Chromium answers it with loopback itself, without asking DNS.
+    """
+    if host in LOOPBACK_NAMES or host.endswith(LOCALHOST_SUFFIX):
+        return True
     address = host_address(host)
-    return host in LOOPBACK_NAMES or (address is not None and (address.is_loopback or address.is_unspecified))
+    return address is not None and (address.is_loopback or address.is_unspecified)
 
 
 def is_metadata(host: str) -> bool:
-    """A cloud metadata endpoint by name, or any link-local address."""
+    """A cloud metadata endpoint by name or by address, or any link-local address."""
     address = host_address(host)
+    if address is None:
+        return host in METADATA_HOSTS
     # All of link-local, not only the one address: the metadata service answers on 169.254/16 on several clouds.
-    return host in METADATA_HOSTS or (address is not None and address.is_link_local)
+    # The listed addresses outside it are compared as addresses, since one address has many spellings.
+    return address.is_link_local or str(address) in METADATA_HOSTS
 
 
 def is_private(host: str) -> bool:
