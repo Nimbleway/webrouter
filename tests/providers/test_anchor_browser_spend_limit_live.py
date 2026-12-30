@@ -10,7 +10,6 @@ ends a session some seconds after its data passes the limit, so a burst costs wh
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import os
 from typing import Any
 
@@ -62,29 +61,38 @@ def _api() -> httpx.AsyncClient:
     return httpx.AsyncClient(base_url=ANCHOR_BASE_URL, headers=headers, timeout=30)
 
 
-async def _fetch_thirty_megabytes(cdp_url: str) -> None:
-    """Fetch the test file three times in a page of the session. Anchor may end the session under a fetch."""
+async def _fetch_thirty_megabytes(cdp_url: str) -> str | None:
+    """Fetch the test file three times in a page of the session, and say what stopped a fetch when one was.
+
+    Anchor may end the session under a fetch, which closes the page: the one failure expected here. It is handed
+    back, not dropped, so a fetch that failed for another reason shows in the test that then finds the session
+    still running. Connecting and opening the page are not expected to fail, so their errors are raised.
+    """
     from playwright.async_api import Error, async_playwright
 
     async with async_playwright() as playwright:
-        with contextlib.suppress(Error):
-            browser = await playwright.chromium.connect_over_cdp(cdp_url)
-            page = await browser.contexts[0].new_page()
-            await page.goto(FILES)
+        browser = await playwright.chromium.connect_over_cdp(cdp_url)
+        page = await browser.contexts[0].new_page()
+        await page.goto(FILES)
+        try:
             for _ in range(3):
                 await page.evaluate(FETCH, TEN_MEGABYTES)
+        except Error as error:
+            return f"{type(error).__name__}: {str(error).splitlines()[0]}"
+    return None
 
 
 async def test_live_a_session_under_a_cost_cap_is_ended_by_anchor_once_its_data_has_spent_the_price_held() -> None:
     async with AsyncWebRouter() as router, _api() as api:
         handle, held = await _opened(router)
         opened = (await api.get(ANCHOR_SESSION_PATH.format(session_id=handle.session_id))).json()["data"]
-        await _fetch_thirty_megabytes(handle.cdp_url)
+        stopped = await _fetch_thirty_megabytes(handle.cdp_url)
         ended = await _ended(api, handle.session_id)
         await handle.release()
 
     assert opened["configuration"]["session"][ANCHOR_CREDIT_LIMIT_FIELD] == pytest.approx(held)
-    assert ended["exit_reason"] == "credit_limit" and ended["duration"] < LIFETIME
+    assert ended["exit_reason"] == "credit_limit", f"what stopped the fetches, if anything did: {stopped}"
+    assert ended["duration"] < LIFETIME
     assert float(ended["credits_used"]) >= held, "the fee, the seconds and the data all counted"
 
 
