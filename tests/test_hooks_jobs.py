@@ -157,12 +157,13 @@ async def test_a_planned_jobs_checked_answer_times_the_whole_run() -> None:
 
 @pytest.mark.parametrize("end", [PolicyUnavailableError("down"), ValueError("a bug")])
 async def test_a_planned_job_whose_check_decides_nothing_is_returned_without_its_answer(
-    browser_use: list[str], end: Exception
+    browser_use: list[str], end: Exception, caplog: pytest.LogCaptureFixture
 ) -> None:
     router = AsyncWebRouter(hooks=[Answers(end, "filtered")])
     job, answer, _ = await router.submit_planned(await router.plan(PROMPT, tool="browse"), None, 5.0)
     assert (answer, job.state) == (None, "completed") and (await job.aresult()).answer == "filtered"
     assert len(browser_use) == 1, "the billed run is not lost"
+    assert type(end).__name__ in caplog.text and str(end) not in caplog.text
 
 
 @pytest.mark.usefixtures("browser_use")

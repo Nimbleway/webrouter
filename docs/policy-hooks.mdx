@@ -128,8 +128,8 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   on an event loop of its own, an `AsyncWebRouter`'s job included.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
   you do not get the job. With no decision, or a hook that fails with an error of
-  its own, you get the job without its answer: `job.state` is `completed`, and
-  the job's next poll asks the hooks again.
+  its own, you get the job without its answer, and a warning is logged.
+  `job.state` is then `completed`, and the job's next poll asks the hooks again.
 - A refused answer raises the same `PolicyError` on every later poll. A
   submitted run is still charged and logged, since the backend did the work.
 - With no decision, the poll raises `PolicyUnavailableError` and the next poll

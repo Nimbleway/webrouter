@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import ExitStack
 from functools import partial
 from time import monotonic
@@ -9,6 +10,7 @@ from typing import Any
 
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
+from web_router.constants_policy import LOG_POLICY_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.exceptions_policy import PolicyError
@@ -31,6 +33,8 @@ from web_router.routing.router_setup import RouterSetup
 from web_router.routing.submitted import answered_job, charged
 from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
 from web_router.types_decision import DecisionRecord
+
+_LOG = logging.getLogger(__name__)
 
 
 class PlanRun(RouterSetup):
@@ -106,7 +110,8 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
                 answer = (await job.aresult()).model_copy(update={"decision": answer.decision})
             except PolicyError:
                 raise
-            except Exception:  # no decision, or a hook's own bug: the run is billed, so its job must not be lost
+            except Exception as error:  # no decision, or a hook's own bug: the billed run's job must not be lost
+                _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
                 answer = None
         return job, answer, waited
 
