@@ -128,11 +128,13 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   checked with the arguments you repeat; the hook is not shown the job id.
 - `after_call` runs on the first `status()` or `result()` that sees the
   answer. It can be asked more than once about the same answer, such as when
-  polls from a thread and an event loop overlap; the first decision stands. Until it passes, `job.progress` has no `response`, even when the run
-  finished at once. That poll waits for the hook, past its own `timeout` too.
+  polls from a thread and an event loop overlap; the first decision stands.
+  Until it passes, `job.progress` has no `response`, even when the run finished
+  at once. That poll waits for the hook, past its own `timeout` too.
   A hook must not poll the job it is checking: it would wait for itself. For
   `await job.astatus()` or `await job.aresult()` it runs on your event loop, and
-  for `status()` or `result()` on one of its own.
+  for `status()` or `result()` on one of its own. Poll with the first two when
+  the hook uses an `AsyncWebRouter`.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
   you do not get the job. With no decision, or a hook that fails with an error of
   its own, you get the job without its answer, and a warning is logged.

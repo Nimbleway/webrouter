@@ -17,6 +17,7 @@ from web_router.constants import (
     MCP_TOOL_WAITS,
 )
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
+from web_router.constants_policy import MCP_MSG_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
 from web_router.mcp.shaping import shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
@@ -66,7 +67,9 @@ def shape_waited(
 ) -> dict[str, Any]:
     """Report progress and tell the caller whether it can keep polling a running job."""
     shaped = shape_progress(progress, handle)
-    if not progress.is_terminal:
+    if progress.state == "completed":  # with no answer: the router's hooks have not passed it
+        shaped["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=tool.removesuffix("_status"), handle=handle)
+    elif not progress.is_terminal:
         note = MCP_STATUS_TIME_UP if budget.time_up() else MCP_STATUS_STILL_RUNNING
         shaped["note"] = note.format(wait=wait, tool=tool, handle=handle)
     return shaped

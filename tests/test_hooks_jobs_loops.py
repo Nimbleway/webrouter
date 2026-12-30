@@ -13,6 +13,7 @@ import pytest
 
 from tests.hook_helpers import Refuser
 from tests.routing_remote_helpers import Canned, canned, loop_thread
+from tests.test_hooks_jobs_polls import Answers
 from web_router import AsyncWebRouter, PolicyError, PolicyUnavailableError, WebRouter
 
 WAIT_S = 5
@@ -154,3 +155,16 @@ async def test_a_refusal_is_kept_for_async_polls_without_asking_again() -> None:
         with pytest.raises(PolicyError):
             await asyncio.wait_for(poll(), WAIT_S)
     assert hook.checks == 1 and job.progress.response is None
+
+
+@pytest.mark.usefixtures("fake_research_provider")
+def test_polls_that_two_loops_take_in_turns_share_one_check_a_loop() -> None:
+    hook = Answers("filtered")
+    hook.go.clear()
+    job = WebRouter("fake", hooks=[hook]).submit_research("q")
+    with loop_thread() as first, loop_thread() as second:
+        polls = [asyncio.run_coroutine_threadsafe(job.astatus(), loop) for loop in (first, second) * 3]
+        on(first, asyncio.sleep(0.05))
+        hook.go.set()
+        assert [poll.result(WAIT_S).response.answer for poll in polls] == ["filtered"] * 6
+    assert hook.checks == 2

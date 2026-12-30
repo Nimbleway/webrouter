@@ -1,4 +1,4 @@
-"""A job's one policy check when its polls overlap, repeat, are cancelled or get no decision. Offline: the fakes."""
+"""A job's policy check when its polls overlap, repeat, are cancelled or get no decision. Offline: the fakes."""
 
 from __future__ import annotations
 

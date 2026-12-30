@@ -1,4 +1,4 @@
-"""Policy hooks on a job: its start or reattach checked as a call is, and its answer checked once, whoever polls."""
+"""Policy hooks on a job: its start or reattach checked as a call is, its answer before any poll shows it."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class JobGate:
         self._answered: Any = None  # the progress that brought the answer, unchecked: never shown
         self._decided: _Outcome | None = None  # kept for every poll: the answer that passed, or the refusal
         self._check: Future[_Outcome] | None = None  # the sync polls' last check
-        self._task: asyncio.Task[_Outcome] | None = None  # the last one an async poll started, on its own loop
+        self._tasks: dict[asyncio.AbstractEventLoop, asyncio.Task[_Outcome]] = {}  # the async polls', by their loop
         self._lock = threading.Lock()
 
     def held(self, progress: Any) -> Any:
@@ -72,9 +72,10 @@ class JobGate:
             return progress
         if self._decided is not None:
             return self._shown(self._decided)
-        task, loop = self._task, asyncio.get_running_loop()
-        if task is None or task.done() or task.get_loop() is not loop:
-            task = self._task = loop.create_task(self._outcome())
+        loop = asyncio.get_running_loop()
+        task = self._tasks.get(loop)
+        if task is None or task.done():
+            task = self._tasks[loop] = loop.create_task(self._outcome())
         return self._shown(await asyncio.shield(task))
 
     async def _outcome(self) -> _Outcome:
