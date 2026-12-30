@@ -24,6 +24,7 @@ from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUT
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.routing.fallback import FallbackRouter
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router_gateway.constants import (
     HIDDEN,
@@ -33,8 +34,10 @@ from web_router_gateway.constants import (
     MSG_PROFILE_NO_SECRET,
     MSG_PROFILE_SECRET_UNUSED,
     MSG_PROFILE_TWO_KEYED,
+    MSG_PROFILE_UNASKED,
     MSG_PROFILE_UNBUILT,
     MSG_PROFILE_UNPRICED,
+    ROUTED_METHODS,
 )
 from web_router_gateway.constants_providers import PROFILE_AUTO
 
@@ -61,7 +64,7 @@ _UNREADABLE = ""  # a member the Gateway cannot read: not local, not keyed, and 
 _KEY = "api_key"
 _HIDDEN_FROM = 6  # a value this long or longer is hidden: a shorter one would hit the reason's own words
 _OPTION_SHAPE = re.compile(r"(?=.{1,24}$)[a-z]+(?:_[a-z]+)*")  # an option name stays readable: short snake_case
-_PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router once at load; nothing is sent
+_PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router with at load; nothing is sent
 
 
 def profile_problem(
@@ -77,12 +80,22 @@ def profile_problem(
     if problem is not None:
         return problem
     try:  # attached to a client as each call is, which connects to nothing: a bad router or option fails here
-        with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
-            pass
+        asked_on = _asked_on(**router_arguments(router, options, _PLACEHOLDER))
     except (ConfigurationError, ValueError, TypeError) as error:  # a plugin's own reason may quote a value bare
         written: JsonValue = options if router in BUILT_IN else list[JsonValue]([router, options])
         return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), written).replace("{", "{{").replace("}", "}}")
-    return None
+    return None if asked_on & ROUTED_METHODS else MSG_PROFILE_UNASKED
+
+
+def _asked_on(router: str, router_config: dict[str, Any]) -> frozenset[str]:
+    """The methods ``router`` is asked on once attached to a client: for a fallback, those a member is asked on too."""
+    with WebRouter(use_environment=False, router=router, router_config=router_config) as client:
+        asked_on: frozenset[str] = client._route_tools  # built inside the client, so it reads no environment
+        built = client._owned_router  # read, not built again: a plugin may use up the options it is given
+        if router == FALLBACK_ROUTER_NAME and not registered(router) and isinstance(built, FallbackRouter):
+            # its own list may name a method every member skips
+            asked_on &= frozenset[str]().union(*(member.tools for member in built._members))
+    return asked_on
 
 
 def _hidden(reason: str, written: JsonValue) -> str:

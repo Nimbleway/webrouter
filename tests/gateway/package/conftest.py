@@ -30,7 +30,7 @@ lanes:
   - { id: live, sets: [{ set: default }] }
   - { id: bulk, sets: [{ set: bulk }] }
 routing:
-  profiles: [{ id: local, router: data-driven }]
+  profiles: [{ id: local, router: cheapest_first }]
 policy:
   default:
     methods: [search, extract, answer, live_data, research]
