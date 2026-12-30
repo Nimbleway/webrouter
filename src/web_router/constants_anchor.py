@@ -158,6 +158,14 @@ task cost. Seen live on 2026-12-30: ``"0.00000"`` while the session still ran, t
 once after the session was ended, and the same figure 60 seconds later.
 """
 
+ANCHOR_SESSION_PARAM = "sessionId"
+"""The query parameter that runs a task in a session that exists, where Anchor otherwise opens one for it.
+
+No option sets it: ``provider_options`` reaches the body. A caller can still put it on every request, through
+the client's ``params``. Such a session's ``credits_used`` covers whatever else ran in it, so it does not say
+what one task cost; Anchor's pricing page says to give a task a session of its own to measure it.
+"""
+
 ANCHOR_CREDITS_PATTERN = r"[0-9]+(\.[0-9]+)?"
 """A figure as Anchor states it: plain decimal text, the whole of the value. ``float()`` reads more than that
 -- digit separators (``"1_000"``), an exponent, a sign, spaces, other scripts' digits -- and none of it is a
@@ -209,6 +217,11 @@ MSG_ANCHOR_SESSION_NO_CREDITS = "the reply has no credits_used, so it is no sess
 MSG_ANCHOR_CREDITS_NOT_A_COST = "the reply's credits_used is not a figure above zero"
 """The same, for a figure that is not what a task cost: zero, which a session reads while it runs, or no plain
 decimal. None of the three quotes the reply, which can name the account's key."""
+
+MSG_ANCHOR_SESSION_NOT_THE_TASKS = (
+    "the task ran in a session named by sessionId, which is charged for all that ran in it"
+)
+"""The same, for a task a client started in a session of its caller's: see :data:`ANCHOR_SESSION_PARAM`."""
 
 MSG_ANCHOR_HTTP_FAILURE = "{error}, HTTP {status}"
 """What the two logs name for a failure that has an HTTP status: the error's type, then the status. A failure

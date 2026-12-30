@@ -28,6 +28,7 @@ from web_router.constants_anchor import (
     ANCHOR_BROWSE_FIELDS,
     ANCHOR_CREDITS_FIELD,
     ANCHOR_CREDITS_PATTERN,
+    ANCHOR_SESSION_PARAM,
     ANCHOR_SESSION_PATH,
     ANCHOR_TASK_PATH,
     ANCHOR_TASK_STATES,
@@ -39,6 +40,7 @@ from web_router.constants_anchor import (
     MSG_ANCHOR_HTTP_FAILURE,
     MSG_ANCHOR_SESSION_NO_CREDITS,
     MSG_ANCHOR_SESSION_NOT_AN_OBJECT,
+    MSG_ANCHOR_SESSION_NOT_THE_TASKS,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._cost import stated_cost
@@ -77,10 +79,12 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     an answer is never lost for it, and waits for it only as long as the base
     class lets an answer wait for a call it can go without (:meth:`_optional`).
     So an answer whose session could not be read in that time states no cost.
-    A task that failed or was cancelled has no answer to carry one. The session
-    itself is not added to ``raw``: it names the account's key, and its own id
-    under a plain ``id``, which nothing that shows ``raw`` to a model would
-    take out.
+    A task that failed or was cancelled has no answer to carry one. Nor does a
+    task the client ran in a session of its caller's, through a ``sessionId``
+    in its ``params``: that session is charged for whatever else ran in it. The
+    session itself is not added to ``raw``: it names the account's key, and its
+    own id under a plain ``id``, which nothing that shows ``raw`` to a model
+    would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -106,6 +110,8 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         # Tasks this provider stopped by ending their session. Anchor reports
         # such a task as an error like any other, so only this tells the two apart.
         self._cancelled: set[str] = set()
+        # Whether Anchor opens a session for each task, so that what the session cost is what the task cost.
+        self._own_sessions = ANCHOR_SESSION_PARAM not in httpx.QueryParams(self._client_kwargs.get("params"))
 
     def _start(self, request: BrowseRequest) -> BrowseProgress:
         return self._started(self._post(self.start_path, self._build_payload(request)))
@@ -118,7 +124,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
         # The session is ended whatever became of the task; only an answer has a cost to carry.
-        if session and self._end(session) and progress.response is not None:
+        if session and self._end(session) and progress.response is not None and self._is_the_tasks(session):
             return _costed(progress, self._read(session))
         return progress
 
@@ -126,7 +132,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
-        if session and await self._aend(session) and progress.response is not None:
+        if session and await self._aend(session) and progress.response is not None and self._is_the_tasks(session):
             return _costed(progress, await self._aread(session))
         return progress
 
@@ -146,6 +152,12 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
         return True
+
+    def _is_the_tasks(self, session: str) -> bool:
+        """Whether ``session`` was opened for its task alone, so that its charge is the task's; a debug log if not."""
+        if not self._own_sessions:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, MSG_ANCHOR_SESSION_NOT_THE_TASKS)
+        return self._own_sessions
 
     def _read(self, session: str) -> dict[str, Any]:
         """What the ended session says its task cost, as an answer's cost fields; none when it cannot be read.

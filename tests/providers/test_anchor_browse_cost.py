@@ -36,6 +36,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
 from web_router import Budget, SharedBudget, SpendEntry, WebRouter
 from web_router.mcp.redaction import redact
 from web_router.mcp.shaping import shape_browse
+from web_router.providers.anchor_browse import AnchorBrowseProvider
 from web_router.types import BrowseRequest
 
 pytestmark = pytest.mark.usefixtures("no_waiting", "key")
@@ -216,6 +217,43 @@ def test_no_wait_of_the_request_that_reads_the_session_is_given_longer_than_the_
 
     given = dict(zip(api.calls, api.waits, strict=True))
     assert most - 0.5 <= given[READ_SESSION] <= most, "half a second of room for a slow machine, none the other way"
+
+
+SESSION_OF_THE_CALLERS: dict[str, Any] = {
+    "a-mapping": {"sessionId": SESSION},
+    "a-query-string": f"sessionId={SESSION}",
+    "pairs": [("sessionId", SESSION)],
+}
+"""The forms httpx takes a client's ``params`` in, each naming a session for every task to run in."""
+
+
+@pytest.mark.parametrize("params", SESSION_OF_THE_CALLERS.values(), ids=SESSION_OF_THE_CALLERS.keys())
+def test_a_task_run_in_a_session_of_the_callers_reports_no_cost(params: Any, caplog: pytest.LogCaptureFixture) -> None:
+    """Such a session is charged for whatever else ran in it, so its charge is not what this task cost.
+
+    Anchor's pricing page says to give a task a session of its own to measure it. A budget then keeps its own
+    figure for the call. The session is still ended, as any task's is, and not read.
+    """
+    api = Anchor()
+    provider = AnchorBrowseProvider(transport=httpx.MockTransport(api), params=params)
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider.browse(BrowseRequest(task=TASK))
+
+    assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"], "started, polled and ended: not read"
+    assert all(f"sessionId={SESSION}" in path for _, path in api.calls)
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "the task ran in a session named by sessionId" in caplog.text
+
+
+async def test_a_task_run_in_a_session_of_the_callers_reports_no_cost_on_the_async_path() -> None:
+    api = Anchor()
+    provider = AnchorBrowseProvider(transport=httpx.MockTransport(api), params={"sessionId": SESSION})
+
+    response = await provider.abrowse(BrowseRequest(task=TASK))
+
+    assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"]
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
 
 
 def test_a_wait_with_time_left_reads_the_cost() -> None:
