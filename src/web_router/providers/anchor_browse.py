@@ -85,9 +85,10 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     task this provider did not start in a session Anchor opened for it -- one
     started elsewhere and picked up by its id, or one sent into a session of
     the caller's -- because that session may be charged for more than the
-    task. The session itself is not added to ``raw``: it names the account's
-    key, and its own id under a plain ``id``, which nothing that shows ``raw``
-    to a model would take out.
+    task. What a start knew is kept until the task is seen to be over, so a
+    task asked for again after that states no cost either. The session itself
+    is not added to ``raw``: it names the account's key, and its own id under
+    a plain ``id``, which nothing that shows ``raw`` to a model would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -113,10 +114,10 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         # Tasks this provider stopped by ending their session. Anchor reports
         # such a task as an error like any other, so only this tells the two apart.
         self._cancelled: set[str] = set()
-        # Tasks this provider started in a session Anchor opened for them, so that what the
-        # session was charged is what the task cost. Any other id -- one sent into a session
-        # of the caller's, or one started elsewhere -- states no cost, because its session
-        # may be charged for more than the task.
+        # Tasks this provider started in a session Anchor opened for them, and has not yet
+        # seen to be over: what such a session was charged is what the task cost. Any other
+        # id -- one sent into a session of the caller's, or one started elsewhere -- states
+        # no cost, because its session may be charged for more than the task.
         self._own_sessions: set[str] = set()
 
     def _start(self, request: BrowseRequest) -> BrowseProgress:
@@ -128,17 +129,21 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _fetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
-        session = None if progress.state == "running" else self._ended_session(task)
-        # The session is ended whatever became of the task; only an answer has a cost to carry.
-        if session and self._end(session) and progress.response is not None and self._own(job_id, session):
+        if progress.state == "running":
+            return progress
+        # Over. The session is ended whatever became of the task; only an answer has a cost to carry.
+        own, session = self._let_go(job_id), self._ended_session(task)
+        if session and self._end(session) and progress.response is not None and self._measured(own, session):
             return _costed(progress, self._read(session))
         return progress
 
     async def _afetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
-        session = None if progress.state == "running" else self._ended_session(task)
-        if session and await self._aend(session) and progress.response is not None and self._own(job_id, session):
+        if progress.state == "running":
+            return progress
+        own, session = self._let_go(job_id), self._ended_session(task)
+        if session and await self._aend(session) and progress.response is not None and self._measured(own, session):
             return _costed(progress, await self._aread(session))
         return progress
 
@@ -159,10 +164,18 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             return False
         return True
 
-    def _own(self, job_id: str, session: str) -> bool:
-        """Whether this provider started ``job_id`` in a session Anchor opened for it, so that what ``session``
-        was charged is what the task cost; a debug log if not."""
+    def _let_go(self, job_id: str) -> bool:
+        """Whether this provider started ``job_id`` in a session Anchor opened for it, asked as the task is over.
+
+        The record of that start is let go here. So a provider that lives on holds the tasks still going, not
+        every task it ever ran, and asked again for the same task this says no.
+        """
         own = job_id in self._own_sessions
+        self._own_sessions.discard(job_id)
+        return own
+
+    def _measured(self, own: bool, session: str) -> bool:
+        """``own``, with a debug log where it is not: what ``session`` was charged is then not read as a cost."""
         if not own:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, MSG_ANCHOR_SESSION_NOT_THE_TASKS)
         return own
@@ -199,6 +212,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             return False
         self._call("DELETE", self._session(str(session_id)))
         self._cancelled.add(job_id)
+        self._own_sessions.discard(job_id)  # no answer will come of it, so no cost to read
         return True
 
     async def _acancel(self, job_id: str) -> bool:
@@ -208,6 +222,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
             return False
         await self._acall("DELETE", self._session(str(session_id)))
         self._cancelled.add(job_id)
+        self._own_sessions.discard(job_id)
         return True
 
     def _build_payload(self, request: BrowseRequest) -> dict[str, Any]:

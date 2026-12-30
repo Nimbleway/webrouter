@@ -16,6 +16,7 @@ import pytest
 
 from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     ANSWERED,
+    BAD_MODEL,
     END_SESSION,
     ENDED_SESSION,
     POLL_CALL,
@@ -31,6 +32,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     no_waiting,
     provider_on,
 )
+from web_router.exceptions import ProviderError
 from web_router.providers.anchor_browse import AnchorBrowseProvider
 from web_router.types import BrowseRequest
 
@@ -56,7 +58,7 @@ def test_a_task_started_elsewhere_and_picked_up_by_its_id_reports_no_cost(caplog
 
     assert api.calls == [POLL_CALL, END_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
-    assert "this provider did not start the task in a session Anchor opened for it" in caplog.text
+    assert "this provider holds no record of starting the task in a session Anchor opened for it" in caplog.text
 
 
 async def test_a_task_started_elsewhere_reports_no_cost_on_the_async_path() -> None:
@@ -129,6 +131,50 @@ def test_the_parameter_is_read_off_the_request_that_started_the_task_whatever_pu
 
     assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"]
     assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+# -- What a start knew is kept until the task is seen to be over ----------------
+
+
+def test_a_task_seen_to_be_over_is_let_go_of_and_states_no_cost_when_asked_for_again() -> None:
+    """A provider that lives on holds the tasks still going, not every task it ever ran."""
+    api = Anchor()
+    provider = provider_on(api)
+
+    first = provider.browse(BrowseRequest(task=TASK))
+    assert first.cost_source == "reported"
+    assert provider._own_sessions == set()
+
+    again = provider.reattach(BrowseRequest(task=TASK), WORKFLOW).result()
+
+    assert api.calls[-2:] == [POLL_CALL, END_SESSION], "ended again, which Anchor allows, and not read"
+    assert (again.answer, again.cost_usd, again.cost_source) == NO_COST
+
+
+def test_a_task_still_going_is_held() -> None:
+    provider = provider_on(Anchor(polled=[RUNNING]))
+
+    provider.submit(BrowseRequest(task=TASK)).status()
+
+    assert provider._own_sessions == {WORKFLOW}
+
+
+def test_a_failed_task_is_let_go_of() -> None:
+    provider = provider_on(Anchor(polled=[BAD_MODEL]))
+
+    with pytest.raises(ProviderError):
+        provider.browse(BrowseRequest(task=TASK))
+
+    assert provider._own_sessions == set()
+
+
+def test_a_cancelled_task_is_let_go_of() -> None:
+    """No answer will come of it, so there is no cost to read, whether or not it is asked about again."""
+    provider = provider_on(Anchor(polled=[RUNNING]))
+    job = provider.submit(BrowseRequest(task=TASK))
+
+    assert job.cancel() is True
+    assert provider._own_sessions == set()
 
 
 # -- The record that is read ----------------------------------------------------

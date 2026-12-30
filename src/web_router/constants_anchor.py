@@ -225,9 +225,12 @@ decimal. None of the three quotes the reply, which can name the account's key.""
 MSG_ANCHOR_SESSION_ANOTHER = "the reply names another session, or none"
 """The same, for a record whose id is not that of the session asked for: its charge is not this task's."""
 
-MSG_ANCHOR_SESSION_NOT_THE_TASKS = "this provider did not start the task in a session Anchor opened for it"
+MSG_ANCHOR_SESSION_NOT_THE_TASKS = (
+    "this provider holds no record of starting the task in a session Anchor opened for it"
+)
 """Why a session is not read at all: its task was started elsewhere, or sent into a session of the caller's
-(:data:`ANCHOR_SESSION_PARAM`), so the session may be charged for more than the task."""
+(:data:`ANCHOR_SESSION_PARAM`), so the session may be charged for more than the task. Or the task was seen to
+be over before, and the record of its start let go then."""
 
 MSG_ANCHOR_HTTP_FAILURE = "{error}, HTTP {status}"
 """What the two logs name for a failure that has an HTTP status: the error's type, then the status. A failure
