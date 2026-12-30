@@ -33,6 +33,9 @@ MSG_SAME_SOCKET = (
 )
 MSG_UNSET_VARIABLE = (
     "warning: {name} is not set or is empty, so every call that leases a credential set holding credential "
-    "{credential} fails until up restarts with it set"
+    "{owner} fails until up restarts with it set"
+)
+MSG_UNSET_PROFILE_VARIABLE = (
+    "warning: {name} is not set or is empty, so routing profile {owner} cannot run until up restarts with it set"
 )
 MSG_SERVING = "serving data on {data} and admin on {admin}, schema version {version}"

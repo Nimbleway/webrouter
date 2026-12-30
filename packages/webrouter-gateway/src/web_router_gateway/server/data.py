@@ -1,9 +1,10 @@
 """The data listener's REST plane for ``up``: a router pool, a claim store and the app over them.
 
 :func:`open_data_plane` runs before any socket is bound, so a proxy or CA the routers cannot use, or stored
-credentials the master key cannot open, stops the command before anything listens. A set's ``env:`` secret is read
-only when a call leases the set, so an unset one fails each call that leases that set, not the command; ``up`` names
-each unset one on stderr as it starts, so the operator learns of it before the first call fails. The app
+credentials the master key cannot open, stops the command before anything listens. An ``env:`` secret is read
+only when a call needs it, so an unset one fails each call that leases its set or runs on its routing profile, not the
+command; ``up`` names each unset one on stderr as it starts, so the operator learns of it before the first call fails.
+The app
 resolves each client's address before key authentication, so a key restricted to address ranges is checked against the
 real client behind a trusted proxy.
 """
@@ -28,7 +29,7 @@ from web_router_gateway.execution import Executor
 from web_router_gateway.providers import LoopCloser, RouterPool, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.secrets import master_key
-from web_router_gateway.server.constants import MSG_UNSET_VARIABLE
+from web_router_gateway.server.constants import MSG_UNSET_PROFILE_VARIABLE, MSG_UNSET_VARIABLE
 
 
 @dataclass(frozen=True)
@@ -66,13 +67,18 @@ def request_digester(config: GatewayConfig) -> RequestDigester:
 
 
 def warn_unset_variables(config: GatewayConfig) -> None:
-    """Print one stderr line per unset or blank ``env:`` variable, naming it and its credential, never a value."""
+    """Print one stderr line per unset or blank ``env:`` variable of each credential and routing profile, naming both.
+
+    No line holds a value.
+    """
     references = {
-        (credential.id, reference.removeprefix(REF_ENV))
+        (MSG_UNSET_VARIABLE, credential.id, reference)
         for credential in config.credentials
         for reference in credential.values.values()
-        if reference.startswith(REF_ENV)
     }
-    for credential, name in sorted(references):
-        if not os.environ.get(name, "").strip():
-            print(f"{PROG}: {MSG_UNSET_VARIABLE.format(name=name, credential=credential)}", file=sys.stderr, flush=True)
+    profiles = config.routing.profiles
+    references |= {(MSG_UNSET_PROFILE_VARIABLE, one.id, one.secret) for one in profiles if one.secret is not None}
+    for warning, owner, reference in sorted(references):
+        name = reference.removeprefix(REF_ENV)
+        if reference.startswith(REF_ENV) and not os.environ.get(name, "").strip():
+            print(f"{PROG}: {warning.format(name=name, owner=owner)}", file=sys.stderr, flush=True)

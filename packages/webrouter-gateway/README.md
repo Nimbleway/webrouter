@@ -353,9 +353,9 @@ credential_sets:
   `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
-  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
-  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
-  the variable set.
+  prints a warning naming each unset or empty `env:` variable a credential or a routing profile uses, then
+  serves anyway. Each call that uses a credential set holding that credential, or that runs on that profile,
+  fails with a 503 until `up` restarts with the variable set.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -584,9 +584,10 @@ teams:
   `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
   can hold only one such router, and a `fallback` member cannot itself be a `fallback`. In a `fallback`, only
   that member is given the key. A profile with no such router cannot have a `secret`.
-- **The key is read on every call.** When it cannot be read, the call fails with
-  `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
-  with the new key, and calls already running finish on the old one.
+- **The key is read on every call.** With the switch on, a call the profile routes fails with
+  `credentials_unavailable` (503) before anything is sent when the key cannot be read, or when it holds a space
+  or a character that is not visible ASCII. The log names the profile. When the key changes, new calls run on a
+  router with the new key, and calls already running finish on the old one.
 
 ### Client addresses
 

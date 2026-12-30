@@ -8,7 +8,7 @@ nothing from the process environment.
 from __future__ import annotations
 
 from web_router_gateway.providers.credentials import CredentialResolver, ResolvedSet
-from web_router_gateway.providers.errors import CredentialError, PoolClosedError, PoolFullError
+from web_router_gateway.providers.errors import CredentialError, PoolClosedError, PoolFullError, ProfileSecretError
 from web_router_gateway.providers.factory import LoopCloser, gateway_pool
 from web_router_gateway.providers.keys import PoolKey, Route
 from web_router_gateway.providers.pool import RouterPool
@@ -20,6 +20,7 @@ __all__ = [
     "PoolClosedError",
     "PoolFullError",
     "PoolKey",
+    "ProfileSecretError",
     "ResolvedSet",
     "Route",
     "RouterPool",
