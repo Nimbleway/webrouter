@@ -23,6 +23,7 @@ from web_router import AsyncWebRouter
 from web_router.routing import PriceSnapshot, attempt_hooks, price_snapshot
 from web_router_gateway.auth import Principal
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.constants_providers import MSG_PROFILE_SECRET_REFUSED
 from web_router_gateway.execution.attempt_holds import AttemptHolds, renew_holds
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.dispatch import Call, Dispatched, Sent, dispatch
@@ -33,7 +34,7 @@ from web_router_gateway.execution.hold import grow_hold, reserve_hold
 from web_router_gateway.execution.masking import masked
 from web_router_gateway.execution.settlement import Settled, charged_micros, give_back_crashed, release_quietly
 from web_router_gateway.periodic import every
-from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, RouterPool
+from web_router_gateway.providers import CredentialError, PoolClosedError, PoolFullError, ProfileSecretError, RouterPool
 from web_router_gateway.requests import ClaimError, ClaimStore, NotSent, paid_call
 
 log = logging.getLogger(__name__)
@@ -164,6 +165,11 @@ class Executor:
         async with contextlib.AsyncExitStack() as stack:
             try:
                 router = await stack.enter_async_context(self._pool.lease_async(grant.route(provider)))
+            except ProfileSecretError as error:
+                log.warning("routing profile %s cannot be used: %s", error.profile_id, error)
+                raise ExecutionError(
+                    ExecutionCode.CREDENTIALS_UNAVAILABLE, message=MSG_PROFILE_SECRET_REFUSED
+                ) from error
             except CredentialError as error:
                 log.warning("credential set %s cannot be used: check its credentials and secrets", grant.credential_set)
                 raise ExecutionError(ExecutionCode.CREDENTIALS_UNAVAILABLE) from error

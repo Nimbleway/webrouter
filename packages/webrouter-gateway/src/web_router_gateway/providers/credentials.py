@@ -118,7 +118,8 @@ class CredentialResolver:
         for profile_id, reference in sorted(self._routing.items()):
             with contextlib.suppress(GatewayConfigError):
                 keys[profile_id] = resolve(reference, self._environ).get_secret_value()
-            digest.update(f"\0routing\0{profile_id}\0{keys.get(profile_id, '')}".encode())
+            # surrogatepass: a variable's byte that is not UTF-8 must fail this profile's router, not every lease
+            digest.update(f"\0routing\0{profile_id}\0{keys.get(profile_id, '')}".encode(errors="surrogatepass"))
         return keys
 
     def _read(self, credential: Credential) -> dict[str, str]:

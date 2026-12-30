@@ -53,7 +53,6 @@ def _fallback(*members: Any) -> dict[str, Any]:
 LOCAL = [
     {"router": "optimize_for", "options": {"optimize_for": "cost"}},
     {"router": "preferred", "options": {"prefer": "cheap"}},
-    {"router": "data-driven"},
     {"router": "fallback", "options": {"routers": ["rules", {"name": "preferred", "prefer": "cheap"}]}},
 ]
 NETWORK = [REMOTE, {"router": "acme-plugin"}, _fallback("rules", {"name": "remote", "url": URL}) | {"secret": SECRET}]

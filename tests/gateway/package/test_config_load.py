@@ -21,7 +21,7 @@ def test_the_design_example_loads_with_every_section(write_config: WriteConfig) 
     assert [lane.id for lane in config.lanes] == ["live", "bulk"]
     assert config.teams[0].budgets[0].limit_usd == 200
     assert config.credentials[2].values["api_key"] == "file:/run/secrets/nimble_bulk"
-    assert config.routing.profiles[0].router == "data-driven"
+    assert config.routing.profiles[0].router == "cheapest_first"
 
 
 def test_no_file_means_loopback_defaults_and_nothing_locked() -> None:
@@ -155,7 +155,10 @@ _SETS = _CREDENTIALS + "credential_sets: [{id: s, members: [c]}, {id: s2, member
             "credential_sets: duplicate id 's'",
         ),
         (_SETS + "lanes: [{id: l, sets: [{set: s}]}, {id: l, sets: [{set: s}]}]\n", "lanes: duplicate id 'l'"),
-        ("routing: {profiles: [{id: p, router: rules}, {id: p, router: rules}]}\n", "duplicate id 'p'"),
+        (
+            "routing: {profiles: [{id: p, router: cheapest_first}, {id: p, router: cheapest_first}]}\n",
+            "duplicate id 'p'",
+        ),
         ("lanes: [{id: l, sets: []}]\n", "lanes.0.sets"),
         ("credentials: [{id: c, vendor: v, values: {}}]\n", "credentials.0: give a credential either values"),
         ("teams: [{id: Has Spaces}]\n", "teams.0.id"),

@@ -70,13 +70,16 @@ RETRYABLE = frozenset(
 
 
 class ExecutionError(Exception):
-    """A paid call the Gateway refused or could not finish; ``headers`` carries Retry-After when one applies."""
+    """A paid call the Gateway refused or could not finish; ``headers`` carries Retry-After when one applies.
 
-    def __init__(self, code: ExecutionCode, *, retry_after: int | None = None) -> None:
-        super().__init__(MESSAGES[code])
+    ``message`` is a fixed text that says more than the code's own.
+    """
+
+    def __init__(self, code: ExecutionCode, *, retry_after: int | None = None, message: str | None = None) -> None:
+        self.message = message or MESSAGES[code]
+        super().__init__(self.message)
         self.code = code
         self.status = STATUS[code]
-        self.message = MESSAGES[code]
         self.retryable = code in RETRYABLE
         self.fields: tuple[str, ...] = ()
         """The options that got the call refused, when it could run without them."""

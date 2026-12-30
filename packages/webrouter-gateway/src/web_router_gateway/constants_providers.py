@@ -38,7 +38,16 @@ CA_DIR_VARIABLE = "SSL_CERT_DIR"
 MSG_UNKNOWN_SET = "the requested credential set is not defined in gateway.yaml"
 MSG_UNKNOWN_LANE = "the requested lane is not defined in gateway.yaml"
 MSG_UNKNOWN_PROFILE = "the requested routing profile is not defined in gateway.yaml"
-MSG_PROFILE_SECRET_MISSING = "the routing profile's secret cannot be read; check its env: or file: reference"
+MSG_PROFILE_SECRET_MISSING = (
+    "the routing profile's secret cannot be read, or starts or ends with whitespace; "
+    "check its env: or file: reference and the value there"
+)
+MSG_PROFILE_SECRET_MALFORMED = (
+    "the routing profile's secret is not usable as a key; it must be visible ASCII characters with no space, "
+    "so leave out a prefix such as Bearer"
+)
+MSG_PROFILE_SECRET_REFUSED = "the secret of this call's routing profile is missing or not usable; nothing was sent"
+"""What the caller is told of either one; the log says which, and names the profile."""
 MSG_SECRET_MISSING = "a secret of the requested credential set cannot be read; check its env: and file: references"
 MSG_UNKNOWN_VENDOR = "a credential of the requested set names a vendor that is neither a backend nor a data API"
 MSG_UNKNOWN_VALUE = "a credential of the requested set names a value its vendor does not take; {vendor} takes {known}"
