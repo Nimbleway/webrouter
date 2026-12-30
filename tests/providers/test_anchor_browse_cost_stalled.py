@@ -243,16 +243,18 @@ def test_the_client_for_optional_calls_is_a_second_one_built_on_first_use_and_sh
     assert tasks.is_closed and reads.is_closed
 
 
+class _Counted(httpx.MockTransport):
+    """A transport of the caller's that counts how often it is closed."""
+
+    closed = 0
+
+    def close(self) -> None:
+        self.closed += 1
+
+
 def test_on_a_transport_of_the_callers_there_is_one_client_and_the_transport_is_closed_once() -> None:
     """The caller's transport is one pool whichever client sends through it, so a second would only close it again."""
-
-    class Counted(httpx.MockTransport):
-        closed = 0
-
-        def close(self) -> None:
-            self.closed += 1
-
-    transport = Counted(Anchor())
+    transport = _Counted(Anchor())
     provider = AnchorBrowseProvider(transport=transport)
 
     response = provider.browse(BrowseRequest(task=TASK))
@@ -261,6 +263,27 @@ def test_on_a_transport_of_the_callers_there_is_one_client_and_the_transport_is_
 
     provider.close()
     assert transport.closed == 1
+
+
+def test_a_transport_the_caller_mounted_is_the_callers_too() -> None:
+    """Nothing is sent here: which transport serves a request depends on the machine's proxy settings as well."""
+    transport = _Counted(Anchor())
+    provider = AnchorBrowseProvider(mounts={"https://": transport})
+
+    assert provider._optional_client is provider._client and provider._optional_sync is None
+
+    provider.close()
+    assert transport.closed == 1
+
+
+@pytest.mark.parametrize("mounts", [{}, {"all://": None}], ids=["empty", "a-pattern-with-no-transport"])
+def test_mounts_that_hold_no_transport_leave_the_second_client_in_place(mounts: dict[str, None]) -> None:
+    """They hand httpx no transport, so requests still go through each client's own pool."""
+    provider = AnchorBrowseProvider(mounts=mounts)
+    try:
+        assert provider._optional_client is not provider._client
+    finally:
+        provider.close()
 
 
 async def test_an_async_read_builds_no_client_for_optional_calls() -> None:

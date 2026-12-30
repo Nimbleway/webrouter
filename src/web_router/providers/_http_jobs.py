@@ -122,10 +122,6 @@ class HttpPolledResearchProvider(HttpResearchProvider):
         )
 
 
-_CALLERS_POOL = frozenset({"transport", "mounts"})
-"""The client options through which a caller hands httpx a transport of their own, and with it a pool."""
-
-
 class HttpBrowseProvider(_HttpProvider, BrowseProvider):
     """A browse backend over a plain HTTP endpoint.
 
@@ -163,15 +159,24 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
         keeps its connection until it ends: a reply that arrives a byte at a time can put that off for as long as
         it likes. In this client's pool it can hold up other calls of its kind, and never a task's own.
 
-        A caller who passed a ``transport`` or ``mounts`` has one pool whichever client sends through it, and two
+        A caller who passed a transport of their own has one pool whichever client sends through it, and two
         clients would each close it. There this is :attr:`_client`.
         """
-        if self._client_kwargs.keys() & _CALLERS_POOL:
+        if self._on_a_callers_transport():
             return self._client
         with self._client_lock:
             if self._optional_sync is None:
                 self._optional_sync = self._new_sync_client()
         return self._optional_sync
+
+    def _on_a_callers_transport(self) -> bool:
+        """Whether the caller handed httpx a transport of their own: as ``transport``, or mounted on a pattern.
+
+        An empty ``mounts`` is none, nor is a pattern mounted with ``None``: requests then go through the
+        client's own pool.
+        """
+        mounted = self._client_kwargs.get("mounts") or {}
+        return self._client_kwargs.get("transport") is not None or any(t is not None for t in mounted.values())
 
     def close(self) -> None:
         super().close()
