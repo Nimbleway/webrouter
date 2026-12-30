@@ -270,10 +270,15 @@ class _DeadlineMixin:
         """Async counterpart of :meth:`_optional`, which cancels the call when it is late.
 
         Takes a callable, as :meth:`_abounded` does, so a call there is no time for creates no coroutine.
+
+        Through ``asyncio.timeout``, which runs the call in its caller's task. On Python 3.11 ``wait_for`` gives
+        the call a task of its own, and hands that task's result to a caller cancelled just as the call ended, as
+        if nothing had cancelled it.
         """
         wait = _optional_wait()
         with call_deadline(wait):
-            return await asyncio.wait_for(call(), timeout=wait)
+            async with asyncio.timeout(wait):
+                return await call()
 
     def _refuse_past_deadline(self) -> None:
         """Raise :class:`DeadlineExceededError` when a deadline in force has already passed.
