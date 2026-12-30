@@ -63,7 +63,7 @@ _UNREADABLE = ""  # a member the Gateway cannot read: not local, not keyed, and 
 _KEY = "api_key"
 _HIDDEN_FROM = 6  # a value this long or longer is hidden: a shorter one would hit the reason's own words
 _OPTION_SHAPE = re.compile(r"(?=.{1,24}$)[a-z]+(?:_[a-z]+)*")  # an option name stays readable: short snake_case
-_PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router once at load; nothing is sent
+_PLACEHOLDER = "unused-placeholder"  # a stand-in key to build the router with at load; nothing is sent
 
 
 def profile_problem(

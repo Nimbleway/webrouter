@@ -549,7 +549,8 @@ teams:
   - { id: research, profile: cheap }
 ```
 
-- **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
+- **`options` is the router's `router_config`.** `router` takes a name the library's `router=` takes,
+  except `auto` and any router asked about none of the calls a profile can order, as below.
   A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
 - **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
   `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
