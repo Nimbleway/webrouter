@@ -75,6 +75,22 @@ async def test_a_response_whose_options_a_router_set_serves_no_other_call(
     assert vendor == [(options.get("max_results"), options.get("search_depth"))] * 2 + [(None, None)]
 
 
+async def test_a_forced_refresh_that_is_not_stored_leaves_the_earlier_entry(vendor: Any, build: Build) -> None:
+    """0.21.0 stored a response whose options a router set, and ``max_age=0`` does not replace it."""
+    router = build("auto", router={"router": Chooses(max_results=7, search_depth="deep"), **AUTO})
+    found = [SearchResult(url=f"https://example.com/{n}", title="T") for n in range(2)]
+    old, cache = SearchResponse(provider="full", query=Q, results=found), router.cache
+    if isinstance(router, WebRouter):
+        cache.store(cache.lookup("search", {"query": Q}), old, "full")
+    else:
+        await cache.astore(await cache.alookup("search", {"query": Q}), old, "full")
+
+    calls = [await of(router.search(Q, **options)) for options in ({}, {"max_age": 0}, {})]
+
+    assert [said(call) for call in calls] == [(2, "hit"), (7, "miss"), (2, "hit")]
+    assert vendor == [(7, "deep")]
+
+
 async def test_a_router_that_sets_only_what_the_caller_set_caches_as_before(vendor: Any, build: Build) -> None:
     choosing = Chooses(max_results=2)
     router = build("auto", router={"router": choosing, **AUTO})

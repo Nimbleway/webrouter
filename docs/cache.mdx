@@ -57,9 +57,16 @@ A stored response is served only while it is younger than the call allows:
 - The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
   live, so to serve responses older than a day, raise both.
 
-The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one, unless it is one
-that is [never stored](#what-is-cached). A `max_age` that is not a number of seconds raises
-`InvalidParameterError`, with or without a cache.
+The shortest of the three wins. A `max_age` that is not a number of seconds raises `InvalidParameterError`, with or
+without a cache.
+
+`max_age=0` skips the cached response and goes live. The new response replaces the cached one, unless it is one that
+is [not stored](#what-is-cached). Then the earlier entry stays, and a later call it can still serve gets it again. The
+same goes for a `max_age` shorter than the entry's age.
+
+For example, 0.21.0 stored 2 results whose count a router set. A call with `max_age=0` now returns the 7 that the
+router asks for today, and the next call without `max_age` returns the 2 again. That lasts until the entry is too old
+for the call, or a stored response replaces it, such as one to the same search with a `vendor` named.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
@@ -159,7 +166,8 @@ holds a response to the same call whose options no router set. This affects:
 
 To have such a search cached, set on the call each option the router would set. `auto` then leaves out the
 vendors that do not take that option. And with `search_depth` on the call, the router can no longer pick a vendor
-mode that has its own depth, such as `exa:lite`.
+mode that conflicts with that depth. With `search_depth="lite"`, a router that picks modes can pick
+`exa:exa-instant+lite`, but not `exa:fast`. It must name the depth too: `exa:exa-instant` alone is ignored.
 
 ## Checks on every hit
 
