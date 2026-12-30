@@ -151,14 +151,14 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
         try:
-            return _session_in(self._optional(lambda: self._optional_get(session)), session)
+            return _session_in(self._optional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
         try:
-            return _session_in(await self._aoptional(lambda: self._aget(session)), session)
+            return _session_in(await self._aoptional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None

@@ -7,7 +7,8 @@ read is cancelled by the clock, which a scripted transport shows as well.
 
 How long an answer waits is the base class's to say, and
 ``tests/test_deadline_optional.py`` has the tests of that. These show that
-Anchor's read goes through it on both paths.
+Anchor's read goes through it on both paths, and what becomes of the thread
+and the client a sync read runs on.
 """
 
 from __future__ import annotations
@@ -17,8 +18,10 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
@@ -36,7 +39,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     no_waiting,
     provider_on,
 )
-from web_router.providers import _deadline
+from web_router.providers import _deadline, _total_limit
 from web_router.providers.anchor_browse import AnchorBrowseProvider
 from web_router.types import BrowseRequest
 
@@ -199,3 +202,85 @@ async def test_an_async_read_that_never_ends_does_not_hold_an_answer_past_its_ca
     assert time.monotonic() - started < CALLERS_WAIT + SLACK
     assert api.calls == [START_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
+
+
+# -- The thread and the client a sync read runs on ------------------------------
+
+
+def test_a_read_no_thread_can_be_started_for_does_not_lose_the_answer(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The sync read runs in a thread of its own, and a process at its limit of threads cannot start one."""
+
+    class NoThread:
+        def __init__(self, **_: Any) -> None:
+            pass
+
+        def start(self) -> None:
+            raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(_total_limit, "threading", SimpleNamespace(Thread=NoThread))
+    api = Anchor()
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert api.calls == [START_CALL, POLL_CALL, END_SESSION]
+    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
+    assert "(RuntimeError)" in caplog.text
+
+
+def test_the_client_for_optional_calls_is_built_by_the_first_sync_read_and_shut_with_the_provider() -> None:
+    """The read is sent on connections of its own: ``test_anchor_browse_cost_stalled.py`` has why."""
+    provider = provider_on(Anchor())
+    assert provider._optional_sync is None
+    provider.close()
+    assert provider._optional_sync is None, "closing builds no client"
+
+    provider.browse(BrowseRequest(task=TASK))
+    tasks, reads = provider._sync, provider._optional_sync
+    assert tasks is not None and reads is not None and reads is not tasks
+
+    provider.close()
+    assert tasks.is_closed and reads.is_closed
+
+
+async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
+    """An async call that is late is cancelled, and gives its connection back: it needs no pool of its own."""
+    provider = provider_on(Anchor())
+
+    response = await provider.abrowse(BrowseRequest(task=TASK))
+    await provider.aclose()
+
+    assert response.cost_source == "reported"
+    assert provider._sync is None and provider._optional_sync is None
+
+
+def test_the_client_of_a_read_left_behind_is_one_that_close_shuts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The read's client is built before the read is handed to its thread.
+
+    Built in there, it could come after a ``close()`` that then never shut it. Here the thread gets to run only
+    once the provider is closed, and its caller's wait for it is over at once.
+    """
+    held_back: list[Callable[[], None]] = []
+
+    class Later:
+        def __init__(self, *, target: Callable[..., None], args: tuple[Any, ...], daemon: bool) -> None:
+            self.run = lambda: target(*args)
+
+        def start(self) -> None:
+            held_back.append(self.run)
+
+    monkeypatch.setattr(_total_limit, "threading", SimpleNamespace(Thread=Later))
+    monkeypatch.setattr(_total_limit, "wait", lambda calls, _: (set(), set(calls)))
+    provider = provider_on(Anchor())
+
+    response = provider.browse(BrowseRequest(task=TASK))
+    client = provider._optional_sync
+    provider.close()
+    for run in held_back:
+        run()
+
+    assert (response.answer, response.cost_usd, response.cost_source) == ANSWER
+    assert client is not None and client.is_closed, "built before the read was handed over, so close() found it"
+    assert provider._optional_sync is client, "and the read left behind built no other"

@@ -36,7 +36,6 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
 from web_router import Budget, SharedBudget, SpendEntry, WebRouter
 from web_router.mcp.redaction import redact
 from web_router.mcp.shaping import shape_browse
-from web_router.providers import _total_limit
 from web_router.types import BrowseRequest
 
 pytestmark = pytest.mark.usefixtures("no_waiting", "key")
@@ -217,55 +216,6 @@ def test_no_wait_of_the_request_that_reads_the_session_is_given_longer_than_the_
 
     given = dict(zip(api.calls, api.waits, strict=True))
     assert most - 0.5 <= given[READ_SESSION] <= most, "half a second of room for a slow machine, none the other way"
-
-
-def test_a_read_no_thread_can_be_started_for_does_not_lose_the_answer(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The sync read runs in a thread of its own, and a process at its limit of threads cannot start one."""
-
-    class NoThread:
-        def __init__(self, **_: Any) -> None:
-            pass
-
-        def start(self) -> None:
-            raise RuntimeError("can't start new thread")
-
-    monkeypatch.setattr(_total_limit, "threading", SimpleNamespace(Thread=NoThread))
-    api = Anchor()
-
-    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
-        response = provider_on(api).browse(BrowseRequest(task=TASK))
-
-    assert api.calls == [START_CALL, POLL_CALL, END_SESSION]
-    assert (response.answer, response.cost_usd, response.cost_source) == ("Example Domain", None, None)
-    assert "(RuntimeError)" in caplog.text
-
-
-def test_the_client_for_optional_calls_is_built_by_the_first_sync_read_and_shut_with_the_provider() -> None:
-    """The read is sent on connections of its own: ``test_anchor_browse_cost_stalled.py`` has why."""
-    provider = provider_on(Anchor())
-    assert provider._optional_sync is None
-    provider.close()
-    assert provider._optional_sync is None, "closing builds no client"
-
-    provider.browse(BrowseRequest(task=TASK))
-    tasks, reads = provider._sync, provider._optional_sync
-    assert tasks is not None and reads is not None and reads is not tasks
-
-    provider.close()
-    assert tasks.is_closed and reads.is_closed
-
-
-async def test_an_async_read_builds_no_client_for_optional_calls() -> None:
-    """An async call that is late is cancelled, and gives its connection back: it needs no pool of its own."""
-    provider = provider_on(Anchor())
-
-    response = await provider.abrowse(BrowseRequest(task=TASK))
-    await provider.aclose()
-
-    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
-    assert provider._sync is None and provider._optional_sync is None
 
 
 def test_a_wait_with_time_left_reads_the_cost() -> None:

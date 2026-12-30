@@ -255,7 +255,7 @@ class _DeadlineMixin:
         The deadline set around it is for the call left there: none of its requests waits longer, so one that gets
         no answer ends about when its caller stops waiting. A reply that keeps arriving keeps a request, and its
         connection, for as long as it does. So an HTTP backend sends such a call through a client of its own,
-        where it can hold up only others of its kind: ``HttpBrowseProvider._optional_get``.
+        where it can hold up only others of its kind: ``HttpBrowseProvider._optional_get`` does both.
 
         This is where that wait is set, for every backend: a provider sets none of its own.
 

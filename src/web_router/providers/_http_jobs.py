@@ -133,9 +133,10 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
     rewrite a path, and every request clamped to the caller's remaining wait.
 
     A call a finished task's answer can go without -- one that reads what the
-    task cost -- is made through :meth:`_optional`, and on the sync path sent
-    with :meth:`_optional_get`, which keeps it off the connections a task's
-    own calls use.
+    task cost -- is made with :meth:`_optional_get` or :meth:`_aoptional_get`.
+    They go through :meth:`_optional` and :meth:`_aoptional`, which say how
+    long the answer waits, and the sync one keeps the call off the connections
+    a task's own calls use.
     """
 
     def __init__(self, *, timeout: float = BROWSE_HTTP_TIMEOUT, **kwargs: Any) -> None:
@@ -152,7 +153,7 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
 
     @property
     def _optional_client(self) -> httpx.Client:
-        """A second sync client, with connections of its own, for a call made through :meth:`_optional`.
+        """A second sync client, with connections of its own, for :meth:`_optional_get`.
 
         Its caller may stop waiting for such a call, which then runs on in its thread, and a request left there
         keeps its connection until it ends: a reply that arrives a byte at a time can put that off for as long as
@@ -193,11 +194,22 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
         return self._payload(await self._acall("GET", path))
 
     def _optional_get(self, path: str) -> dict[str, Any]:
-        """:meth:`_get` on :attr:`_optional_client`, for a call made through :meth:`_optional`.
+        """:meth:`_get` for what a finished task's answer can go without: through :meth:`_optional`, on
+        :attr:`_optional_client`.
 
-        Sync only: an async call that is late is cancelled, and gives its connection back.
+        The client is looked up before the call is handed to its thread. Built in there, it could come after a
+        :meth:`close` that then never shut it.
+
+        Raises:
+            TimeoutError: as :meth:`_optional` does.
         """
-        return self._payload(self._optional_client.request("GET", path, timeout=self._budget()))
+        client = self._optional_client
+        return self._optional(lambda: self._payload(client.request("GET", path, timeout=self._budget())))
+
+    async def _aoptional_get(self, path: str) -> dict[str, Any]:
+        """Async counterpart of :meth:`_optional_get`, on the async client: a late call is cancelled there, and
+        gives its connection back."""
+        return await self._aoptional(lambda: self._aget(path))
 
     def _task_path(self, template: str, job_id: str) -> str:
         """``template`` with the task id in it, quoted so an id cannot point the request elsewhere."""
