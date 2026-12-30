@@ -638,6 +638,12 @@ is not JSON stays in `answer`. `steps` is empty, because Anchor reports a step
 count, which stays in `raw`. The agent (`agent`), the model (`model`, with its
 vendor in `provider`) and `tags` reach Anchor through `vendor_options`. The
 model sets the price per step.
+
+Anchor's answer to a task states no cost, so WebRouter reads the task's session
+once it has ended it. The answer's `cost_usd` is what Anchor charged that
+session, with `cost_source` `reported`: the browser, its seconds, its data and
+the task's AI steps. A task that fails or is cancelled returns no answer, so it
+reports no cost, though Anchor bills it.
 </Accordion>
 <Accordion title="Skyvern">
 **Skyvern** answers in an object whose keys its agent chose unless a

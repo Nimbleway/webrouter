@@ -149,6 +149,15 @@ done.
 ANCHOR_TASK_SUCCESS = "success"
 """``result.status`` on a task whose agent finished; anything else is a failure, its reason in ``result.error``."""
 
+ANCHOR_CREDITS_FIELD = "credits_used"
+"""On a session: what Anchor charged it, in credits, which are US dollars. A decimal string, ``"0.06045"``.
+
+It covers the browser Anchor created, its seconds, its data and the task's AI steps. A task's own answer states
+no cost, and every task here runs in a session Anchor opens for it, so an ended session's figure is what the
+task cost. Seen live on 2026-12-30: ``"0.00000"`` while the session still ran, the figure in a read made at
+once after the session was ended, and the same figure 60 seconds later.
+"""
+
 # --- Anchor extract -----------------------------------------------------------
 # Anchor's Web Unlocker, from its guide (docs.anchorbrowser.io/advanced/web-unlocker) and checked against
 # live fetches on 2026-12-28. See tests/providers/test_anchor_extract_live.py.
@@ -178,3 +187,6 @@ hold a body JSON cannot carry. A body that is text is kept as text and has no ``
 
 LOG_ANCHOR_SESSION_NOT_ENDED = "anchor: could not end task session %s (%s); it ends at Anchor's own timeout"
 """Debug log when ending a finished task's session fails; the task's answer is kept either way."""
+
+LOG_ANCHOR_SESSION_NOT_READ = "anchor: could not read what task session %s cost (%s); its answer states no cost"
+"""Debug log when reading an ended session back fails; the task's answer is kept, with no cost on it."""

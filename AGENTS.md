@@ -618,7 +618,8 @@ src/web_router/
     ├── lightpanda.py   browser, keyless, opt-in — a `lightpanda serve` subprocess
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
     ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
-    │                   session is ended when it finishes or is cancelled
+    │                   session is ended when it finishes or is cancelled, and an
+    │                   answered task's is read back for what it cost
     ├── anchor_extract.py extract, via httpx: the Web Unlocker, which answers with
     │                   the rendered HTML itself rather than JSON about it
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud

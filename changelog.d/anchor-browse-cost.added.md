@@ -1,0 +1,1 @@
+An Anchor `browse` answer now states what the task cost: `cost_usd`, with `cost_source="reported"`. Anchor's own answer carries no cost, so WebRouter reads the task's session once it has ended it: the browser, its seconds, its data and the AI steps. A budget settles the call at that figure. A task that fails or is cancelled returns no answer, so it reports none.

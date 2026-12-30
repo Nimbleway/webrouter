@@ -2,8 +2,9 @@
 
 The mapping is ``start_url``, ``output_schema`` and ``max_steps``, checked
 against live tasks on 2026-12-10. Polling, Anchor's states, the session each
-task leaves running and cancelling are in ``test_anchor_browse_lifecycle.py``;
-the recorded payloads both files use are in ``_anchor_browse.py``.
+task leaves running and cancelling are in ``test_anchor_browse_lifecycle.py``,
+and what a task cost in ``test_anchor_browse_cost.py``; the recorded payloads
+all three use are in ``_anchor_browse.py``.
 
 The live tests at the bottom are the checks that confirm the mapping.
 """
@@ -96,7 +97,10 @@ def test_live_browse_answers_a_simple_task() -> None:
     assert response.answer
     assert "example" in response.answer.lower()
     assert response.request_id
-    _assert_session_ended(response.raw)
+    session = _assert_session_ended(response.raw)
+    assert response.cost_source == "reported"
+    assert response.cost_usd == pytest.approx(float(session["credits_used"])), "what Anchor still says it cost"
+    assert response.cost_usd > 0.01, "more than the browser alone: its seconds, its data and the agent's steps"
 
 
 @pytest.mark.integration
@@ -152,8 +156,8 @@ def test_live_cancel_stops_the_task() -> None:
     assert progress.state == "cancelled"
 
 
-def _assert_session_ended(raw: list[dict[str, Any]] | None) -> None:
-    """The session Anchor opened for the task is no longer running once the task's answer is in."""
+def _assert_session_ended(raw: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """The session Anchor opened for the task is no longer running once the task's answer is in; as Anchor reads it."""
     assert raw is not None
     session_id = raw[0]["sessionId"]
     response = httpx.get(
@@ -162,4 +166,6 @@ def _assert_session_ended(raw: list[dict[str, Any]] | None) -> None:
         timeout=30,
     )
     response.raise_for_status()
-    assert response.json()["data"]["status"] != "running"
+    session: dict[str, Any] = response.json()["data"]
+    assert session["status"] != "running"
+    return session

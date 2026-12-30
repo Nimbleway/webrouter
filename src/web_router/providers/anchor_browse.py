@@ -7,7 +7,8 @@ key is passed explicitly. Browser sessions are in :mod:`web_router.providers.anc
 
 The task's mapping (``start_url``, ``output_schema``, ``max_steps``), its
 states, and the session it leaves running were checked against live tasks on
-2026-12-10; see ``tests/providers/test_anchor_browse.py``.
+2026-12-10; see ``tests/providers/test_anchor_browse.py``. What an ended
+session says the task cost was checked on 2026-12-30.
 """
 
 from __future__ import annotations
@@ -24,22 +25,25 @@ from web_router.constants_anchor import (
     ANCHOR_ASYNC_BODY,
     ANCHOR_BASE_URL,
     ANCHOR_BROWSE_FIELDS,
+    ANCHOR_CREDITS_FIELD,
     ANCHOR_SESSION_PATH,
     ANCHOR_TASK_PATH,
     ANCHOR_TASK_STATES,
     ANCHOR_TASK_STATUS_PATH,
     ANCHOR_TASK_SUCCESS,
     LOG_ANCHOR_SESSION_NOT_ENDED,
+    LOG_ANCHOR_SESSION_NOT_READ,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
+from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpBrowseProvider
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
 from web_router.types_browse import BrowseProgress
 
 _CLEANUP_ERRORS = (ProviderError, DeadlineExceededError, httpx.HTTPError)
-"""What ending a finished task's session may raise without losing its answer: an error answer, the deadline,
-or a connection that dropped."""
+"""What ending a finished task's session, or reading it back, may raise without losing its answer: an error
+answer, the deadline, or a connection that dropped."""
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +57,14 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     ends the session itself as soon as a poll finds the task finished. A task
     abandoned before then -- a caller whose wait ran out and never polled again
     -- leaves its session to Anchor's own timeout.
+
+    A task's answer states no cost, and an ended session does: its creation,
+    its seconds, its data and the task's AI steps. So once an answered task's
+    session has ended it is read back, and the answer carries that figure as a
+    reported ``cost_usd``. A task that failed or was cancelled has no answer
+    to carry one. The session itself is not added to ``raw``: it names the
+    account's key, and its own id under a plain ``id``, which nothing that
+    shows ``raw`` to a model would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -88,22 +100,51 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _fetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
-        if progress.state != "running" and (session := self._ended_session(task)):
-            try:
-                self._call("DELETE", session)
-            except _CLEANUP_ERRORS as error:
-                logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+        session = None if progress.state == "running" else self._ended_session(task)
+        # The session is ended whatever became of the task; only an answer has a cost to carry.
+        if session and self._end(session) and progress.response is not None:
+            return _costed(progress, self._read(session))
         return progress
 
     async def _afetch(self, request: BrowseRequest, job_id: str) -> BrowseProgress:
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
-        if progress.state != "running" and (session := self._ended_session(task)):
-            try:
-                await self._acall("DELETE", session)
-            except _CLEANUP_ERRORS as error:
-                logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+        session = None if progress.state == "running" else self._ended_session(task)
+        if session and await self._aend(session) and progress.response is not None:
+            return _costed(progress, await self._aread(session))
         return progress
+
+    def _end(self, session: str) -> bool:
+        """End a finished task's session, and say whether Anchor confirmed it."""
+        try:
+            self._call("DELETE", session)
+        except _CLEANUP_ERRORS as error:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+            return False
+        return True
+
+    async def _aend(self, session: str) -> bool:
+        try:
+            await self._acall("DELETE", session)
+        except _CLEANUP_ERRORS as error:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, error)
+            return False
+        return True
+
+    def _read(self, session: str) -> dict[str, Any] | None:
+        """The ended session as Anchor reports it, which states what its task cost; ``None`` when the read fails."""
+        try:
+            return _data(self._get(session))
+        except _CLEANUP_ERRORS as error:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
+            return None
+
+    async def _aread(self, session: str) -> dict[str, Any] | None:
+        try:
+            return _data(await self._aget(session))
+        except _CLEANUP_ERRORS as error:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, error)
+            return None
 
     def _ended_session(self, task: dict[str, Any]) -> str | None:
         # Ending the session is best effort: the task is over, and an answer it
@@ -182,3 +223,22 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     # Anchor wraps each answer in `data`; the task calls repeat its fields at the top level too.
     data = payload.get("data")
     return data if isinstance(data, dict) else payload
+
+
+def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:
+    """``progress``, its answer carrying what ``session`` says the task cost; as it came when that is unknown."""
+    if session is None or progress.response is None:
+        return progress
+    return progress.model_copy(update={"response": progress.response.model_copy(update=_reported_cost(session))})
+
+
+def _reported_cost(session: dict[str, Any]) -> dict[str, Any]:
+    # A decimal string. A session still running reads "0.00000" and an ended one was charged for its creation
+    # at least, so zero is not what a task cost: it states nothing.
+    value = session.get(ANCHOR_CREDITS_FIELD)
+    try:
+        number = float(value) if isinstance(value, str) else value
+    except ValueError:
+        return {}
+    stated = stated_cost({ANCHOR_CREDITS_FIELD: number}, ANCHOR_CREDITS_FIELD)
+    return stated if stated.get("cost_usd") else {}

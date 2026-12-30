@@ -27,6 +27,7 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
     BAD_MODEL,
     END_SESSION,
     POLL_CALL,
+    READ_SESSION,
     RUNNING,
     SCHEMA,
     SCHEMA_ANSWERED,
@@ -59,7 +60,7 @@ def test_a_task_is_polled_until_it_answers_and_its_session_is_then_ended() -> No
 
     response = provider_on(api).browse(BrowseRequest(task=TASK, start_url=START))
 
-    assert api.calls == [START_CALL, POLL_CALL, POLL_CALL, POLL_CALL, END_SESSION]
+    assert api.calls == [START_CALL, POLL_CALL, POLL_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert response.provider == "anchor"
     assert response.task == TASK
     assert response.answer == "Example Domain"
@@ -136,7 +137,7 @@ async def test_the_async_path_starts_polls_answers_and_ends_the_session() -> Non
 
     response = await provider_on(api).abrowse(BrowseRequest(task=TASK))
 
-    assert api.calls == [START_CALL, POLL_CALL, POLL_CALL, END_SESSION]
+    assert api.calls == [START_CALL, POLL_CALL, POLL_CALL, END_SESSION, READ_SESSION]
     assert response.answer == "Example Domain"
 
 
