@@ -19,7 +19,7 @@ from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.auth import Plane, Principal
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.execution import ExecutionError, Executor
-from web_router_gateway.providers import ProfileSecretError, Route, gateway_pool
+from web_router_gateway.providers import Route, gateway_pool
 from web_router_gateway.requests import ClaimStore, RequestDigester
 from web_router_gateway.storage.models import budget_reservations
 
@@ -146,16 +146,36 @@ async def test_a_router_that_fails_for_another_reason_does_not_blame_a_secret(bu
         unregister_router(router)
 
 
-async def test_a_router_that_quotes_a_malformed_key_does_not_show_it(built: Built) -> None:
+@pytest.mark.parametrize("error", [ConfigurationError, ValueError, TypeError])
+async def test_a_router_that_quotes_a_malformed_key_does_not_show_it(
+    rig: Rig, built: Built, caplog: pytest.LogCaptureFixture, error: type[Exception]
+) -> None:
     def refuses(*, api_key: str, **_: Any) -> Any:
-        raise ConfigurationError(f"{api_key} is not a key")
+        raise error(f"{api_key} is not a key")
 
-    _, pool = built({**VENDOR, "DECIDER_KEY": "Bearer Zq9Xw7"})
+    gateway, pool = built({**VENDOR, "DECIDER_KEY": "Bearer Zq9Xw7"})
+    executor = Executor(gateway, pool, rig.engine, ClaimStore(rig.engine, RequestDigester((b"test-master",))))
+    team = Principal(Plane.DATA, "kid000000001", TEAM, None, None, frozenset())
     register_router("remote", refuses)
     try:
-        with pytest.raises(ProfileSecretError) as refused:
-            async with pool.lease_async(Route(SET, profile="ranked")):
-                pass
+        with caplog.at_level(logging.DEBUG), pytest.raises(ExecutionError) as refused:
+            await executor.run(team, search("q"), request_id="r")
     finally:
         unregister_router("remote")
-    assert "Zq9Xw7" not in "".join(traceback.format_exception(refused.value))
+
+    assert (refused.value.code, refused.value.message) == ("credentials_unavailable", CALLER_TOLD)
+    shown = caplog.text + "".join(traceback.format_exception(refused.value))
+    assert MALFORMED in shown and "Zq9Xw7" not in shown
+
+
+@pytest.mark.parametrize(("secret", "status"), [("Zq9Xw7", 200), ("Bearer Zq9Xw7", 503)])
+async def test_a_method_the_router_is_not_asked_about_needs_the_key_too(
+    rig: Rig, built: Built, dns: list[str], monkeypatch: pytest.MonkeyPatch, secret: str, status: int
+) -> None:
+    monkeypatch.setitem(ROUTERS, "remote", {**REMOTE, **SEARCH})
+    gateway, pool = built({**VENDOR, "DECIDER_KEY": secret})
+    async with rig.client(rig.app(gateway, pool=pool, grants=None)) as client:
+        answered = await client.post("/v1/answer", json={"query": "q"})
+
+    assert answered.status_code == status, answered.text
+    assert dns == []  # the decider is never asked

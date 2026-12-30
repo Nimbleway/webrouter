@@ -96,7 +96,7 @@ def build_router(cls: type[R], config: GatewayConfig, resolved: ResolvedSet, pro
     routed = {} if profile is None else router_arguments(profile.router, profile.options, secret)
     try:
         router = cls(**options, **routed, hop_timeout=hop_timeout)
-    except ConfigurationError:
+    except (ConfigurationError, ValueError, TypeError):  # as at load: a registered router may raise any of them
         if secret is None or visible_ascii(secret):  # the rule every built-in decider holds its key to
             raise
         raise ProfileSecretError(MSG_PROFILE_SECRET_MALFORMED, profile_id) from None
