@@ -35,6 +35,7 @@ from web_router.constants_anchor import (
     ANCHOR_TASK_SUCCESS,
     LOG_ANCHOR_SESSION_NOT_ENDED,
     LOG_ANCHOR_SESSION_NOT_READ,
+    MSG_ANCHOR_HTTP_FAILURE,
     MSG_ANCHOR_SESSION_NOT_AN_OBJECT,
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
@@ -252,8 +253,8 @@ def _reason(error: BaseException) -> str:
     The error's type and, for an HTTP error, its status: never its message. An HTTP error's message quotes the
     reply, and a reply about a session can name the account's key.
     """
-    status = getattr(error, "status_code", None)
-    return type(error).__name__ if status is None else f"{type(error).__name__}, HTTP {status}"
+    kind, status = type(error).__name__, getattr(error, "status_code", None)
+    return kind if status is None else MSG_ANCHOR_HTTP_FAILURE.format(error=kind, status=status)
 
 
 async def _within_the_wait(read: Awaitable[_ReplyT]) -> _ReplyT:
