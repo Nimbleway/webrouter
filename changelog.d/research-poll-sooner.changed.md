@@ -1,0 +1,1 @@
+A finished research run is noticed sooner: the gap between two status checks is now two seconds and a tenth of the time already waited, up to 15 seconds as before. A longer run makes more status checks.

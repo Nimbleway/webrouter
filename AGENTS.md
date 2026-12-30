@@ -15,7 +15,7 @@ tries the backends you hold keys for and falls back to the keyless ones. Backend
 frozen ranking (Keenable through Apify, Jina, Oxylabs and Diffbot) come after the keyless tier, so a keyless hit can end the call first.
 
 **`extract`** — page contents for a URL you already have: Nimble, Tavily, Exa,
-Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot,
+Firecrawl, Linkup, Oxylabs, Bright Data, WebIQ, Keenable, DeepSeek, Browserbase, SpecStream, Apify, Diffbot, Anchor,
 the keyless Jina Reader, LiteParse (documents, parsed locally), LlamaParse
 (documents), the opt-in `obscura` (a headless browser binary run on this
 machine, in no `auto` chain), `auto` again, and `max`, which sends the request to
@@ -229,7 +229,7 @@ src/web_router/
 │                       kept apart for the same reason
 ├── constants_browserbase.py Browserbase's host, header, session, browse and Fetch
 │                       settings, kept apart for the same reason
-├── constants_anchor.py Anchor's host, header, session and browse settings,
+├── constants_anchor.py Anchor's host, header, session, browse and extract settings,
 │                       kept apart for the same reason
 ├── prices.py           estimated list prices per (provider, method, mode), read
 │                       from data/prices.json; PRICING.md's tables are made from it
@@ -591,6 +591,7 @@ src/web_router/
     ├── parallel_search.py  search, via httpx
     ├── perplexity.py   search + research, via httpx; re-exports perplexity_answer.py
     ├── perplexity_answer.py  answer, and the answer text and sources research reads
+    ├── _perplexity_programs.py  the pages an agent's programs printed, its only sources at `high` effort
     ├── linkup.py       search + extract + research, via httpx
     ├── webiq.py        search, via httpx — Microsoft AI's Web Search API
     ├── keenable.py     search, via httpx — keyless on its /public twins;
@@ -619,6 +620,8 @@ src/web_router/
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
     ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
     │                   session is ended when it finishes or is cancelled
+    ├── anchor_extract.py extract, via httpx: the Web Unlocker, which answers with
+    │                   the rendered HTML itself rather than JSON about it
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud
 tests/                  mirrors src/; tests/providers/ holds per-provider tests,
                         tests/mcp/ the server, tests/max_extract/ the race

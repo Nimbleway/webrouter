@@ -32,9 +32,12 @@ from web_router_gateway.admin.bodies import (
 from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import DEFAULT_TEAM
 from web_router_gateway.admin.team_routes import ADMIN_V1, team_routes
+from web_router_gateway.audit.recorder import KEY_SWITCH
+from web_router_gateway.audit.routes import audit_route, perform_for
 from web_router_gateway.auth import Authenticator, KeyAuthMiddleware, KeyCache, Plane
 
 KEYS = f"{ADMIN_V1}/keys"
+AUDIT = f"{ADMIN_V1}/audit"
 CREATE_FIELDS = frozenset({"name", "owner", "budgets", "allowed_cidrs", "team", "service_account"})
 BUDGET_FIELDS = frozenset({"period", "limit_usd", "hard"})
 PUT_FIELDS = frozenset({"limit_usd", "hard"})
@@ -62,9 +65,9 @@ def build_admin_app(
     def switch(enabled: bool) -> Handler:
         async def endpoint(request: Request) -> JSONResponse:
             name, team = request.path_params["name"], _team(request)
-            return JSONResponse(
-                await run_in_threadpool(operations.set_enabled, engine, name, enabled, team, locked_teams)
-            )
+            action = KEY_SWITCH[enabled]
+            view = await perform_for(request, engine, action, operations.set_enabled, name, enabled, team, locked_teams)
+            return JSONResponse(view)
 
         return endpoint
 
@@ -76,9 +79,8 @@ def build_admin_app(
             body = only(await read_body(request), PUT_FIELDS)
             limit = _amount(body.get("limit_usd"))
             hard = None if body.get("hard") is None else as_flag(body.get("hard"))
-        view = await run_in_threadpool(
-            operations.set_budget, engine, name, period, limit, hard=hard, timezone=timezone, team=_team(request)
-        )
+        settings = {"hard": hard, "timezone": timezone, "team": _team(request)}
+        view = await perform_for(request, engine, "key.budget", operations.set_budget, name, period, limit, **settings)
         return JSONResponse(view)
 
     routes = [
@@ -88,6 +90,7 @@ def build_admin_app(
         Route(KEYS + "/{name}/enable", switch(True), methods=["POST"]),
         Route(KEYS + "/{name}/budgets/{period}", budget, methods=["PUT", "DELETE"]),
         *team_routes(engine, locked_teams),
+        audit_route(AUDIT, engine),
     ]
     app = Starlette(routes=routes, exception_handlers={AdminError: refusal})
     return KeyAuthMiddleware(app, Authenticator(Plane.ADMIN, cache), open_paths=frozenset())
@@ -98,9 +101,11 @@ def _create(engine: Engine, timezone: str | None, locked_teams: Collection[str])
         body = only(await read_body(request), CREATE_FIELDS)
         limits = [_spec(item) for item in as_list(body.get("budgets", []))]
         cidrs = [as_text(entry) for entry in as_list(body.get("allowed_cidrs", []))]
-        token, view = await run_in_threadpool(
-            operations.create,
+        token, view = await perform_for(
+            request,
             engine,
+            "key.create",
+            operations.create,
             as_text(body.get("name")),
             limits=limits,
             allowed_cidrs=cidrs,

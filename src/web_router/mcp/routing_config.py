@@ -50,7 +50,12 @@ from web_router.constants_mcp import (
     MCP_URL_POLICY,
     MCP_URL_POLICY_NOTE,
 )
-from web_router.constants_mcp_env import ENV_MCP_DECISION, MCP_DECISION_FULL
+from web_router.constants_mcp_env import (
+    ENV_MCP_DECISION,
+    ENV_MCP_PAGE_VIEW,
+    MCP_DECISION_FULL,
+    MCP_PAGE_VIEW_RELEVANT,
+)
 from web_router.constants_mcp_router import (
     ENV_MCP_ROUTER_CONFIG,
     MCP_MSG_CONFIG_UNNAMED,
@@ -90,6 +95,9 @@ class McpRouting:
     full_decision: bool = field(default_factory=lambda: switch(ENV_MCP_DECISION) == MCP_DECISION_FULL)
     """Whether a ``web_run`` result carries the whole decision record (``WEB_ROUTER_MCP_DECISION``), read at
     startup so a value the switch does not take stops the server."""
+    relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
+    """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
+    read at startup so a value the switch does not take stops the server."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:

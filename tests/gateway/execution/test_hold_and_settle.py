@@ -16,8 +16,8 @@ from web_router.routing import settlement as library_settlement
 from web_router.routing.contract import Candidate
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.hold import Hold, plan_hold, reserve_hold
-from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.execution.hold import Hold, grow_hold, plan_hold, reserve_hold
+from web_router_gateway.execution.settlement import Settled, release_quietly, settle_call
 from web_router_gateway.storage.models import budget_reservations, budget_windows, spend_events
 
 NOW = datetime(2026, 3, 4, 12, tzinfo=UTC)
@@ -98,12 +98,20 @@ def test_a_call_that_sent_nothing_is_released_not_billed(rig: Rig) -> None:
         WIDE,
         "sent-nothing",
         Settled("search", None, (), 1000, 0),
-        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True),
+        AttemptHolds(Hold(1000, None), "sent-nothing", lambda *_: None, lambda _: True, lambda *_: None),
     )
     with rig.engine.connect() as connection, connection.begin():
         state = connection.execute(select(budget_reservations.c.state)).scalar_one()
         kind = connection.execute(select(spend_events.c.kind)).scalar_one()
     assert (state, kind) == ("released", "release")
+
+
+def test_a_first_hold_that_lapsed_cannot_grow_and_sends_nothing(rig: Rig) -> None:
+    reserve_hold(rig.engine, config(), WIDE, "lapsed", 1000, NOW)
+    release_quietly(rig.engine, "lapsed")  # a hold no longer held, as after recovery charged one whose renewals lapsed
+    with pytest.raises(ExecutionError) as refused:
+        grow_hold(rig.engine, "lapsed", 2000, NOW)
+    assert refused.value.code is ExecutionCode.BUDGET_STORE_UNAVAILABLE
 
 
 def test_a_broken_store_at_settlement_is_a_503() -> None:
@@ -114,7 +122,7 @@ def test_a_broken_store_at_settlement_is_a_503() -> None:
             WIDE,
             "any-id",
             Settled("search", None, (), 1000, 0),
-            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True),
+            AttemptHolds(Hold(1000, None), "any-id", lambda *_: None, lambda _: True, lambda *_: None),
         )
     assert (caught.value.status, caught.value.code) == (503, ExecutionCode.SETTLEMENT_UNAVAILABLE)
 

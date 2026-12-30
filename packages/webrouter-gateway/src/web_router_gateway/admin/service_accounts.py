@@ -16,6 +16,7 @@ from web_router_gateway.admin.errors import AdminCode, AdminError
 from web_router_gateway.admin.keys import NAME_PATTERN, NAME_RULE
 from web_router_gateway.admin.teams import Locked, check_live, live_team
 from web_router_gateway.auth.records import bump
+from web_router_gateway.storage.engine import transaction
 from web_router_gateway.storage.models import service_account, virtual_key
 
 MSG_BAD_ACCOUNT = f"a service account name is {NAME_RULE}"
@@ -24,10 +25,10 @@ MSG_NO_ACCOUNT = "the team has no live service account with that name"
 MSG_KEY_ACCOUNT_REVOKED = "the key's service account is revoked"
 
 
-def create(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
+def create(engine: Engine | Connection, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
     if not NAME_PATTERN.fullmatch(name):
         raise AdminError(AdminCode.INVALID_REQUEST, MSG_BAD_ACCOUNT)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         if _row(connection, team_id, name) is not None:
             raise AdminError(AdminCode.NAME_TAKEN, MSG_TAKEN)
@@ -54,10 +55,10 @@ def require_live(connection: Connection, team_id: str, name: str, message: str =
         raise AdminError(AdminCode.SERVICE_ACCOUNT_NOT_FOUND, message)
 
 
-def revoke(engine: Engine, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
+def revoke(engine: Engine | Connection, team_id: str, name: str, locked: Locked) -> dict[str, Any]:
     """Revoke the account and disable its keys; returns how many keys stopped working."""
     now = datetime.now(UTC)
-    with engine.begin() as connection:
+    with transaction(engine) as connection:
         live_team(connection, team_id, locked)
         require_live(connection, team_id, name)
         mine = (virtual_key.c.team == team_id, virtual_key.c.service_account == name)

@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.hook_helpers import Refuser
 from tests.providers import local_browser_helpers
 from web_router import AsyncWebRouter, LiveDataSource, Provider, WebRouter, client_names
 from web_router.constants_gateway import GATEWAY_ACCEPTS, GATEWAY_MODE_NAMES
@@ -59,6 +60,7 @@ REFUSED_OPTIONS: dict[str, Any] = {
     "timeout_cooldown": False,
     "use_environment": False,
     "cache": "memory",
+    "hooks": [Refuser()],  # a policy hook is never dropped silently
 }
 
 
@@ -160,6 +162,7 @@ def test_every_other_constructor_option_is_refused(router: type) -> None:
     for name, value in REFUSED_OPTIONS.items():
         with pytest.raises(ConfigurationError, match="does not support"):
             router(**GATEWAY, **{name: value})
+    assert router(**GATEWAY, hooks=[]).default_provider == "auto"  # an empty list drops no hook
 
 
 @pytest.mark.parametrize("router", ROUTERS)

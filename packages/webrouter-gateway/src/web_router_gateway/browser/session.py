@@ -107,7 +107,7 @@ class Session:
 
     async def _run(self) -> None:
         try:
-            async with self._executor.lease(self._grant) as router:
+            async with self._executor.lease(self._grant.unrouted()) as router:
                 self._router, vendor = router, self._vendor(router)
                 price, fee = minute_price(vendor), captcha_fee(self._captcha)
                 meter = Meter(self._engine, self._config, self._principal, self._request_id, vendor, price, fee)
