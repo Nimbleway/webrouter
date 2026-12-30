@@ -109,10 +109,13 @@ def _hidden(reason: str, written: JsonValue) -> str:
     texts = [(repr(key), HIDDEN) for key in keys]  # repr() escapes a backslash and some quotes
     texts += [(repr(value), repr(HIDDEN) if isinstance(value, str) else HIDDEN) for value in values - keys]
     texts += [(str(part), HIDDEN) for part in keys | values if len(str(part)) >= _HIDDEN_FROM]
-    # Longest text first, as the reason spells it: one hidden inside a longer one would leave the rest readable.
-    for text, hidden in sorted(texts, key=lambda one: len(one[0]), reverse=True):
-        reason = reason.replace(text, hidden)
-    return reason
+    # Every match is found before any is hidden: two that overlap go as one, so neither leaves the rest of the other.
+    found = [(at.start(), -len(text), to) for text, to in texts for at in re.finditer(f"(?={re.escape(text)})", reason)]
+    shown, end = "", 0
+    for start, length, hidden in sorted(found):
+        shown += reason[end:start] + hidden if start >= end else ""
+        end = max(end, start - length)
+    return shown + reason[end:]
 
 
 def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
@@ -133,8 +136,7 @@ def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
 def _sides(key: str) -> set[str]:
     """``key`` and both sides of its first colon, as an ``accuracy`` key is quoted; no part of a vendor's name."""
     vendor, _, mode = key.partition(ID_SEP)
-    public = every_provider_name()
-    return {side for side in (key, vendor, mode) if not any(side in name for name in public)}
+    return {side for side in (key, vendor, mode) if not any(side in name for name in every_provider_name())}
 
 
 def _shape_problem(names: list[str], *, secret: bool) -> str | None:

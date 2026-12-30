@@ -68,6 +68,8 @@ def test_a_refused_profile_hides_a_key_not_shaped_like_an_option(key: str) -> No
         {"timeout_s": "Pasted_KEY123", "route_tools": "KEY123"},
         {"route_tools": [{"KEY123": 1}, "Pasted_KEY123"]},
         {"route_tools": [{"\x01\x01\x01Pasted": 1}, r"\x01\x01\x01"]},  # the key is longer only once it is escaped
+        {"route_tools": [{"KEY-Pasted": 1}, "browse; got [{'KEY-"]},  # runs from the reason's words into the key
+        {"route_tools": ["Pasted_KEY123", {"KEY456": 1}]},  # the key is found first and stands last
     ],
 )
 def test_a_refused_profile_hides_what_holds_another_hidden_part(options: dict[str, Any]) -> None:
