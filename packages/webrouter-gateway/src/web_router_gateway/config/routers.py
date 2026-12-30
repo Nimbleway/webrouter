@@ -20,10 +20,12 @@ from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
 from web_router.constants_invoke import ROUTER_COST_ATTR
+from web_router.constants_modes import ID_SEP
 from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.registry_answer import every_provider_name
 from web_router.routing.fallback import FallbackRouter
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router_gateway.constants import (
@@ -99,26 +101,25 @@ def _asked_on(router: str, router_config: dict[str, Any]) -> frozenset[str]:
 
 
 def _hidden(reason: str, written: JsonValue) -> str:
-    """``reason`` without any long value ``written`` holds, or any key not shaped like an option: a pasted secret.
+    """``reason`` without any long value ``written`` holds, or any key, or side of one, not shaped like an option.
 
     A key or value is taken out quoted, and bare too once it is long enough not to hit the reason's own words.
     """
     keys, values = _parts(written)
-    for key in sorted(keys, key=len, reverse=True):  # keys first: a value hidden inside a key would leave the rest
-        reason = reason.replace(repr(key), HIDDEN)
-        reason = reason.replace(key, HIDDEN) if len(key) >= _HIDDEN_FROM else reason
-    for value in sorted(values, key=lambda one: len(str(one)), reverse=True):  # longest first, for the same reason
-        quoted = repr(HIDDEN) if isinstance(value, str) else HIDDEN  # repr() escapes a backslash and some quotes
-        reason = reason.replace(repr(value), quoted).replace(str(value), HIDDEN)
+    # Longest first, keys and values together: one hidden inside a longer one would leave the rest of it readable.
+    for part in sorted(keys | values, key=lambda one: len(str(one)), reverse=True):
+        quoted = repr(HIDDEN) if isinstance(part, str) and part not in keys else HIDDEN
+        reason = reason.replace(repr(part), quoted)  # repr() escapes a backslash and some quotes
+        reason = reason.replace(str(part), HIDDEN) if len(str(part)) >= _HIDDEN_FROM else reason
     return reason
 
 
 def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
-    """The keys not shaped like an option, and the long values, anywhere in ``written``."""
+    """The keys and their sides not shaped like an option, and the long values, anywhere in ``written``."""
     keys: set[str] = set()
     values: set[str | int | float] = set()
     if isinstance(written, dict):
-        keys |= {key for key in written if not _OPTION_SHAPE.fullmatch(key)}
+        keys |= {part for key in written for part in _sides(key) if not _OPTION_SHAPE.fullmatch(part)}
     if isinstance(written, dict | list):
         for inner in written.values() if isinstance(written, dict) else written:
             more_keys, more_values = _parts(inner)
@@ -126,6 +127,12 @@ def _parts(written: JsonValue) -> tuple[set[str], set[str | int | float]]:
     elif isinstance(written, (str, int, float)) and len(str(written)) >= _HIDDEN_FROM:
         values.add(written)
     return keys, values
+
+
+def _sides(key: str) -> set[str]:
+    """``key`` and both sides of its first colon, as the library quotes an ``accuracy`` key; no vendor's own name."""
+    vendor, _, mode = key.partition(ID_SEP)
+    return {key, vendor, mode} - {"", *every_provider_name()}
 
 
 def _shape_problem(names: list[str], *, secret: bool) -> str | None:
