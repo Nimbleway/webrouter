@@ -1350,14 +1350,14 @@ class BrowserProvider(_BaseProvider):
             )
         unmet = self.unmet_requirements(request)
         if unmet:
-            values = ", ".join(
-                MSG_OPTION_VALUE.format(name=name, value=getattr(request, name)) for name in sorted(unmet)
-            )
-            raise MissingParameterError(
-                self.name,
-                frozenset().union(*unmet.values()),
-                detail=MSG_BROWSER_CO_REQUIRED.format(values=values, options=", ".join(sorted(unmet))),
-            )
+            partners = frozenset().union(*unmet.values())
+            raise MissingParameterError(self.name, partners, detail=self._partner_advice(request, unmet))
+
+    def _partner_advice(self, request: BrowserRequest, unmet: Mapping[str, frozenset[str]]) -> str:
+        """What :class:`MissingParameterError` says after naming the partners: the options set without them, and
+        the ways out. A backend whose option takes either of two partners overrides it to name both."""
+        values = ", ".join(MSG_OPTION_VALUE.format(name=name, value=getattr(request, name)) for name in sorted(unmet))
+        return MSG_BROWSER_CO_REQUIRED.format(values=values, options=", ".join(sorted(unmet)))
 
     @classmethod
     def refused_values(cls, request: BrowserRequest) -> dict[str, Any]:

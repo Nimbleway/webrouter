@@ -55,7 +55,6 @@ from web_router.constants_anchor import (
     MSG_ANCHOR_SOLVER_ALONE,
 )
 from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
-from web_router.exceptions import MissingParameterError
 from web_router.providers._http import HttpBrowserProvider, ReleaseMethod
 from web_router.providers._utils import build_browser_payload
 from web_router.types import (
@@ -146,14 +145,11 @@ class AnchorBrowserProvider(HttpBrowserProvider):
             unmet["solve_captchas"] = ANCHOR_SOLVER_PARTNER
         return unmet
 
-    def validate(self, request: BrowserRequest) -> None:
-        try:
-            super().validate(request)
-        except MissingParameterError as missing:
-            # The shared advice names the proxy alone. A profile serves the solver too, so the error says both.
-            if set(self.unmet_requirements(request)) != {"solve_captchas"}:
-                raise
-            raise MissingParameterError(self.name, missing.parameters, detail=MSG_ANCHOR_SOLVER_ALONE) from None
+    def _partner_advice(self, request: BrowserRequest, unmet: Mapping[str, frozenset[str]]) -> str:
+        # The shared advice names the proxy alone. A profile serves the solver too, so the error says both.
+        if set(unmet) == {"solve_captchas"}:
+            return MSG_ANCHOR_SOLVER_ALONE
+        return super()._partner_advice(request, unmet)
 
     def _build_payload(self, request: BrowserRequest) -> dict[str, Any]:
         return build_browser_payload(request, ANCHOR_FIELDS, _minutes)
