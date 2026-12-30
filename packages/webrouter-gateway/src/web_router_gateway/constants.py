@@ -32,6 +32,9 @@ REF_FILE = "file:"
 # Sections whose entries carry an id; each entry defined in gateway.yaml is locked on its own.
 ID_SECTIONS = ("credentials", "credential_sets", "lanes", "teams")
 
+# The methods a routing profile can order; a live_data call always names its vendor.
+ROUTED_METHODS = frozenset({"search", "extract", "answer"})
+
 MSG_NOT_A_REFERENCE = "must be a reference, env:NAME or file:/absolute/path, never the secret itself"
 MSG_VALUES_OR_STORED = "give a credential either values, as references, or stored: true"
 MSG_PROFILE_KEY_OPTION = "routing profile options cannot hold api_key or api_key_env; give the profile a secret"
@@ -43,6 +46,10 @@ MSG_PROFILE_SECRET_UNUSED = (
     "routing profile {id}: it has a secret but no remote, llm, gemini or systemone router to use it"
 )
 MSG_PROFILE_UNBUILT = "routing profile {id}: its router cannot be built from its router and options names and values"
+MSG_PROFILE_UNASKED = (
+    "routing profile {id}: its router is not asked about search, extract or answer calls, so it would order none of "
+    "a team's calls; use one that is, such as optimize_for"
+)
 MSG_PROFILE_NO_SECRET = "routing profile {id}: its decider needs a key; give the profile a secret reference"
 MSG_PROFILE_NESTED = "routing profile {id}: a member of its fallback is itself a fallback; list its members instead"
 MSG_PROFILE_TWO_KEYED = "routing profile {id}: two of its members take a key; give each its own profile"

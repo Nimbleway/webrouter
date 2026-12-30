@@ -353,9 +353,10 @@ credential_sets:
   `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
-  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
-  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
-  the variable set.
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway. Each call
+  that uses a credential set holding that credential fails with a 503 until `up` restarts with the variable set.
+  With `routing.external_routers` on, `up` also warns about a routing profile's unset key, which fails, in the
+  same way, each search, extract or answer that names no `vendor`, or `vendor: auto`, on that profile's teams.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -549,7 +550,8 @@ teams:
   - { id: research, profile: cheap }
 ```
 
-- **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
+- **`options` is the router's `router_config`.** `router` takes a name the library's `router=` takes,
+  except `auto` and any router asked about none of the calls a profile can order, as below.
   A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
 - **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
   `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
@@ -561,12 +563,20 @@ teams:
   the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
   does not spend is given back when it settles.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
-  profile's router once, with no network call. A misspelled router or option then stops `up` instead of
+  profile's router, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
-- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
-  `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
-  whatever the switch. A router name an application registered itself, `fallback` and `auto`
-  included, counts as a network router.
+- **A profile's router must be asked about `search`, `extract` or `answer` calls**, the ones a profile can order.
+  Otherwise gateway.yaml does not load, because the profile would change nothing. The Gateway goes by the methods
+  the router declares. The library asks `rules` and `data-driven` about none of the three, so neither works on its
+  own, and a `fallback` skips them. By default it asks `llm` about none of them either, and `gemini` and
+  `systemone` about `extract` and `answer` but not `search`.
+  To have one of these three asked about searches too, set its `route_tools` option, such as
+  `route_tools: [search, extract, answer]`. That list replaces the default. A call the router is not asked about
+  runs in the library's own `auto` order.
+- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`), and a
+  `fallback` of them, with or without `rules` and `data-driven` beside them, decide on the Gateway's own machine and
+  run whatever the switch. A router name an application registered itself, `fallback` and `auto` included, counts as
+  a network router.
 - **Every other router asks a service over the network and needs `external_routers: true`.** That covers
   `remote`, `llm`, `gemini` and `systemone`, a self-hosted endpoint on the same host included, any installed
   plugin router, and a `fallback` with any such member. While the switch is off, a routed call on such a profile
@@ -584,9 +594,12 @@ teams:
   `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
   can hold only one such router, and a `fallback` member cannot itself be a `fallback`. In a `fallback`, only
   that member is given the key. A profile with no such router cannot have a `secret`.
-- **The key is read on every call.** When it cannot be read, the call fails with
-  `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
-  with the new key, and calls already running finish on the old one.
+- **The key is read on every call.** With the switch on, every search, extract or answer that names no `vendor`,
+  or `vendor: auto`, needs the key on a team whose profile has a `secret`, even for a method that the router's
+  `route_tools` leaves out. When the key cannot be read, or a built-in decider's key holds a space or a character
+  that is not visible ASCII, such a call fails with `credentials_unavailable` (503) before anything is sent. The
+  log names the profile. When the key changes, new calls run on a router with the new key, and calls already
+  running finish on the old one.
 
 ### Client addresses
 
