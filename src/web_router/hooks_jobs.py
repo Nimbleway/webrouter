@@ -41,7 +41,7 @@ class JobGate:
             self._answered = progress
         if self._answered is not None:  # a slow poll that saw the run going still does not bring it back
             return self._answered.model_copy(update={"response": None, "detail": None})
-        # A failed run's ``detail`` is its error; a running one's may quote a page the hooks have not seen.
+        # A failed run's ``detail`` says why, unchecked, as its error does; a running one's is only a note.
         return progress if progress.is_terminal else progress.model_copy(update={"detail": None})
 
     def passed(self, progress: Any) -> Any:

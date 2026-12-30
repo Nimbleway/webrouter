@@ -124,16 +124,19 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
 - `after_call` runs once, on the first `status()` or `result()` that sees the
   answer. Until it passes, `job.progress` has no `response`, even when the run
   finished at once. That poll waits for the hook, past its own `timeout` too.
-  A hook must not poll the job it is checking: it would wait for itself.
+  A hook must not poll the job it is checking: it would wait for itself. It runs
+  on an event loop of its own, an `AsyncWebRouter`'s job included.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
-  you do not get the job. With no decision, you get the job without its answer:
-  `job.state` is `completed`, and the job's next poll asks the hooks again.
+  you do not get the job. With no decision, or a hook that fails with an error of
+  its own, you get the job without its answer: `job.state` is `completed`, and
+  the job's next poll asks the hooks again.
 - A refused answer raises the same `PolicyError` on every later poll. A
   submitted run is still charged and logged, since the backend did the work.
 - With no decision, the poll raises `PolicyUnavailableError` and the next poll
   asks the hooks again. The backend is not polled again.
 - A job's `progress.detail`, the backend's own note on a run, is `None` unless
-  the run failed or was cancelled. It may quote a page no hook has seen.
+  the run failed or was cancelled. Hooks do not check the reason it then gives,
+  nor the error `result()` raises with it.
 
 ## When the policy service does not answer
 

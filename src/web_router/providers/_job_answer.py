@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from typing import Any, Generic, Protocol, TypeVar, cast
 
@@ -17,10 +18,12 @@ class Gate(Protocol):
 
 
 class _JobAnswer(Generic[_ProgressT]):
-    _progress: _ProgressT
-
     stamp: Callable[[Any], Any] | None = None  # applied once to the finished answer: what the run took and cost
     gate: Gate | None = None  # set by :meth:`hold`; with none, a poll hands out the answer as it came
+
+    def __init__(self, progress: _ProgressT) -> None:
+        self._progress = progress
+        self._stamping = threading.RLock()  # one poll at a time: the answer that is metered is the one that is held
 
     def meter(self, stamp: Callable[[Any], Any]) -> None:
         """Put ``stamp`` on the answer once, as soon as the run has one: now, or when a poll first sees it."""
@@ -33,8 +36,9 @@ class _JobAnswer(Generic[_ProgressT]):
         self._progress = self._stamped(self._progress)
 
     def _stamped(self, progress: _ProgressT) -> _ProgressT:
-        response = cast(Any, progress).response
-        if self.stamp is not None and response is not None:
-            response, self.stamp = self.stamp(response), None  # once: asking again must not move the clock
-            progress = cast(Any, progress).model_copy(update={"response": response})
-        return progress if self.gate is None else self.gate.held(progress)
+        with self._stamping:
+            response = cast(Any, progress).response
+            if self.stamp is not None and response is not None:
+                response, self.stamp = self.stamp(response), None  # once: asking again must not move the clock
+                progress = cast(Any, progress).model_copy(update={"response": response})
+            return progress if self.gate is None else self.gate.held(progress)

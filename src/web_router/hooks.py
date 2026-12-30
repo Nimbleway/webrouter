@@ -137,7 +137,8 @@ def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, respons
 
 def apart(check: Coroutine[Any, Any, _T]) -> Future[_T]:
     """``check`` started on a thread and a loop of its own, so it ends in a forked process and inside a running loop
-    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit."""
+    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit, unless it started a
+    thread pool of its own."""
     done: Future[_T] = Future()
     done.set_running_or_notify_cancel()
 

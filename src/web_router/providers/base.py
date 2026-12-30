@@ -795,9 +795,9 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
         request: _RequestT,
         progress: _ProgressT,
     ) -> None:
+        super().__init__(progress)
         self._provider = provider
         self._request = request
-        self._progress = progress
 
     @property
     def job_id(self) -> str:
@@ -1042,7 +1042,7 @@ class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
             ResearchTimeoutError: if ``timeout`` elapses first. The run is left
                 alone; call this again to keep waiting.
             ProviderError: if the run failed or was cancelled.
-            PolicyError: if a policy hook refused the answer.
+            PolicyError, PolicyUnavailableError: if a policy hook refused the answer, or gave no decision on it.
         """
         return super().result(timeout=timeout)
 
@@ -1145,9 +1145,9 @@ class BrowseJob(Job[BrowseRequest, BrowseProgress, BrowseResponse]):
         """Wait for the task to finish and return its answer.
 
         Raises:
-            BrowseTimeoutError: if ``timeout`` elapses first. The task is left
-                alone; call this again to keep waiting.
+            BrowseTimeoutError: if ``timeout`` elapses first. The task is left alone; call this again to keep waiting.
             ProviderError: if the task failed or was cancelled.
+            PolicyError, PolicyUnavailableError: if a policy hook refused the answer, or gave no decision on it.
         """
         return super().result(timeout=timeout)
 

@@ -11,7 +11,7 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
-from web_router.exceptions_policy import PolicyUnavailableError
+from web_router.exceptions_policy import PolicyError
 from web_router.hooks_attempts import policed
 from web_router.hooks_jobs import gated
 from web_router.providers._deadline import current_deadline
@@ -70,8 +70,8 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
         logged once when first seen. The policy hooks check the start as :meth:`run` does, and the answer before it
-        is returned or a poll shows it. An answer they gave no decision on is not returned: the job is then
-        ``completed``, and its next poll asks them again.
+        is returned or a poll shows it. An answer they gave no decision on, or failed on, is not returned: the job
+        is then ``completed``, and its next poll asks them again.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
@@ -104,7 +104,9 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         if answer is not None and checked is not None:
             try:
                 answer = (await job.aresult()).model_copy(update={"decision": answer.decision})
-            except PolicyUnavailableError:  # the run is billed, so its job must not be lost with the answer
+            except PolicyError:
+                raise
+            except Exception:  # no decision, or a hook's own bug: the run is billed, so its job must not be lost
                 answer = None
         return job, answer, waited
 
