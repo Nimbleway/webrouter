@@ -28,6 +28,7 @@ from web_router.constants_anchor import (
     ANCHOR_BROWSE_FIELDS,
     ANCHOR_CREDITS_FIELD,
     ANCHOR_CREDITS_PATTERN,
+    ANCHOR_SESSION_ID_FIELDS,
     ANCHOR_SESSION_PARAM,
     ANCHOR_SESSION_PATH,
     ANCHOR_TASK_PATH,
@@ -38,6 +39,7 @@ from web_router.constants_anchor import (
     LOG_ANCHOR_SESSION_NOT_READ,
     MSG_ANCHOR_CREDITS_NOT_A_COST,
     MSG_ANCHOR_HTTP_FAILURE,
+    MSG_ANCHOR_SESSION_ANOTHER,
     MSG_ANCHOR_SESSION_NO_CREDITS,
     MSG_ANCHOR_SESSION_NOT_AN_OBJECT,
     MSG_ANCHOR_SESSION_NOT_THE_TASKS,
@@ -269,21 +271,30 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
 def _cost_in(reply: Any, session: str) -> dict[str, Any]:
     """An answer's cost fields, from the reply to a read of its ended ``session``.
 
-    None when the reply states no cost, with a debug log that says why, so that a reply that is no session reads
-    apart from a session with no figure to give.
+    None when the reply states no cost for that session, with a debug log that says why, so that a reply that is
+    no session, or another one's record, reads apart from a session with no figure to give.
     """
-    stated = _reported_cost(_data(reply)) if isinstance(reply, dict) else {}
+    record = _data(reply) if isinstance(reply, dict) else {}
+    stated = _reported_cost(record) if session in _ids(record) else {}
     if not stated:
-        logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _no_cost(reply))
+        logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _no_cost(reply, session))
     return stated
 
 
-def _no_cost(reply: Any) -> str:
-    """Why ``reply`` states no cost, in words that quote none of it."""
+def _ids(record: dict[str, Any]) -> list[Any]:
+    """The ids a session record states for itself."""
+    return [record.get(name) for name in ANCHOR_SESSION_ID_FIELDS]
+
+
+def _no_cost(reply: Any, session: str) -> str:
+    """Why ``reply`` states no cost for ``session``, in words that quote none of it."""
     if not isinstance(reply, dict):
         return MSG_ANCHOR_SESSION_NOT_AN_OBJECT
-    if ANCHOR_CREDITS_FIELD not in _data(reply):
+    record = _data(reply)
+    if ANCHOR_CREDITS_FIELD not in record:
         return MSG_ANCHOR_SESSION_NO_CREDITS
+    if session not in _ids(record):
+        return MSG_ANCHOR_SESSION_ANOTHER
     return MSG_ANCHOR_CREDITS_NOT_A_COST
 
 

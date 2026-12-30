@@ -1,4 +1,4 @@
-"""Whose charge an answer carries: that of a session Anchor opened for the task.
+"""Whose charge an answer carries: that of a session Anchor opened for the task, read from that session's own record.
 
 A session is charged for all that ran in it, so its charge is a task's cost only when the task had the session
 to itself. The provider knows that of the tasks it started, from the request that started them. Of any other
@@ -39,6 +39,8 @@ pytestmark = pytest.mark.usefixtures("no_waiting", "key")
 CHARGED = 0.11021
 NO_COST = ("Example Domain", None, None)
 """The task's answer, its cost and the cost's source, when the answer states no cost."""
+
+OTHER_SESSION = "00000000-0000-4000-8000-0000000000ff"
 
 
 # -- A task this provider did not start in a session Anchor opened for it -------
@@ -127,3 +129,38 @@ def test_the_parameter_is_read_off_the_request_that_started_the_task_whatever_pu
 
     assert [method for method, _ in api.calls] == ["POST", "GET", "DELETE"]
     assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+# -- The record that is read ----------------------------------------------------
+
+
+def test_the_record_of_another_session_states_no_cost(caplog: pytest.LogCaptureFixture) -> None:
+    """A charge is the task's only on the record of the session the task ran in, whatever the read was answered
+    with."""
+    api = Anchor(session=ended_session(id=OTHER_SESSION, session_id=OTHER_SESSION))
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert api.calls[-1] == READ_SESSION
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+    assert "the reply names another session, or none" in caplog.text
+
+
+def test_a_record_that_states_no_id_states_no_cost() -> None:
+    record = {name: value for name, value in ENDED_SESSION["data"].items() if name not in {"id", "session_id"}}
+
+    response = provider_on(Anchor(session={"data": record})).browse(BrowseRequest(task=TASK))
+
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+@pytest.mark.parametrize("named", ["id", "session_id"])
+def test_a_record_that_states_its_id_under_one_of_the_two_names_is_read(named: str) -> None:
+    """Live sessions state it under both; either is enough to say whose record this is."""
+    dropped = {"id", "session_id"} - {named}
+    record = {name: value for name, value in ENDED_SESSION["data"].items() if name not in dropped}
+
+    response = provider_on(Anchor(session={"data": record})).browse(BrowseRequest(task=TASK))
+
+    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
