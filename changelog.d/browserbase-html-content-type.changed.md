@@ -1,0 +1,1 @@
+Browserbase's `extract` now matches the content type of a `raw` body whole and in any case when deciding whether it is HTML. A body served as `Text/HTML` is now HTML, and a type that only starts with `text/html` or `application/xhtml`, such as `text/htmlish`, no longer is.

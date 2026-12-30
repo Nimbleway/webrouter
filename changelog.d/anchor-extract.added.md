@@ -1,0 +1,1 @@
+Anchor is now an `extract` backend, over its Web Unlocker: `extract(url, vendor="anchor")` returns a page as Anchor's browser renders it, with a bot challenge in front of it solved. It returns `html` alone and reads `ANCHOR_API_KEY`. `auto` tries it last, for `html` calls. `max` calls every member at once, so an Anchor key adds one billed Anchor fetch per URL to an `html` call.
