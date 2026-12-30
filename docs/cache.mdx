@@ -66,7 +66,7 @@ same goes for a `max_age` shorter than the entry's age.
 
 For example, 0.21.0 stored 2 results whose count a router set. A call with `max_age=0` now returns the 7 that the
 router asks for today, and the next call without `max_age` returns the 2 again. That lasts until the entry is too old
-for the call, or a stored response replaces it, such as one to the same search with a `vendor` named.
+for the call, or a stored response replaces it, such as one to the same search with a `vendor` named and `max_age=0`.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
