@@ -9,8 +9,9 @@ Hercules replays that test in a Chromium session on the [browser backend](/brows
 `local` backend needs no key. Cloud backends need their own key, and that vendor bills you. WebRouter itself
 bills nothing. The first run of a test uses the language model you set up in Hercules.
 
-This guide was tested with Hercules 2.3.2 and WebRouter 0.19.0 on macOS, with the `local` backend. No test
-was run on a paid cloud browser. The commands are for bash or zsh.
+This guide was tested with Hercules 2.3.2 and WebRouter 0.19.0 on macOS, with the `local` backend. One
+test was also replayed on `kernel`, with Hercules 2.3.4. The other cloud browsers were not tested. The
+commands are for bash or zsh.
 
 ## Prerequisites
 
@@ -60,15 +61,18 @@ If your test uses secrets, set the same environment variables before you replay 
 
 ## Run a test on a cloud browser
 
-You can use `steel`, `browserbase`, `hyperbrowser` or `anchor`. Connect one with its key, then use the same
-run command:
+You can use `steel`, `browserbase`, `hyperbrowser`, `anchor` or `kernel`. Connect one with its key, then use
+the same run command:
 
 ```bash
 echo "$STEEL_API_KEY" | hercules cloud connect webrouter --backend steel
 hercules cloud run r_20261112_101500_ab12cd --cloud webrouter
 ```
 
-- Hercules asks for a 30-minute session. Check that your plan allows it.
+- `kernel` needs Hercules 2.3.3 or later. To upgrade from 2.3.2, put `>=2.3.3` in the install command.
+  If you exported a CI project with 2.3.2, export it again.
+- Hercules asks for a 30-minute session, or on `kernel` for a 30-minute idle limit. Check that your plan
+  allows it.
 - Hercules does not check the key when you connect. A wrong key fails when you run the test.
 - A cloud browser cannot open an app at `localhost` or on a private network. Use a test that passed on an
   address the internet can reach.
@@ -82,12 +86,6 @@ warn you. `local` needs only the first. Hercules does not read the backend's own
 A CI machine does not have your saved run. Follow
 [Run it from CI](https://github.com/test-zeus-ai/testzeus-hercules/blob/2.3.2/docs/guide/clouds.md#run-it-from-ci)
 in the Hercules guide, with `--cloud webrouter`, to export the test as a project that CI can run.
-
-<Note>
-  Hercules also lists `kernel`, but it does not work in 2.3.2. Hercules sets a time limit on each session,
-  and WebRouter does not support that option for Kernel. The run stops before a session opens, with
-  `Vendor 'kernel' does not map 'timeout'`.
-</Note>
 
 ## Limits
 
@@ -104,7 +102,9 @@ in the Hercules guide, with `--cloud webrouter`, to export the test as a project
 
 - With `local`, the browser runs on your machine. With a cloud backend, it runs at that vendor.
 - Hercules closes the session when the test ends. If Hercules is killed first, a cloud session can stay open,
-  and billed, until the 30-minute limit that Hercules asked for.
+  and billed, until the 30-minute limit that Hercules asked for. On `kernel`, the 30 minutes start only after
+  the test disconnects. Kernel does not bill a browser in
+  [standby](https://www.kernel.sh/docs/browsers/standby), which starts soon after that.
 - `hercules cloud connect` saves the key in `~/.hercules/clouds.env`, in a file only you can read.
 - Hercules refuses cloud backends when its egress policy is `local`. Its default, `hybrid`, allows them, and
   so does `hybrid-text`.
