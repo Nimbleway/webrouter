@@ -145,14 +145,21 @@ async def test_a_refused_planned_job_spends_what_it_billed(
 
 
 @pytest.mark.usefixtures("browser_use")
-async def test_a_planned_jobs_checked_answer_times_the_whole_run() -> None:
+async def test_a_planned_jobs_checked_answer_times_the_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = get_browse_provider_class("browser-use")
+    fetch = provider._afetch
+
+    async def slow(*sent: Any) -> BrowseProgress:
+        await asyncio.sleep(0.05)
+        return await fetch(*sent)
+
+    monkeypatch.setattr(provider, "_afetch", slow)
     router = AsyncWebRouter(hooks=[Filters()])
     with price_snapshot(PRICES):
         plan = await router.plan(PROMPT, tool="browse")
         job, answer, _ = await router.submit_planned(plan, Budget(max_cost_usd=1.0), 5.0)
     assert answer.answer == job.progress.response.answer == "filtered"
-    (whole,), (start,) = answer.decision.attempts, job.decision.attempts
-    assert whole.seconds > start.seconds, "as run()'s does, not the time to its start"
+    assert answer.decision.attempts[0].seconds >= 0.05, "as run()'s does, not the time to its start"
 
 
 @pytest.mark.parametrize("end", [PolicyUnavailableError("down"), ValueError("a bug")])

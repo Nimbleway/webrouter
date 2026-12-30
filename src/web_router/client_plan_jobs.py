@@ -104,10 +104,12 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
                 answer = scope.settle(self._settled(await job.aresult(timeout=waited), plan))
             except (ResearchTimeoutError, BrowseTimeoutError):
                 answer = None
+        if answer is not None and checked is not None:
+            job.decision = answer.decision  # what it settled at, for the hooks to see
         gated(job, self._hooks, checked)  # after the settlement: a refused answer was still billed
         if answer is not None and checked is not None:
             try:
-                answer = (await job.aresult()).model_copy(update={"decision": answer.decision})
+                answer = await job.aresult()
             except PolicyError:
                 raise
             except Exception as error:  # no decision, or a hook's own bug: the billed run's job must not be lost

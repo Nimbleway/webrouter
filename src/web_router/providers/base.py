@@ -952,7 +952,7 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
             raise ProviderError(self.provider, MSG_JOB_CANCELLED)
         if progress.state == "failed" or response is None:
             raise ProviderError(self.provider, MSG_JOB_RUN_FAILED.format(detail=progress.detail or MSG_JOB_NO_DETAIL))
-        if self.decision is not None and cast(Any, response).decision is not self.decision:  # copied once, then kept
+        if self.gate is None and self.decision is not None and cast(Any, response).decision is not self.decision:
             response = cast(Any, response).model_copy(update={"decision": self.decision})
             self._progress = cast(Any, progress).model_copy(update={"response": response})
         return response

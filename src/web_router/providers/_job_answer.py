@@ -18,6 +18,7 @@ class Gate(Protocol):
 
 
 class _JobAnswer(Generic[_ProgressT]):
+    decision: Any
     stamp: Callable[[Any], Any] | None = None  # applied once to the finished answer: what the run took and cost
     gate: Gate | None = None  # set by :meth:`hold`; with none, a poll hands out the answer as it came
 
@@ -41,4 +42,9 @@ class _JobAnswer(Generic[_ProgressT]):
             if self.stamp is not None and response is not None:
                 response, self.stamp = self.stamp(response), None  # once: asking again must not move the clock
                 progress = cast(Any, progress).model_copy(update={"response": response})
-            return progress if self.gate is None else self.gate.held(progress)
+            if self.gate is None:
+                return progress
+            if self.decision is not None and response is not None:  # before the check: a hook may remove it
+                response = response.model_copy(update={"decision": self.decision})
+                progress = cast(Any, progress).model_copy(update={"response": response})
+            return self.gate.held(progress)

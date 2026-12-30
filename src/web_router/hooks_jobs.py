@@ -11,6 +11,7 @@ from typing import Any, TypeVar
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, PolicyHook, acheck_response, apart, policy_call
 from web_router.hooks_attempts import check_attempt
+from web_router.providers._deadline import no_deadline
 from web_router.providers.base import Job
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import ToolName
@@ -73,7 +74,8 @@ class JobGate:
 
     async def _outcome(self) -> _Outcome:
         try:
-            return await acheck_response(self._hooks, self._call, self._answered.response), None
+            with no_deadline():  # the first poll's own, which must not cut short the check every other one waits for
+                return await acheck_response(self._hooks, self._call, self._answered.response), None
         except BaseException as error:  # handed to every poll that waits, rather than raised in the check's own thread
             return None, error
 
