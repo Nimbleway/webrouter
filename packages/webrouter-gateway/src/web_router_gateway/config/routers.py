@@ -19,7 +19,7 @@ from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
-from web_router.constants_invoke import ROUTER_COST_ATTR
+from web_router.constants_invoke import ROUTER_COST_ATTR, ROUTER_ROUTE_TOOLS_ATTR
 from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
@@ -33,8 +33,10 @@ from web_router_gateway.constants import (
     MSG_PROFILE_NO_SECRET,
     MSG_PROFILE_SECRET_UNUSED,
     MSG_PROFILE_TWO_KEYED,
+    MSG_PROFILE_UNASKED,
     MSG_PROFILE_UNBUILT,
     MSG_PROFILE_UNPRICED,
+    ROUTED_METHODS,
 )
 from web_router_gateway.constants_providers import PROFILE_AUTO
 
@@ -77,12 +79,21 @@ def profile_problem(
     if problem is not None:
         return problem
     try:  # attached to a client as each call is, which connects to nothing: a bad router or option fails here
-        with WebRouter(use_environment=False, **router_arguments(router, options, _PLACEHOLDER)):
-            pass
+        asked_on = _asked_on(**router_arguments(router, options, _PLACEHOLDER))
     except (ConfigurationError, ValueError, TypeError) as error:  # a plugin's own reason may quote a value bare
         written: JsonValue = options if router in BUILT_IN else list[JsonValue]([router, options])
         return f"{MSG_PROFILE_UNBUILT}: " + _hidden(str(error), written).replace("{", "{{").replace("}", "}}")
-    return None
+    return None if asked_on & ROUTED_METHODS else MSG_PROFILE_UNASKED
+
+
+def _asked_on(router: str, router_config: dict[str, Any]) -> frozenset[str]:
+    """The methods ``router`` is asked on once attached to a client: for a fallback, those a member is asked on too."""
+    with WebRouter(use_environment=False, router=router, router_config=router_config) as client:
+        asked_on: frozenset[str] = client._route_tools  # built inside the client, so it reads no environment
+    if router == FALLBACK_ROUTER_NAME and not registered(router) and ROUTER_ROUTE_TOOLS_ATTR in router_config:
+        unlisted = {name: value for name, value in router_config.items() if name != ROUTER_ROUTE_TOOLS_ATTR}
+        return asked_on & _asked_on(router, unlisted)  # its own list may name a method every member skips
+    return asked_on
 
 
 def _hidden(reason: str, written: JsonValue) -> str:

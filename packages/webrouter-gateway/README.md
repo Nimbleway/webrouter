@@ -561,12 +561,20 @@ teams:
   the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
   does not spend is given back when it settles.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
-  profile's router once, with no network call. A misspelled router or option then stops `up` instead of
+  profile's router, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
-- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
-  `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
-  whatever the switch. A router name an application registered itself, `fallback` and `auto`
-  included, counts as a network router.
+- **A profile's router must be asked about `search`, `extract` or `answer` calls**, the ones a profile can order.
+  Otherwise gateway.yaml does not load, because the profile would change nothing. The Gateway goes by the methods
+  the router declares. The library asks `rules` and `data-driven` about none of the three, so neither works on its
+  own, and a `fallback` skips them. By default it asks `llm` about none of them either, and `gemini` and
+  `systemone` about `extract` and `answer` but not `search`.
+  To have one of these three asked about searches too, set its `route_tools` option, such as
+  `route_tools: [search, extract, answer]`. That list replaces the default. A call the router is not asked about
+  runs in the library's own `auto` order.
+- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`), and a
+  `fallback` of them, with or without `rules` and `data-driven` beside them, decide on the Gateway's own machine and
+  run whatever the switch. A router name an application registered itself, `fallback` and `auto` included, counts as
+  a network router.
 - **Every other router asks a service over the network and needs `external_routers: true`.** That covers
   `remote`, `llm`, `gemini` and `systemone`, a self-hosted endpoint on the same host included, any installed
   plugin router, and a `fallback` with any such member. While the switch is off, a routed call on such a profile
