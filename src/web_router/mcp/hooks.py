@@ -18,6 +18,7 @@ from mcp_types import CallToolResult
 
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_ARG_TEXT
+from web_router.constants_mcp_context import MCP_MSG_RAW_CHECKING
 from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD, POLICY_PART_REMOVED
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
@@ -96,6 +97,7 @@ class ToolChecks:
             PolicyError: when a hook refuses the result; its ``handle`` is dropped.
             PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, and ``fetch_raw`` checks
                 the result before it shows it.
+            ValueError: when another call's check of a ``fetch_raw`` handle has not ended; the ``handle`` stays.
         """
         if self._call is None:
             return text, page
@@ -124,6 +126,8 @@ class ToolChecks:
             raise
         if checked is None:
             _answered(waiting, call, text)
+            if self._name == MCP_TOOL_FETCH_RAW and handle in self._tools.store.checking:  # a check begun beside this
+                raise ValueError(MCP_MSG_RAW_CHECKING.format(handle=handle))
             return text, page
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)

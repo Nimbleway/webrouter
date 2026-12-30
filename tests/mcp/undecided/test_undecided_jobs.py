@@ -135,6 +135,27 @@ async def test_fetch_raw_checks_the_result_of_a_poll_still_in_its_check(
     assert (await polling).is_error and fetched.is_error and BODY not in str(fetched)
 
 
+@pytest.mark.parametrize("edits", [False, True], ids=["passes", "edits"])
+async def test_fetch_raw_ending_during_a_poll_s_check_shows_only_what_the_hooks_changed(
+    judge: Judge, tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch, edits: bool
+) -> None:
+    handle = job(monkeypatch, tools, "partial", "completed")
+    judge.down = False
+    await call_tool(tools, "research_status", {"handle": handle})
+    fetching, fetch = await judge.holding(BODY, call_tool(tools, "fetch_raw", {"handle": handle}))
+    polling, poll = await judge.holding("completed", call_tool(tools, "research_status", {"handle": handle}))
+    judge.edits = "fetch_raw" if edits else ""
+    fetch.set()
+    fetched = await fetching
+    poll.set()
+    assert not (await polling).is_error
+    if edits:
+        assert "edited" in str(fetched) and BODY not in str(fetched) and tools.store.get(handle) is None
+        return
+    assert fetched.is_error and "try again shortly" in str(fetched) and BODY not in str(fetched)
+    assert BODY in str(await call_tool(tools, "fetch_raw", {"handle": handle}))  # the refusal lost nothing
+
+
 @pytest.mark.parametrize("undecided", ["first", "second", "cancelled"])
 async def test_a_check_with_no_decision_waits_when_an_equal_one_passes(
     judge: Judge, tools: WebRouterTools, monkeypatch: pytest.MonkeyPatch, undecided: str

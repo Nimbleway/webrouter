@@ -24,14 +24,14 @@ PAGE = ExtractedDocument(url=URL, title="T", content=BODY, format="markdown")
 class Judge:
     """Gives no decision while ``down``, or to the method it names.
 
-    Then refuses ``method`` or a response that holds ``word``, or filters every response.
+    Then refuses ``method`` or a response that holds ``word``, edits ``edits``' responses, or filters every one.
     """
 
     fail_open = False
 
     def __init__(self) -> None:
         self.down: bool | str = True
-        self.method, self.word, self.filters = "", "", False
+        self.method, self.word, self.filters, self.edits = "", "", False, ""
         self.checked: list[str] = []
         self.held: tuple[str, asyncio.Event] | None = None
 
@@ -57,6 +57,8 @@ class Judge:
             raise PolicyUnavailableError("no answer")
         if call.method == self.method or (self.word and self.word in str(response)):
             raise PolicyError("refused")
+        if call.method == self.edits:
+            return {"raw": "edited"}
         return {**response, "documents": []} if self.filters else None
 
 
