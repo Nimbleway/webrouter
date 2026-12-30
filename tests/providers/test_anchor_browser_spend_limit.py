@@ -19,7 +19,7 @@ from web_router.mcp.budget import ConnectionBudget, browser_charged
 from web_router.providers._spend_limit import spend_limit, spend_limits
 from web_router.providers.anchor import AnchorBrowserProvider
 from web_router.providers.auto_browser import AutoBrowserProvider
-from web_router.routing import Budget
+from web_router.routing import Budget, PriceSnapshot, price_snapshot
 from web_router.types import BrowserRequest
 
 OPENED = {"data": {"id": "9c0d1e2f", "cdp_url": "wss://connect.anchorbrowser.io?sessionId=9c0d1e2f"}}
@@ -101,3 +101,23 @@ def test_an_auto_browser_open_that_anchor_may_serve_fits_a_cost_cap(options: dic
     with budget.bound(), browser_charged(router, {"timeout": TEN_MINUTES, **options}):
         assert budget.status()["reserved_usd"] == pytest.approx(0.0517, abs=1e-4), "Anchor's: a local one is free"
         assert spend_limit(PROVIDER_ANCHOR) == pytest.approx(0.0517, abs=1e-4)
+
+
+def test_your_own_price_of_a_minute_is_held_with_the_lists_fee_and_allowance_and_sent_as_the_limit(
+    sent: list[dict[str, Any]],
+) -> None:
+    """A price snapshot overrides a price in the list's unit, a minute here. The hold and the limit follow it alike."""
+    provider = _provider(sent)
+    router: Any = SimpleNamespace(get_browser_provider=lambda name: provider)
+    row = prices.price("anchor", "open_browser")
+    assert row is not None and row.session_usd and row.allowance_usd
+    own_minute = 0.002
+    held = row.session_usd + 10 * (own_minute + row.allowance_usd)
+    budget = ConnectionBudget(Budget(max_cost_usd=1.0))
+    own_prices = PriceSnapshot(overrides={("open_browser", "anchor", None): own_minute})
+
+    with price_snapshot(own_prices), budget.bound(), browser_charged(router, {"timeout": TEN_MINUTES}):
+        provider.open(BrowserRequest(timeout=TEN_MINUTES))
+        assert budget.status()["reserved_usd"] == pytest.approx(held)
+
+    assert sent[0]["session"]["credit_limit"] == pytest.approx(held)

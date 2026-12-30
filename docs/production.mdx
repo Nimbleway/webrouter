@@ -278,6 +278,8 @@ own. A search `effort` is priced as the tier it sends, so it takes that tier's o
 (`("search", "exa", "exa-deep")` for Exa's `max`), not the default's. Two overrides that name one
 price at different amounts are refused. `auto` and `max` take no override: each backend they start is
 priced and reported on its own, so override those.
+An override for `open_browser` is the price of one minute. Where the list's row also states a fee for
+each session or an allowance, as Anchor's does, those still apply on top of your minute price.
 A snapshot copies its overrides, so editing your price table while a call runs only changes later
 calls.
 

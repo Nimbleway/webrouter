@@ -188,7 +188,9 @@ def _session_cost(minute: float, row: prices.Price | None, request: BrowserReque
     """What the session ``request`` opens costs at ``minute`` dollars a minute, with ``row``'s fee and allowance.
 
     Free with none of the three, whatever its options. Otherwise unknown with no lifetime, and with an option
-    that can turn on an extra billed apart.
+    that can turn on an extra billed apart. ``minute`` is the price snapshot's: an override is a price in the
+    list's unit, so it replaces the rate by the minute and nothing else. The fee and the allowance are the list's
+    own, which is one file for every snapshot, so an estimate, a hold and a charge read the same two.
     """
     opening, allowance = (0.0, 0.0) if row is None else (row.session_usd or 0.0, row.allowance_usd or 0.0)
     if not (minute or opening or allowance):
