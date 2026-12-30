@@ -95,9 +95,6 @@ CACHE_TOOL_NAME: Final = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 CACHE_DEFAULT_SEARCH_INDEX: Final = "general"
 """The index a search with none is keyed under: the general web."""
 
-CACHE_MODE_REPLACES: Final = "search_depth"
-"""The option a router may set that an attempt's vendor mode replaces, so the response is not one at that depth."""
-
 SEARCH_KEYED: Final = frozenset(
     {
         "query",

@@ -31,12 +31,6 @@ def request_params(chain: Any, request: NormalizedRequest) -> dict[str, Any]:
     return params
 
 
-def lookup_call(chain: Any, request: NormalizedRequest, max_age: float | None) -> tuple[dict[str, Any], dict[str, Any]]:
-    """What :meth:`.Cache.lookup` takes for ``request``: the params it is keyed by, and its keywords."""
-    requested = getattr(request, "max_results", None)
-    return request_params(chain, request), dict(max_age=max_age, vendor=pinned_vendor(chain), requested=requested)
-
-
 def pinned_vendor(chain: Any) -> str | None:
     """The vendor a call is pinned to, or None when Auto (or max) chooses."""
     name = getattr(chain, "name", None)

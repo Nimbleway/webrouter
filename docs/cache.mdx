@@ -5,8 +5,7 @@ icon: "database"
 ---
 
 An opt-in cache keeps the responses of `search`, `extract` and `answer`, so a repeated call skips the vendor.
-A hit calls no vendor, reserves no budget and costs nothing, though a [router that sets
-options](#what-is-cached) may be asked first. Nothing else is
+A hit calls no vendor, reserves no budget and costs nothing. Nothing else is
 cached: not research, live data, browse or a browser session, nor a call made through `run()` or the MCP
 server's `web_run` tool. The cache is experimental.
 
@@ -58,8 +57,8 @@ A stored response is served only while it is younger than the call allows:
 - The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
   live, so to serve responses older than a day, raise both.
 
-The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one. A `max_age`
-that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
+The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one, unless it is one
+that is [never stored](#what-is-cached). A `max_age` that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
@@ -119,12 +118,6 @@ in the query fold together, and the order of domain filters does not matter; the
 - **Search result counts.** A stored list serves a call for as many results as it holds, or fewer. A list shorter
   than the count it was fetched for also serves a call for up to that count, unless the call names another
   vendor. A call for more goes live. A call that names no count is served only a list fetched with none.
-- **Options a router sets.** When an attached [router](/smart-routing) sets a search's `max_results` or
-  `search_depth`, the response is stored as if the call had set them. So a call that sends neither is not served
-  it. A repeat of the routed call is first served any response stored for the call as you made it. If there is none,
-  the router is asked again, with its delay and any fee it charges, and the stored response is served when it sets
-  the same options. When the router fails, the time runs out or no vendor fits the budget, the repeat runs live or
-  fails, as with no cache.
 - **Extract, page by page.** Each URL is stored on its own, under the format it was returned in. A call for
   several URLs fetches only those the cache does not hold. If fetching them fails, the cached pages come back
   with the rest listed in `failures`. When the cache serves every page, the response's `provider` is `cache`,
@@ -140,8 +133,7 @@ These are never stored:
 - An answer the vendor says it stopped early.
 - A page with an error status, or one `auto` tries another backend for, such as a page from another site.
 - A search the general web answered in place of the `index` the call named.
-- A search whose router set a `search_depth` and chose the vendor mode that answered, since the mode replaces that
-  depth.
+- A search whose `max_results` or `search_depth` an attached router set; see [below](#options-a-router-sets).
 - The response to a call with vendor options or a saved profile.
 
 A store that fails is logged, and the call goes live. A store that fails while it is read is not written to in
@@ -149,6 +141,23 @@ the same call. So a store that raises never fails a router's call.
 
 A stored response does not record the vendor mode a router chose. So a call that names no mode may be served what
 a router chose for another call, and an `admit` hook that refuses only that mode does not stop the hit.
+
+### Options a router sets
+
+When a call leaves `max_results` or `search_depth` open, an attached [router](/smart-routing) may set it. The
+response is then not stored. Stored as the answer to that call, it could give a shorter or shallower result to
+others that left the option open too. Which options the router would set is not known until it is asked, and a
+hit is served without asking it.
+
+So a repeat of such a search asks the router and calls a vendor again, and pays what each charges, unless the cache
+holds a response to the same call whose options no router set. This affects:
+
+- the [`remote` router](/smart-routing#a-router-service), when its service sets these options
+- a [`fallback` router](/smart-routing#chaining-routers), when the member that answers sets them
+- a router of your own, or a plugin, that sets them
+
+To have such a search cached, set on the call each option the router would set. `auto` then leaves out the
+vendors that do not take that option.
 
 ## Checks on every hit
 
@@ -173,7 +182,8 @@ cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS
 ```
 
 A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The log names a
-check that raised. The live response is then stored over the entry. A check sees stored responses only: it does
+check that raised. The live response is then stored over the entry, unless it is one that is [never
+stored](#what-is-cached). A check sees stored responses only: it does
 not filter the live one.
 
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and
