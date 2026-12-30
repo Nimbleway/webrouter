@@ -183,7 +183,7 @@ def test_a_cancelled_task_is_let_go_of() -> None:
 def test_the_record_of_another_session_states_no_cost(caplog: pytest.LogCaptureFixture) -> None:
     """A charge is the task's only on the record of the session the task ran in, whatever the read was answered
     with."""
-    api = Anchor(session=ended_session(id=OTHER_SESSION, session_id=OTHER_SESSION))
+    api = Anchor(session=ended_session(session_id=OTHER_SESSION))
 
     with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
         response = provider_on(api).browse(BrowseRequest(task=TASK))
@@ -193,20 +193,43 @@ def test_the_record_of_another_session_states_no_cost(caplog: pytest.LogCaptureF
     assert "the reply names another session, or none" in caplog.text
 
 
-def test_a_record_that_states_no_id_states_no_cost() -> None:
-    record = {name: value for name, value in ENDED_SESSION["data"].items() if name not in {"id", "session_id"}}
+def test_a_record_that_does_not_say_which_session_it_is_of_states_no_cost() -> None:
+    record = {name: value for name, value in ENDED_SESSION["data"].items() if name != "session_id"}
 
     response = provider_on(Anchor(session={"data": record})).browse(BrowseRequest(task=TASK))
 
     assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
 
 
-@pytest.mark.parametrize("named", ["id", "session_id"])
-def test_a_record_that_states_its_id_under_one_of_the_two_names_is_read(named: str) -> None:
-    """Live sessions state it under both; either is enough to say whose record this is."""
-    dropped = {"id", "session_id"} - {named}
-    record = {name: value for name, value in ENDED_SESSION["data"].items() if name not in dropped}
+def test_only_session_id_says_which_session_a_record_is_of() -> None:
+    """A record has an ``id`` of its own, which is the session's only while the session runs: on the record of an
+    ended one it is another. So an ``id`` that matches does not make a record the session's."""
+    api = Anchor(session=ended_session(id=SESSION, session_id=OTHER_SESSION))
 
-    response = provider_on(Anchor(session={"data": record})).browse(BrowseRequest(task=TASK))
+    response = provider_on(api).browse(BrowseRequest(task=TASK))
 
-    assert (response.cost_usd, response.cost_source) == (pytest.approx(CHARGED), "reported")
+    assert (response.answer, response.cost_usd, response.cost_source) == NO_COST
+
+
+# -- An id out of a reply, in a log ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("end_status", "logged"),
+    [(200, "could not read what task session"), (503, "could not end task session")],
+    ids=["the-read", "the-end"],
+)
+def test_a_session_id_with_a_line_break_reaches_the_debug_log_quoted(
+    end_status: int, logged: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The id comes out of Anchor's reply. Quoted, as it is in the request's path, it cannot start a log line
+    of its own."""
+    task = {**ANSWERED["data"], "sessionId": "abc\ndef"}
+    api = Anchor(polled=[{**task, "data": task}], end_status=end_status)
+
+    with caplog.at_level(logging.DEBUG, logger="web_router.providers.anchor_browse"):
+        response = provider_on(api).browse(BrowseRequest(task=TASK))
+
+    assert response.answer == "Example Domain"
+    lines = [record.getMessage() for record in caplog.records if logged in record.getMessage()]
+    assert lines and all("abc%0Adef" in line and "\n" not in line for line in lines)

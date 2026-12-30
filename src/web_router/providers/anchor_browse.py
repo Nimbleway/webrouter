@@ -28,7 +28,7 @@ from web_router.constants_anchor import (
     ANCHOR_BROWSE_FIELDS,
     ANCHOR_CREDITS_FIELD,
     ANCHOR_CREDITS_PATTERN,
-    ANCHOR_SESSION_ID_FIELDS,
+    ANCHOR_SESSION_ID_FIELD,
     ANCHOR_SESSION_PARAM,
     ANCHOR_SESSION_PATH,
     ANCHOR_TASK_PATH,
@@ -84,17 +84,16 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     its seconds, its data and the task's AI steps. So once an answered task's
     session has ended it is read back, and the answer carries that figure as a
     reported ``cost_usd``. The read is best effort, as ending the session is:
-    an answer is never lost for it, and waits for it only as long as the base
-    class lets an answer wait for a call it can go without (:meth:`_optional`).
-    So an answer whose session could not be read in that time states no cost.
+    the failures it expects leave the answer without a cost, and the answer
+    waits for it only as long as the base class lets an answer wait for a call
+    it can go without (:meth:`_optional`).
     A task that failed or was cancelled has no answer to carry one. Nor does a
     task this provider did not start in a session Anchor opened for it -- one
     started elsewhere and picked up by its id, or one sent into a session of
     the caller's -- because that session may be charged for more than the
     task. What a start knew is kept until the task is seen to be over, so a
     task asked for again after that states no cost either. The session itself
-    is not added to ``raw``: it names the account's key, and its own id under
-    a plain ``id``, which nothing that shows ``raw`` to a model would take out.
+    is not added to ``raw``: it names the account's key.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -156,7 +155,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     def _end(self, session: str) -> bool:
         """End a finished task's session, and say whether Anchor confirmed it."""
         try:
-            self._call("DELETE", self._session(session))
+            self._call("DELETE", session)
         except _CLEANUP_ERRORS as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
@@ -164,7 +163,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
 
     async def _aend(self, session: str) -> bool:
         try:
-            await self._acall("DELETE", self._session(session))
+            await self._acall("DELETE", session)
         except _CLEANUP_ERRORS as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_ENDED, session, _reason(error))
             return False
@@ -192,24 +191,39 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         The answer can go without it, so how long the read may take is the base class's to say, not set here.
         """
         try:
-            return _cost_in(self._optional_get(self._session(session)), session)
+            return self._cost_in(self._optional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
 
     async def _aread(self, session: str) -> dict[str, Any]:
         try:
-            return _cost_in(await self._aoptional_get(self._session(session)), session)
+            return self._cost_in(await self._aoptional_get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return {}
+
+    def _cost_in(self, reply: Any, session: str) -> dict[str, Any]:
+        """An answer's cost fields, from the reply to a read of the ended session at the path ``session``.
+
+        None when the reply states no cost for that session, with a debug log that says why, so that a reply
+        that is no session, or another one's record, reads apart from a session with no figure to give.
+        """
+        record = _data(reply) if isinstance(reply, dict) else {}
+        named = record.get(ANCHOR_SESSION_ID_FIELD)
+        # Compared as a path: quoted, the one form in which an id out of a reply reaches a request or a log here.
+        own = isinstance(named, str) and self._session(named) == session
+        stated = _reported_cost(record) if own else {}
+        if not stated:
+            logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _no_cost(reply, own))
+        return stated
 
     def _ended_session(self, task: dict[str, Any]) -> str | None:
         # Ending the session is best effort: the task is over, and an answer it
         # was billed for must not be lost to a failed cleanup. A session left
         # running ends at Anchor's own timeout.
         session_id = task.get("sessionId")
-        return str(session_id) if session_id else None
+        return self._session(str(session_id)) if session_id else None
 
     def _cancel(self, job_id: str) -> bool:
         task = _data(self._get(self._task_path(self.status_path, job_id)))
@@ -289,34 +303,13 @@ def _data(payload: dict[str, Any]) -> dict[str, Any]:
     return data if isinstance(data, dict) else payload
 
 
-def _cost_in(reply: Any, session: str) -> dict[str, Any]:
-    """An answer's cost fields, from the reply to a read of its ended ``session``.
-
-    None when the reply states no cost for that session, with a debug log that says why, so that a reply that is
-    no session, or another one's record, reads apart from a session with no figure to give.
-    """
-    record = _data(reply) if isinstance(reply, dict) else {}
-    stated = _reported_cost(record) if session in _ids(record) else {}
-    if not stated:
-        logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _no_cost(reply, session))
-    return stated
-
-
-def _ids(record: dict[str, Any]) -> list[Any]:
-    """The ids a session record states for itself."""
-    return [record.get(name) for name in ANCHOR_SESSION_ID_FIELDS]
-
-
-def _no_cost(reply: Any, session: str) -> str:
-    """Why ``reply`` states no cost for ``session``, in words that quote none of it."""
+def _no_cost(reply: Any, own: bool) -> str:
+    """Why ``reply`` states no cost, in words that quote none of it; ``own`` says if it names the session asked for."""
     if not isinstance(reply, dict):
         return MSG_ANCHOR_SESSION_NOT_AN_OBJECT
-    record = _data(reply)
-    if ANCHOR_CREDITS_FIELD not in record:
+    if ANCHOR_CREDITS_FIELD not in _data(reply):
         return MSG_ANCHOR_SESSION_NO_CREDITS
-    if session not in _ids(record):
-        return MSG_ANCHOR_SESSION_ANOTHER
-    return MSG_ANCHOR_CREDITS_NOT_A_COST
+    return MSG_ANCHOR_CREDITS_NOT_A_COST if own else MSG_ANCHOR_SESSION_ANOTHER
 
 
 def _reason(error: BaseException) -> str:

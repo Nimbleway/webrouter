@@ -35,7 +35,6 @@ from tests.providers._anchor_browse import (  # noqa: F401  (fixtures)
 )
 from web_router import Budget, SharedBudget, SpendEntry, WebRouter
 from web_router.exceptions import ProviderError
-from web_router.mcp.redaction import redact
 from web_router.mcp.shaping import shape_browse
 from web_router.types import BrowseRequest
 
@@ -329,11 +328,8 @@ def test_a_failed_tasks_session_is_ended_and_not_read() -> None:
 
 
 def test_the_session_read_for_the_cost_is_not_kept_in_raw() -> None:
-    """The session names the account's key, and its own id under a plain ``id`` that the MCP server's redaction
-    lets through, so ``raw`` stays the task alone: nothing that shows ``raw`` finds either."""
+    """The session names the account's key, so ``raw`` stays the task alone: a caller who logs it logs no key."""
     assert ENDED_SESSION["data"]["api_key"] == KEY
-    shown, _ = redact(ENDED_SESSION["data"])
-    assert shown["id"] == SESSION, "a session id under a plain name is not one the redaction knows"
 
     response = provider_on(Anchor()).browse(BrowseRequest(task=TASK))
 

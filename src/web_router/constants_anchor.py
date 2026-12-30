@@ -167,8 +167,13 @@ session's ``credits_used`` covers whatever else ran in it, so it does not say wh
 pricing page says to give a task a session of its own to measure it.
 """
 
-ANCHOR_SESSION_ID_FIELDS = ("id", "session_id")
-"""Where a session read back states its own id. Live sessions state it under both names."""
+ANCHOR_SESSION_ID_FIELD = "session_id"
+"""Where a session read back says which session it is: "The unique identifier of the session", in Anchor's
+reference.
+
+Live records carry an ``id`` too, which the reference does not list. On 2026-12-30 it was the session's id
+while the session ran and another id once the session had ended, so it is not read.
+"""
 
 ANCHOR_CREDITS_PATTERN = r"[0-9]+(\.[0-9]+)?"
 """A figure as Anchor states it: plain decimal text, the whole of the value. ``float()`` reads more than that
@@ -223,7 +228,8 @@ MSG_ANCHOR_CREDITS_NOT_A_COST = "the reply's credits_used is not a figure above 
 decimal. None of the three quotes the reply, which can name the account's key."""
 
 MSG_ANCHOR_SESSION_ANOTHER = "the reply names another session, or none"
-"""The same, for a record whose id is not that of the session asked for: its charge is not this task's."""
+"""The same, for a record whose ``session_id`` is not that of the session asked for: its charge is not known
+to be this task's."""
 
 MSG_ANCHOR_SESSION_NOT_THE_TASKS = (
     "this provider holds no record of starting the task in a session Anchor opened for it"

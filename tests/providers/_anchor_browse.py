@@ -6,7 +6,8 @@ whose model Anchor does not offer, and one whose session was ended mid-run.
 
 ``ENDED_SESSION`` is the session a task left, read back on 2026-12-30 once it
 had been ended. Its ids, key and IP address are made up, and its two
-``configuration`` objects are left out.
+``configuration`` objects are left out. Its ``id`` is not the session's id,
+as on the live record: the two are equal only while a session runs.
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ WORKFLOW_FAILED = task_status("FAILED", error="Workflow crashed")
 
 ENDED_SESSION: dict[str, Any] = {
     "data": {
-        "id": SESSION,
+        "id": "00000000-0000-4000-8000-000000000003",
         "session_id": SESSION,
         "api_key": KEY,
         "team_id": "00000000-0000-4000-8000-000000000002",
