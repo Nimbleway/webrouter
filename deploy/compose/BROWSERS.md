@@ -1,7 +1,7 @@
 # Local browsers
 
 `compose.browser.yaml` adds browser workers to [this deployment](README.md), and a proxy that is their only
-way out. It is off unless you name it, and the Gateway does not send sessions to the workers yet.
+way out. It is off unless you name it.
 
 ## Run it
 
@@ -21,6 +21,28 @@ must be IPv4: an IPv6 one starts without an error and leaves your IPv4 ports ope
 it, read `docker compose logs browser-egress`. With a malformed address the proxy keeps restarting and no page
 loads, but `up --wait` may still succeed.
 
+Then have the Gateway use them: in `gateway.yaml`, allow `browser` and name the workers, at a price per minute
+you choose. A key opens sessions only when it has a credential set, even when `workers` is the only vendor, so
+the file must hold one too. The set here is the one from
+[Make a first call](README.md#make-a-first-call): keep yours if you already have one.
+
+```yaml
+credentials:
+  - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
+credential_sets:
+  - { id: default, members: [exa-main] }
+policy:
+  default: { methods: [search, extract, answer, browser] }
+browser:
+  enabled: true
+  vendors: [workers]
+  workers: { addresses: [browser-worker-1, browser-worker-2], minute_usd: 0.002 }
+```
+
+Add `EXA_API_KEY` to `gateway.env` as described there. Then load both files:
+`docker compose up -d --wait && docker compose restart gateway`.
+[Your own browsers](../../packages/webrouter-gateway/README.md#your-own-browsers) describes the browser settings.
+
 To turn the browsers off, set `COMPOSE_FILE` back to `compose.yaml` and run
 `docker compose up -d --wait --remove-orphans`.
 
@@ -33,6 +55,8 @@ Docker does not offer. The workers' networks exist only inside the host, so noth
   no outside DNS, and the host is not on it. Another worker, PostgreSQL and Caddy are out of reach.
 - `browser-egress` is [Smokescreen](https://github.com/stripe/smokescreen). It resolves each name itself and
   connects only to the address it checked. It refuses private, loopback, link-local and other special ranges.
+- An `http://` page the proxy refuses, or one with an `http://` frame it refuses, is not shown: the session
+  gets a fixed message.
 - It also refuses `WEB_ROUTER_BROWSER_HOST_ADDRESS`. Without that, a page could open every port this host
   has open, from inside your firewall. If the host has more public addresses, or your internal network uses
   public ones, add a `--deny-range` for each to `browser-egress` in `compose.browser.yaml`.
@@ -45,8 +69,7 @@ What it does not do:
   takes over the browser is not held to that. Block what you don't want on your firewall.
 - A page can keep every processor of this host busy. To cap a worker, add `cpus` to it in
   `compose.browser.yaml`.
-- A refusal names the address it refused, and the session shows it like any page. So whoever uses a session
-  can learn addresses from your internal DNS.
+- Whoever uses a session can learn addresses from your internal DNS.
 
 ## Logs and certificates
 

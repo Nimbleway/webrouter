@@ -13,10 +13,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from web_router.routing.price_snapshot import snapshot_in_force
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser.constants import PRICED_METHOD, SESSION_MINUTES
+from web_router_gateway.browser.constants import PRICED_METHOD, SECONDS_PER_MINUTE, SESSION_MINUTES
 from web_router_gateway.budgets import estimate_micros, renew, settle
 from web_router_gateway.config.schema import GatewayConfig
-from web_router_gateway.config.schema_browser import Captcha
+from web_router_gateway.config.schema_browser import WORKERS, Captcha, Workers
 from web_router_gateway.constants_providers import BROWSER_METHOD
 from web_router_gateway.execution.constants import ANSWERED, FAILED, HOLD_SECONDS, MS_PER_SECOND
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
@@ -25,8 +25,6 @@ from web_router_gateway.execution.hold import reserve_hold
 from web_router_gateway.storage.events import AttemptRecord, CallRecord, sink_for
 
 log = logging.getLogger(__name__)
-
-SECONDS_PER_MINUTE = 60
 
 
 @dataclass(frozen=True)
@@ -93,11 +91,13 @@ class Meter:
         )
 
 
-def minute_price(vendor: str) -> Decimal:
-    """One minute of a session on ``vendor``, as the price snapshot in force lists it.
+def minute_price(vendor: str, workers: Workers | None) -> Decimal:
+    """One minute of a session: the operator's price on ``workers``, else the one in the price snapshot in force.
 
     ``unpriced`` gives no way round a missing price: what an open session may cost must be held in full.
     """
+    if workers and vendor == WORKERS:
+        return Decimal(str(workers.minute_usd))
     listed = snapshot_in_force().listed(PRICED_METHOD, vendor, None)
     if listed is None:
         raise ExecutionError(ExecutionCode.UNPRICED_DENIED)

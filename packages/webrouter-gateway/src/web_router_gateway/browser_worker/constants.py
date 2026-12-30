@@ -12,6 +12,9 @@ EXIT_REFUSED = 2
 
 ENV_PROXY = "WEB_ROUTER_BROWSER_PROXY"
 PROXY_SCHEME = "http"
+PROXY_REFUSED_STATUS = 407
+PROXY_ERROR_HEADER = "x-smokescreen-error"
+"""On every answer the proxy writes itself. It takes the header off a site's answer that it passes on."""
 
 WORKER_HOST = "0.0.0.0"  # the network it is on holds one worker, the proxy and the Gateway
 WORKER_PORT = 9443
@@ -42,7 +45,7 @@ LONGEST_SECONDS = 7 * 24 * 3600.0
 ACTION_GRACE_SECONDS = 5.0
 """What an action may take beyond its own timeout, which does not cover a page too busy to give its title."""
 SETTLE_SECONDS = 10.0
-"""How long the worker may take after an action to look up the names a page went to, and to send it away."""
+"""How long the worker may take, before and after any action, to look up a page's names and send it away."""
 RELEASE_SECONDS = 30.0
 """How long a session's end may take before the worker exits all the same, browser and all."""
 
@@ -76,6 +79,7 @@ MSG_BUSY = "This worker already has a session."
 MSG_NO_SESSION = "This worker has no session with that id."
 MSG_ENDED_OPENING = "the session ended while its browser was starting"
 MSG_UNCHECKED = "the worker could not check in time where the page had been, so it closed the session"
+MSG_PROXY_REFUSED = "the proxy did not open it: the address is private, does not exist or did not answer"
 MSG_STUCK = "the page did not answer within {seconds:g}s"
 REFUSALS = {
     MCP_MSG_BROWSER_REFUSED_PRIVATE.format(env_var=ENV_MCP_PRIVATE_URLS): "that is a private or loopback address",
@@ -83,7 +87,10 @@ REFUSALS = {
 }
 """The library's refusals that name a setting this worker does not have, and what is said instead."""
 LOG_OPENED = "session opened, for at most %g seconds"
-LOG_ENDED = "session ended: %s"
+LOG_ENDED = "session ended: %s; %s"
+CGROUP = Path("/sys/fs/cgroup")
+MSG_USED = "this container used at most {mib:.0f} MiB of memory and {seconds:.1f} s of processor time"
+MSG_USED_UNKNOWN = "what it used is not known"
 LOG_TAB_NOT_CLOSED = "a tab at a refused address did not close (%s); it ends with the session"
 LOG_NOT_RELEASED = "the browser did not close cleanly (%s); it ends with this container"
 END_CLOSED, END_EXPIRED, END_LOST, END_NOT_OPENED = "closed", "its time ran out", "the page was lost", "not opened"

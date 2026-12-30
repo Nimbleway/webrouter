@@ -14,8 +14,7 @@ from tests.gateway.execution.conftest import NARROW, SET, TEAM, WIDE
 from web_router.mcp.browsers import BrowserToolError
 from web_router_gateway.api import ApiCode, ApiError
 from web_router_gateway.auth import Principal
-from web_router_gateway.browser import meter
-from web_router_gateway.browser import session as session_module
+from web_router_gateway.browser import constants, meter
 from web_router_gateway.execution import ExecutionCode, ExecutionError, Grant
 
 
@@ -31,7 +30,7 @@ async def refused(stand: Stand, code: ExecutionCode, grant: Grant = MAY_BROWSE, 
 async def test_the_vendor_is_sent_the_time_limit_and_no_captcha_solving(
     stand: Stand, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(session_module, "SESSION_SECONDS", 540)  # not the library's own default
+    monkeypatch.setattr(constants, "SESSION_SECONDS", 540)  # not the library's own default
     _, open_session = stand.browsers()
     session = await open_session()
     assert stand.steel.opens == [{"timeout": 540_000, "solveCaptcha": False}]

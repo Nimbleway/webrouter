@@ -1,4 +1,4 @@
-"""Cloud browser sessions: opened with the Gateway's credentials, held to its budgets, and ended by it."""
+"""Browser sessions: opened with the Gateway's credentials, held to its budgets, and ended by it."""
 
 from __future__ import annotations
 

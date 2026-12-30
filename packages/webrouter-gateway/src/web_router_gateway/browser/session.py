@@ -17,18 +17,21 @@ from collections.abc import Callable, Iterator
 from sqlalchemy import Engine
 
 from web_router import AsyncWebRouter
-from web_router.exceptions import ConfigurationError, WebRouterError
+from web_router.exceptions import WebRouterError
 from web_router.mcp.browsers import BrowserSessions
 from web_router.mcp.masking import masking_too
 from web_router.mcp.navigation import NavigationPolicy
 from web_router.providers.base import AsyncBrowserHandle
 from web_router.routing.settlement import never_started
 from web_router.types_errors import TARGET_GONE_STATUSES
-from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import constants as c
-from web_router_gateway.browser.meter import SECONDS_PER_MINUTE, Meter, captcha_fee, minute_price
+from web_router_gateway.browser.meter import Meter, captcha_fee, minute_price
+from web_router_gateway.browser.vendors import vendor_for
+from web_router_gateway.browser.worker_session import WorkerSession
+from web_router_gateway.browser.workers import WorkerPool
 from web_router_gateway.config.schema import GatewayConfig
+from web_router_gateway.config.schema_browser import WORKERS
 from web_router_gateway.execution.constants import HOLD_RENEW_SECONDS
 from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
 from web_router_gateway.execution.grants import Grant
@@ -36,8 +39,6 @@ from web_router_gateway.execution.pipeline import Executor
 from web_router_gateway.periodic import every
 
 log = logging.getLogger(__name__)
-
-SESSION_SECONDS = c.SESSION_MINUTES * SECONDS_PER_MINUTE
 
 
 class Session:
@@ -53,8 +54,10 @@ class Session:
         request_id: str,
         clock: Callable[[], float],
         solve_captchas: bool,
+        workers: WorkerPool | None,
     ) -> None:
         self.id: str | None = None
+        self.team = principal.team
         self.released = False
         """Whether the vendor confirmed the session's end; when it did not, all of the hold is charged."""
         self.settled = False
@@ -64,7 +67,8 @@ class Session:
         )
         self._config, self._executor, self._engine = config, executor, engine
         self._principal, self._grant, self._request_id = principal, grant, request_id
-        self._clock, self._captcha = clock, config.browser.captcha if solve_captchas else None
+        self._clock, self._workers = clock, workers
+        self._captcha = config.browser.captcha if solve_captchas else None
         self._router: AsyncWebRouter | None = None
         self._handle: AsyncBrowserHandle | None = None
         self._refused = False
@@ -108,11 +112,11 @@ class Session:
     async def _run(self) -> None:
         try:
             async with self._executor.lease(self._grant.unrouted()) as router:
-                self._router, vendor = router, self._vendor(router)
-                price, fee = minute_price(vendor), captcha_fee(self._captcha)
+                self._router, vendor = router, vendor_for(self._config, self._grant, router, self._captcha)
+                price, fee = minute_price(vendor, self._config.browser.workers), captcha_fee(self._captcha)
                 meter = Meter(self._engine, self._config, self._principal, self._request_id, vendor, price, fee)
                 # Counted from before the hold is taken, so the session ends before a hold no renewal reached expires.
-                deadline = self._clock() + SESSION_SECONDS
+                deadline = self._clock() + c.SESSION_SECONDS
                 await asyncio.to_thread(meter.reserve, self._grant)
                 await self._serve(router, meter, deadline)
         except Exception as error:
@@ -132,7 +136,7 @@ class Session:
             self.released = await self._release()
             if self._handle is not None and not self.released:
                 log.warning("%s did not confirm the end of a browser session; its full hold is charged", meter.vendor)
-            seconds = self._clock() - started
+            seconds = self._handle.lasted if isinstance(self._handle, WorkerSession) else self._clock() - started
             renewing.cancel()
             self.settled = await asyncio.to_thread(
                 meter.settle, seconds, opened=self.id is not None, refused=self._refused, released=self.released
@@ -149,8 +153,11 @@ class Session:
             raise ExecutionError(ExecutionCode.GATEWAY_BUSY)
 
         async def opener() -> AsyncBrowserHandle:
-            solve = self._captcha is not None
-            self._handle = await router.open_browser(vendor, timeout=SESSION_SECONDS, solve_captchas=solve)
+            if self._workers and vendor == WORKERS:
+                self._handle = await self._workers.open(self._ending)
+            else:
+                solve = self._captcha is not None
+                self._handle = await router.open_browser(vendor, timeout=c.SESSION_SECONDS, solve_captchas=solve)
             return self._handle
 
         try:
@@ -158,6 +165,9 @@ class Session:
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("%s gave no browser session to use: %s", vendor, type(error).__name__)
             unopened = self._handle is None  # otherwise the vendor runs a session, whatever failed after it
+            if unopened and vendor == WORKERS:  # none took it, or not before the library's limit: nobody bills for it
+                self._refused = True
+                raise ExecutionError(ExecutionCode.GATEWAY_BUSY) from None
             # never_started leaves 404 and 410 out, as a vendor may bill a page it found gone. Here no session exists.
             gone = getattr(error, "status_code", None) in TARGET_GONE_STATUSES
             self._refused = unopened and isinstance(error, WebRouterError) and (gone or never_started(error))
@@ -182,15 +192,6 @@ class Session:
         except Exception as error:  # its text can quote the vendor's answer, and with it a session URL
             log.warning("ending a browser session failed: %s", type(error).__name__)
         return bool(self._handle.released)
-
-    def _vendor(self, router: AsyncWebRouter) -> str:
-        """The first configured vendor the grant reaches, the credential set holds and the session may solve on."""
-        for vendor in self._config.browser.vendors:
-            if self._grant.reaches(vendor) and (self._captcha is None or vendor in c.CAPTCHA_VENDORS):
-                with contextlib.suppress(ConfigurationError):  # the set holds no credential for it
-                    router.get_browser_provider(vendor)
-                    return vendor
-        raise ApiError(ApiCode.NO_BACKEND_CONFIGURED, c.MSG_NO_SOLVER if self._captcha else c.MSG_NO_VENDOR)
 
     def _policy(self, cdp_url: str) -> NavigationPolicy:
         """The library's rules for a session, with the Gateway's settings in place of the process environment's."""

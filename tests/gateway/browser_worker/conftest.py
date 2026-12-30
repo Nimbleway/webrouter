@@ -15,6 +15,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from starlette.applications import Starlette
 
 from web_router.types_page import PageState
 from web_router_gateway.browser_worker.actions import OpenSession
@@ -33,6 +34,7 @@ class FakeHandle:
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     raises: Exception | None = None
     gate: asyncio.Event | None = None
+    answers: dict[str, Any] = field(default_factory=dict)
     released: int = 0
     connected: Callable[..., Any] | None = None
 
@@ -49,7 +51,7 @@ class FakeHandle:
                 await self.gate.wait()
             if self.raises is not None:
                 raise self.raises
-            return PageState(url="https://example.com/", title=name)
+            return self.answers.get(name) or PageState(url="https://example.com/", title=name)
 
         return act
 
@@ -62,11 +64,12 @@ class Worker:
     opened: list[OpenSession] = field(default_factory=list)
     finished: asyncio.Event = field(default_factory=asyncio.Event)
     opening: Callable[[], Any] | None = None
+    app: Starlette = field(init=False)
     client: httpx.AsyncClient = field(init=False)
 
     def __post_init__(self) -> None:
-        app = build_app(OnlySession(self._open, self.finished.set))
-        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="https://worker")
+        self.app = build_app(OnlySession(self._open, self.finished.set))
+        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(self.app), base_url="https://worker")
 
     async def _open(self, request: OpenSession) -> Any:
         self.opened.append(request)
