@@ -14,6 +14,7 @@ from tests.fixtures.fake_provider import FakeVendor, Step
 from tests.gateway.execution.conftest import TEAM, WIDE, Rig, config, new_id, search
 
 from web_router.routing import Attempt, AttemptResult
+from web_router.types import SearchRequest
 from web_router_gateway.execution import ExecutionCode, ExecutionError
 from web_router_gateway.execution.attempt_holds import AttemptHolds
 from web_router_gateway.execution.grants import Grant
@@ -25,7 +26,7 @@ GRANTED = Grant("shared").admit
 
 
 def attempt(provider: str) -> Attempt:
-    return Attempt(tool="search", provider=provider, request=None)  # type: ignore[arg-type]
+    return Attempt(tool="search", provider=provider, request=SearchRequest(query="q"))
 
 
 def result(provider: str) -> AttemptResult:
@@ -41,24 +42,26 @@ def holds(reserved: list[tuple[str, int]], refuse: ExecutionError | None = None)
         if refuse is not None:
             raise refuse
 
-    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve, GRANTED)
+    return AttemptHolds(Hold(1000, None, PRICES), "rid", reserve, GRANTED, reserve)
 
 
 def test_fallbacks_together_stay_within_the_per_call_cap() -> None:
     reserved: list[tuple[str, int]] = []
-    capped = AttemptHolds(
-        Hold(1000, None, PRICES, cap_micros=3500), "rid", lambda *one: reserved.append(one[:2]), GRANTED
-    )
+
+    def record(*one: object) -> None:
+        reserved.append(one[:2])  # type: ignore[arg-type]
+
+    capped = AttemptHolds(Hold(1000, None, PRICES, cap_micros=3500), "rid", record, GRANTED, record)
     assert capped.before(attempt("a")) and not capped.before(attempt("b"))
     assert reserved == []
 
 
-def test_a_dearer_attempt_takes_its_own_hold_and_leaves_the_first_unused() -> None:
+def test_a_dearer_first_attempt_grows_the_first_hold_instead_of_taking_a_second() -> None:
     reserved: list[tuple[str, int]] = []
     taken = holds(reserved)
     assert taken.before(attempt("b"))
-    assert reserved == [("rid:1", 3000)]
-    assert [(one.id, len(results)) for one, results in taken.split((result("b"),))] == [("rid", 0), ("rid:1", 1)]
+    assert reserved == [("rid", 3000)]
+    assert [(one.id, one.micros, len(results)) for one, results in taken.split((result("b"),))] == [("rid", 3000, 1)]
 
 
 def test_once_a_hold_is_refused_every_later_attempt_is_passed_over_unheld() -> None:

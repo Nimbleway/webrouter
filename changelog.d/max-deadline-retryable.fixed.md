@@ -1,1 +1,0 @@
-`AllProvidersFailedError.retryable` is now true when one of the backends ran out of the call's `timeout=`, as a `max` extract can report beside another backend's refusal. Before, the timeout did not count.

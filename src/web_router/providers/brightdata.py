@@ -20,7 +20,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
-from web_router.constants import (
+from web_router.constants import ENV_BRIGHTDATA_API_KEY, ENV_BRIGHTDATA_ZONE, PROVIDER_BRIGHTDATA
+from web_router.constants_brightdata import (
     BRIGHTDATA_API_KEY_PREFIX,
     BRIGHTDATA_BASE_URL,
     BRIGHTDATA_ERROR_CODE_HEADER,
@@ -29,9 +30,6 @@ from web_router.constants import (
     BRIGHTDATA_EXTRACT_FORMATS,
     BRIGHTDATA_EXTRACT_PATH,
     BRIGHTDATA_RESPONSE_FORMAT,
-    ENV_BRIGHTDATA_API_KEY,
-    ENV_BRIGHTDATA_ZONE,
-    PROVIDER_BRIGHTDATA,
 )
 from web_router.providers._http import HttpExtractProvider
 from web_router.providers._utils import build_payload, resolve_setting

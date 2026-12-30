@@ -78,12 +78,12 @@ def gateway_provider(method: str, provider: str) -> str:
 def _names_a_backend(method: str, name: str) -> bool:
     """Whether ``name`` is ``[method:]backend[:mode]``, and one a Gateway can serve ``method`` with.
 
-    It never races vendors (``max``) and never runs this machine's browser (``local``). ``auto`` takes only a level as
-    its mode, and of these methods only search has one.
+    It never races vendors (``max``) and never runs this machine's browser (``local``). ``auto`` takes no mode, as a
+    Gateway runs it on the team's routing profile and holds its budget for that one order.
     """
     parts = name.split(ID_SEP)
     if len(parts) > 1 and parts[0] in TOOLS and parts.pop(0) != method:
         return False
-    if parts[0] == PROVIDER_AUTO and method != "search":
+    if parts[0] == PROVIDER_AUTO:
         return len(parts) == 1
     return len(parts) <= 2 and all(parts) and parts[0] not in {PROVIDER_LOCAL, PROVIDER_MAX}
