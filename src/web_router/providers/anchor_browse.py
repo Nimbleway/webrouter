@@ -15,8 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable
-from typing import Any, ClassVar, TypeVar
+from typing import Any, ClassVar
 from urllib.parse import quote
 
 import httpx
@@ -29,6 +28,7 @@ from web_router.constants_anchor import (
     ANCHOR_BROWSE_FIELDS,
     ANCHOR_CREDITS_FIELD,
     ANCHOR_SESSION_PATH,
+    ANCHOR_SESSION_READ_WAIT,
     ANCHOR_TASK_PATH,
     ANCHOR_TASK_STATES,
     ANCHOR_TASK_STATUS_PATH,
@@ -40,7 +40,7 @@ from web_router.constants_anchor import (
 )
 from web_router.exceptions import DeadlineExceededError, ProviderError
 from web_router.providers._cost import stated_cost
-from web_router.providers._deadline import current_deadline
+from web_router.providers._deadline import call_deadline, current_deadline
 from web_router.providers._http import HttpBrowseProvider
 from web_router.providers._utils import build_payload, nonempty_text, structured_answer
 from web_router.types import BrowseRequest, BrowseResponse, JobState
@@ -52,9 +52,7 @@ or a connection that dropped."""
 
 _UNREADABLE = (*_CLEANUP_ERRORS, ValueError, TimeoutError)
 """What reading an ended session back may raise without losing the task's answer: the same, a body that is
-not JSON, and the caller's wait running out under an async read."""
-
-_ReplyT = TypeVar("_ReplyT")
+not JSON, and an async read cut off when its time is up."""
 
 logger = logging.getLogger(__name__)
 
@@ -73,12 +71,13 @@ class AnchorBrowseProvider(HttpBrowseProvider):
     its seconds, its data and the task's AI steps. So once an answered task's
     session has ended it is read back, and the answer carries that figure as a
     reported ``cost_usd``. The read is best effort, as ending the session is:
-    an answer is never lost or held back for it, so one whose session could
-    not be read, or whose caller has no time left to wait, states no cost. A
-    task that failed or was cancelled has no answer to carry one. The session
-    itself is not added to ``raw``: it names the account's key, and its own id
-    under a plain ``id``, which nothing that shows ``raw`` to a model would
-    take out.
+    an answer is never lost for it, and the read is given five seconds at most
+    and no more than is left of its caller's wait. So an answer whose session
+    could not be read in that time, or whose caller has under a second left,
+    states no cost. A task that failed or was cancelled has no answer to carry
+    one. The session itself is not added to ``raw``: it names the account's
+    key, and its own id under a plain ``id``, which nothing that shows ``raw``
+    to a model would take out.
 
     There is no endpoint to stop a task. Ending its session stops it, which is
     what :meth:`cancel` does; a task whose session Anchor has not reported yet
@@ -116,7 +115,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
         # The session is ended whatever became of the task; only an answer has a cost to carry.
-        if session and self._end(session) and progress.response is not None and _time_to_read():
+        if session and self._end(session) and progress.response is not None:
             return _costed(progress, self._read(session))
         return progress
 
@@ -124,7 +123,7 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         task = _data(await self._aget(self._task_path(self.status_path, job_id)))
         progress = self._progress(request, job_id, self._state(task), task)
         session = None if progress.state == "running" else self._ended_session(task)
-        if session and await self._aend(session) and progress.response is not None and _time_to_read():
+        if session and await self._aend(session) and progress.response is not None:
             return _costed(progress, await self._aread(session))
         return progress
 
@@ -146,16 +145,29 @@ class AnchorBrowseProvider(HttpBrowseProvider):
         return True
 
     def _read(self, session: str) -> dict[str, Any] | None:
-        """The ended session as Anchor reports it, which states what its task cost; ``None`` when the read fails."""
+        """The ended session as Anchor reports it, which states what its task cost.
+
+        ``None`` when the read fails, when it outlasts the time :func:`_read_wait` gives it, or when there is none.
+        """
+        wait = _read_wait()
+        if wait is None:
+            return None
         try:
-            return _session_in(self._get(session), session)
+            # Nothing cancels a sync request: it waits once to connect and once to be answered, each for as long
+            # as its timeout allows. Half of the wait for each keeps the two together inside it.
+            with call_deadline(wait / 2):
+                return _session_in(self._get(session), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
 
     async def _aread(self, session: str) -> dict[str, Any] | None:
+        wait = _read_wait()
+        if wait is None:
+            return None
         try:
-            return _session_in(await _within_the_wait(self._aget(session)), session)
+            # Cancelled by the clock: a request's timeout bounds each wait on the socket, not the reply as a whole.
+            return _session_in(await asyncio.wait_for(self._aget(session), timeout=wait), session)
         except _UNREADABLE as error:
             logger.debug(LOG_ANCHOR_SESSION_NOT_READ, session, _reason(error))
             return None
@@ -257,27 +269,17 @@ def _reason(error: BaseException) -> str:
     return kind if status is None else MSG_ANCHOR_HTTP_FAILURE.format(error=kind, status=status)
 
 
-async def _within_the_wait(read: Awaitable[_ReplyT]) -> _ReplyT:
-    """Await ``read``, cancelling it once the caller's wait is over; ``TimeoutError`` then.
+def _read_wait() -> float | None:
+    """The seconds a finished answer may be held to read its ended session, or ``None`` when there is no time to.
 
-    A request's timeout bounds each read of the socket, not the reply as a whole, so a body that keeps arriving
-    could hold a finished answer past its caller's deadline. The sync path is held to that instant between the
-    chunks of a body, by the client's own response hook.
+    :data:`ANCHOR_SESSION_READ_WAIT`, or what is left of the caller's wait when that is less: a read that stalls
+    holds an answer neither for the two minutes a browse client allows a request nor past the time its caller
+    gave. A call inside a job is allowed :data:`MIN_JOB_BUDGET` even when less is left, and a sync read waits
+    twice, so with under twice that left the session is not read, on either path.
     """
     deadline = current_deadline()
-    if deadline is None:
-        return await read
-    return await asyncio.wait_for(read, timeout=max(0.0, deadline.left()))
-
-
-def _time_to_read() -> bool:
-    """Whether the caller's wait leaves time to read the session back: always, with no deadline in force.
-
-    A call inside a job is allowed :data:`MIN_JOB_BUDGET` even when less is left, so with less than that the read
-    could hold a finished answer past the time its caller gave.
-    """
-    deadline = current_deadline()
-    return deadline is None or deadline.left() >= MIN_JOB_BUDGET
+    wait = ANCHOR_SESSION_READ_WAIT if deadline is None else min(ANCHOR_SESSION_READ_WAIT, deadline.left())
+    return wait if wait >= 2 * MIN_JOB_BUDGET else None
 
 
 def _costed(progress: BrowseProgress, session: dict[str, Any] | None) -> BrowseProgress:

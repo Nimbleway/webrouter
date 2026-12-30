@@ -129,11 +129,14 @@ class Anchor:
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[dict[str, Any]] = []
         self.headers: list[httpx.Headers] = []
+        self.waits: list[float] = []
+        """The longest any one wait of each request may take -- to connect, to be answered -- in ``calls``' order."""
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         call = (request.method, request.url.raw_path.decode())
         self.calls.append(call)
         self.headers.append(request.headers)
+        self.waits.append(max(request.extensions["timeout"].values()))
         if request.method == "DELETE":
             if isinstance(self.end_status, Exception):
                 raise self.end_status
