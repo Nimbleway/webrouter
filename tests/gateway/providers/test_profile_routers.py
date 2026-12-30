@@ -18,6 +18,8 @@ from tests.gateway.providers.conftest import gateway_config
 from tests.gateway.providers.test_factory import SpyCloser
 from tests.gateway.providers.test_routers import KEYED
 from tests.routing_remote_helpers import KEY, Recorder, running
+from web_router.routing.contract import RouteDecision, RouteRequest
+from web_router.routing.registry import register_router, unregister_router
 from web_router_gateway.config import GatewayConfig
 from web_router_gateway.providers import CredentialError, Route, gateway_pool
 
@@ -155,3 +157,37 @@ async def test_a_local_router_plans_without_the_network(
 
     assert await _search(config, environ) in {"tavily", "exa"}
     assert offline == []
+
+
+class _Plugin:
+    """A plugin router that uses up its options as it is built, and ranks exa first for a search."""
+
+    def __init__(self, *, settings: dict[str, Any], seen: list[str]) -> None:
+        self.route_tools, self.seen = settings.pop("methods", []), seen
+        seen.append("built")
+
+    def route(self, request: RouteRequest) -> RouteDecision:
+        self.seen.append("asked")
+        return RouteDecision(providers={"search": ["exa"]})
+
+    def close(self) -> None:
+        self.seen.append("closed")
+
+
+async def test_a_fallbacks_plugin_is_built_once_to_check_it_and_still_routes(
+    tmp_path: Path, environ: dict[str, str], fake: FakeVendor
+) -> None:
+    seen: list[str] = []
+    register_router("acme-once", lambda settings: _Plugin(settings=settings, seen=seen))
+    member = {"name": "acme-once", "settings": {"methods": ["search"]}, "decision_cost_usd": 0}
+    try:
+        options = {"routers": [member], "route_tools": ["search"]}
+        config = _config(tmp_path, {"router": "fallback", "options": options}, external=True)
+        assert seen == ["built", "closed"]
+
+        assert await _search(config, environ) == "exa"
+        assert seen.count("asked") == 1
+        assert await _search(config, environ, provider="tavily") == "tavily"
+        assert seen.count("asked") == 1  # a call that names its provider is not routed
+    finally:
+        unregister_router("acme-once")

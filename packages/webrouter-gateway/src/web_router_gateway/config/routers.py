@@ -19,11 +19,12 @@ from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_decider import LLM_ROUTER_NAME, SYSTEMONE_ROUTER_NAME
 from web_router.constants_decider_gemini import GEMINI_ROUTER_NAME
 from web_router.constants_fallback import FALLBACK_ROUTER_NAME
-from web_router.constants_invoke import ROUTER_COST_ATTR, ROUTER_ROUTE_TOOLS_ATTR
+from web_router.constants_invoke import ROUTER_COST_ATTR
 from web_router.constants_prefer import OPTIMIZE_FOR_ROUTER_NAME, PREFERRED_ROUTER_NAME
 from web_router.constants_remote import REMOTE_ROUTER_NAME
 from web_router.constants_routing import CHEAPEST_ROUTER_NAME, RULES_ROUTER_NAME
 from web_router.exceptions import ConfigurationError
+from web_router.routing.fallback import FallbackRouter
 from web_router.routing.registry import available_routers, is_builtin, is_plugin
 from web_router_gateway.constants import (
     HIDDEN,
@@ -90,9 +91,10 @@ def _asked_on(router: str, router_config: dict[str, Any]) -> frozenset[str]:
     """The methods ``router`` is asked on once attached to a client: for a fallback, those a member is asked on too."""
     with WebRouter(use_environment=False, router=router, router_config=router_config) as client:
         asked_on: frozenset[str] = client._route_tools  # built inside the client, so it reads no environment
-    if router == FALLBACK_ROUTER_NAME and not registered(router) and ROUTER_ROUTE_TOOLS_ATTR in router_config:
-        unlisted = {name: value for name, value in router_config.items() if name != ROUTER_ROUTE_TOOLS_ATTR}
-        return asked_on & _asked_on(router, unlisted)  # its own list may name a method every member skips
+        built = client._owned_router  # read, not built again: a plugin may use up the options it is given
+        if router == FALLBACK_ROUTER_NAME and not registered(router) and isinstance(built, FallbackRouter):
+            # its own list may name a method every member skips
+            asked_on &= frozenset[str]().union(*(member.tools for member in built._members))
     return asked_on
 
 
