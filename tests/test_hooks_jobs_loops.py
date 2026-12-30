@@ -108,6 +108,7 @@ def test_two_loops_that_poll_one_job_each_run_a_check_and_the_first_decision_sta
         on(second, hook.checking())
         assert job.progress.response is None
         assert on(second, job.astatus()).response.answer == "check 2"
+        assert first in job.gate._tasks  # its check still runs: ending another's must not drop it
         hook.go.set()
         assert poll.result(WAIT_S).response.answer == "check 2"
     assert hook.checks == 2
@@ -165,7 +166,9 @@ def test_polls_that_two_loops_take_in_turns_share_one_check_a_loop() -> None:
     job = WebRouter("fake", hooks=[hook]).submit_research("q")
     with loop_thread() as first, loop_thread() as second:
         polls = [asyncio.run_coroutine_threadsafe(job.astatus(), loop) for loop in (first, second) * 3]
-        on(first, asyncio.sleep(0.05))
+        until = time.monotonic() + WAIT_S
+        while hook.checks < 2 and time.monotonic() < until:
+            time.sleep(0.01)
         hook.go.set()
         assert [poll.result(WAIT_S).response.answer for poll in polls] == ["filtered"] * 6
     assert hook.checks == 2
@@ -178,6 +181,6 @@ def test_a_job_polled_from_many_loops_keeps_none_of_the_closed_ones() -> None:
     for _ in range(5):
         with pytest.raises(PolicyUnavailableError):
             asyncio.run(job.astatus())
-        assert not job.gate._tasks
+        assert job.unchecked and not job.gate._tasks
     assert asyncio.run(job.astatus()).response.answer == "filtered"
-    assert not job.gate._tasks
+    assert not job.unchecked and not job.gate._tasks

@@ -12,6 +12,8 @@ _ProgressT = TypeVar("_ProgressT")
 class Gate(Protocol):
     """Holds back a job's answer until it is checked: :class:`web_router.hooks_jobs.JobGate`."""
 
+    @property
+    def holding(self) -> bool: ...
     def held(self, progress: _ProgressT) -> _ProgressT: ...
     def passed(self, progress: _ProgressT) -> _ProgressT: ...
     async def apassed(self, progress: _ProgressT) -> _ProgressT: ...
@@ -35,6 +37,11 @@ class _JobAnswer(Generic[_ProgressT]):
         """Show no answer from here on that ``gate`` has not passed, one the job already has included."""
         self.gate = gate
         self._progress = self._stamped(self._progress)
+
+    @property
+    def unchecked(self) -> bool:
+        """Whether the run has finished with an answer that its gate has not passed: not one that brought none."""
+        return self.gate is not None and self.gate.holding and cast(Any, self._progress).response is None
 
     def _stamped(self, progress: _ProgressT) -> _ProgressT:
         with self._stamping:

@@ -40,6 +40,11 @@ class JobGate:
         self._tasks: dict[asyncio.AbstractEventLoop, asyncio.Task[_Outcome]] = {}  # the async polls', until done
         self._lock = threading.Lock()
 
+    @property
+    def holding(self) -> bool:
+        """Whether the run brought an answer, which no job shows before it has passed."""
+        return self._answered is not None
+
     def held(self, progress: Any) -> Any:
         """``progress`` as the job may show it: an unchecked answer left out, and what a backend notes as it runs."""
         if progress.response is not None and self._answered is None:  # the first is the one that was metered
@@ -82,7 +87,7 @@ class JobGate:
 
     def _forget(self, finished: asyncio.Task[_Outcome] | None) -> None:
         """Let go of ``finished``, and of each check whose loop closed under it, which would keep that loop alive."""
-        for loop, task in list(self._tasks.items()):  # a copy: another loop's poll may add its own meanwhile
+        for loop, task in self._tasks.copy().items():  # another loop's poll may add its own meanwhile
             if task is finished or loop.is_closed():
                 self._tasks.pop(loop, None)
 

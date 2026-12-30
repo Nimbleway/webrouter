@@ -23,6 +23,7 @@ from web_router.registry import (
     unregister_browse_provider,
     unregister_research_provider,
 )
+from web_router.types import ResearchProgress
 
 
 @pytest.fixture
@@ -31,9 +32,11 @@ def research() -> Iterator[None]:
 
 
 @pytest.mark.usefixtures("research")
-@pytest.mark.parametrize("again", [None, ProviderError("tavily", "the hook's own search failed")])
+@pytest.mark.parametrize(
+    "again", [None, ProviderError("tavily", "SECRET"), PolicyUnavailableError("still down"), ValueError("SECRET bug")]
+)
 async def test_a_finished_run_with_an_unchecked_answer_says_so_and_its_poll_checks_again(
-    again: Exception | None,
+    again: Exception | None, caplog: pytest.LogCaptureFixture
 ) -> None:
     tools = researching(research_wait=5)
     tools.router._hooks = [Answers(PolicyUnavailableError("down"), *([again] if again else []), "filtered")]
@@ -42,7 +45,7 @@ async def test_a_finished_run_with_an_unchecked_answer_says_so_and_its_poll_chec
     assert "still going" not in ran["note"] and f"research_status with handle {ran['handle']!r}" in ran["note"]
     if again:
         polled = await ok_on(tools, MCP_TOOL_RESEARCH_STATUS, handle=ran["handle"])
-        assert (polled["state"], polled["note"]) == ("completed", ran["note"])
+        assert (polled["state"], polled["note"]) == ("completed", ran["note"]) and "SECRET" not in caplog.text
     assert (await ok_on(tools, MCP_TOOL_RESEARCH_STATUS, handle=ran["handle"]))["answer"] == "filtered"
 
 
@@ -95,7 +98,7 @@ async def test_a_job_tool_hands_back_the_handle_of_a_run_its_hooks_could_not_dec
     ran = await ok_on(tools, tool, provider="fake", **ask)
     assert ran["state"] == "completed" and "answer" not in ran
     assert "still going" not in ran["note"] and f"{tool}_status with handle {ran['handle']!r}" in ran["note"]
-    assert "SECRET" not in caplog.text + str(ran)
+    assert "SECRET" not in caplog.text + str(ran) and "its policy check ended in" in caplog.text
     assert (await ok_on(tools, f"{tool}_status", handle=ran["handle"]))["answer"] == "filtered"
     assert (backends[tool].starts, hook.checks) == (1, 2)
 
@@ -117,3 +120,16 @@ async def test_a_failed_run_is_still_an_error(
     monkeypatch.setattr(backends[tool], how, status)
     failed = await call_tool(WebRouterTools(AsyncWebRouter("fake")), tool, {"provider": "fake", **ask})
     assert failed.is_error and "failed" in str(failed.content)
+
+
+@pytest.mark.parametrize("hooks", [[], [Answers("filtered")]], ids=["no-hooks", "hooks"])
+async def test_a_run_that_completed_with_no_answer_is_no_unchecked_one(
+    hooks: list[Any], backends: dict[str, type[_Started]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = ResearchProgress(job_id="job-1", state="completed", detail="empty output")
+    monkeypatch.setattr(backends[MCP_TOOL_RESEARCH], "_progress", lambda self, request: empty)
+    tools = WebRouterTools(AsyncWebRouter("fake", hooks=hooks))
+    failed = await call_tool(tools, MCP_TOOL_RESEARCH, {"provider": "fake", "query": "q"})
+    assert failed.is_error and "empty output" in str(failed.content)
+    handle = tools.store.add(MCP_TOOL_RESEARCH, job=await tools.router.submit_research("q")).handle
+    assert "note" not in await ok_on(tools, MCP_TOOL_RESEARCH_STATUS, handle=handle)

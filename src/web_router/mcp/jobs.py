@@ -63,9 +63,7 @@ async def settle(job: ResearchJob | BrowseJob, wait: float) -> ResearchProgress 
     job is still going -- an auth error, an unrecognized status -- is raised as it is, as a single poll's was.
     """
     try:
-        await job.aresult(timeout=wait)
-    except (ResearchTimeoutError, BrowseTimeoutError):
-        pass
+        await answered(job, wait)
     except ProviderError:
         if not job.progress.is_terminal:
             raise
@@ -79,27 +77,26 @@ async def answered(job: BrowseJob, wait: float) -> BrowseResponse | None: ...
 
 
 async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchResponse | BrowseResponse | None:
-    """A new ``job``'s answer, or ``None`` when it is to be handed back as a handle.
+    """``job``'s answer, or ``None`` when its handle is what there is to show.
 
     That is one still going after ``wait`` seconds, and one that finished with an answer the router's own policy
     hooks could not decide on: it is billed, so an error in place of its handle would have the model pay for another.
     """
     try:
         return await job.aresult(timeout=wait)
-    except (ResearchTimeoutError, BrowseTimeoutError):
-        return None
     except PolicyError:
         raise
     except Exception as error:
-        if job.progress.state != "completed":
+        if job.unchecked:  # a timeout too: it is the hook's own, as the run is over
+            _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
+        elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError)):
             raise
-        _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
         return None
 
 
 def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob, wait: float) -> dict[str, Any]:
     """The handle to a ``job`` of ``tool``'s that has no answer to show, and a note that says why it has none."""
-    note = MCP_MSG_ANSWER_UNCHECKED if job.progress.is_terminal else PENDING[tool]
+    note = MCP_MSG_ANSWER_UNCHECKED if job.unchecked else PENDING[tool]
     handle = store.add(tool, job=job).handle
     return {
         "handle": handle,
@@ -112,13 +109,13 @@ def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob
 
 
 def shape_waited(
-    progress: ResearchProgress | BrowseProgress, handle: str, wait: float, tool: str, budget: ConnectionBudget
+    job: ResearchJob | BrowseJob, handle: str, wait: float, tool: str, budget: ConnectionBudget
 ) -> dict[str, Any]:
     """Report progress and tell the caller whether it can keep polling a running job."""
-    shaped = shape_progress(progress, handle)
-    if progress.state == "completed":  # with no answer: the router's hooks have not passed it
+    shaped = shape_progress(job.progress, handle)
+    if job.unchecked:
         shaped["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=tool.removesuffix("_status"), handle=handle)
-    elif not progress.is_terminal:
+    elif not job.progress.is_terminal:
         note = MCP_STATUS_TIME_UP if budget.time_up() else MCP_STATUS_STILL_RUNNING
         shaped["note"] = note.format(wait=wait, tool=tool, handle=handle)
     return shaped
