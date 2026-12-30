@@ -89,6 +89,15 @@ def test_the_solver_is_still_refused_when_provider_options_name_no_proxy_or_prof
     assert sent == []
 
 
+def test_the_solver_beside_an_empty_profile_name_is_refused_as_the_solver_alone_is(sent: list[dict[str, Any]]) -> None:
+    """An empty name identifies no profile, so it is not the partner Anchor's solver needs."""
+    with pytest.raises(MissingParameterError, match="Set proxy_country or profile") as caught:
+        _provider(sent).open(BrowserRequest(solve_captchas=True, profile=""))
+
+    assert caught.value.parameters == ["proxy_country"]
+    assert sent == []
+
+
 def test_the_solver_and_stealth_with_no_proxy_are_told_to_set_the_proxy_both_need(sent: list[dict[str, Any]]) -> None:
     """A profile would serve the solver but not stealth, so the advice stays the shared one."""
     with pytest.raises(MissingParameterError, match="solve_captchas=True, stealth='low'") as caught:

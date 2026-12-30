@@ -66,8 +66,11 @@ from web_router.types import (
 
 
 def _serves_solver(request: BrowserRequest) -> bool:
-    """Whether ``request`` gives Anchor's solver a proxy or a profile: as an option, or in ``provider_options``."""
-    if request.proxy_country is not None or request.profile is not None:
+    """Whether ``request`` gives Anchor's solver a proxy or a profile: as an option, or in ``provider_options``.
+
+    An empty name is no profile, here as in ``provider_options``.
+    """
+    if request.proxy_country or request.profile:
         return True
     return any(_holds(request.provider_options, path) for path in ANCHOR_SOLVER_SERVED_BY)
 
