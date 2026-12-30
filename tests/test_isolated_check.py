@@ -58,7 +58,7 @@ def test_the_time_a_copy_takes_comes_out_of_a_checks_time(monkeypatch: pytest.Mo
     with pytest.raises(GovernanceUnavailable):  # its two seconds went on the copy
         isolated(lambda attempt: time.sleep(0.2) or True)(attempt)
     with pytest.raises(TimeoutError):  # and an async check is cancelled at the same moment
-        isolated_check._started(quick, attempt, isolated_check.monotonic() + 2).result(5)
+        isolated_check._started(quick, attempt, isolated_check.monotonic() + 2, RuntimeError).result(5)
 
 
 def test_a_check_that_could_not_start_gives_its_place_back(monkeypatch: pytest.MonkeyPatch) -> None:

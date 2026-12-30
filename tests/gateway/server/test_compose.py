@@ -182,7 +182,9 @@ def test_compose_waits_for_the_gateway_to_stop(compose: dict[str, Any]) -> None:
     assert int(grace[:-1]) > GRACEFUL_SHUTDOWN_SECONDS + max(cut_off, JOB_STOP_SECONDS)
 
 
-def test_every_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
-    for name, service in compose["services"].items():
-        if "build" not in service:
+def test_migrate_alone_builds_and_every_other_image_is_pinned_by_digest(compose: dict[str, Any]) -> None:
+    services = compose["services"]
+    assert [name for name, service in services.items() if "build" in service] == ["migrate"]
+    for name, service in services.items():
+        if service["image"] != services["migrate"]["image"]:
             assert DIGEST.search(service["image"]), name

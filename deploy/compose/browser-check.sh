@@ -29,7 +29,7 @@ address() {  # the address of service $1 on network $2
 
 ./init-secrets.sh >/dev/null
 ./init-browser-certs.sh >/dev/null
-docker compose build --quiet gateway browser-worker-1  # one build for each image
+docker compose build --quiet
 docker compose up -d --wait --quiet-pull
 # A listener on the host, for datagrams: a worker's must not arrive, and the Gateway's must.
 docker run -d --rm --name "$COMPOSE_PROJECT_NAME-host" --network host --entrypoint python "$WEB_ROUTER_GATEWAY_IMAGE" -uc "

@@ -8,6 +8,8 @@ of its own, so neither startup nor readiness waits for one. One that fails is lo
 a store that is down never stops ``up``. A stop waits a limited time for a pass that is running (see
 :mod:`web_router_gateway.periodic`). Each hold is charged in one transaction, so a pass cut off then leaves the rest
 held, for the next start or another replica to charge.
+
+Each pass then drops a batch of the audit rows past their year.
 """
 
 from __future__ import annotations
@@ -16,7 +18,9 @@ import logging
 import time
 
 from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
+from web_router_gateway.audit.retention import drop_old
 from web_router_gateway.budgets import recover_orphans
 from web_router_gateway.periodic import every
 from web_router_gateway.server.constants import RECOVERY_INTERVAL_SECONDS
@@ -37,4 +41,8 @@ def _recover(engine: Engine) -> int:
         recovered = len(recover_orphans(connection, int(time.time()), sink=record))
     if recovered:
         log.warning("charged %d abandoned budget holds at their estimate", recovered)
+    try:
+        drop_old(engine)
+    except SQLAlchemyError as exc:  # the holds are charged already; the next pass tries again
+        log.warning("could not drop old audit rows: %s", type(exc).__name__)
     return recovered

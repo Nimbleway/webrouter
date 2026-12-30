@@ -34,26 +34,35 @@ from web_router_gateway.api import constants as c
 from web_router_gateway.api.registry import ApiCode, ApiError
 from web_router_gateway.auth import Principal
 from web_router_gateway.browser import Browsers
+from web_router_gateway.browser.meter import captcha_fee
+from web_router_gateway.config.schema_browser import Captcha
 from web_router_gateway.execution import Grant
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp import constants_browser as b
 from web_router_gateway.mcp.results import repoint, result
 
-PROPERTIES: dict[str, dict[str, Any]] = {
-    name: {} if name == MCP_TOOL_BROWSER_OPEN else MCP_TOOL_PROPERTIES[name] for name in MCP_BROWSER_TOOLS
-}
-"""Each tool's arguments. ``browser_open`` takes none: the operator chooses the vendor and the limits."""
 _TYPES: dict[str, type | tuple[type, ...]] = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
 
 
-def browser_tools() -> list[Tool]:
+def properties(tool: str, captcha: Captcha | None) -> dict[str, Any]:
+    """The arguments ``tool`` takes. ``browser_open`` has one at most: the operator chooses the rest."""
+    if tool != MCP_TOOL_BROWSER_OPEN:
+        return dict(MCP_TOOL_PROPERTIES[tool])
+    if captcha is None:
+        return {}
+    usd = f"{captcha_fee(captcha).normalize():f}"  # every digit of the price, and never an exponent
+    text = b.SOLVE_DESCRIPTION.format(sites=", ".join(captcha.sites), usd=usd)
+    return {b.ARG_SOLVE_CAPTCHAS: {"type": "boolean", "description": text}}
+
+
+def browser_tools(captcha: Captcha | None) -> list[Tool]:
     return [
         Tool(
             name=name,
             description=b.BROWSER_DESCRIPTIONS[name],
             input_schema={
                 "type": "object",
-                "properties": PROPERTIES[name],
+                "properties": properties(name, captcha),
                 "required": list(MCP_TOOL_REQUIRED[name]),
                 "additionalProperties": False,
             },
@@ -72,9 +81,11 @@ async def run_browser_tool(
     keep: Callable[..., Record],
 ) -> CallToolResult:
     """Run one of the tools for ``principal``; ``keep`` stores the page ``browser_read`` read for ``fetch_raw``."""
-    given = _checked(name, arguments)
+    given = _checked(name, arguments, properties(name, browsers.captcha))
     if name == MCP_TOOL_BROWSER_OPEN:
-        opened = await browsers.open(principal, grant, request_id)
+        opened = await browsers.open(
+            principal, grant, request_id, solve_captchas=given.get(b.ARG_SOLVE_CAPTCHAS, False)
+        )
         return result(name, {MCP_ARG_SESSION_ID: opened.id, "state": "open", "note": b.MSG_OPENED}, request_id)
     session = browsers.find(principal, given[MCP_ARG_SESSION_ID])
     if name == MCP_TOOL_BROWSER_CLOSE:  # through its owner, so the answer waits until it is released and charged
@@ -109,12 +120,11 @@ async def run_browser_tool(
         return answer
 
 
-def _checked(tool: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """``arguments`` that were set, once each is one ``tool`` takes, of its type, and none it needs is missing.
+def _checked(tool: str, arguments: Mapping[str, Any], takes: Mapping[str, Any]) -> dict[str, Any]:
+    """``arguments`` that were set, once each is one of ``takes``, of its type, and none ``tool`` needs is missing.
 
     The library checks the same inside its own server, against arguments the Gateway does not offer.
     """
-    takes = PROPERTIES[tool]
     given = {name: value for name, value in arguments.items() if value is not None}
     if unknown := sorted(set(given) - set(takes)):
         text = MCP_MSG_UNKNOWN_ARGUMENTS.format(

@@ -22,12 +22,12 @@ Set the project flag in `.planning/config.json` with the local GSD CLI.
 node .claude/gsd-core/bin/gsd-tools.cjs config-set webrouter_search true
 ```
 
-Register WebRouter 0.18.0 as `webrouter` so the researcher can call `mcp__webrouter__search`.
-This is the version used to verify the search result below.
+Register WebRouter as `webrouter` so the researcher can call `mcp__webrouter__search`.
+The server and its search result were tested with WebRouter 0.20.0.
 Check that Claude Code reports it as connected.
 
 ```sh
-claude mcp add webrouter -- uvx --python ">=3.11" --from "webrouter[mcp]==0.18.0" web-router-mcp
+claude mcp add webrouter -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
 claude mcp get webrouter
 ```
 
@@ -41,4 +41,5 @@ Check the plan for `fetch.provider` set to `webrouter`. GSD tries Exa, Tavily, P
 Brave and Serply first. Disable those providers in GSD if you want WebRouter to take precedence.
 
 Check the Claude Code tool result for `mcp__webrouter__search` using the plan's `fetch.query`.
-A keyless response includes search results, `"cost_source": "keyless"` and `"cost_usd": 0`.
+A free response includes search results and a `cost_usd` of 0. Its `cost_source` is `keyless` or `estimated`,
+depending on the backend.
