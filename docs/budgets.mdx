@@ -61,7 +61,7 @@ with or without a budget:
   when that is not known.
 - `cost_source`: `reported` when the backend's response stated it (Perplexity's
   `usage.cost.total_cost`, Exa's `costDollars.total`).
-  An Anchor `browse` answer is `reported` too, from the `credits_used` of the task's session.
+  An Anchor `browse` answer is `reported` too, from the `credits_used` of the task's session, when that session could be read.
   An `estimated` cost uses this request's price for its depth, result count and URLs.
   For token billing, it can use the backend's mean reported cost in the published benchmark (about $0.0012 for Perplexity's answer).
   A `keyless` call has `cost_usd` 0.
