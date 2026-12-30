@@ -58,7 +58,8 @@ A stored response is served only while it is younger than the call allows:
   live, so to serve responses older than a day, raise both.
 
 The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one, unless it is one
-that is [never stored](#what-is-cached). A `max_age` that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
+that is [never stored](#what-is-cached). A `max_age` that is not a number of seconds raises
+`InvalidParameterError`, with or without a cache.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
@@ -157,7 +158,8 @@ holds a response to the same call whose options no router set. This affects:
 - a router of your own, or a plugin, that sets them
 
 To have such a search cached, set on the call each option the router would set. `auto` then leaves out the
-vendors that do not take that option.
+vendors that do not take that option. And with `search_depth` on the call, the router can no longer pick a vendor
+mode that has its own depth, such as `exa:lite`.
 
 ## Checks on every hit
 
