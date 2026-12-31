@@ -5,7 +5,7 @@ answer; a service that calls its own vendor code calls the two around that call.
 Freshness is checked on read: an entry is served only when it is younger than the smallest of the call's
 ``max_age``, the cache's own rule and the ceiling, and every entry is written with the ceiling as its time to
 live, so one call's short ``max_age`` never shortens an entry another call would be served. ``max_age=0`` goes
-live and still stores the response.
+live and still stores the response, if it is one that may be stored; if not, an earlier entry stays.
 
 Caching never fails a call: a store that raises is logged, and the call goes live as it would with no cache.
 """

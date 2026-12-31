@@ -82,8 +82,9 @@ def storable(response: Any, params: Mapping[str, Any]) -> bool:
     Nor an answer the vendor stopped early, a page with an error status, or a search the general web answered in place
     of the index it named (:attr:`~web_router.SearchResponse.index`).
 
-    What the call left open is no reason to refuse: the backend, the vendor mode, and the depth or count an attached
-    router chose are each a valid answer to it. A router never replaces an option the caller set.
+    What the call left open is no reason to refuse: the backend and the vendor mode an attached router chose are each a
+    valid answer to it. A response whose depth or count a router set is not stored either, but ``params`` cannot tell:
+    :mod:`web_router.client_caching` leaves it out.
     """
     if isinstance(response, SearchResponse):
         general = CACHE_DEFAULT_SEARCH_INDEX

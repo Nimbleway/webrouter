@@ -42,7 +42,7 @@ from web_router.types import NormalizedRequest
 
 _ResponseT = TypeVar("_ResponseT", bound=BaseModel)
 _RequestT = TypeVar("_RequestT", bound=NormalizedRequest)
-_Awaited: TypeAlias = Callable[[_RequestT], Awaitable[_ResponseT]]
+_Awaited: TypeAlias = Callable[..., Awaitable[_ResponseT]]
 
 
 class SyncRouted(RouterSetup):
@@ -53,7 +53,7 @@ class SyncRouted(RouterSetup):
         budget: Budget | None,
         call: Callable[[_RequestT], _ResponseT],
         goal: OptimizeFor | None = None,
-        cached: Callable[[Any, _RequestT, Callable[[_RequestT], _ResponseT]], _ResponseT] | None = None,
+        cached: Callable[[Any, _RequestT, Callable[..., _ResponseT]], _ResponseT] | None = None,
     ) -> _ResponseT:
         """Run ``call``, which calls ``chain``: the one method every routed call goes through, a cache hit included.
 
@@ -63,8 +63,8 @@ class SyncRouted(RouterSetup):
         """
         warn_if_in_loop(TOOL_OF[type(request)])
 
-        def live(sent: _RequestT) -> _ResponseT:
-            return self._run_live(chain, sent, budget, call, goal)
+        def live(sent: _RequestT, chose: Callable[[], None] | None = None) -> _ResponseT:
+            return self._run_live(chain, sent, budget, call, goal, chose)
 
         return live(request) if cached is None else cached(chain, request, live)
 
@@ -75,11 +75,13 @@ class SyncRouted(RouterSetup):
         budget: Budget | None,
         call: Callable[[_RequestT], _ResponseT],
         goal: OptimizeFor | None,
+        chose: Callable[[], None] | None = None,
     ) -> _ResponseT:
         """Run ``call`` in ``budget``'s scope, past any cache.
 
         A routed call runs in the order the router chose, and its response records how. Every response
-        carries what the call took and cost (:func:`~.metered.metered`).
+        carries what the call took and cost (:func:`~.metered.metered`). ``chose`` is called when the router set an
+        option the caller left open, since the cache may not keep the response as one to ``request``.
         """
         started, tool = monotonic(), TOOL_OF[type(request)]
         with self._priced(tool, chain), policed(self._hooks, tool, request) as checked:
@@ -88,6 +90,8 @@ class SyncRouted(RouterSetup):
                 routed = self._route_request(chain, request, scope.budget, goal)
                 outcome = None if routed is None else routed.router.call(routed.req)
                 route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
+                if chose is not None and route is not None and route.router_params:
+                    chose()
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)
@@ -102,12 +106,12 @@ class AsyncRouted(RouterSetup):
         budget: Budget | None,
         call: Callable[[_RequestT], Awaitable[_ResponseT]],
         goal: OptimizeFor | None = None,
-        cached: Callable[[Any, _RequestT, _Awaited[_RequestT, _ResponseT]], Awaitable[_ResponseT]] | None = None,
+        cached: Callable[[Any, _RequestT, _Awaited[_ResponseT]], Awaitable[_ResponseT]] | None = None,
     ) -> _ResponseT:
         """Await ``call``, which calls ``chain``, as :meth:`SyncRouted._routed` runs it."""
 
-        async def live(sent: _RequestT) -> _ResponseT:
-            return await self._arun_live(chain, sent, budget, call, goal)
+        async def live(sent: _RequestT, chose: Callable[[], None] | None = None) -> _ResponseT:
+            return await self._arun_live(chain, sent, budget, call, goal, chose)
 
         return await (live(request) if cached is None else cached(chain, request, live))
 
@@ -118,6 +122,7 @@ class AsyncRouted(RouterSetup):
         budget: Budget | None,
         call: Callable[[_RequestT], Awaitable[_ResponseT]],
         goal: OptimizeFor | None,
+        chose: Callable[[], None] | None = None,
     ) -> _ResponseT:
         """Await ``call`` past any cache, as :meth:`SyncRouted._run_live` runs it."""
         started, tool = monotonic(), TOOL_OF[type(request)]
@@ -127,6 +132,8 @@ class AsyncRouted(RouterSetup):
                 routed = self._route_request(chain, request, scope.budget, goal)
                 outcome = None if routed is None else await routed.router.acall(routed.req)
                 route, request, record = self._prepared(chain, request, scope.budget, routed, outcome, goal)
+                if chose is not None and route is not None and route.router_params:
+                    chose()
                 with logged_route(scope, route) as logged, noting(self._runtime, chain) as noted:
                     answered = logged.settle(with_record(noted(await call(request)), record or chosen))
             answered = self._spent(metered(answered, tool, request, started), tool)

@@ -74,7 +74,9 @@ class SyncSearch(SearchPlan, SyncCaching):
         does; running out with no answer, not even an empty one, raises :class:`~web_router.DeadlineExceededError`.
 
         ``max_age`` is the oldest cached response this call accepts, in seconds, on a router built with
-        ``cache=``; ``0`` goes live and still stores the response. A hit calls no vendor and costs nothing.
+        ``cache=``. A hit calls no vendor and costs nothing. ``0`` goes live, and the response is stored unless it is
+        one the cache never stores, such as a search whose ``max_results`` or ``search_depth`` an attached router set.
+        An earlier entry then stays, and a later call it can still serve gets it again.
         """
         provider, provider_options, goal = call_names(provider, provider_options, names)
         budget = with_timeout(budget, timeout)

@@ -57,8 +57,16 @@ A stored response is served only while it is younger than the call allows:
 - The ceiling: `Cache(store, ceiling_s=...)`, 24 hours by default. Every entry is written with this as its time to
   live, so to serve responses older than a day, raise both.
 
-The shortest of the three wins. `max_age=0` skips the cached response, and still stores the new one. A `max_age`
-that is not a number of seconds raises `InvalidParameterError`, with or without a cache.
+The shortest of the three wins. A `max_age` that is not a number of seconds raises `InvalidParameterError`, with or
+without a cache.
+
+`max_age=0` skips the cached response and goes live. The new response replaces the cached one, unless it is one that
+is [not stored](#what-is-cached). Then the earlier entry stays, and a later call it can still serve gets it again. The
+same goes for a `max_age` shorter than the entry's age.
+
+For example, 0.21.0 stored 2 results whose count a router set. A call with `max_age=0` now returns the 7 that the
+router asks for today, and the next call without `max_age` returns the 2 again. That lasts until the entry is too old
+for the call, or a stored response replaces it, such as one to the same search with a `vendor` named and `max_age=0`.
 
 To keep some calls shorter, give `Cache` a rule. It receives the tool and the call's params:
 
@@ -133,14 +141,33 @@ These are never stored:
 - An answer the vendor says it stopped early.
 - A page with an error status, or one `auto` tries another backend for, such as a page from another site.
 - A search the general web answered in place of the `index` the call named.
+- A search whose `max_results` or `search_depth` an attached router set; see [below](#options-a-router-sets).
 - The response to a call with vendor options or a saved profile.
 
 A store that fails is logged, and the call goes live. A store that fails while it is read is not written to in
 the same call. So a store that raises never fails a router's call.
 
-A stored response does not record the vendor mode, the depth or the count a router chose. So a call that names
-none of them may be served what a router chose for another call, and an `admit` hook that refuses only that mode
-does not stop the hit.
+A stored response does not record the vendor mode a router chose. So a call that names no mode may be served what
+a router chose for another call, and an `admit` hook that refuses only that mode does not stop the hit.
+
+### Options a router sets
+
+When a call leaves `max_results` or `search_depth` open, an attached [router](/smart-routing) may set it. The
+response is then not stored. Stored as the answer to that call, it could give a shorter or shallower result to
+others that left the option open too. Which options the router would set is not known until it is asked, and a
+hit is served without asking it.
+
+So a repeat of such a search asks the router and calls a vendor again, and pays what each charges, unless the cache
+holds a response to the same call whose options no router set. This affects:
+
+- the [`remote` router](/smart-routing#a-router-service), when its service sets these options
+- a [`fallback` router](/smart-routing#chaining-routers), when the member that answers sets them
+- a router of your own, or a plugin, that sets them
+
+To have such a search cached, set on the call each option the router would set. `auto` then leaves out the
+vendors that do not take that option. And with `search_depth` on the call, the router can no longer pick a vendor
+mode that conflicts with that depth. With `search_depth="lite"`, a router that picks modes can pick
+`exa:exa-instant+lite`, but not `exa:fast`. It must name the depth too: `exa:exa-instant` alone is ignored.
 
 ## Checks on every hit
 
@@ -165,7 +192,8 @@ cache = Cache(SqliteCacheStore("~/.webrouter/cache.db"), checks=(*DEFAULT_CHECKS
 ```
 
 A hit that fails a check, or whose check raises, goes live and reports reason `governance`. The log names a
-check that raised. The live response is then stored over the entry. A check sees stored responses only: it does
+check that raised. The live response is then stored over the entry, unless it is one that is [never
+stored](#what-is-cached). A check sees stored responses only: it does
 not filter the live one.
 
 A router also asks the [`admit` hooks](/production) in force about the vendor a stored response came from, and

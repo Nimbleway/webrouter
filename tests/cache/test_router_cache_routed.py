@@ -1,4 +1,4 @@
-"""A search ordered by any router WebRouter ships is a hit when the same call is made again."""
+"""A search ordered by any router WebRouter ships is a hit when the same call is made again, unless it set an option."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ async def test_a_search_a_shipped_router_ordered_is_served_again(
     assert (live.cache.status, again.cache.status, len(sent.calls)) == ("miss", "hit", 1)
 
 
-async def test_a_search_a_remote_router_chose_the_options_of_is_served_again(fake_provider: Any, build: Build) -> None:
+async def test_a_search_a_remote_router_chose_the_options_of_is_not_stored(fake_provider: Any, build: Build) -> None:
     params = {"max_results": 1, "search_depth": "deep"}
 
     def decide(body: dict[str, Any]) -> dict[str, Any]:
@@ -75,4 +75,4 @@ async def test_a_search_a_remote_router_chose_the_options_of_is_served_again(fak
         again = await of(router.search(Q))
 
     assert live.decision.params == params  # each an option the caller left open
-    assert (live.cache.status, again.cache.status) == ("miss", "hit")
+    assert (live.cache.status, again.cache.status) == ("miss", "miss")

@@ -3,11 +3,15 @@
 A routed call (:mod:`web_router.routing.routed`) runs through it, and it runs the live part. So whatever wraps a routed
 call sees a hit too, which asks no router, reserves no budget and calls no vendor: it is logged at zero cost from the
 ``cached`` source. The cache itself is :mod:`web_router.client_cache`'s.
+
+A response is not stored when the call's own router set an option of it: other calls that left the option open would
+be served that router's choice.
 """
 
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from time import monotonic
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -47,7 +51,7 @@ class SyncCaching(RouterCache):
         goal: OptimizeFor | None,
         chain: Any,
         request: Any,
-        live: Callable[[Any], _ResponseT],
+        live: Callable[..., _ResponseT],
     ) -> _ResponseT:
         """What the cache holds, when fresh enough for this call; else the ``live`` response, stored when it may be."""
         checked_max_age(max_age)
@@ -61,7 +65,9 @@ class SyncCaching(RouterCache):
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = live(request)
+        chosen: list[bool] = []  # filled when the call's router sets an option
+        response: Any = live(request, lambda: chosen.append(True))
+        looked = replace(looked, key=None) if chosen else looked
         return cast("_ResponseT", marked(response, self._cache.store(looked, response, response.provider)))
 
     def _cached_pages(
@@ -118,7 +124,7 @@ class AsyncCaching(RouterCache):
         goal: OptimizeFor | None,
         chain: Any,
         request: Any,
-        live: Callable[[Any], Awaitable[_ResponseT]],
+        live: Callable[..., Awaitable[_ResponseT]],
     ) -> _ResponseT:
         """:meth:`SyncCaching._cached` on the async router."""
         checked_max_age(max_age)
@@ -137,7 +143,9 @@ class AsyncCaching(RouterCache):
         hit = _hit(looked, request, started)
         if hit is not None:
             return cast("_ResponseT", self._spent(hit, tool))
-        response: Any = await live(request)
+        chosen: list[bool] = []  # filled when the call's router sets an option
+        response: Any = await live(request, lambda: chosen.append(True))
+        looked = replace(looked, key=None) if chosen else looked
         return cast("_ResponseT", marked(response, await self._cache.astore(looked, response, response.provider)))
 
     async def _acached_pages(
