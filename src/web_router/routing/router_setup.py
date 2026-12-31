@@ -24,7 +24,7 @@ from web_router.routing.asked import Asked
 from web_router.routing.attempts import CallRoute
 from web_router.routing.candidates import REQUEST_OF, build_candidates
 from web_router.routing.contract import Budget, OptimizeFor, RouteRequest, ToolName
-from web_router.routing.cost_order import cost_route
+from web_router.routing.cost_order import budget_route
 from web_router.routing.decide import decided
 from web_router.routing.effort_call import Only, unrouted
 from web_router.routing.goal import goal_router
@@ -175,9 +175,7 @@ class RouterSetup(RouterOwner, SpendSinkHolder):
         if merged is not None and any(merged[0].order.values()):  # else nothing to run: the budget says why, below
             return merged
         request, mapped = unrouted(chain, request, budget)
-        route, ordered = cost_route(chain, TOOL_OF[type(request)], request, budget)
-        if ordered is not None:
-            mapped = ordered if mapped is None else mapped.model_copy(update={"merged": ordered.merged})
+        route, mapped = budget_route(chain, TOOL_OF[type(request)], request, budget, mapped)
         if goal == "balanced" and getattr(chain, "name", None) == PROVIDER_AUTO:  # met by the default order: say so
             mapped = (mapped or DecisionRecord()).model_copy(update={"optimize_for": goal})
         return route, request, mapped

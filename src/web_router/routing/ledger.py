@@ -10,7 +10,8 @@ whose price is unknown -- no row, ``unknown``, or billed by tokens -- never
 runs; with no cost cap it runs and the record names it unmeasured. Time is
 the call's deadline: a candidate whose measured p90 latency does not fit the
 time left is skipped, and one with no measured p90 runs under the deadline,
-unless the budget is strict. Inside a shared budget (:mod:`.pool`) an attempt that fits is reserved there too.
+unless the budget is strict or it is research whose quickest known effort does not fit (:mod:`.known_times`).
+Inside a shared budget (:mod:`.pool`) an attempt that fits is reserved there too.
 
 A routed call with no budget keeps a ledger too, on a :class:`~web_router.Budget` that caps nothing: it skips
 nothing, and records what the call tried and the failures it moved past.
@@ -30,6 +31,7 @@ from web_router.constants_budget import (
     SKIP_OVER_COST,
     SKIP_OVER_SHARED,
     SKIP_OVER_TIME,
+    SKIP_QUICKEST_OVER_TIME,
     SKIP_REASONS,
 )
 from web_router.exceptions import DeadlineExceededError, WebRouterError
@@ -39,6 +41,7 @@ from web_router.routing.attempt_hooks import report
 from web_router.routing.attempts import Attempt
 from web_router.routing.budget_rules import charged, refused
 from web_router.routing.contract import Budget, candidate_id
+from web_router.routing.known_times import least_p90, too_slow
 from web_router.routing.ledger_record import written
 from web_router.routing.ledger_settle import Settling, _Raced, _Tried
 from web_router.routing.pool import PoolChain
@@ -92,13 +95,14 @@ class Ledger(Settling):
         """
         name = attempt.id
         cost, p90 = attempt_cost(attempt, self.snapshot), attempt_p90(attempt)
+        least = None if self.budget.strict else least_p90(attempt)
         with self._lock:
             if self.closed:
                 return True
             if (cost is None or p90 is None) and name not in self.unmeasured:
                 self.unmeasured.append(name)
             cost = charged(cost, self.budget)  # what the budget's ``unpriced`` counts an unknown price as
-            reason = self._misfit(cost, p90) or (self._unreserved(cost) if reserve else None)
+            reason = self._misfit(cost, p90, least) or (self._unreserved(cost) if reserve else None)
             if reason is not None:
                 self.skipped[name] = reason
                 if reserve:
@@ -155,12 +159,17 @@ class Ledger(Settling):
             return None
         return SKIP_OVER_SHARED.format(cost=usd(cost), left=usd(max(left, 0.0)))
 
-    def _misfit(self, cost: float | None, p90: float | None) -> str | None:
-        """Why the attempt does not fit what is left of the money and the time, worded for the record."""
+    def _misfit(self, cost: float | None, p90: float | None, least: float | None) -> str | None:
+        """Why the attempt does not fit what is left of the money and the time, worded for the record.
+
+        ``least`` is the least time it is known to take: over what is left, that is the reason whatever it costs.
+        """
         cap, time_left = self.budget.max_cost_usd, self.budget.time_limit_s
         cost_left = None if cap is None else cap - self.spent
         if time_left is not None and (deadline := current_deadline()) is not None:
             time_left = deadline.left()
+        if (slow := too_slow(least, p90, time_left)) is not None:
+            return (SKIP_OVER_TIME if slow == OVER_TIME else SKIP_QUICKEST_OVER_TIME).format(p90=least, left=time_left)
         code = refused(cost, self.budget) or misfit(cost, p90, cost_left, None, False)  # cost first, as it is spent
         if code is None and time_left is not None and time_left <= 0:
             return SKIP_NO_TIME

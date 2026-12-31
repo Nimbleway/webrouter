@@ -87,9 +87,17 @@ def test_the_tables_p90_wins_over_a_price_list_prior(monkeypatch: pytest.MonkeyP
 def test_when_no_measured_effort_fits_the_default_stays_and_says_whether_it_fits() -> None:
     choice = map_effort("nimble", Budget(max_cost_usd=0.01))
     assert (choice.effort, choice.source) == (None, None)
-    assert choice.misfit is not None and "no known price" in choice.misfit
+    assert choice.misfit == "research:nimble at effort default is estimated at $0.1, over the $0.01 cost cap"
     assert map_effort("parallel", Budget(time_limit_s=30.0)).misfit == (
         "research:parallel at effort default has a p90 of 73.907s, over the 30s time limit"
+    )
+
+
+def test_nimbles_default_fits_a_time_limit_by_mediums_p90() -> None:
+    # Strict refuses an unknown p90, so the default fits here only because its p90 is known.
+    assert effort_misfit("nimble", None, Budget(time_limit_s=136.0, strict=True)) is None
+    assert effort_misfit("nimble", None, Budget(time_limit_s=135.0)) == (
+        "research:nimble at effort default has a p90 of 135.728s, over the 135s time limit"
     )
 
 
@@ -102,18 +110,34 @@ def test_an_unknown_price_never_fits_a_cost_cap(monkeypatch: pytest.MonkeyPatch)
     assert map_effort("nimble", Budget(time_limit_s=1000.0)).effort == "max"
 
 
-def test_an_unknown_p90_fits_a_time_cap_unless_the_budget_is_strict(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_an_effort_of_unknown_time_never_wins_over_one_known_to_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     _table_with(monkeypatch, "nimble", "max", accuracy=1.0, latency_p90_s=None)
-    assert map_effort("nimble", Budget(time_limit_s=60.0)).effort == "max"
+    assert map_effort("nimble", Budget(time_limit_s=60.0)).effort == "low"
     assert map_effort("nimble", Budget(time_limit_s=60.0, strict=True)).effort == "low"
+    # At 30 s no effort is known to fit, so the one of unknown time is mapped, unless the budget is strict.
+    assert map_effort("nimble", Budget(time_limit_s=30.0)).effort == "max"
+    assert map_effort("nimble", Budget(time_limit_s=30.0, strict=True)).effort is None
 
 
-@pytest.mark.parametrize("provider", ["perplexity", "linkup", "you"])
-def test_an_unmeasured_backend_keeps_its_default_and_says_why(provider: str) -> None:
+@pytest.mark.parametrize(
+    ("provider", "budget"),
+    [
+        ("perplexity", Budget(max_cost_usd=10.0, time_limit_s=600.0)),
+        ("you", Budget(max_cost_usd=10.0, time_limit_s=600.0)),
+        ("linkup", Budget(max_cost_usd=10.0)),
+    ],
+)
+def test_an_unmeasured_backend_keeps_its_default_and_says_why(provider: str, budget: Budget) -> None:
     # Perplexity's rows mostly failed; Linkup ran at one effort only; You.com was not in the set.
-    choice = map_effort(provider, Budget(max_cost_usd=10.0, time_limit_s=600.0))
+    choice = map_effort(provider, budget)
     assert (choice.effort, choice.source) == (None, None)
     assert "measured efforts" in choice.reason
+
+
+def test_a_backend_measured_at_one_effort_runs_at_it_when_its_time_is_known_to_fit() -> None:
+    # Linkup's low takes 283.16s; nobody knows how long its default takes.
+    choice = map_effort("linkup", Budget(max_cost_usd=10.0, time_limit_s=600.0))
+    assert (choice.effort, choice.source) == ("low", PARAMS_SOURCE_BUDGET)
 
 
 def test_a_choice_fills_the_decision_record() -> None:
