@@ -52,6 +52,8 @@ RAW = [{"content": MENU}]
         ("``a ` [b](/c)`` [d](/e)", "``a ` [b](/c)`` d"),
         ("```md\n[docs](/d)\n![i](/i.png)\n```\n[after](/a)", "```md\n[docs](/d)\n![i](/i.png)\n```\nafter"),
         ("~~~\n[docs](/d)\n~~~\n[after](/a)", "~~~\n[docs](/d)\n~~~\nafter"),
+        ("```[docs](/d)``` [after](/a)", "```[docs](/d)``` after"),
+        ("``` " + ("x" * 5000) + " [after](/a)", "``` " + ("x" * 5000) + " after"),
         ("[`run()`](https://example.com/run) and `x`", "`run()` and `x`"),
         (r"\[docs](https://example.com)", r"\[docs](https://example.com)"),
         (r"[a \] b](https://example.com)", r"a \] b"),
