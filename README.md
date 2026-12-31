@@ -8,6 +8,16 @@
 The open source web gateway for AI agents. Web search, browsers and 690+ data APIs in one Python library and MCP server.</p>
 
 <p align="center">
+  Connect your agents to the web&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/onboard-your-agent#claude-code" title="Claude Code"><img src="https://raw.githubusercontent.com/Nimbleway/webrouter/main/docs/logo/agents/claude-code.svg" alt="Claude Code" width="36" height="36" align="middle"></a>&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/onboard-your-agent#codex" title="Codex"><img src="https://raw.githubusercontent.com/Nimbleway/webrouter/main/docs/logo/agents/codex.svg" alt="Codex" width="36" height="36" align="middle"></a>&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/onboard-your-agent#cursor" title="Grok Build (Cursor)"><img src="https://raw.githubusercontent.com/Nimbleway/webrouter/main/docs/logo/agents/cursor.svg" alt="Grok Build (Cursor)" width="36" height="36" align="middle"></a>&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/onboard-your-agent#opencode" title="OpenCode"><img src="https://raw.githubusercontent.com/Nimbleway/webrouter/main/docs/logo/agents/opencode.svg" alt="OpenCode" width="36" height="36" align="middle"></a>&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/onboard-your-agent#hermes-agent" title="Hermes Agent"><img src="https://raw.githubusercontent.com/Nimbleway/webrouter/main/docs/logo/integrations/hermes-agent.png" alt="Hermes Agent" width="36" height="36" align="middle"></a>&nbsp;&nbsp;
+  <a href="https://docs.webrouter.net/integrations/overview#agents">All integrations</a>
+</p>
+
+<p align="center">
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/pypi/v/webrouter?color=202c26&label=pypi" alt="PyPI"></a>
   <a href="https://github.com/Nimbleway/webrouter/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-202c26" alt="License: Apache 2.0"></a>
   <a href="https://pypi.org/project/webrouter/"><img src="https://img.shields.io/badge/python-3.11%20to%203.15-202c26" alt="Python 3.11 to 3.15"></a>
