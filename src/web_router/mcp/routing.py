@@ -31,9 +31,10 @@ from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
 from web_router.mcp.page_read import shape_read
-from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
+from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.shaping_extract import shape_extract
+from web_router.mcp.shaping_search import shape_matching
 from web_router.providers._deadline import call_deadline
 from web_router.routing.contract import Budget
 from web_router.routing.goal import goal_option
@@ -52,7 +53,7 @@ if TYPE_CHECKING:
     from web_router.mcp.tools import WebRouterTools
 
 _SHAPERS: dict[type, tuple[str, Callable[..., dict[str, Any]]]] = {
-    SearchResponse: (MCP_TOOL_SEARCH, shape_search),
+    SearchResponse: (MCP_TOOL_SEARCH, shape_matching),
     ExtractResponse: (MCP_TOOL_EXTRACT, shape_extract),
     AnswerResponse: (MCP_TOOL_ANSWER, shape_answer),
     ResearchResponse: (MCP_TOOL_RESEARCH, shape_research),
@@ -141,17 +142,20 @@ async def _job_ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> 
 def _shaped(tools: WebRouterTools, response: RunResponse, prompt: str) -> dict[str, Any]:
     """A finished response, shaped as its method's own tool shapes it, its raw payload kept for ``fetch_raw``.
 
+    A search too long to show whole shows of each result the passages that match ``prompt``, not its first characters.
     With ``WEB_ROUTER_MCP_PAGE_VIEW=relevant``, one long page read shows its opening and the parts that match ``prompt``
     rather than only its start; its full text stays in the handle.
     """
     tool, shape = _SHAPERS[type(response)]
+    matching = {"request": prompt} if tool == MCP_TOOL_SEARCH else {}
     # A browse payload can carry the session the agent ran in, so fetch_raw hands back its redacted copy.
     raw = redact(response.raw)[0] if tool == MCP_TOOL_BROWSE else response.raw
     if isinstance(response, ExtractResponse):
         request = prompt if tools.routing.relevant_view else None
         shaped = shape_read(tools.store.add, MCP_TOOL_WEB_RUN, response, request=request)
     else:
-        shaped = shape(response, tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle, budget=result_budget(tool))
+        handle = tools.store.add(MCP_TOOL_WEB_RUN, raw=raw).handle
+        shaped = shape(response, handle, budget=result_budget(tool), **matching)
     return {"tool": tool, **shaped, "decision": _shown(tools, response.decision)}
 
 

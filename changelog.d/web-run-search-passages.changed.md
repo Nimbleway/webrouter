@@ -1,0 +1,1 @@
+A `web_run` search whose results are too long to show whole now shows the passages of each result that match the prompt, instead of each result's first characters. The room is the same, every result keeps its address and title, and `fetch_raw` still returns everything.
