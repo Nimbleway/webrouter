@@ -156,6 +156,21 @@ async def test_a_binary_answer_names_fetch_raw_only_when_it_is_served(monkeypatc
     assert "fetch_raw" in with_raw["data"]
 
 
+@pytest.mark.parametrize("rows", [1, 2000])
+async def test_the_note_on_images_left_out_names_fetch_raw_only_when_it_is_served(
+    monkeypatch: pytest.MonkeyPatch, rows: int
+) -> None:
+    data = [{"favicon": "data:image/png;base64,iVBORw0KGgo=", "text": LONG[:200]}] * rows
+    stub = ("call_data_api", {"endpoint": "datadog.monitors.list"}, VendorResponse(**ANSWER, data=data))
+    without = await _call(monkeypatch, MCP_TOOL_CALL_VENDOR, stub, allowlist=SERVED)
+    assert f"Inline images left out: {rows}." in without["note"]
+    assert "fetch_raw" not in without["note"]
+    assert without["note"].count(MCP_MSG_RAW_NOT_SERVED) == 1
+    with_raw = await _call(monkeypatch, MCP_TOOL_CALL_VENDOR, stub, allowlist=f"{SERVED},fetch_raw")
+    assert f"Inline images left out: {rows}." in with_raw["note"]
+    assert with_raw["note"].count("fetch_raw") == 1
+
+
 async def test_a_whole_vendor_answer_that_quotes_a_hint_is_left_as_it_came(monkeypatch: pytest.MonkeyPatch) -> None:
     quoting = VendorResponse(**ANSWER, text=f"Their docs say:{MCP_MSG_RAW_HINT} The end.")
     stub = ("call_data_api", {"endpoint": "datadog.monitors.list"}, quoting)
