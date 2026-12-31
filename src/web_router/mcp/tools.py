@@ -178,7 +178,7 @@ class WebRouterTools:
                 title=MCP_TOOL_HINTS[name][0],
                 description=self._description(name),
                 input_schema=self._schema(name),
-                annotations=schema.tool_annotations(name),
+                annotations=schema.tool_annotations(name, lookups_read_only=self.routing.lookups_read_only),
                 output_schema=MCP_OUTPUT_SCHEMAS.get(name),
             )
             for name in self._handlers

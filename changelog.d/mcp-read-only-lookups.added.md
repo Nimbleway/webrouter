@@ -1,0 +1,1 @@
+The MCP server takes `WEB_ROUTER_MCP_READ_ONLY=lookups`, which keeps `readOnlyHint` on `search` and `extract` when a paid backend is configured, so a client that runs read-only tools side by side does so with them. Such a client may also stop asking before these calls, and they bill. The default, `free`, is unchanged.
