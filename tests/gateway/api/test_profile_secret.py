@@ -38,6 +38,7 @@ ROUTERS: dict[str, dict[str, Any]] = {
 CALLER_TOLD = "the secret of this call's routing profile is missing or not usable; nothing was sent"
 UNREAD = "routing profile ranked cannot be used: the routing profile's secret cannot be read"
 MALFORMED = "routing profile ranked cannot be used: the routing profile's secret is not usable as a key"
+VENDOR_BLAMED = f"credential set {SET} cannot be used: check its credentials and secrets"
 
 Built = Callable[..., tuple[GatewayConfig, Any]]
 
@@ -73,10 +74,15 @@ def built(vendor: FakeVendor) -> Iterator[Built]:
         (
             {"DECIDER_KEY": "Zq9Xw7"},  # the control: a vendor's secret is at fault, and the profile's is fine
             "vendor credentials cannot be read; nothing was sent",
-            f"credential set {SET} cannot be used: check its credentials and secrets",
+            VENDOR_BLAMED,
+        ),
+        (
+            {"VENDOR_A_KEY": "Zq9\udce9Xw7", "DECIDER_KEY": "Zq9Xw7"},  # a byte that is not UTF-8 in a vendor's secret
+            "vendor credentials cannot be read; nothing was sent",
+            VENDOR_BLAMED,
         ),
     ],
-    ids=["unset", "padded", "malformed", "vendor-unset"],
+    ids=["unset", "padded", "malformed", "vendor-unset", "vendor-not-utf8"],
 )
 async def test_the_answer_and_the_log_blame_the_secret_at_fault(
     rig: Rig,

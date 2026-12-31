@@ -54,6 +54,21 @@ async def test_a_replaced_key_reaches_the_next_lease(config: GatewayConfig, engi
     assert [call.alias for call in vendor.ledger.calls] == ["tavily@1", "tavily@2"]
 
 
+def test_a_stored_value_that_is_not_utf8_is_refused_until_it_is_replaced(config: GatewayConfig, engine: Engine) -> None:
+    vault = bootstrap(engine, config, KEY)
+    vault.write("tavily-db", {"api_key": "test-tavily-1", "other": "Zq9\ud800Xw7"})  # one bad value is enough
+    pool = gateway_pool(config, KEY, engine=engine)
+
+    with pytest.raises(CredentialError, match="not UTF-8") as raised, pool.lease(Route("main")):
+        pass
+    assert raised.value.__context__ is None
+
+    vault.write("tavily-db", {"api_key": "test-tavily-1"})
+    with pool.lease(Route("main")):
+        pass
+    pool.close()
+
+
 def test_a_wrong_key_stops_the_pool_from_being_built(config: GatewayConfig, engine: Engine) -> None:
     bootstrap(engine, config, KEY)
 

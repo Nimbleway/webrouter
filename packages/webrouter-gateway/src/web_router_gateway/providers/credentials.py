@@ -20,11 +20,12 @@ from sqlalchemy import Engine
 
 from web_router.registry_answer import every_provider_name
 from web_router.vendors.catalog import get_catalog
-from web_router_gateway.config.refs import resolve
+from web_router_gateway.config.refs import all_utf8, resolve
 from web_router_gateway.config.schema import GatewayConfig
 from web_router_gateway.config.schema_access import Credential
 from web_router_gateway.constants_providers import (
     MSG_SECRET_MISSING,
+    MSG_SECRET_NOT_UTF8,
     MSG_UNKNOWN_SET,
     MSG_UNKNOWN_VALUE,
     MSG_UNKNOWN_VENDOR,
@@ -88,8 +89,8 @@ class CredentialResolver:
         """Read every secret of ``set_id`` now.
 
         Raises:
-            CredentialError: for an unknown set, or a member whose secret is missing or names no known vendor or
-                value. The message holds no secret and no name from gateway.yaml or the caller.
+            CredentialError: for an unknown set, or a member whose secret is missing or not UTF-8, or names no known
+                vendor or value. The message holds no secret and no name from gateway.yaml or the caller.
         """
         members = self._sets.get(set_id)
         if members is None:
@@ -103,6 +104,8 @@ class CredentialResolver:
                 raise CredentialError(MSG_VENDOR_TWICE)
             owners.add(credential.vendor)
             values = self._read(credential)
+            if not all_utf8(values.values()):
+                raise CredentialError(MSG_SECRET_NOT_UTF8)
             for name in sorted(values):
                 digest.update(f"\0{credential.vendor}\0{name}\0{values[name]}".encode())
             self._place(credential, values, backends, data_apis)

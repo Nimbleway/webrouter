@@ -41,7 +41,8 @@ SET_DESCRIPTION = (
     "hidden prompt, or read from standard input, one line per NAME; never pass one as an argument."
 )
 CHECK_HELP = (
-    "Check that the configured master keys open every `stored: true` credential of gateway.yaml. "
+    "Check that the configured master keys open every `stored: true` credential of gateway.yaml, "
+    "and that each value is valid UTF-8. "
     "Run it on a restored database before sending traffic."
 )
 ROTATE_HELP = (
@@ -61,6 +62,8 @@ MSG_NO_HIDDEN_PROMPT = "this terminal cannot hide what is typed; pipe the values
 MSG_NOTHING_TYPED = "the prompt was closed before a value was typed"
 MSG_LINE_COUNT = "standard input must hold exactly one line per name"
 MSG_EMPTY_VALUE = "the value of {name} is empty"
+MSG_NOT_UTF8 = "a value holds a byte that is not UTF-8, so nothing was stored"
+MSG_STORED_NOT_UTF8 = f"a stored value holds a byte that is not UTF-8; store it again with `{PROG} set-credential`"
 MSG_STORED = "stored credential {id}, encrypted"
 MSG_ALL_OPEN = "the configured master keys open all {count} stored credentials"
 MSG_NONE_CHECKED = "gateway.yaml marks no credential `stored: true`, so nothing was checked"

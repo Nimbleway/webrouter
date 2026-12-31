@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import traceback
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,20 @@ def test_a_missing_secret_fails_the_set_closed(config: GatewayConfig, environ: d
         CredentialResolver(config, environ).resolve("main")
     assert not [secret for secret in SECRETS.values() if secret in str(raised.value)]
     assert raised.value.__cause__ is None
+
+
+def test_a_byte_that_is_not_utf8_fails_only_its_own_set_and_is_not_shown(
+    config: GatewayConfig, environ: dict[str, str]
+) -> None:
+    environ["GW_EXA"] = "Zq9\udce9Xw7"  # the byte 0xE9, as os.environ holds it
+    resolver = CredentialResolver(config, environ)
+
+    with pytest.raises(CredentialError, match="not UTF-8") as raised:
+        resolver.resolve("main")
+    shown = "".join(traceback.format_exception(raised.value)).lower()
+    assert not [part for part in ("zq9", "xw7", "udce9", "xe9", "\u00e9") if part in shown]
+    assert raised.value.__context__ is None  # a UnicodeEncodeError would carry the whole key
+    assert resolver.resolve("bulk").backends == {"exa": {"api_key": "test-exa-bulk"}}
 
 
 def test_an_unreadable_file_fails_the_set_closed(

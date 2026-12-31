@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import io
 import sys
 import warnings
 from collections.abc import Iterator
@@ -13,7 +14,7 @@ from sqlalchemy import Connection
 
 from web_router_gateway.audit.recorder import CLI, perform
 from web_router_gateway.config import GatewayConfig, load_config
-from web_router_gateway.config.refs import exact
+from web_router_gateway.config.refs import all_utf8, exact
 from web_router_gateway.constants import PROG
 from web_router_gateway.secrets.constants import (
     MSG_ALL_OPEN,
@@ -26,10 +27,12 @@ from web_router_gateway.secrets.constants import (
     MSG_NONE_CHECKED,
     MSG_NOT_A_STORED_CREDENTIAL,
     MSG_NOT_STORED,
+    MSG_NOT_UTF8,
     MSG_NOTHING_TO_ROTATE,
     MSG_NOTHING_TYPED,
     MSG_ROTATED,
     MSG_STORED,
+    MSG_STORED_NOT_UTF8,
     SET_DESCRIPTION,
 )
 from web_router_gateway.secrets.vault import SecretsError, Vault, bootstrap, unlock
@@ -52,7 +55,12 @@ def run_set(args: argparse.Namespace) -> int:
     names: list[str] = args.names
     if len(set(names)) != len(names) or not all(name.isidentifier() for name in names):
         raise SecretsError(MSG_BAD_NAMES)
-    values = dict(zip(names, _typed(names), strict=True))
+    try:
+        values = dict(zip(names, _typed(names), strict=True))
+    except UnicodeDecodeError:
+        raise SecretsError(MSG_NOT_UTF8) from None
+    if not all_utf8(values.values()):  # typed at the prompt, where some locales let the byte through
+        raise SecretsError(MSG_NOT_UTF8)
     for name, value in values.items():
         if not value.strip():
             raise SecretsError(MSG_EMPTY_VALUE.format(name=name))
@@ -110,14 +118,14 @@ def _rotate(connection: Connection, vault: Vault) -> int:
 
 
 def _refusal(vault: Vault | None, credential_id: str) -> str | None:
-    """Why the credential does not open, or ``None`` when it does."""
+    """Why the credential cannot be used, or ``None`` when it can."""
     if vault is None:
         return MSG_NOT_STORED
     try:
-        vault.read(credential_id)
+        values = vault.read(credential_id)
     except SecretsError as exc:
         return str(exc)
-    return None
+    return None if all_utf8(values.values()) else MSG_STORED_NOT_UTF8
 
 
 def _stored_ids(config: GatewayConfig) -> list[str]:
@@ -134,8 +142,10 @@ def _opened(config: GatewayConfig) -> Iterator[Store]:
 
 
 def _typed(names: list[str]) -> list[str]:
-    """One value per name: from a hidden prompt on a terminal, else one line each of standard input."""
+    """One value per name: from a hidden prompt on a terminal, else one line each of standard input, as UTF-8."""
     if not sys.stdin.isatty():
+        if isinstance(sys.stdin, io.TextIOWrapper):  # else a Latin-1 locale would read any byte as a character
+            sys.stdin.reconfigure(encoding="utf-8", errors="strict")
         lines = sys.stdin.read().removeprefix("\ufeff").removesuffix("\n").split("\n")  # no byte order mark
         if len(lines) != len(names):
             raise SecretsError(MSG_LINE_COUNT)
