@@ -12,12 +12,14 @@ import pytest
 from tests.cache._routers import of
 from tests.test_hooks_jobs import PROMPT, browser_use  # noqa: F401 -- the fixture stands in for the backend
 from tests.test_hooks_jobs_polls import Answers
-from web_router import AsyncWebRouter, Budget, WebRouter
+from web_router import AsyncWebRouter, Budget, BudgetExceededError, WebRouter
 from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
 from web_router.providers._deadline import current_deadline
 from web_router.routing import PriceSnapshot, price_snapshot
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
+
+PRICES = PriceSnapshot(version="v2", overrides={("search", "fake", None): 0.25, ("research", "fake", None): 0.5})
 
 
 @asynccontextmanager
@@ -80,8 +82,7 @@ async def test_a_paid_call_a_hook_makes_spends_from_the_budget_of_the_poll_that_
 ) -> None:
     hook = Searches()
     router = hook.router = cls("fake", hooks=[hook])
-    prices = PriceSnapshot(version="v2", overrides={("search", "fake", None): 0.25, ("research", "fake", None): 0.5})
-    with price_snapshot(prices):
+    with price_snapshot(PRICES):
         async with budgeted(router, Budget(max_cost_usd=1.0)) as shared:
             if submit:
                 await (await of(router.submit_research("q"))).aresult(timeout=30)
@@ -89,6 +90,23 @@ async def test_a_paid_call_a_hook_makes_spends_from_the_budget_of_the_poll_that_
             else:
                 await of(router.research("q"))
     assert (shared.status().spent_usd, shared.status().reserved_usd) == (0.75, 0.0)
+
+
+@pytest.mark.usefixtures("fake_research_provider")
+@pytest.mark.parametrize("cls", [WebRouter, AsyncWebRouter])
+async def test_a_paid_call_a_hook_makes_past_the_shared_budget_is_refused_before_it_is_sent(
+    cls: Any, fake_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[Any] = []
+    monkeypatch.setattr(fake_provider, "_respond", lambda self, request: sent.append(request))
+    hook = Searches()
+    router = hook.router = cls("fake", hooks=[hook])
+    with price_snapshot(PRICES):
+        async with budgeted(router, Budget(max_cost_usd=0.6)) as shared:
+            job = await of(router.submit_research("q"))
+            with pytest.raises(BudgetExceededError):
+                await of(job.result() if cls is WebRouter else job.aresult())
+    assert (sent, shared.status().spent_usd, job.progress.response) == ([], 0.5, None)
 
 
 @pytest.mark.usefixtures("browser_use")
