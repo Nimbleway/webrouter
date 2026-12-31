@@ -79,14 +79,14 @@ class HttpHook:
             self.url = checked_url(url, httpx)
         except ConfigurationError:
             raise ConfigurationError(MSG_HOOK_URL) from None
-        if token and not visible_ascii(token):
+        self._token = (token or "").strip()
+        if self._token and not visible_ascii(self._token):
             raise ConfigurationError(MSG_HOOK_TOKEN)
         try:
             timeout_s = checked_timeout(timeout_s)
         except ConfigurationError:
             raise ConfigurationError(MSG_HOOK_TIMEOUT) from None
         self.fail_open = fail_open
-        self._token = token or ""
         headers = request_headers(self._token or None)
         self._target = Endpoint(self.url, host_of(self.url), httpx.URL(self.url).host, timeout_s, headers, httpx)
 

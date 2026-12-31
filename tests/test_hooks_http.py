@@ -191,3 +191,10 @@ def test_a_setting_it_cannot_use_is_refused_without_echoing_it(url: str, options
     with pytest.raises(ConfigurationError, match=says) as refused:
         HttpHook(url, **options)
     assert "hidden" not in str(refused.value)
+
+
+@pytest.mark.parametrize(("token", "sent"), [(f" {TOKEN}\n", f"Bearer {TOKEN}"), ("  ", None)])
+def test_a_token_is_sent_without_the_space_around_it(monkeypatch: pytest.MonkeyPatch, token: str, sent: Any) -> None:
+    server = policy_service(monkeypatch)
+    _before(HttpHook(URL, token=token))
+    assert server.requests[0].headers.get("authorization") == sent

@@ -9,7 +9,7 @@ import functools
 
 from web_router._environment import env_value, environment
 from web_router.constants_bay import BAY_CALLER_MCP, ENV_BAY_API_KEY, ENV_BAY_URL
-from web_router.constants_http_hook import ENV_MCP_HOOK_TOKEN, ENV_MCP_HOOK_URL, MSG_HOOK_TOKEN_ALONE
+from web_router.constants_http_hook import ENV_MCP_HOOK_TOKEN, ENV_MCP_HOOK_URL, MSG_HOOK_URL_UNSET
 from web_router.constants_mcp_env import ENV_MCP_POLICY_FAIL_OPEN, MCP_POLICY_FAIL_OPEN_ON
 from web_router.exceptions import ConfigurationError
 from web_router.hooks import PolicyHook
@@ -33,7 +33,7 @@ def configured_hooks() -> tuple[PolicyHook, ...]:
         bay = env_value(ENV_BAY_URL) or env_value(ENV_BAY_API_KEY)
         url, token = env_value(ENV_MCP_HOOK_URL), env_value(ENV_MCP_HOOK_TOKEN)
         if token and not url:
-            raise ConfigurationError(MSG_HOOK_TOKEN_ALONE)
+            raise ConfigurationError(MSG_HOOK_URL_UNSET)
         if not bay and not url:
             return ()
         fail_open = switch(ENV_MCP_POLICY_FAIL_OPEN) == MCP_POLICY_FAIL_OPEN_ON

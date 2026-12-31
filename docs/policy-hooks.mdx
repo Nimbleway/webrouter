@@ -173,8 +173,8 @@ with WebRouter(hooks=[HttpHook("https://policy.example.com/web", token="...")]) 
 ```
 
 The URL must be `https`, with a certificate from a public authority, or plain
-`http` to this machine, with no credentials, query or fragment. Each check is one POST of JSON, with
-`Authorization: Bearer <token>` when you set a token:
+`http` to this machine, with no credentials, query or fragment. Each check is
+one POST of JSON, with `Authorization: Bearer <token>` when you set a token:
 
 ```json
 {"schema": 1, "event": "before_call", "tool": "extract", "query": null, "urls": ["https://a.example/1"]}
@@ -198,7 +198,8 @@ rule those out, deny the tool.
 Nothing else is sent: not the other arguments, such as what `browser_type`
 types, and not the text of a page, an answer or an error. A URL in another field
 of a response, such as `link`, is not sent either. An MCP tool call that fails
-posts `after_call` with an empty `result_urls`, and not the text of its error.
+once its first check has passed posts `after_call` with an empty `result_urls`,
+and not the text of its error. One that check denies posts nothing more.
 
 The service answers with one decision:
 

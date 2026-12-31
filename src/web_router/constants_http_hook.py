@@ -30,7 +30,7 @@ MSG_HOOK_URL = (
 )
 MSG_HOOK_TOKEN = "HttpHook's token, or WEB_ROUTER_MCP_HOOK_TOKEN, must be visible ASCII with no spaces."
 MSG_HOOK_TIMEOUT = "HttpHook's timeout_s must be a positive, finite number of seconds."
-MSG_HOOK_TOKEN_ALONE = "WEB_ROUTER_MCP_HOOK_TOKEN is set without WEB_ROUTER_MCP_HOOK_URL; set both, or neither."
+MSG_HOOK_URL_UNSET = "WEB_ROUTER_MCP_HOOK_TOKEN is set without WEB_ROUTER_MCP_HOOK_URL; set both, or neither."
 MSG_HOOK_REFUSED = "The policy service refused the check (HTTP {status}). Check its URL and token."
 HOOK_WHY_UNREADABLE = "a reply this hook cannot read"
 HOOK_KEPT_URL = "a page it drops cannot be taken out of the result"

@@ -70,6 +70,12 @@ async def test_a_failed_tool_call_posts_no_text_of_its_error(
     assert not any(b"hidden" in request.content for request in server.requests)
 
 
+async def test_a_tool_call_it_denies_posts_nothing_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    server = serve(monkeypatch, lambda request: respond({"decision": "deny", "reason": "no"}))
+    assert (await _search()).is_error
+    assert [server.body(i)["event"] for i in range(len(server.requests))] == ["before_call"]
+
+
 def test_it_runs_after_another_hook_the_environment_turns_on(monkeypatch: pytest.MonkeyPatch) -> None:
     bay_on(monkeypatch)
     assert [type(hook) for hook in configured_hooks()] == [BayHook, HttpHook]
