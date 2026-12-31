@@ -189,8 +189,9 @@ query or fragment. Each check is one POST of JSON, with
 | `result_urls` | After the call: every `url` in the response, on nested items too |
 
 Nothing else is sent: not the other arguments, such as what `browser_type`
-types, and not the text of a page or an answer. A URL in another field,
-such as `link`, is not sent either.
+types, and not the text of a page, an answer or an error. A URL in another
+field, such as `link`, is not sent either. An MCP tool call that fails posts
+`after_call` with an empty `result_urls`, since its error text is checked too.
 
 The service answers with one decision:
 

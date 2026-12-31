@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -56,6 +57,17 @@ async def test_the_fail_open_setting_decides_a_call_it_does_not_answer(
     monkeypatch.setenv("WEB_ROUTER_MCP_POLICY_FAIL_OPEN", setting)
     serve(monkeypatch, lambda request: respond({}, status=503))
     assert bool((await _search()).is_error) == refused
+
+
+async def test_a_failed_tool_call_posts_no_text_of_its_error(
+    monkeypatch: pytest.MonkeyPatch, fake_provider: Any
+) -> None:
+    monkeypatch.setattr(fake_provider, "_respond", Mock(side_effect=RuntimeError("see https://a.test/hidden")))
+    server = serve(monkeypatch, lambda request: respond({"decision": "allow"}))
+    assert "https://a.test/hidden" in str(await _search())
+    last = server.body(len(server.requests) - 1)
+    assert (last["event"], last["result_urls"]) == ("after_call", [])
+    assert not any(b"hidden" in request.content for request in server.requests)
 
 
 def test_it_runs_after_another_hook_the_environment_turns_on(monkeypatch: pytest.MonkeyPatch) -> None:
