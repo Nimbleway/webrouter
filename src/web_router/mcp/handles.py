@@ -6,7 +6,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE
+from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE, MCP_MSG_NOT_A_JOB
 from web_router.mcp.shaping_cache import whole_of
 from web_router.providers.base import BrowseJob, ResearchJob
 
@@ -36,6 +36,12 @@ class Record:
     unchecked: dict[tuple[str, str], PolicyCall] = field(default_factory=dict, repr=False, compare=False)
     """The call of each result with no policy decision yet, by its method and the result's JSON: ``fetch_raw`` checks
     them before it shows the payload."""
+
+    def not_a_job(self, poller: str, job_tool: str) -> ValueError:
+        """What ``poller`` raises for this handle when ``job_tool`` didn't start it."""
+        return ValueError(
+            MCP_MSG_NOT_A_JOB.format(handle=self.handle, tool=self.tool, poller=poller, job_tool=job_tool)
+        )
 
 
 class HandleStore:

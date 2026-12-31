@@ -1,0 +1,1 @@
+The MCP server's instructions, `browser_read` and `call_data_api` no longer name `fetch_raw` when the server's tool list (`WEB_ROUTER_MCP_TOOLS`) leaves it out: the instructions say that this server cannot return the rest of a shortened result, as the result's own note does.

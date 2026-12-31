@@ -71,11 +71,11 @@ MCP_DESC_VENDOR_ENDPOINT = (
     "Describe one data API endpoint: every input with where it goes and an example, the notes a caller gets "
     "wrong without (units, paging, quirks), and the credentials it needs. Read it before 'call_data_api'."
 )
-MCP_DESC_CALL_VENDOR = (
+MCP_DESC_CALL_VENDOR_NO_RAW = (
     "Call a data API with the user's credentials (never shown) and return its answer as sent. Writes "
-    "are refused unless 'allow_writes' is true and the server allows them. A large answer stays behind "
-    "the handle for 'fetch_raw'."
+    "are refused unless 'allow_writes' is true and the server allows them."
 )
+MCP_DESC_CALL_VENDOR = MCP_DESC_CALL_VENDOR_NO_RAW + " A large answer stays behind the handle for 'fetch_raw'."
 
 MCP_MSG_VENDOR_ARG_TYPE: Final = "Tool {tool!r} takes {name!r} as {kind}, not {value!r}."
 MSG_VENDOR_MCP_WRITE_REFUSED: Final = (
