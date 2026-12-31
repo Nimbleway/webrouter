@@ -155,35 +155,22 @@ def test_a_template_a_browser_does_not_show_stays_hidden(hidden: str) -> None:
     assert errors == []
     assert kept[0].warnings == []
     assert page_title(page) == "Real"
-
-
-def test_a_page_is_parsed_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The wall check and the junk check read the same parts: parsing a large page is the slow step."""
-    parsed: list[str] = []
-
-    def spy(content: str) -> tuple[str, str]:
-        parsed.append(content)
-        return html_parts(content)
-
-    monkeypatch.setattr(_error_pages, "html_parts", spy)
-    page = f"<html><body><p>{POST}</p></body></html>"
-    kept, errors = _screened(page)
-
-    assert (len(kept), errors) == (1, [])
-    assert parsed == [page]
+    assert "Hidden" not in html_parts(page)[0]
 
 
 @pytest.mark.parametrize(
-    ("url", "status", "error"),
+    ("url", "status", "errors", "parses"),
     [
-        (URL, 404, MSG_EXTRACT_BAD_STATUS.format(status=404)),
-        ("https://example.com/authwall", 200, MSG_EXTRACT_LOGIN_WALL),
+        (URL, None, [], 1),
+        (URL, 404, [MSG_EXTRACT_BAD_STATUS.format(status=404)], 0),
+        ("https://example.com/authwall", 200, [MSG_EXTRACT_LOGIN_WALL], 0),
     ],
-    ids=["404", "authwall"],
+    ids=["kept", "404", "authwall"],
 )
-def test_a_page_failed_by_its_status_or_url_is_not_parsed(
-    monkeypatch: pytest.MonkeyPatch, url: str, status: int, error: str
+def test_a_page_is_parsed_once_and_not_at_all_when_its_status_or_url_fails_it(
+    monkeypatch: pytest.MonkeyPatch, url: str, status: int | None, errors: list[str], parses: int
 ) -> None:
+    """The wall check and the junk check read the same parts: parsing a large page is the slow step."""
     parsed: list[str] = []
 
     def spy(content: str) -> tuple[str, str]:
@@ -194,8 +181,8 @@ def test_a_page_failed_by_its_status_or_url_is_not_parsed(
     page = ExtractedDocument(url=url, format="html", content=f"<p>{POST}</p>", status_code=status)
     kept, failures = split_error_pages([page])
 
-    assert (kept, [failure.error for failure in failures]) == ([], [error])
-    assert parsed == []
+    assert (len(kept), [failure.error for failure in failures]) == (parses, errors)
+    assert parsed == [page.content] * parses
 
 
 def test_an_unclosed_title_in_a_hidden_template_does_not_hide_the_page_title() -> None:

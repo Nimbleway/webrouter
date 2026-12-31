@@ -3,7 +3,8 @@
 A backend may hand a URL back rewritten (case, a trailing slash, a fragment
 dropped) or answer under where a redirect landed. The error-page screen names
 a failure by the URL it was asked for, and ``auto`` retries and merges by it,
-so both read the URL through the same functions here.
+so both read the URL through the same functions here. Whether a page landed on
+another site (:func:`off_site`) is told here too.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from collections.abc import Callable, Iterable, Sequence
 from urllib.parse import quote, urldefrag, urlsplit, urlunsplit
 
 from web_router._hostnames import browser_name
+from web_router.constants_extract import EXTRACT_COUNTRY_SECOND_LEVELS, EXTRACT_SHORTENER_HOSTS
 
 _ASCII_SAFE = "".join(chr(code) for code in range(0x21, 0x7F))
 """Every printable ASCII character: :func:`_encoded` percent-encodes only what lies outside it, and keeps ``%``."""
@@ -91,3 +93,15 @@ def owners(answered: Sequence[str], urls: Sequence[str], also_claimed: Iterable[
     if matched.count(None) == 1 and len(unclaimed) == 1:
         matched[matched.index(None)] = unclaimed[0]
     return matched
+
+
+def off_site(asked: str, landed: str) -> bool:
+    """Whether ``landed`` is on another site than ``asked``: ``shop.com`` to ``shop.de`` is not, an ad host is."""
+    shortener = (urlsplit(asked).hostname or "").removeprefix("www.") in EXTRACT_SHORTENER_HOSTS
+    return not shortener and "" not in (_site(asked), _site(landed)) and _site(asked) != _site(landed)
+
+
+def _site(url: str) -> str:  # The name a host is registered under: `example` for www.example.com, shop.example.co.uk
+    labels = (urlsplit(url).hostname or "").removeprefix("www.").split(".")
+    country_suffix = len(labels) > 2 and len(labels[-1]) == 2 and labels[-2] in EXTRACT_COUNTRY_SECOND_LEVELS
+    return labels[-3 if country_suffix else -2] if len(labels) > 1 else labels[0]
