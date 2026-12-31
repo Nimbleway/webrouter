@@ -1,0 +1,1 @@
+`url_policy="public_only"` and MCP browser navigation guards now unwrap RFC 2765 SIIT (`::ffff:0:0:0/96`) and RFC 8215 local-use NAT64 (`64:ff9b:1::/48`) embedded IPv4 addresses when checking metadata, loopback, and private ranges.

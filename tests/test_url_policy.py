@@ -217,3 +217,32 @@ def test_the_browser_navigation_guard_reads_a_bare_0x_octet_as_zero_too(monkeypa
     policy = NavigationPolicy.for_session("ws://127.0.0.1:9333/devtools/browser/abc", allow_files=False)
     reason = policy.refusal("http://127.0x.0x.1:9333/json")
     assert reason is not None and "debugging endpoint" in reason
+
+
+# --- IPv6 transition prefixes (SIIT, local-use NAT64) -------------------------------------
+from web_router._hosts import is_loopback, is_metadata, is_private
+from web_router.constants_urls import MSG_URL_LOOPBACK, MSG_URL_METADATA, MSG_URL_PRIVATE
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("http://[::ffff:0:169.254.169.254]/latest/meta-data/", MSG_URL_METADATA),
+        ("http://[::ffff:0:127.0.0.1]/", MSG_URL_LOOPBACK),
+        ("http://[::ffff:0:10.0.0.1]/", MSG_URL_PRIVATE),
+        ("http://[64:ff9b:1::169.254.169.254]/latest/meta-data/", MSG_URL_METADATA),
+        ("http://[64:ff9b:1::127.0.0.1]/", MSG_URL_LOOPBACK),
+        ("http://[64:ff9b:1::10.0.0.1]/", MSG_URL_PRIVATE),
+    ],
+)
+def test_public_only_refuses_siit_and_local_nat64_non_public_ipv4(url: str, expected: str) -> None:
+    assert public_only(url) == expected
+
+
+def test_hosts_classifies_siit_and_local_nat64_metadata_and_loopback() -> None:
+    assert is_metadata("::ffff:0:169.254.169.254")
+    assert is_metadata("64:ff9b:1::169.254.169.254")
+    assert is_loopback("::ffff:0:127.0.0.1")
+    assert is_loopback("64:ff9b:1::127.0.0.1")
+    assert not is_private("::ffff:0:93.184.216.34")
+    assert public_only("https://[2606:2800:220:1:248:1893:25c8:1946]/") is None
