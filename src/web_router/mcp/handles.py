@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from web_router.constants import MCP_HANDLE_LIMIT, MCP_HANDLE_TEMPLATE
 from web_router.mcp.shaping_cache import whole_of
 from web_router.providers.base import BrowseJob, ResearchJob
+
+if TYPE_CHECKING:
+    from web_router.hooks import PolicyCall
 
 
 @dataclass
@@ -30,6 +33,9 @@ class Record:
     """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
     text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
     """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
+    unchecked: dict[tuple[str, str], PolicyCall] = field(default_factory=dict, repr=False, compare=False)
+    """The call of each result with no policy decision yet, by its method and the result's JSON: ``fetch_raw`` checks
+    them before it shows the payload."""
 
 
 class HandleStore:

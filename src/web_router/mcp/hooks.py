@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator, Mapping
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +18,8 @@ from mcp_types import CallToolResult
 
 from web_router.constants import MCP_ARG_HANDLE, MCP_TOOL_FETCH_RAW
 from web_router.constants_fetch_raw import MCP_ARG_TEXT
-from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD
+from web_router.constants_mcp_context import MCP_MSG_RAW_CHECKING
+from web_router.constants_policy import MSG_POLICY_PAGE_REMOVED, POLICY_PAGE_FIELD, POLICY_PART_REMOVED
 from web_router.exceptions_policy import PolicyError
 from web_router.hooks import PolicyCall, aafter, abefore, acheck_request, policy_call
 from web_router.hooks_attempts import checking_attempts
@@ -28,6 +29,7 @@ from web_router.mcp.messages import error_text, failure_result
 from web_router.mcp.raw_tool import fetch_raw_tool
 
 if TYPE_CHECKING:
+    from web_router.mcp.handles import Record
     from web_router.mcp.tools import WebRouterTools
 
 
@@ -78,7 +80,8 @@ class ToolChecks:
         if self._call is None:
             return failure_result(exc)
         try:  # the error text can quote a backend's reply
-            with self._checking():
+            # a fetch's error decides nothing about the result, so it must not hold back a fetch beside it
+            with nullcontext() if self._name == MCP_TOOL_FETCH_RAW else self._checking():
                 checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, {"error": error_text(exc)})
         except Exception as refused:  # a hook's own failure too
             handle = str(self._arguments.get("handle", ""))
@@ -93,7 +96,9 @@ class ToolChecks:
 
         Raises:
             PolicyError: when a hook refuses the result; its ``handle`` is dropped.
-            PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, checked again when read.
+            PolicyUnavailableError: when a check gets no answer; its ``handle`` stays, and ``fetch_raw`` checks
+                the result before it shows it.
+            ValueError: when another call's check of a ``fetch_raw`` handle has not ended; the ``handle`` stays.
         """
         if self._call is None:
             return text, page
@@ -101,13 +106,29 @@ class ToolChecks:
         if self._name == MCP_TOOL_FETCH_RAW and "page" in data:  # a page alone could split what a hook must see whole
             data = await self._whole(data)
         sent = data if page is None else {**data, POLICY_PAGE_FIELD: [{"content": page}]}
+        call = _PLANNED.get() or self._call
+        record = self._tools.store.get(handle)
+        running = record and self._name == f"{record.tool}_status" and record.raw is None  # a poll with no payload yet
+        waiting = record.unchecked if record and self._name != MCP_TOOL_FETCH_RAW and not running else {}
+        waiting[call.method, text] = call  # until the check below passes it
+        checked = None
         try:
             with self._checking(handle):
-                checked = await aafter(configured_hooks(), _PLANNED.get() or self._call, sent)
+                checked = await aafter(configured_hooks(), call, sent)
+                if record and self._name == MCP_TOOL_FETCH_RAW:
+                    await self._owed(record)  # last, so that it covers a poll that ended meanwhile
         except PolicyError:  # a check with no answer keeps the result, so the retry it asks for can find it
             self._tools.store.drop(handle)
             raise
+        except BaseException:
+            if checked is not None:  # a hook changed this result, whatever the waiting checks said
+                self._tools.store.drop(handle)
+            waiting[call.method, text] = call  # again, as an equal result that passed meanwhile took it out
+            raise
         if checked is None:
+            _answered(waiting, call, text)
+            if self._name == MCP_TOOL_FETCH_RAW and handle in self._tools.store.checking:  # a check begun beside this
+                raise ValueError(MCP_MSG_RAW_CHECKING.format(handle=handle))
             return text, page
         self._tools.store.drop(handle)  # what a hook removed must not come back through fetch_raw or a poll
         pages = checked.pop(POLICY_PAGE_FIELD, None)
@@ -115,6 +136,21 @@ class ToolChecks:
             kept = pages[0].get("content") if isinstance(pages, list) and pages and isinstance(pages[0], dict) else None
             page = mask_configured(kept) if isinstance(kept, str) else MSG_POLICY_PAGE_REMOVED
         return render_masked(checked), page  # a hook's edit is masked like any result
+
+    async def _owed(self, record: Record) -> None:
+        """Check each of ``record``'s results that has no policy decision yet.
+
+        Raises:
+            PolicyError: when a hook refuses or changes that result, or ``record`` was dropped meanwhile.
+            PolicyUnavailableError: when a check gets no answer again.
+        """
+        while record.unchecked:
+            (_, text), call = next(iter(record.unchecked.items()))
+            if await aafter(configured_hooks(), call, mask_configured(json.loads(text))) is not None:
+                raise PolicyError(POLICY_PART_REMOVED)
+            _answered(record.unchecked, call, text)
+        if self._tools.store.get(record.handle) is not record:  # a poll was refused, or newer results took its place
+            raise PolicyError(POLICY_PART_REMOVED)
 
     async def _whole(self, page: dict[str, Any]) -> dict[str, Any]:
         """What a ``fetch_raw`` page was cut from: the whole of a read page's text, or the whole payload."""
@@ -133,3 +169,9 @@ class ToolChecks:
         finally:
             for done in held:
                 self._tools.store.checking.remove(done)
+
+
+def _answered(waiting: dict[tuple[str, str], PolicyCall], call: PolicyCall, text: str) -> None:
+    """Take ``call``'s check of ``text`` out of ``waiting``, and leave the one an equal result put in its place."""
+    if waiting.get((call.method, text)) is call:
+        del waiting[call.method, text]
