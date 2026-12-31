@@ -618,7 +618,8 @@ src/web_router/
     ├── lightpanda.py   browser, keyless, opt-in — a `lightpanda serve` subprocess
     ├── browser_use.py  browse, via httpx — Browser Use Cloud's v2 tasks
     ├── anchor_browse.py browse, via httpx: Perform Web Task, polled; the task's
-    │                   session is ended when it finishes or is cancelled
+    │                   session is ended when it finishes or is cancelled, and an
+    │                   answered task's is read back for what it cost
     ├── anchor_extract.py extract, via httpx: the Web Unlocker, which answers with
     │                   the rendered HTML itself rather than JSON about it
     └── skyvern.py      browse, via httpx — tasks on Skyvern Cloud
@@ -955,7 +956,13 @@ A new job-shaped method does the same
 rather than copying the cycle, and tunes its wait and poll cadence through the
 class attributes on its `Job`, not by overriding. A provider translates two
 things: how its API starts a run, and how its API reports one. Do not put a poll
-loop, a sleep or a timeout in a provider. A backend that answers inside the
+loop, a sleep or a timeout in a provider. A call a finished run's answer can go
+without, such as one that reads what the run cost, goes through `_optional` or
+`_aoptional` from `_deadline.py`, which say how long the answer waits for it.
+A browse backend over HTTP makes it with `_optional_get` or `_aoptional_get`:
+the sync one is sent on connections of its own, because it runs on in its
+thread when it is late.
+A backend that answers inside the
 request that started it sets `resumable = False`, returns a completed progress
 from `_start`, and implements nothing else.
 

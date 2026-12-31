@@ -131,6 +131,12 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
     another, a ``POST`` on a third. What is shared is the client, the
     credential, the redirect pin, HTTP error mapping, a task id that cannot
     rewrite a path, and every request clamped to the caller's remaining wait.
+
+    A call a finished task's answer can go without -- one that reads what the
+    task cost -- is made with :meth:`_optional_get` or :meth:`_aoptional_get`.
+    They go through :meth:`_optional` and :meth:`_aoptional`, which say how
+    long the answer waits, and the sync one keeps the call off the connections
+    a task's own calls use.
     """
 
     def __init__(self, *, timeout: float = BROWSE_HTTP_TIMEOUT, **kwargs: Any) -> None:
@@ -143,6 +149,39 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
         """
         super().__init__(timeout=timeout, **kwargs)
         self._browse_timeout = timeout
+        self._optional_sync: httpx.Client | None = None  # built on first use, as the base's two clients are
+
+    @property
+    def _optional_client(self) -> httpx.Client:
+        """The sync client :meth:`_optional_get` sends through: a second one, with connections of its own.
+
+        Its caller may stop waiting for such a call, which then runs on in its thread, and a request left there
+        keeps its connection until it ends: a reply that arrives a byte at a time can put that off for as long as
+        it likes. In this client's pool it can hold up other calls of its kind, and never a task's own.
+
+        A caller who passed a transport of their own has one pool whichever client sends through it, and two
+        clients would each close it. There this is :attr:`_client`.
+        """
+        if self._on_a_callers_transport():
+            return self._client
+        with self._client_lock:
+            if self._optional_sync is None:
+                self._optional_sync = self._new_sync_client()
+        return self._optional_sync
+
+    def _on_a_callers_transport(self) -> bool:
+        """Whether the caller handed httpx a transport of their own: as ``transport``, or mounted on a pattern.
+
+        An empty ``mounts`` is none, nor is a pattern mounted with ``None``: requests then go through the
+        client's own pool.
+        """
+        mounted = self._client_kwargs.get("mounts") or {}
+        return self._client_kwargs.get("transport") is not None or any(t is not None for t in mounted.values())
+
+    def close(self) -> None:
+        super().close()
+        if self._optional_sync is not None:  # the attribute, as in the base: closing never builds a client
+            self._optional_sync.close()
 
     def _call(self, method: str, path: str, payload: dict[str, Any] | None = None) -> httpx.Response:
         """Send one request and raise on an HTTP error, for a call whose success may have no body."""
@@ -166,6 +205,24 @@ class HttpBrowseProvider(_HttpProvider, BrowseProvider):
 
     async def _aget(self, path: str) -> dict[str, Any]:
         return self._payload(await self._acall("GET", path))
+
+    def _optional_get(self, path: str) -> dict[str, Any]:
+        """:meth:`_get` for what a finished task's answer can go without: through :meth:`_optional`, on
+        :attr:`_optional_client`.
+
+        The client is looked up before the call is handed to its thread. Built in there, it could come after a
+        :meth:`close` that then never shut it.
+
+        Raises:
+            TimeoutError: as :meth:`_optional` does.
+        """
+        client = self._optional_client
+        return self._optional(lambda: self._payload(client.request("GET", path, timeout=self._budget())))
+
+    async def _aoptional_get(self, path: str) -> dict[str, Any]:
+        """Async counterpart of :meth:`_optional_get`, on the async client: a late call is cancelled there, and
+        gives its connection back."""
+        return await self._aoptional(lambda: self._aget(path))
 
     def _task_path(self, template: str, job_id: str) -> str:
         """``template`` with the task id in it, quoted so an id cannot point the request elsewhere."""

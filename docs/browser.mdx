@@ -638,6 +638,28 @@ is not JSON stays in `answer`. `steps` is empty, because Anchor reports a step
 count, which stays in `raw`. The agent (`agent`), the model (`model`, with its
 vendor in `provider`) and `tags` reach Anchor through `vendor_options`. The
 model sets the price per step.
+
+Anchor's answer to a task states no cost, so WebRouter reads the task's session
+once it has ended it. The answer's `cost_usd` is what Anchor charged that
+session, with `cost_source` `reported`: the browser, its seconds, its data and
+the task's AI steps.
+
+The read is best effort, and `cost_usd` stays `None` in these cases:
+
+- The task failed or was cancelled. It returns no answer, though Anchor bills
+  it.
+- The task was started elsewhere and picked up with `reattach_browse()`. Only
+  the `AnchorBrowseProvider` object that started a task knows its session was
+  the task's alone. Each router builds its own unless you pass it one.
+- The task was sent into a session of your own. Such a session may be charged
+  for more than the task.
+- That object has already seen the task finish, and you pick the task up
+  again with `reattach_browse()`.
+- The session could not be ended or read, or what was read states no charge
+  for it. The read is given five seconds at most, and no more than is left of
+  your `timeout`.
+- Your `timeout` has less than half a second left once the task's session has
+  been ended.
 </Accordion>
 <Accordion title="Skyvern">
 **Skyvern** answers in an object whose keys its agent chose unless a

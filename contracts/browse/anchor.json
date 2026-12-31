@@ -45,7 +45,8 @@
     "https://docs.anchorbrowser.io/api-reference/ai-tools/perform-web-task",
     "https://docs.anchorbrowser.io/api-reference/ai-tools/get-perform-web-task-status",
     "https://docs.anchorbrowser.io/agentic-browser-control/async-perform-web-task",
-    "https://docs.anchorbrowser.io/api-reference/browser-sessions/end-browser-session"
+    "https://docs.anchorbrowser.io/api-reference/browser-sessions/end-browser-session",
+    "https://docs.anchorbrowser.io/api-reference/browser-sessions/get-browser-session"
   ],
   "verified": {
     "start_url": "live: tests/providers/test_anchor_browse.py::test_live_browse_answers_a_simple_task",

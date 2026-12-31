@@ -117,8 +117,15 @@ class _HttpProvider(WarmClients, _BaseProvider):
     def _client(self) -> httpx.Client:
         with self._client_lock:
             if self._sync is None:
-                self._sync = httpx.Client(**{**self._client_kwargs, "event_hooks": self._sync_hooks()})
+                self._sync = self._new_sync_client()
         return self._sync
+
+    def _new_sync_client(self) -> httpx.Client:
+        """A sync client from this provider's settings: the one place one is built.
+
+        For :attr:`_client`, and for a second client a subclass keeps, which is then set up as the first is.
+        """
+        return httpx.Client(**{**self._client_kwargs, "event_hooks": self._sync_hooks()})
 
     def _sync_hooks(self) -> dict[str, list[Any]]:
         """The caller's event hooks, with the deadline's body bound first so a hook reading the body is bounded too.
