@@ -831,8 +831,7 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
 
         Raises ``PolicyError`` each time once a policy hook refused the answer.
         """
-        if not self._progress.is_terminal:
-            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
+        self._ask()
         if self.gate is None:
             return self._progress
         progress = self._progress = self.gate.passed(self._progress)
@@ -840,12 +839,19 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
 
     async def astatus(self) -> _ProgressT:
         """Async counterpart of :meth:`status`."""
-        if not self._progress.is_terminal:
-            self._progress = self._stamped(await self._provider.apoll(self._request, self.job_id))
+        await self._aask()
         if self.gate is None:
             return self._progress
         progress = self._progress = await self.gate.apassed(self._progress)
         return progress
+
+    def _ask(self) -> None:
+        if not self._progress.is_terminal:
+            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
+
+    async def _aask(self) -> None:
+        if not self._progress.is_terminal:
+            self._progress = self._stamped(await self._provider.apoll(self._request, self.job_id))
 
     def result(self, *, timeout: float | _Default | None = _Default.TIMEOUT) -> _ResponseT:
         """Wait for the run to finish and return its answer.
@@ -879,22 +885,20 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
     def _wait_until(self, deadline: float | None, timeout: float | None) -> _ResponseT:
         """Poll until the run finishes or ``deadline`` passes.
 
-        The deadline is checked before each poll as well as before each sleep. A run that finished while nobody was
-        looking -- which is every run a synchronous backend serves -- is answered even when the budget is already
-        spent: it has been paid for, and throwing the answer away to report a timeout would be the one outcome nobody
-        wants.
+        The deadline is checked before each poll and each sleep. A run that finished while nobody was looking, as every
+        run a synchronous backend serves does, is answered even with the budget already spent: it has been paid for.
 
         A poll that timed out past the deadline, or that the deadline cut off, raises the method's timeout, with the
-        failure as its cause and the job id the caller needs to come back to a run still going, and billing; any other
-        failure, an auth error or an unrecognized status, is raised as it is. Every call inside the run is clamped to
-        what the caller has left, so a status request that stalls fails exactly as the deadline arrives.
+        failure as its cause and the job id the caller needs to come back to a run still going, and billing. Any other
+        failure, such as an auth error or a policy hook's own time limit, is raised as it is. Every call inside the run
+        is clamped to what the caller has left, so a status request that stalls fails exactly as the deadline arrives.
         """
         for delay in self._poll_delays():
             try:
-                progress = self.status()
+                self._ask()
             except (ProviderError, DeadlineExceededError) as exc:
                 self._expire(exc, deadline, timeout)
-            if progress.is_terminal:
+            if self._progress.is_terminal and (progress := self.status()).is_terminal:
                 return self._answer(progress)
             time.sleep(self._wait(delay, deadline, timeout))
         raise AssertionError  # pragma: no cover -- _poll_delays never ends
@@ -903,17 +907,18 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
         """Async counterpart of :meth:`_wait_until`."""
         for delay in self._poll_delays():
             try:
-                progress = await self.astatus()
+                await self._aask()
             except (ProviderError, DeadlineExceededError) as exc:
                 self._expire(exc, deadline, timeout)
-            if progress.is_terminal:
+            if self._progress.is_terminal and (progress := await self.astatus()).is_terminal:
                 return self._answer(progress)
             await asyncio.sleep(self._wait(delay, deadline, timeout))
         raise AssertionError  # pragma: no cover -- _poll_delays never ends
 
     def _expire(self, exc: WebRouterError, deadline: float | None, timeout: float | None) -> NoReturn:
-        """Raise the method's timeout, naming this run, for a poll the deadline cut off; else ``exc``, as a hook's."""
-        if not self.awaits_check and (not isinstance(exc, ProviderError) or (_passed(deadline) and _is_timeout(exc))):
+        """Raise the method's timeout, naming this run, for a poll the deadline cut off; else ``exc``."""
+        late = deadline is not None and time.monotonic() >= deadline
+        if not isinstance(exc, ProviderError) or (late and _is_timeout(exc)):
             raise self._provider._timed_out(self.job_id, timeout or 0.0) from exc
         raise exc
 
@@ -1848,8 +1853,3 @@ class AsyncBrowserHandle(_Handle):
 def _deadline_for(timeout: float | None) -> float | None:
     """The monotonic instant a call with this budget runs out, or ``None`` for no budget."""
     return None if timeout is None else time.monotonic() + timeout
-
-
-def _passed(deadline: float | None) -> bool:
-    """Whether a call with this deadline has run out of time. Never, with no deadline."""
-    return deadline is not None and time.monotonic() >= deadline

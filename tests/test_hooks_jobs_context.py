@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -147,3 +148,31 @@ async def test_a_poll_cut_off_while_the_run_goes_on_is_the_runs_timeout_with_hoo
     monkeypatch.setattr(fake_research_provider, "apoll", late)
     with pytest.raises(ResearchTimeoutError):
         await of(job.result() if cls is WebRouter else job.aresult())
+
+
+@pytest.mark.parametrize("cls", [WebRouter, AsyncWebRouter])
+async def test_a_poll_cut_off_while_another_waits_for_the_hook_is_the_runs_timeout(
+    cls: Any, fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fake_research_provider, "polls_before_done", 1)
+    hook = Answers("filtered")
+    hook.go.clear()
+    job = await of(cls("fake", hooks=[hook]).submit_research("q"))
+    others: list[asyncio.Task[Any]] = []
+
+    async def cut_off(*_: Any) -> Any:
+        monkeypatch.undo()
+        others.append(asyncio.create_task(job.astatus()))
+        while not hook.checks:
+            await asyncio.sleep(0)
+        raise DeadlineExceededError("fake", 1.0)
+
+    loop = asyncio.get_running_loop()
+    monkeypatch.setattr(fake_research_provider, "apoll", cut_off)
+    monkeypatch.setattr(
+        fake_research_provider, "poll", lambda *_: asyncio.run_coroutine_threadsafe(cut_off(), loop).result(5)
+    )
+    with pytest.raises(ResearchTimeoutError):
+        await (asyncio.to_thread(job.result) if cls is WebRouter else job.aresult())
+    hook.go.set()
+    assert (await others[0]).response.answer == "filtered"
