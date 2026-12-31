@@ -6,11 +6,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.cache._routers import of
 from tests.test_hooks_jobs import PROMPT, browser_use  # noqa: F401 -- the fixture stands in for the backend
+from tests.test_hooks_jobs_polls import Answers
 from web_router import AsyncWebRouter, Budget, WebRouter
+from web_router.exceptions import DeadlineExceededError, ProviderError, ResearchTimeoutError
 from web_router.providers._deadline import current_deadline
 from web_router.routing import PriceSnapshot, price_snapshot
 
@@ -96,3 +99,33 @@ async def test_a_planned_jobs_hook_may_remove_the_decision_it_sees() -> None:
     job, answer, _ = await router.submit_planned(plan, None, 5.0)
     assert answer is not None and answer.decision is None and (await job.aresult()).decision is None
     assert [saw["decision_id"] for saw in hook.saw] == [plan.decision.decision_id]
+
+
+@pytest.mark.usefixtures("fake_research_provider")
+@pytest.mark.parametrize(
+    "error",
+    [DeadlineExceededError("search", 1.0), ProviderError("search", "slow", original=httpx.ReadTimeout("slow"))],
+    ids=["deadline", "request"],
+)
+@pytest.mark.parametrize("cls", [WebRouter, AsyncWebRouter])
+async def test_a_hooks_own_time_limit_is_not_reported_as_the_runs(cls: Any, error: Exception) -> None:
+    job = await of(cls("fake", hooks=[Answers(error, "filtered")]).submit_research("q"))
+    result = job.result if cls is WebRouter else job.aresult
+    with pytest.raises(type(error)):
+        await of(result(timeout=0))
+    assert (await of(result(timeout=0))).answer == "filtered"
+
+
+@pytest.mark.parametrize("cls", [WebRouter, AsyncWebRouter])
+async def test_a_poll_cut_off_while_the_run_goes_on_is_the_runs_timeout_with_hooks_too(
+    cls: Any, fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def late(*_: Any) -> Any:
+        raise DeadlineExceededError("fake", 1.0)
+
+    monkeypatch.setattr(fake_research_provider, "polls_before_done", 1)
+    job = await of(cls("fake", hooks=[Answers("filtered")]).submit_research("q"))
+    monkeypatch.setattr(fake_research_provider, "poll", late)
+    monkeypatch.setattr(fake_research_provider, "apoll", late)
+    with pytest.raises(ResearchTimeoutError):
+        await of(job.result() if cls is WebRouter else job.aresult())

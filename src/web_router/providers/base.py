@@ -912,8 +912,8 @@ class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
         raise AssertionError  # pragma: no cover -- _poll_delays never ends
 
     def _expire(self, exc: WebRouterError, deadline: float | None, timeout: float | None) -> NoReturn:
-        """Raise the method's timeout, with this run's id, for a poll the deadline cut off; else ``exc`` as it is."""
-        if not isinstance(exc, ProviderError) or (_passed(deadline) and _is_timeout(exc)):  # the deadline cut it off
+        """Raise the method's timeout, naming this run, for a poll the deadline cut off; else ``exc``, as a hook's."""
+        if not self.awaits_check and (not isinstance(exc, ProviderError) or (_passed(deadline) and _is_timeout(exc))):
             raise self._provider._timed_out(self.job_id, timeout or 0.0) from exc
         raise exc
 
