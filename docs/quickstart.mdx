@@ -56,7 +56,7 @@ This page takes you from install to a working search and extract in four steps. 
     - `search`: Nimble, Tavily, then You.com, Exa and Parallel (their open MCP servers), then Keenable
     - `extract`: Nimble, Tavily, Jina Reader, Firecrawl, then Keenable
 
-    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. To see what `auto` went through, read the experimental [decision record](/smart-routing#the-decision-record):
+    When one is rate-limited, down or returns nothing, `auto` tries the next, so the backend that answers can change between runs. To see what `auto` went through, read the [decision record](/smart-routing#the-decision-record):
 
     ```python
     print([attempt.id for attempt in response.decision.attempts])  # e.g. ['search:nimble', 'search:tavily']

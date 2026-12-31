@@ -1,11 +1,11 @@
 ---
 title: "Smart routing"
-description: "Experimental: attach a router that picks the method and orders the vendors for each prompt, within a cost and time budget."
+description: "Attach a router that picks the method and orders the vendors for each prompt, within a cost and time budget."
 icon: "route"
 ---
 
-Everything in this section is experimental: any name in it may change before
-1.0, except budgets, which are stable and covered in [Cost and budgets](/budgets).
+Any name in this section may change before 1.0, except budgets, which are
+stable and covered in [Cost and budgets](/budgets).
 No router is attached by default, so `plan()` and `run()` search; `router=None`
 says so explicitly. A router you attach, such as `router="data-driven"`, is asked
 by `plan()` and `run()` alone: with no budget, `search()`, `extract()` and every
