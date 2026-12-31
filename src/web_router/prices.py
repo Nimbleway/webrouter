@@ -33,6 +33,7 @@ A row also carries measured latency where a benchmark has it: the median and
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from datetime import date
 from functools import lru_cache
@@ -43,6 +44,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from web_router._modes_checks import check_row_mode
 from web_router.constants_prices import (
+    MSG_PRICE_BROWSER_FIELD,
     MSG_PRICE_DEFAULTS,
     MSG_PRICE_DUPLICATE,
     MSG_PRICE_NEGATIVE,
@@ -81,6 +83,11 @@ class Price(BaseModel):
     """The note names charges billed on top of ``price_usd`` -- agent steps, tokens -- so a call costs at least this."""
     results_assumed: int | None = None
     """The result count the price assumes where each result fetched is charged; ``None`` where none is."""
+    session_usd: float | None = None
+    """On a browser row: what the vendor charges to open each session, on top of ``price_usd`` for its minutes."""
+    allowance_usd: float | None = None
+    """On a browser row: what each minute of a session may spend on what the vendor bills by use, such as data.
+    A cost cap holds it beside ``price_usd``, and the backend sends the vendor the total as the session's limit."""
     source_url: str | None
     checked: date | None
     setup: str | None = None
@@ -129,6 +136,10 @@ class Price(BaseModel):
             raise ValueError(MSG_PRICE_SHAPE.format(key=self.key, expected=expected, unit=self.unit))
         if self.price_usd is not None and self.price_usd < 0:
             raise ValueError(MSG_PRICE_NEGATIVE.format(key=self.key, price=self.price_usd))
+        for field in ("session_usd", "allowance_usd"):
+            value = getattr(self, field)
+            if value is not None and not (self.unit == "per_browser_minute" and math.isfinite(value) and value >= 0):
+                raise ValueError(MSG_PRICE_BROWSER_FIELD.format(key=self.key, field=field))
         billed = self.unit == "token_billed" or bool(self.price_usd)
         if billed and (self.source_url is None or self.checked is None):
             raise ValueError(MSG_PRICE_SOURCE.format(key=self.key))

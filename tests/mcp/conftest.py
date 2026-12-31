@@ -145,6 +145,10 @@ def members() -> Iterator[list[str]]:
             tool.unregister(name)
 
 
+FEE, ALLOWANCE = ":fee", ":allowance"
+"""After a member's name in the ``priced`` table: what its browser row charges a session, and allows a minute."""
+
+
 @pytest.fixture
 def priced(monkeypatch: pytest.MonkeyPatch) -> Table:
     """The price the budget reads for each member by name, whatever the method; unlisted is unknown."""
@@ -152,11 +156,11 @@ def priced(monkeypatch: pytest.MonkeyPatch) -> Table:
 
     def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace | None:
         cost = table.get(provider)
-        return (
-            None
-            if cost is None
-            else SimpleNamespace(unit="per_1k", default=False, estimate_usd=cost, estimate_is_floor=False, mode=mode)
-        )
+        if cost is None:
+            return None
+        row = SimpleNamespace(unit="per_1k", default=False, estimate_usd=cost, estimate_is_floor=False, mode=mode)
+        row.session_usd, row.allowance_usd = table.get(f"{provider}{FEE}"), table.get(f"{provider}{ALLOWANCE}")
+        return row
 
     monkeypatch.setattr(prices, "price", price)
     monkeypatch.setattr(prices, "estimate_latency", lambda *args, **kwargs: None)

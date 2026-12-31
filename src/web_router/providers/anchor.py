@@ -42,6 +42,7 @@ from web_router.constants_anchor import (
     ANCHOR_API_KEY_HEADER,
     ANCHOR_BASE_URL,
     ANCHOR_CONTROL_URL_FIELD,
+    ANCHOR_CREDIT_LIMIT_FIELD,
     ANCHOR_FIELDS,
     ANCHOR_OPEN_PATH,
     ANCHOR_SECONDS_PER_MINUTE,
@@ -51,6 +52,7 @@ from web_router.constants_anchor import (
 )
 from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
 from web_router.providers._http import HttpBrowserProvider, ReleaseMethod
+from web_router.providers._spend_limit import spend_limit
 from web_router.providers._utils import build_browser_payload
 from web_router.types import (
     BrowserRequest,
@@ -108,7 +110,12 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     api_key_header: ClassVar[str] = ANCHOR_API_KEY_HEADER
 
     def _build_payload(self, request: BrowserRequest) -> dict[str, Any]:
-        return build_browser_payload(request, ANCHOR_FIELDS, _minutes)
+        payload = build_browser_payload(request, ANCHOR_FIELDS, _minutes)
+        # Anchor bills data on top of the minutes, so under a cost cap the session is told to end at the price held.
+        # A price is held only for a session with a lifetime, which is already under ``session``.
+        if limit := spend_limit(self.name):
+            payload["session"][ANCHOR_CREDIT_LIMIT_FIELD] = limit
+        return payload
 
     def _to_session(self, request: BrowserRequest, payload: dict[str, Any]) -> BrowserSession:
         data = payload["data"]

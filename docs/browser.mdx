@@ -461,6 +461,9 @@ never `live_view_url`. Anchor fields WebRouter does not map go in
 `session.hardware` set to `"mac"` and `browser.timezone` set to
 `"America/Toronto"` reached the page: it reported `MacIntel` and that timezone. Set `browser.timezone`
 to the exit IP's timezone, since a mismatch is a bot signal.
+Anchor bills $0.01 for each session and $0.20 per GB of data with no proxy, on top of the minutes.
+Under the MCP server's cost cap, a session is sent the price held for it as `session.credit_limit`,
+and Anchor ends it there: see [the budget](/mcp-server#routing-and-budgets-web_run-budget_start-budget_status).
 </Accordion>
 <Accordion title="Kernel">
 **Kernel.** Its `cdp_url` is the `cdp_ws_url` it returns, which carries a

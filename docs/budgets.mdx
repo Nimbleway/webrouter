@@ -79,7 +79,7 @@ a router, `response.decision` lists each with its estimate and seconds, and
 | `answer` | none | `perplexity`, about $0.0012 (measured) | Then Brave ($0.004 plus tokens, a floor a cap skips), Exa and You.com ($0.005) |
 | `research` | `diffbot` | `parallel`, $0.005 a run at `effort="low"` | Nimble at its default and at `max`, and You.com, have no known price; Perplexity is billed by tokens |
 | `browse` | none | `browser-use`, $0.01 a task plus steps | A direct call with the data-driven router sees only the list-price floor, unless its `route_tools` includes `browse`. A data-driven plan can use the [measured cost per run](#cheapest-first-under-a-cost-cap) |
-| `open_browser` | `local` (your own Chromium; CapSolver bills you for `solve_captchas=True`), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`; Anchor's $0.05 is a floor ($0.01 a browser on top), so a cost cap skips it |
+| `open_browser` | `local` (your own Chromium; CapSolver bills you for `solve_captchas=True`), `lightpanda` | `steel` and `hyperbrowser`, $0.10 an hour | Per minute of the session's `timeout`. Anchor is $0.05 an hour plus $0.01 a session, and it bills data at $0.20 per GB. A cost cap holds 1 GB an hour for that data, and Anchor ends the session at the price held |
 | `live_data` | `merchant` (a store's own agent interface) | `nimble`, $0.003 a run | Never routed or capped by a budget |
 
 `answer` and `browse` have no free tier: every backend bills each call. So
@@ -102,7 +102,7 @@ its estimate and when a refused attempt counts nothing.
 
 - **Unknown price.** Under a cost cap, a backend whose price is unknown never
   runs. The decision records the skip. A list-price floor alone gives no estimate
-  (Brave's answer, Browser Use's browse, Anchor's browser).
+  (Brave's answer, Browser Use's browse).
   A search that asks for more results than the price assumes also has an unknown cost
   (Nimble's and You.com's deep search, Exa's and Parallel's search).
   A request with `vendor_options` can change what the vendor bills, so its cost is unknown.

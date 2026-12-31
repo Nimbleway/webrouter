@@ -40,15 +40,29 @@ def _usd(value: float) -> str:
 def _price_text(row: Price) -> str:
     if row.price_usd is None:
         base = "billed by tokens" if row.unit == "token_billed" else ""
-    elif row.price_usd == 0:
+    elif not (row.price_usd or row.session_usd or row.allowance_usd):
         base = "free"
     elif row.unit == "per_browser_minute":
-        base = f"{_usd(round(row.price_usd * MINUTES_PER_HOUR, 4))} an hour"
+        base = _browser_text(row)
     else:
         base = f"{_usd(row.price_usd)} {UNIT_TEXT[row.unit]}"
     depths = " and ".join(f"`{depth}`" for depth in row.same_price_depths)
     parts = [part for part in (base, f"the same at {depths}" if depths and base else "", row.note) if part]
     return "; ".join(parts) if parts else "not published"
+
+
+def _browser_text(row: Price) -> str:
+    """What a browser row charges: by the hour, for each session, and what a cost cap holds for use on top."""
+    charges = []
+    if row.price_usd:
+        charges.append(f"{_usd(round(row.price_usd * MINUTES_PER_HOUR, 4))} an hour")
+    if row.session_usd:
+        charges.append(f"{_usd(row.session_usd)} a session")
+    held = ""
+    if row.allowance_usd:
+        hourly = _usd(round(row.allowance_usd * MINUTES_PER_HOUR, 4))
+        held = f"a cost cap holds {hourly} an hour more for what is billed by use"
+    return "; ".join(part for part in (" plus ".join(charges), held) if part)
 
 
 def _mode_text(row: Price) -> str:

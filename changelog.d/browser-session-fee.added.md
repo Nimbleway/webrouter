@@ -1,0 +1,1 @@
+A browser row of the price list can state `session_usd`, a fee for opening each session, and `allowance_usd`, what each minute may spend on what the vendor bills by use. A browser session's estimate adds both to its minutes, and `PRICING.md` shows them. Anchor's row has both.

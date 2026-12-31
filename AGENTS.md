@@ -514,6 +514,7 @@ src/web_router/
     ├── _within.py      an async call cancelled at its deadline, or the empty answer held
     ├── _job_wait.py    waiting on a vendor's job (Oxylabs' jobs, Bright Data's snapshots); every error names it
     ├── _clamp.py       a transport's own timeout, clamped to the deadline's time left
+    ├── _spend_limit.py what a browser session opened under a cost cap may spend, read by a backend whose vendor ends one there
     ├── _runtime.py     what a router lends its calls: its cooldowns and max_concurrency's slots
     ├── _cooldown.py    a router's cooldowns: the backends a 429 or 402 told auto to leave alone
     ├── _hop.py         one auto hop: skipped while cooling, timed, logged without keys or URLs
@@ -1446,7 +1447,11 @@ page -- `unit` `unknown` when none is published, `token_billed` when it bills by
 tokens, never a guess, `same_price_depths` naming the search depths the page bills like
 the row; one that takes a search `effort` also joins `TIER_BY_EFFORT` in
 `routing/effort_tiers.py` -- then `make prices` rewrites PRICING.md's tables to
-match. The `latency_*` fields are not edited by hand: `make latency` writes
+match. A browser row can add `session_usd`, the vendor's fee for each session,
+and `allowance_usd`, what each minute may spend on what the vendor bills by use.
+Give a row an allowance only when its backend sends the vendor a spend limit
+under a cost cap (`providers/_spend_limit.py`), as Anchor's does; without one
+such a row stays a floor. The `latency_*` fields are not edited by hand: `make latency` writes
 them from the frozen results in `benchmarks/providers/frozen/` (search and
 answer only, null elsewhere), and `tests/test_prices.py` fails while they are
 stale. New frozen results mean running it again.

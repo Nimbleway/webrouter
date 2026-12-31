@@ -21,7 +21,9 @@ their jobs, spend through the library's own per-attempt check. ``live_data``
 and ``browser_open`` have no ``auto`` to hook, so :func:`charged` reserves
 theirs before the call: a live data run at its list price, a cloud browser per
 minute of its lifetime. Under a cost cap a backend whose price is unknown never
-runs, and the refusal names the unknown price.
+runs, and the refusal names the unknown price. A browser's backend is also told
+its own price for the session (:mod:`web_router.providers._spend_limit`), so one
+whose vendor bills by use on top of the minutes ends the session there.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from web_router.constants_mcp import (
 )
 from web_router.live_data_backends import backend_for
 from web_router.providers._deadline import current_deadline
+from web_router.providers._spend_limit import spend_limits
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.routing.attempts import Attempt
 from web_router.routing.budget import budget_scope
@@ -185,13 +188,29 @@ def live_data_charged(router: AsyncWebRouter, kwargs: Mapping[str, Any]) -> Abst
     return charged(MCP_PRICE_LIVE_DATA, [backend.name], LiveDataRequest(source=name), router)
 
 
-def browser_charged(router: AsyncWebRouter, kwargs: Mapping[str, Any]) -> AbstractContextManager[None]:
-    """:func:`charged` for a ``browser_open`` with ``kwargs``: its lifetime on the dearest backend that may open it."""
+@contextmanager
+def browser_charged(router: AsyncWebRouter, kwargs: Mapping[str, Any]) -> Iterator[None]:
+    """:func:`charged` for a ``browser_open`` with ``kwargs``: its lifetime on the dearest backend that may open it.
+
+    Under a cost cap, each backend that may open it is held to its own price for the session inside the block.
+    """
     if current_pool() is None:
-        return nullcontext()
+        yield
+        return
     backend = router.get_browser_provider(kwargs.get(MCP_ARG_PROVIDER))
     request = BrowserRequest(**{name: value for name, value in kwargs.items() if name != MCP_ARG_PROVIDER})
     # Only the members that can serve this request may open it, so only theirs are priced.
     eligible = backend._eligible(request) if isinstance(backend, AutoBrowserProvider) else ()
     members = [name for _, name in eligible] or [backend.name]
-    return charged(MCP_PRICE_OPEN_BROWSER, members, request, router)
+    with charged(MCP_PRICE_OPEN_BROWSER, members, request, router), spend_limits(_held(members, request, router)):
+        yield
+
+
+def _held(members: Sequence[str], request: BrowserRequest, router: object) -> dict[str, float]:
+    """Each of ``members``' own price for the session ``request`` opens, under a cost cap; none without one."""
+    chain = chain_in_force(router)
+    if chain is None or chain.left() is None:
+        return {}
+    tool = cast("ToolName", MCP_PRICE_OPEN_BROWSER)
+    costs = {name: attempt_cost(Attempt(tool=tool, provider=name, request=request)) for name in members}
+    return {name: cost for name, cost in costs.items() if cost is not None}

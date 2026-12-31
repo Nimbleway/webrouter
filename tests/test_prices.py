@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from pydantic import ValidationError
 
-from scripts.prices import BLOCK, PRICING_MD, regenerate, select
+from scripts.prices import BLOCK, PRICING_MD, regenerate, render, select
 from web_router import prices, registry, registry_answer
 from web_router.constants import PROVIDER_AUTO, PROVIDER_LOCAL, PROVIDER_MAX
 from web_router.prices import Price
@@ -111,6 +113,44 @@ def test_browser_sessions_are_priced_per_minute() -> None:
     assert steel.unit == "per_browser_minute"
     assert steel.estimate_usd is not None
     assert steel.estimate_usd * 60 == pytest.approx(0.10, abs=1e-6)
+
+
+def test_a_browser_row_states_a_fee_per_session_and_what_a_cost_cap_holds_for_use() -> None:
+    anchor = prices.price("anchor", "open_browser")
+    assert anchor is not None and anchor.session_usd == pytest.approx(0.01)
+    assert anchor.allowance_usd is not None and anchor.allowance_usd * 60 == pytest.approx(0.20, abs=1e-6)
+    assert "| $0.05 an hour plus $0.01 a session; a cost cap holds $0.20 an hour more for " in render([anchor])
+
+
+@pytest.mark.parametrize(
+    ("fields", "shown"),
+    [
+        ({}, "| free |"),
+        ({"session_usd": 0.05}, "| $0.05 a session |"),
+        ({"allowance_usd": 0.001}, "| a cost cap holds $0.06 an hour more for what is billed by use |"),
+        ({"price_usd": 0.002, "session_usd": 0.05}, "| $0.12 an hour plus $0.05 a session |"),
+    ],
+    ids=["nothing-charged", "a-fee-alone", "an-allowance-alone", "a-rate-and-a-fee"],
+)
+def test_a_browser_row_reads_as_free_only_when_nothing_about_it_is_charged(
+    fields: dict[str, float], shown: str
+) -> None:
+    """A row with no rate by the minute still charges its fee, and a cost cap still holds its allowance."""
+    row = Price.model_validate(
+        _row(provider="acme", method="open_browser", unit="per_browser_minute", price_usd=0) | fields
+    )
+
+    assert shown in render([row])
+
+
+@pytest.mark.parametrize("field", ["session_usd", "allowance_usd"])
+def test_a_fee_and_an_allowance_belong_on_a_browser_row_and_are_finite_and_never_negative(field: str) -> None:
+    Price.model_validate(_row(unit="per_browser_minute", **{field: 0.01}))
+    with pytest.raises(ValidationError, match=field):
+        Price.model_validate(_row(**{field: 0.01}))
+    for bad in (-0.01, math.nan, math.inf):
+        with pytest.raises(ValidationError, match=field):
+            Price.model_validate(_row(unit="per_browser_minute", **{field: bad}))
 
 
 @pytest.mark.parametrize(

@@ -15,13 +15,14 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeBrowserProvider
-from tests.mcp.conftest import Table, ok_on, outcome, routed
+from tests.mcp.conftest import ALLOWANCE, FEE, Table, ok_on, outcome, routed
 from web_router import RouteDecision, RouteRequest, prices
 from web_router.constants_budget import SKIP_PRICE_UNKNOWN
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import ConnectionBudget, browser_charged, charged, wait_left
 from web_router.providers._deadline import current_deadline
+from web_router.providers._spend_limit import spend_limit
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.registry import register_browser_provider, unregister_browser_provider
 from web_router.routing import Budget
@@ -72,11 +73,20 @@ def test_a_browser_option_that_can_bill_apart_makes_the_price_unknown(priced: Ta
     assert attempt_cost(free) == (None if bills_apart else 0.0), "a free browser's CAPTCHA solver still bills"
 
 
-def test_a_browser_with_a_charge_per_session_on_top_is_a_floor_and_unknown_under_a_cap() -> None:
+def test_a_browser_is_charged_its_fee_once_and_its_allowance_each_minute(priced: Table) -> None:
+    priced.update({"cheap": 0.01, f"cheap{FEE}": 0.05, f"cheap{ALLOWANCE}": 0.002})
+    assert _browser(timeout=61) == pytest.approx(0.05 + 2 * 0.012), "the fee, and two minutes at both rates"
+    assert _browser() is None and _browser(timeout=60, proxy_country="us") is None
+    priced.update({"cheap": 0.0, f"cheap{ALLOWANCE}": None})
+    assert _browser(timeout=61) == pytest.approx(0.05), "a fee alone is still charged"
+    assert _browser() is None, "so it is not free whatever its options"
+
+
+def test_anchors_browser_is_priced_by_its_fee_its_minutes_and_an_hourly_gigabyte_of_data() -> None:
     row = prices.price("anchor", "open_browser")
-    assert row is not None and row.estimate_is_floor, "its note names a charge per browser created"
-    attempt = Attempt(tool="open_browser", provider="anchor", request=BrowserRequest(timeout=60))  # type: ignore[arg-type]
-    assert attempt_cost(attempt) is None
+    assert row is not None and not row.estimate_is_floor, "a cost cap may open it"
+    attempt = Attempt(tool="open_browser", provider="anchor", request=BrowserRequest(timeout=600))  # type: ignore[arg-type]
+    assert attempt_cost(attempt) == pytest.approx(0.01 + (0.05 + 0.20) / 6, abs=1e-6)
 
 
 @pytest.fixture
@@ -108,6 +118,22 @@ def test_a_browser_open_prices_only_the_members_that_can_serve_it(priced: Table)
     with budget.bound(), pytest.raises(BudgetExceededError) as refused, browser_charged(router, {"timeout": 60}):
         pass
     assert refused.value.skipped == {"open_browser:unpriced": SKIP_PRICE_UNKNOWN}, "both may open it"
+
+
+@pytest.mark.usefixtures("browsers")
+def test_a_browser_open_under_a_cost_cap_holds_each_backend_to_its_own_price_for_the_session(priced: Table) -> None:
+    priced.update({"cheap": 0.01, "unpriced": 0.03, f"cheap{FEE}": 0.05})
+    auto = AutoBrowserProvider(chain=(("unpriced", {}), ("cheap", {})))
+    router: Any = SimpleNamespace(get_browser_provider=lambda name: auto)
+    budget = ConnectionBudget(Budget(max_cost_usd=1.0))
+    with budget.bound(), browser_charged(router, {"timeout": 120}):
+        assert budget.status()["reserved_usd"] == pytest.approx(0.07), "the dearest that may open it"
+        assert (spend_limit("cheap"), spend_limit("unpriced")) == (pytest.approx(0.07), pytest.approx(0.06))
+    assert spend_limit("cheap") is None, "the hold ends with the open"
+    with ConnectionBudget(Budget(time_limit_s=60.0)).bound(), browser_charged(router, {"timeout": 120}):
+        assert spend_limit("cheap") is None, "a clock alone caps no spend"
+    with browser_charged(router, {"timeout": 120}):
+        assert spend_limit("cheap") is None, "nor does no budget"
 
 
 @pytest.mark.usefixtures("browsers")

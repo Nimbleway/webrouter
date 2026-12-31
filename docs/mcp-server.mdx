@@ -633,7 +633,13 @@ attempt reserves its estimated list price before it starts, and a call that
 does not fit is refused with `BudgetExceededError` before anything bills. A
 live data run is charged its list price; a cloud browser per minute of its
 lifetime (`timeout`), rounded up to whole minutes, on the dearest backend that
-can serve the options asked for. A browser option that can bill an extra
+can serve the options asked for. Anchor also bills $0.01 for each session and
+$0.20 per GB of data, so its price is that fee, the minutes and 1 GB of data an
+hour: $0.052 for 10 minutes. Under a cost cap, Anchor is sent that price as the
+session's `credit_limit` and ends the session there, so one that moves more
+data ends before its `timeout`. Anchor ends it some seconds after its data
+passes the limit, so a large download can cost more than was held.
+A browser option that can bill an extra
 charge (a proxy country, stealth, CAPTCHA solving, a profile) makes a paid
 backend's price unknown. `solve_captchas=true` does so on the free `local` too,
 because CapSolver bills each solve. Under a cost cap a backend whose price is

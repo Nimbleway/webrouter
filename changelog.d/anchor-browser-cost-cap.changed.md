@@ -1,0 +1,1 @@
+The MCP server's `browser_open` can now open on Anchor under a cost cap. Before, Anchor's price was unknown there, so an open that Anchor could serve was refused. Anchor is held at $0.01 a session, $0.05 an hour and 1 GB of data an hour, and is sent that price as `session.credit_limit`: it ends a session that moves more data before its `timeout`.
