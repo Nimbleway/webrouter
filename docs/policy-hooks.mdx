@@ -138,8 +138,12 @@ sends to is checked too, as in Python, and the server waits for those checks. A 
 serve is never sent.
 When a hook refuses or changes a result, its handle is dropped, so neither
 `fetch_raw` nor a status poll brings it back. A result whose check gets no
-decision keeps its handle, and is checked again when read. While a hook checks
-a result, `fetch_raw` refuses that result's handle.
+decision keeps its handle, and `fetch_raw` checks it before showing it, unless
+fail-open let it through. If a hook refuses or changes the result then,
+`fetch_raw` refuses it and its handle is dropped. While a hook checks
+a result, or the error of a poll of its job, `fetch_raw` refuses that handle and
+keeps it for a retry, even when that check began after `fetch_raw` did. If the hooks changed what
+`fetch_raw` read by then, the model reads the changed version instead.
 
 `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,
 when the policy service gives no decision. It is `off` by default.
