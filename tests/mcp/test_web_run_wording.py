@@ -72,7 +72,7 @@ async def test_wording_and_dry_run_use_the_served_methods(
     listed = _listed(tools)
     description = listed["web_run"].description
     assert f"({choices})" in description
-    assert "one thing per call" in description and "max_cost_usd" in description
+    assert "one thing per call" in description
     assert "Use `web_run`" in tools.instructions()
     for method in ("research", "browse"):
         status = f"{method}_status"
@@ -175,13 +175,16 @@ def test_a_fallback_chain_offers_what_its_members_can_pick(monkeypatch: pytest.M
 
 
 @pytest.mark.parametrize("router", [None, "optimize_for", "data-driven"])
-def test_max_cost_usd_is_described_as_an_estimate_based_admission(
+def test_max_cost_usd_is_described_on_the_argument_alone_as_an_estimate_based_admission(
     monkeypatch: pytest.MonkeyPatch, router: str | None
 ) -> None:
-    """A provider's final bill can exceed the estimate a call was admitted at, so nothing calls it a cap."""
+    """A provider's final bill can exceed the estimate a call was admitted at, so nothing calls it a cap.
+
+    The tool's own description leaves it out: named there too, it can read as an instruction to set it.
+    """
     monkeypatch.setenv(ENV_NIMBLE_API_KEY, "fake")
     config = {"optimize_for": "cost"} if router == "optimize_for" else None
     web_run = _listed(WebRouterTools(routing=McpRouting(router=router, router_config=config)))["web_run"]
     field = web_run.input_schema["properties"]["max_cost_usd"]["description"]
-    for text in (web_run.description, field):
-        assert "estimated cost" in text and "can exceed" in text and "cap this call" not in text.lower()
+    assert "estimated cost" in field and "can exceed" in field and "cap this call" not in field.lower()
+    assert "max_cost_usd" not in web_run.description
