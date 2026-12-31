@@ -17,7 +17,6 @@ from web_router.constants_extract import (
     EXTRACT_CHALLENGE_HTML_MARKERS,
     EXTRACT_CHALLENGE_MARKERS,
     EXTRACT_CHALLENGE_TITLE,
-    EXTRACT_COUNTRY_SECOND_LEVELS,
     EXTRACT_LOGIN_MARKERS,
     EXTRACT_LOGIN_TITLE,
     EXTRACT_LOGIN_URL_PARTS,
@@ -26,7 +25,6 @@ from web_router.constants_extract import (
     EXTRACT_PIXEL_TEXT,
     EXTRACT_RAW_PDF,
     EXTRACT_RAW_PDF_PREFIX,
-    EXTRACT_SHORTENER_HOSTS,
     EXTRACT_WALL_MAX_CHARS,
     MSG_EXTRACT_CHALLENGE,
     MSG_EXTRACT_LOGIN_WALL,
@@ -38,7 +36,7 @@ from web_router.constants_extract import (
 from web_router.providers._delegated import is_delegated
 from web_router.providers._extract_title import html_title, titled
 from web_router.providers._pixel_html import is_image_only_tracking_pixel
-from web_router.providers._url_match import asked_for, bare_url, owners
+from web_router.providers._url_match import asked_for, bare_url, off_site, owners
 from web_router.providers._visible_html import html_parts
 from web_router.types import ExtractedDocument, ExtractFailure, ExtractResponse
 from web_router.types_errors import ERROR_KIND_TARGET, ERROR_KIND_UPSTREAM, TARGET_GONE_STATUSES
@@ -190,18 +188,6 @@ def junk(document: ExtractedDocument, asked: str | None = None, *, parts: tuple[
         (MSG_EXTRACT_OFF_SITE, asked is not None and off_site(asked, document.url)),
     )
     return [warning for warning, flagged in flags if flagged]
-
-
-def off_site(asked: str, landed: str) -> bool:
-    """Whether ``landed`` is on another site than ``asked``: ``shop.com`` to ``shop.de`` is not, an ad host is."""
-    shortener = (urlsplit(asked).hostname or "").removeprefix("www.") in EXTRACT_SHORTENER_HOSTS
-    return not shortener and "" not in (_site(asked), _site(landed)) and _site(asked) != _site(landed)
-
-
-def _site(url: str) -> str:  # The name a host is registered under: `example` for www.example.com, shop.example.co.uk
-    labels = (urlsplit(url).hostname or "").removeprefix("www.").split(".")
-    country_suffix = len(labels) > 2 and len(labels[-1]) == 2 and labels[-2] in EXTRACT_COUNTRY_SECOND_LEVELS
-    return labels[-3 if country_suffix else -2] if len(labels) > 1 else labels[0]
 
 
 def _extract_html_parts(document: ExtractedDocument) -> tuple[str, str]:  # Its visible text and its live markup

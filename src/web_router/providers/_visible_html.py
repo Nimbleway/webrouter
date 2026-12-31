@@ -16,6 +16,15 @@ def html_parts(content: str) -> tuple[str, str]:
     return "".join(parser.text).strip(), "".join(parser.live)
 
 
+def is_inert_template(tag: str, attrs: list[tuple[str, str | None]]) -> bool:
+    """Whether the tag alone counts as a hidden template: any `<template>` without a `shadowrootmode` attribute.
+
+    A browser shows a `<template shadowrootmode="open">` as a component's content; the value is not checked here.
+    One inside a hidden template stays hidden whatever its attributes, which each caller must track.
+    """
+    return tag == "template" and all(name != "shadowrootmode" for name, _ in attrs)
+
+
 class _VisibleHTML(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -28,8 +37,7 @@ class _VisibleHTML(HTMLParser):
         return self._hidden[:1] == ["template"]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        # A browser shows a `<template shadowrootmode>`: it is a component's content, not an inert copy.
-        inert = tag == "template" and (self._in_template or all(name != "shadowrootmode" for name, _ in attrs))
+        inert = is_inert_template(tag, attrs) or (tag == "template" and self._in_template)
         if not (self._in_template or inert):
             self.live.append(self.get_starttag_text() or "")
         if inert or tag in {"script", "style"}:

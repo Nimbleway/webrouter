@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 
+from web_router.providers._visible_html import is_inert_template
+
 _H1_ENDS = frozenset(
     {"h1", "h2", "h3", "h4", "h5", "h6", "p", "div", "section", "article", "header", "ul", "ol", "table"}
 )
@@ -35,9 +37,7 @@ class _Hidden:
 
     def enter(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if not self._stack:
-            # A browser shows a `<template shadowrootmode>` as a component's content, unless a hidden one holds it.
-            shown = tag == "template" and any(name == "shadowrootmode" for name, _ in attrs)
-            if tag in {"script", "style", "textarea", "svg", "template"} and not shown:
+            if tag in {"script", "style", "textarea", "svg"} or is_inert_template(tag, attrs):
                 self._stack.append(tag)
         elif (
             (self._stack[-1] == "template" and tag == "template")

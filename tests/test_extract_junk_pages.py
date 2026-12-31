@@ -10,7 +10,8 @@ from tests.test_auto_extract_retry import TEXT, _chain, _member, registered
 from web_router.constants_extract import MSG_EXTRACT_NEAR_EMPTY, MSG_EXTRACT_OFF_SITE, MSG_EXTRACT_TRACKER_PIXEL
 from web_router.exceptions import ProviderError
 from web_router.exceptions_typed import ExtractFailedError
-from web_router.providers._error_pages import junk, off_site, split_error_pages
+from web_router.providers._error_pages import junk, split_error_pages
+from web_router.providers._url_match import off_site
 from web_router.providers.base import ExtractProvider
 from web_router.types import ExtractedDocument, ExtractFormat, ExtractRequest, ExtractResponse
 
