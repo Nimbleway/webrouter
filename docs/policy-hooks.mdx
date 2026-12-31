@@ -105,7 +105,9 @@ A refusal of any of them stops the call.
 Hooks also check a job from `submit_research`, `submit_browse` or the async
 router's `submit_planned`, and one picked up again with `reattach_research` or
 `reattach_browse`. A research answer has no `results`, so this hook reads its
-`answer`:
+`answer`. The example needs the key of a
+[research backend](/providers#research), such as `LINKUP_API_KEY`, and
+that backend bills for the run:
 
 ```python
 class NoSecretAnswers(NoSecrets):
