@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-696 vendors, 9780 endpoints.
+697 vendors, 9787 endpoints.
 
 ### advertising
 
@@ -129,6 +129,7 @@ Social networks and communities: profiles, posts, creators.
 | [Stack Exchange](https://api.stackexchange.com/docs) `stackexchange` | Questions, answers, users and tags across Stack Overflow and the other Stack Exchange sites, through the Stack Exchange API v2.3. | 9 read | key in header | `STACKEXCHANGE_API_KEY` | docs 2026-11-09 |
 | [TikHub](https://docs.tikhub.io/) `tikhub` | Public data from TikTok, Instagram, YouTube and X (and many other platforms) over one API: profiles, posts, comments and search. | 20 read | key in header | `TIKHUB_API_KEY` | docs 2026-11-08 |
 | [TikTok Display API](https://developers.tiktok.com/doc/display-api-overview/) `tiktok` | The TikTok Display API: profile and videos of the TikTok user who authorized your app. | 3 read | key in header | `TIKTOK_ACCESS_TOKEN` | docs 2026-11-08 |
+| [TranscriptFetch](https://transcriptfetch.com/docs) `transcriptfetch` | Transcripts of YouTube, TikTok and Instagram videos and direct media files, transcribed from the audio when there are no captions, plus channel, playlist and keyword listings. | 7 read | key in header | `TRANSCRIPTFETCH_API_KEY` | live 2026-12-27 |
 | [Twitch](https://dev.twitch.tv/docs/api/reference/) `twitch` | Twitch's Helix API: live streams, users, channels, top games and categories, clips, videos, stream schedules, teams, emotes, badges and extensions. | 25 read | OAuth client credentials | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | docs 2026-12-09 |
 | [twitterapi.io](https://docs.twitterapi.io/introduction) `twitterapi-io` | Public X (Twitter) data without an X developer account: users, tweets, advanced search, replies, quotes, followers, lists, communities, Spaces and trends. | 35 read | key in header | `TWITTERAPI_IO_API_KEY` | docs 2026-12-09 |
 | [TwitterScore](https://twitterscore.gitbook.io/twitterscore/developers/api-documentation) `twitterscore` | Influence scores for X (Twitter) accounts, mostly crypto: score history, smart followers by category and tag, mentions and trending accounts. | 10 read | key in query | `TWITTERSCORE_API_KEY` | docs 2026-11-09 |

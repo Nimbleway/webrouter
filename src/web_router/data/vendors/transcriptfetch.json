@@ -1,0 +1,390 @@
+{
+  "vendor": "transcriptfetch",
+  "name": "TranscriptFetch",
+  "category": "social",
+  "summary": "Transcripts of YouTube, TikTok and Instagram videos and direct media files, transcribed from the audio when there are no captions, plus channel, playlist and keyword listings.",
+  "docs_url": "https://transcriptfetch.com/docs",
+  "pricing_url": "https://transcriptfetch.com/pricing",
+  "base_url": "https://transcriptfetch.com/api/v2",
+  "auth": {
+    "credentials": {
+      "api_key": {
+        "env": [
+          "TRANSCRIPTFETCH_API_KEY"
+        ],
+        "description": "A TranscriptFetch API key (transcriptfetch.com/app). Sent as a bearer token."
+      }
+    },
+    "inject": [
+      {
+        "in": "header",
+        "name": "Authorization",
+        "value": "Bearer {api_key}"
+      }
+    ]
+  },
+  "notes": [
+    "Billed in credits: 1 per transcript from captions, and 1 per listing page. Failed calls and empty listings are free. A new account gets 50 free credits once.",
+    "With the default mode, a video that has no captions is transcribed from its audio at 1 credit per started 5 minutes. Send mode captions to never pay for audio.",
+    "A long transcription answers 202 with a job_id instead of the text: poll jobs.get until its status is completed. Polling is free.",
+    "Segment start and duration are in seconds.",
+    "Every read except jobs.get and account.get is a POST with a JSON body.",
+    "Monitors and whole-channel jobs are in the API but not in this entry."
+  ],
+  "sources": [
+    "https://transcriptfetch.com/api/v2/openapi.json",
+    "https://transcriptfetch.com/docs/endpoints",
+    "https://transcriptfetch.com/docs/transcription",
+    "https://transcriptfetch.com/docs/billing",
+    "https://transcriptfetch.com/docs/pagination",
+    "https://transcriptfetch.com/docs/batch",
+    "https://transcriptfetch.com/docs/jobs/status",
+    "https://transcriptfetch.com/pricing"
+  ],
+  "curated": "2026-12-27",
+  "endpoints": [
+    {
+      "id": "transcriptfetch.transcript.get",
+      "name": "Get a video transcript",
+      "summary": "The text and timed segments of one YouTube, TikTok or Instagram video, or of a direct media file URL.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transcripts/video",
+      "params": {
+        "video": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube, TikTok or Instagram video URL, an 11-character YouTube video ID, or a direct media file URL (mp4, mp3, wav and others).",
+          "example": "https://www.tiktok.com/@khanacademy/video/7687991816741768462"
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "auto",
+            "captions",
+            "audio"
+          ],
+          "description": "auto (default) reads captions and transcribes the audio when there are none; captions never uses the audio; audio always does."
+        },
+        "language": {
+          "in": "body",
+          "type": "string",
+          "description": "Caption language on YouTube and TikTok, e.g. en, es or pt-BR. Defaults to the language spoken in the video."
+        },
+        "timestamps": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "segment",
+            "word",
+            "none"
+          ],
+          "description": "Defaults to segment. word also gives each word a start time where one is available (YouTube auto-captions, and TikTok and Instagram in six languages); word_timestamps in the response says which you got. none returns the text without segments."
+        },
+        "markdown": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds a Markdown version with timestamped paragraphs. Free."
+        },
+        "chunks": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds the transcript split into pieces of about 500 tokens for embedding. Free."
+        }
+      },
+      "notes": [
+        "A read over POST that can start a billed transcription job when a video has no captions; mode captions answers 422 no_captions instead.",
+        "The source field says whether the text came from captions or audio."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/youtube/transcript",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    },
+    {
+      "id": "transcriptfetch.transcript.batch",
+      "name": "Get many transcripts",
+      "summary": "Transcripts of up to 50 videos in one call, or 500 on the Mega and Scale plans, mixing platforms.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transcripts/batch",
+      "params": {
+        "video_ids": {
+          "in": "body",
+          "type": "array",
+          "required": true,
+          "description": "Video URLs from any supported platform, or YouTube video IDs.",
+          "example": [
+            "dQw4w9WgXcQ",
+            "https://www.tiktok.com/@khanacademy/video/7687991816741768462"
+          ]
+        },
+        "mode": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "auto",
+            "captions"
+          ],
+          "description": "auto (default) transcribes the audio of entries that have no captions; captions fails them with no_captions, free."
+        },
+        "language": {
+          "in": "body",
+          "type": "string",
+          "description": "Caption language for every entry, e.g. en or es, or original for the spoken language."
+        },
+        "markdown": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds a Markdown version to each transcript. Free."
+        },
+        "chunks": {
+          "in": "body",
+          "type": "boolean",
+          "description": "true adds embedding-sized pieces to each transcript. Free."
+        }
+      },
+      "notes": [
+        "A read over POST that can start a billed transcription job for each entry without captions.",
+        "Read outcome on each result: ok, processing (poll its job_id) or error. One failed entry does not fail the call."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/batch",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    },
+    {
+      "id": "transcriptfetch.jobs.get",
+      "name": "Check a transcription job",
+      "summary": "The state of an audio transcription, with the transcript once it is completed.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/transcripts/jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "in": "path",
+          "type": "string",
+          "required": true,
+          "description": "The job_id a transcript or batch call returned."
+        }
+      },
+      "notes": [
+        "Free. Read the status field: the call answers 200 while the job is still processing."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/jobs/status",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json"
+      }
+    },
+    {
+      "id": "transcriptfetch.channel.videos",
+      "name": "List a channel's or profile's videos",
+      "summary": "Videos of a YouTube channel or a TikTok or Instagram profile, newest first, without their transcripts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transcripts/channel",
+      "params": {
+        "channel": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube @handle, channel URL or UC ID, a TikTok profile URL, or an Instagram profile URL.",
+          "example": "@lexfridman"
+        },
+        "tab": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "videos",
+            "shorts",
+            "live",
+            "playlists",
+            "podcasts"
+          ],
+          "description": "YouTube only. Which tab to list; defaults to videos."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "newest",
+            "popular",
+            "oldest"
+          ],
+          "description": "YouTube only. Defaults to newest."
+        },
+        "query": {
+          "in": "body",
+          "type": "string",
+          "description": "YouTube only. Search inside the channel; leave tab and sort unset."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page, 1 to 50. Defaults to 5."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "next_cursor from the previous page, sent with the same options."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per page; an empty page is free."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/youtube/channel-videos",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    },
+    {
+      "id": "transcriptfetch.playlist.videos",
+      "name": "List a playlist's videos",
+      "summary": "Videos of a YouTube or TikTok playlist, without their transcripts.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transcripts/playlist",
+      "params": {
+        "playlist": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "A YouTube playlist URL or PL ID, or a TikTok playlist URL.",
+          "example": "PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab"
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page, 1 to 50. Defaults to 5."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "next_cursor from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per page; an empty page is free."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/youtube/playlist",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    },
+    {
+      "id": "transcriptfetch.search",
+      "name": "Search videos by keyword",
+      "summary": "YouTube, TikTok or Instagram videos matching a keyword, or YouTube channels and playlists.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/transcripts/search",
+      "params": {
+        "query": {
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "description": "Words to search for.",
+          "example": "how transformers work"
+        },
+        "platform": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "youtube",
+            "tiktok",
+            "instagram"
+          ],
+          "description": "Where to search. Defaults to youtube."
+        },
+        "type": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "video",
+            "channel",
+            "playlist"
+          ],
+          "description": "YouTube only. Defaults to video."
+        },
+        "upload_date": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "hour",
+            "today",
+            "week",
+            "month",
+            "year"
+          ],
+          "description": "YouTube videos only. Keep videos uploaded within this time."
+        },
+        "duration": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "short",
+            "medium",
+            "long"
+          ],
+          "description": "YouTube videos only. short is under 4 minutes, medium 4 to 20, long over 20."
+        },
+        "sort": {
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "relevance",
+            "views"
+          ],
+          "description": "YouTube only. Defaults to relevance."
+        },
+        "captions": {
+          "in": "body",
+          "type": "boolean",
+          "description": "YouTube videos only. true keeps only videos that have captions."
+        },
+        "limit": {
+          "in": "body",
+          "type": "integer",
+          "description": "Items per page, 1 to 50. Defaults to 5."
+        },
+        "cursor": {
+          "in": "body",
+          "type": "string",
+          "description": "next_cursor from the previous page."
+        }
+      },
+      "notes": [
+        "A read over POST. 1 credit per page; an empty page is free.",
+        "Each video's url can be sent to transcript.get unchanged."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/youtube/search",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    },
+    {
+      "id": "transcriptfetch.account.get",
+      "name": "Check the credit balance",
+      "summary": "The credits left on the account the key belongs to.",
+      "kind": "read",
+      "method": "GET",
+      "path": "/me",
+      "params": {},
+      "notes": [
+        "Free."
+      ],
+      "docs_url": "https://transcriptfetch.com/docs/account/usage",
+      "verified": {
+        "docs": "https://transcriptfetch.com/api/v2/openapi.json",
+        "live": "2026-12-27"
+      }
+    }
+  ]
+}
