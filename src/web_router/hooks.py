@@ -10,9 +10,11 @@ is true, when it goes through with a warning.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
+import threading
 from collections.abc import Coroutine, Iterator, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 from uuid import uuid4
@@ -131,13 +133,25 @@ async def acheck_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, 
 
 def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, response: _ModelT) -> _ModelT:
     """:func:`acheck_response` from sync code."""
-    return response if call is None else _run(acheck_response(hooks, call, response))
+    return response if call is None else apart(acheck_response(hooks, call, response)).result()
 
 
-def _run(check: Coroutine[Any, Any, _T]) -> _T:
-    """``check`` on a thread and a loop of its own, so it ends in a forked process and inside a running loop too."""
-    with ThreadPoolExecutor(1) as pool:
-        return pool.submit(asyncio.run, check).result()
+def apart(check: Coroutine[Any, Any, _T]) -> Future[_T]:
+    """``check`` started on a thread and a loop of its own, so it ends in a forked process and inside a running loop
+    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit, unless it started a
+    thread pool of its own. It runs in a copy of the caller's context, so a paid call a hook makes spends from the
+    shared budget in force here."""
+    done: Future[_T] = Future()
+    done.set_running_or_notify_cancel()
+
+    def run() -> None:
+        try:
+            done.set_result(asyncio.run(check))
+        except BaseException as error:
+            done.set_exception(error)
+
+    threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
+    return done
 
 
 __all__ = ["PolicyCall", "PolicyHook", "no_decision", "policy_call"]

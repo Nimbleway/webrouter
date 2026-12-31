@@ -83,7 +83,7 @@ handler, a UI, an MCP server. `submit_research()` hands back the job instead:
 job = router.submit_research("...", effort="high")
 
 job.job_id  # the backend's own id for the run
-job.status()  # where it is now, without blocking
+job.status()  # where it is now, without waiting for the run
 job.result(timeout=30)  # block for a while; raises ResearchTimeoutError if it is not done
 ```
 

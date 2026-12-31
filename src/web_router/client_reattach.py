@@ -16,15 +16,20 @@ from typing import TYPE_CHECKING, Any
 from typing_extensions import Unpack
 
 from web_router.client_requests import JsonSchema, build_browse_request, build_research_request
+from web_router.hooks_jobs import gated, reattach_call
 from web_router.providers.base import BrowseJob, BrowseProvider, ResearchJob, ResearchProvider
 from web_router.types import Provider, ResearchEffort
 from web_router.types_vendor import VendorNames, started_on
+
+if TYPE_CHECKING:
+    from web_router.hooks import PolicyHook
 
 
 class _ReattachLookup:
     """What reattaching needs from the router it is mixed into."""
 
     if TYPE_CHECKING:
+        _hooks: tuple[PolicyHook, ...]
 
         def get_research_provider(self, name: str | Provider | ResearchProvider | None = None) -> ResearchProvider: ...
 
@@ -65,7 +70,9 @@ class SyncReattach(_ReattachLookup):
             exclude_domains=exclude_domains,
             provider_options=provider_options,
         )
-        return self.get_research_provider(provider).reattach(request, job_id)
+        backend = self.get_research_provider(provider)
+        call = reattach_call(self._hooks, "research", backend.name, request)
+        return gated(backend.reattach(request, job_id), self._hooks, call)
 
     def reattach_browse(
         self,
@@ -90,7 +97,9 @@ class SyncReattach(_ReattachLookup):
             allowed_domains=allowed_domains,
             provider_options=provider_options,
         )
-        return self.get_browse_provider(provider).reattach(request, job_id)
+        backend = self.get_browse_provider(provider)
+        call = reattach_call(self._hooks, "browse", backend.name, request)
+        return gated(backend.reattach(request, job_id), self._hooks, call)
 
 
 class AsyncReattach(_ReattachLookup):
@@ -119,7 +128,9 @@ class AsyncReattach(_ReattachLookup):
             exclude_domains=exclude_domains,
             provider_options=provider_options,
         )
-        return await self.get_research_provider(provider).areattach(request, job_id)
+        backend = self.get_research_provider(provider)
+        call = reattach_call(self._hooks, "research", backend.name, request)
+        return gated(await backend.areattach(request, job_id), self._hooks, call)
 
     async def reattach_browse(
         self,
@@ -144,4 +155,6 @@ class AsyncReattach(_ReattachLookup):
             allowed_domains=allowed_domains,
             provider_options=provider_options,
         )
-        return await self.get_browse_provider(provider).areattach(request, job_id)
+        backend = self.get_browse_provider(provider)
+        call = reattach_call(self._hooks, "browse", backend.name, request)
+        return gated(await backend.areattach(request, job_id), self._hooks, call)

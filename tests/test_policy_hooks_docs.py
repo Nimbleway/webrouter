@@ -11,7 +11,10 @@ import pytest
 from web_router import AsyncWebRouter, WebRouter
 
 PAGE = Path(__file__).parents[1] / "docs" / "policy-hooks.mdx"
-CHECKED = {"search", "extract", "answer", "research", "browse", "run", "plan"}
+CHECKED = {
+    "search", "extract", "answer", "research", "browse", "run", "plan", "submit_research", "submit_browse",
+    "submit_planned", "reattach_research", "reattach_browse",
+}  # fmt: skip
 SEND_NOTHING = {
     "aclose", "close", "budget", "estimate", "log_spend", "warmup", "keeping_vendor_credentials_of",
     "vendor_credential_source", "data_apis", "data_api", "data_api_endpoint", "find_data_api_endpoints",

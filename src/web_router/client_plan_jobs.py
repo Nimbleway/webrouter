@@ -11,6 +11,8 @@ from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
+from web_router.hooks_attempts import policed
+from web_router.hooks_jobs import answered, gated
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
@@ -66,11 +68,15 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
 
         Return the job, its answer if ready, and the polling window allowed after startup. The reported cost then
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
-        logged once when first seen.
+        logged once when first seen. The policy hooks check the start as :meth:`run` does, and the answer before it
+        is returned or a poll shows it. An answer they gave no decision on, failed on, or are still checking after
+        ``JOB_CHECK_WAIT`` is not returned: the job is then ``completed``, and its next poll asks them again, or, on
+        this event loop, waits for the check still running.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.
         with self._priced(), self._spending(plan.tool), ExitStack() as stack:
+            checked = stack.enter_context(policed(self._hooks, plan.tool, dict(plan.params)))
             chain, request, scope = self._run_scope(stack, plan, budget)
             job: ResearchJob | BrowseJob = await chain.asubmit(request)
             job.decision = charged(scope, self._record(plan), job.provider)
@@ -91,10 +97,15 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
             deadline = current_deadline()
             waited = wait if deadline is None else min(wait, max(0.0, deadline.left()))
             try:
-                response = await job.aresult(timeout=waited)
+                answer = scope.settle(self._settled(await job.aresult(timeout=waited), plan))
             except (ResearchTimeoutError, BrowseTimeoutError):
-                return job, None, waited
-            return job, scope.settle(self._settled(response, plan)), waited
+                answer = None
+        if answer is not None and checked is not None:
+            job.decision = answer.decision  # what it settled at, for the hooks to see
+        gated(job, self._hooks, checked)  # after the settlement: a refused answer was still billed
+        if answer is not None and checked is not None:
+            answer = await answered(job, 0)  # no decision: the billed run's job must not be lost
+        return job, answer, waited
 
 
 def _ordered(stack: ExitStack, plan: Plan) -> None:

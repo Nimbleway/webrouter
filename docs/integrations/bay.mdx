@@ -146,6 +146,7 @@ thread of its own and leaves the event loop free.
 ## What is not covered
 
 The MCP server checks every tool call it serves. From Python, the hook runs on
-`search`, `extract`, `answer`, `research`, `browse`, `run()` and `plan()`,
-under the policy of each method it offers. The methods it does not run on are
-listed under [What is not checked](/policy-hooks#what-is-not-checked).
+`search`, `extract`, `answer`, `research`, `browse`, `run()`, `plan()` and
+[jobs](/policy-hooks#check-a-job), under the policy of each method it offers.
+The methods it does not run on are listed under
+[What is not checked](/policy-hooks#what-is-not-checked).

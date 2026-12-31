@@ -22,7 +22,7 @@ class BrowseProgress(BaseModel):
     state: JobState
     response: BrowseResponse | None = Field(
         default=None,
-        description="The answer. Set exactly when `state` is 'completed'.",
+        description="The answer. Set when `state` is 'completed', unless policy hooks have not passed it.",
     )
     detail: str | None = Field(
         default=None,

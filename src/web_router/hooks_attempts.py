@@ -16,7 +16,7 @@ from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.exceptions_policy import PolicyUnavailableError
 from web_router.hooks import PolicyCall, PolicyHook, abefore, no_decision, policy_call
 from web_router.providers._deadline import call_budget
-from web_router.routing.admit_answer import CheckTimedOutError
+from web_router.routing.admit_answer import CheckTimedOutError, decided
 from web_router.routing.attempt_hooks import attempt_hooks
 from web_router.routing.isolated_check import isolated, within
 
@@ -64,6 +64,11 @@ def checking_attempts(hooks: Sequence[PolicyHook], call: PolicyCall | None) -> I
             yield
     finally:
         _POLICED.reset(token)
+
+
+def check_attempt(hooks: Sequence[PolicyHook], call: PolicyCall, attempt: Attempt) -> None:
+    """``attempt`` checked as :func:`checking_attempts` checks one a call makes, for a request no call scope sends."""
+    decided(_admit(hooks, call), attempt)
 
 
 def _admit(hooks: Sequence[PolicyHook], call: PolicyCall) -> Callable[[Attempt], bool]:

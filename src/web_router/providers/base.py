@@ -92,6 +92,7 @@ from web_router.providers._credential import _CredentialMixin
 from web_router.providers._deadline import _DeadlineMixin, _is_timeout, _job_window, current_deadline
 from web_router.providers._error_pages import named_failures, split_error_pages
 from web_router.providers._exhausted import nothing_returned
+from web_router.providers._job_answer import _JobAnswer
 from web_router.providers._left_out import left_out
 from web_router.providers._page import AsyncPage, SyncPage
 from web_router.providers._reattach import _BrowseReattach, _ResearchReattach
@@ -764,7 +765,7 @@ class JobProvider(_BaseProvider, Generic[_RequestT, _ProgressT, _ResponseT]):
         return await self._awrapped(awaitable, self._failed_message)
 
 
-class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
+class Job(_JobAnswer[_ProgressT], Generic[_RequestT, _ProgressT, _ResponseT]):
     """A run in progress, and the handle you wait on.
 
     Polling backs off as the run goes on, so a job that takes an hour is not asked about two thousand times, and
@@ -788,17 +789,15 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
     decision: Any = None
     """The answer's ``decision``: under a budget, the effort it mapped and what it charged the start."""
 
-    stamp: Callable[[Any], Any] | None = None  # applied once to the finished answer: what the run took and cost
-
     def __init__(
         self,
         provider: JobProvider[_RequestT, _ProgressT, _ResponseT],
         request: _RequestT,
         progress: _ProgressT,
     ) -> None:
+        super().__init__(progress)
         self._provider = provider
         self._request = request
-        self._progress = progress
 
     @property
     def job_id(self) -> str:
@@ -828,16 +827,31 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         return self._provider.resumable
 
     def status(self) -> _ProgressT:
-        """Ask the backend where the run is now; a finished run is not asked again, and its last progress stands."""
-        if not self._progress.is_terminal:
-            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
-        return self._progress
+        """Ask the backend where the run is now; a finished run is not asked again, and its last progress stands.
+
+        Raises ``PolicyError`` each time once a policy hook refused the answer.
+        """
+        self._ask()
+        if self.gate is None:
+            return self._progress
+        progress = self._progress = self.gate.passed(self._progress)
+        return progress  # not the attribute, which another poll may just have set to hold no answer
 
     async def astatus(self) -> _ProgressT:
         """Async counterpart of :meth:`status`."""
+        await self._aask()
+        if self.gate is None:
+            return self._progress
+        progress = self._progress = await self.gate.apassed(self._progress)
+        return progress
+
+    def _ask(self) -> None:
+        if not self._progress.is_terminal:
+            self._progress = self._stamped(self._provider.poll(self._request, self.job_id))
+
+    async def _aask(self) -> None:
         if not self._progress.is_terminal:
             self._progress = self._stamped(await self._provider.apoll(self._request, self.job_id))
-        return self._progress
 
     def result(self, *, timeout: float | _Default | None = _Default.TIMEOUT) -> _ResponseT:
         """Wait for the run to finish and return its answer.
@@ -850,6 +864,8 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
             WebRouterError: whatever the method's :meth:`JobProvider._timed_out` says, if ``timeout``
                 elapses first. The run is left alone; call this again to keep waiting.
             ProviderError: if the run failed or was cancelled.
+            PolicyError: if a policy hook refused the answer.
+            PolicyUnavailableError: if a hook gave no decision on it; call this again to ask once more.
         """
         wait = self._timeout(timeout)
         with _job_window(_deadline_for(wait), wait) as (deadline, wait):
@@ -869,22 +885,20 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
     def _wait_until(self, deadline: float | None, timeout: float | None) -> _ResponseT:
         """Poll until the run finishes or ``deadline`` passes.
 
-        The deadline is checked before each poll as well as before each sleep. A run that finished while nobody was
-        looking -- which is every run a synchronous backend serves -- is answered even when the budget is already
-        spent: it has been paid for, and throwing the answer away to report a timeout would be the one outcome nobody
-        wants.
+        The deadline is checked before each poll and each sleep. A run that finished while nobody was looking, as every
+        run a synchronous backend serves does, is answered even with the budget already spent: it has been paid for.
 
         A poll that timed out past the deadline, or that the deadline cut off, raises the method's timeout, with the
-        failure as its cause and the job id the caller needs to come back to a run still going, and billing; any other
-        failure, an auth error or an unrecognized status, is raised as it is. Every call inside the run is clamped to
-        what the caller has left, so a status request that stalls fails exactly as the deadline arrives.
+        failure as its cause and the job id the caller needs to come back to a run still going, and billing. Any other
+        failure, such as an auth error or a policy hook's own time limit, is raised as it is. Every call inside the run
+        is clamped to what the caller has left, so a status request that stalls fails exactly as the deadline arrives.
         """
         for delay in self._poll_delays():
             try:
-                progress = self.status()
+                self._ask()
             except (ProviderError, DeadlineExceededError) as exc:
                 self._expire(exc, deadline, timeout)
-            if progress.is_terminal:
+            if self._progress.is_terminal and (progress := self.status()).is_terminal:
                 return self._answer(progress)
             time.sleep(self._wait(delay, deadline, timeout))
         raise AssertionError  # pragma: no cover -- _poll_delays never ends
@@ -893,17 +907,18 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
         """Async counterpart of :meth:`_wait_until`."""
         for delay in self._poll_delays():
             try:
-                progress = await self.astatus()
+                await self._aask()
             except (ProviderError, DeadlineExceededError) as exc:
                 self._expire(exc, deadline, timeout)
-            if progress.is_terminal:
+            if self._progress.is_terminal and (progress := await self.astatus()).is_terminal:
                 return self._answer(progress)
             await asyncio.sleep(self._wait(delay, deadline, timeout))
         raise AssertionError  # pragma: no cover -- _poll_delays never ends
 
     def _expire(self, exc: WebRouterError, deadline: float | None, timeout: float | None) -> NoReturn:
-        """Raise the method's timeout, with this run's id, for a poll the deadline cut off; else ``exc`` as it is."""
-        if not isinstance(exc, ProviderError) or (_passed(deadline) and _is_timeout(exc)):  # the deadline cut it off
+        """Raise the method's timeout, naming this run, for a poll the deadline cut off; else ``exc``."""
+        late = deadline is not None and time.monotonic() >= deadline
+        if not isinstance(exc, ProviderError) or (late and _is_timeout(exc)):
             raise self._provider._timed_out(self.job_id, timeout or 0.0) from exc
         raise exc
 
@@ -942,21 +957,10 @@ class Job(Generic[_RequestT, _ProgressT, _ResponseT]):
             raise ProviderError(self.provider, MSG_JOB_CANCELLED)
         if progress.state == "failed" or response is None:
             raise ProviderError(self.provider, MSG_JOB_RUN_FAILED.format(detail=progress.detail or MSG_JOB_NO_DETAIL))
-        if self.decision is not None and cast(Any, response).decision is not self.decision:  # copied once, then kept
+        if self.gate is None and self.decision is not None and cast(Any, response).decision is not self.decision:
             response = cast(Any, response).model_copy(update={"decision": self.decision})
             self._progress = cast(Any, progress).model_copy(update={"response": response})
         return response
-
-    def meter(self, stamp: Callable[[Any], Any]) -> None:
-        """Put ``stamp`` on the answer once, as soon as the run has one: now, or when a poll first sees it."""
-        self.stamp = stamp
-        self._progress = self._stamped(self._progress)
-
-    def _stamped(self, progress: _ProgressT) -> _ProgressT:
-        if self.stamp is None or progress.response is None:
-            return progress
-        response, self.stamp = self.stamp(progress.response), None  # once: asking again must not move the clock
-        return cast(_ProgressT, cast(Any, progress).model_copy(update={"response": response}))
 
     def __repr__(self) -> str:
         return f"<{type(self).__name__} provider={self.provider!r} job_id={self.job_id!r} state={self.state!r}>"
@@ -1043,6 +1047,7 @@ class ResearchJob(Job[ResearchRequest, ResearchProgress, ResearchResponse]):
             ResearchTimeoutError: if ``timeout`` elapses first. The run is left
                 alone; call this again to keep waiting.
             ProviderError: if the run failed or was cancelled.
+            PolicyError, PolicyUnavailableError: if a policy hook refused the answer, or gave no decision on it.
         """
         return super().result(timeout=timeout)
 
@@ -1145,9 +1150,9 @@ class BrowseJob(Job[BrowseRequest, BrowseProgress, BrowseResponse]):
         """Wait for the task to finish and return its answer.
 
         Raises:
-            BrowseTimeoutError: if ``timeout`` elapses first. The task is left
-                alone; call this again to keep waiting.
+            BrowseTimeoutError: if ``timeout`` elapses first. The task is left alone; call this again to keep waiting.
             ProviderError: if the task failed or was cancelled.
+            PolicyError, PolicyUnavailableError: if a policy hook refused the answer, or gave no decision on it.
         """
         return super().result(timeout=timeout)
 
@@ -1848,8 +1853,3 @@ class AsyncBrowserHandle(_Handle):
 def _deadline_for(timeout: float | None) -> float | None:
     """The monotonic instant a call with this budget runs out, or ``None`` for no budget."""
     return None if timeout is None else time.monotonic() + timeout
-
-
-def _passed(deadline: float | None) -> bool:
-    """Whether a call with this deadline has run out of time. Never, with no deadline."""
-    return deadline is not None and time.monotonic() >= deadline
