@@ -166,9 +166,8 @@ class WebRouterTools:
     def list_tools(self) -> list[Tool]:
         """Every tool this install can serve, with an input schema built from what it is configured for.
 
-        The ``vendor`` enum names only backends that have their credentials
-        here, so the model cannot pick one that is certain to throw, and a user
-        holding one key is not shown thirteen they do not have. For the same
+        The ``vendor`` enum names only backends that have their credentials here, so the model cannot pick one
+        that is certain to throw, and a user holding one key is not shown thirteen they do not have. For the same
         reason a tool with no backend here is left out -- the ``browser_*`` tools without Playwright too.
         """
         hidden = allowlist.unrunnable(self._handlers, browser=playwright_installed(), keys=self.router.use_environment)
@@ -180,6 +179,7 @@ class WebRouterTools:
                 input_schema=self._schema(name),
                 annotations=schema.tool_annotations(name),
                 output_schema=MCP_OUTPUT_SCHEMAS.get(name),
+                _meta=web_run_text.meta(name, self.routing, self.served),
             )
             for name in self._handlers
             if name not in hidden

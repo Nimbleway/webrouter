@@ -35,6 +35,7 @@ from web_router.constants_mcp import (
     MCP_WEB_RUN_VERIFY,
 )
 from web_router.constants_mcp_context import MCP_TOOL_PARTNERS
+from web_router.constants_mcp_hints import MCP_LOADED_FIRST, MCP_LOADED_FIRST_ROUTED, MCP_META_LOADED_FIRST
 from web_router.constants_search import MCP_ARG_MAX_AGE
 from web_router.mcp import methods
 from web_router.mcp.routing_config import McpRouting
@@ -58,6 +59,16 @@ def eligible(routing: McpRouting, served: Collection[str]) -> tuple[str, ...]:
 def chooses(routing: McpRouting, served: Collection[str]) -> bool:
     """Whether ``web_run`` chooses between methods here, so agents should send it each thing they need."""
     return routing.router is not None and len(eligible(routing, served)) > 1
+
+
+def meta(tool: str, routing: McpRouting, served: Collection[str]) -> dict[str, bool] | None:
+    """The tool's ``_meta``: those that do the web work here ask Claude Code to load them at the start.
+
+    That is ``web_run`` where it chooses between methods or stands alone, and ``search`` and ``extract`` elsewhere.
+    ``fetch_raw``, which reads the rest of a cut result, always asks.
+    """
+    routed = chooses(routing, served) or not {MCP_TOOL_SEARCH, MCP_TOOL_EXTRACT} & set(served)
+    return MCP_META_LOADED_FIRST if tool in (MCP_LOADED_FIRST_ROUTED if routed else MCP_LOADED_FIRST) else None
 
 
 def _asks(choices: Collection[str]) -> str:

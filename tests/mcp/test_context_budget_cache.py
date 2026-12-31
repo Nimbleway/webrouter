@@ -9,10 +9,11 @@ from web_router.constants_cache import CACHE_ENV
 from web_router.mcp.routing_config import McpRouting
 from web_router.mcp.tools import WebRouterTools
 
-CACHED_TOOL_LIST_BUDGET = 28_190
+CACHED_TOOL_LIST_BUDGET = 28_270
 """The whole list's bytes where the server has a cache: ``max_age`` on ``search``, ``extract`` and ``answer`` takes
 the data-driven router's list to 28,070, with ``diffbot`` and ``web_run``'s ``optimize_for``, and the budget holds the
-130 bytes ``optimize_for`` adds to the other list budgets. A server without a cache never sends them."""
+130 bytes ``optimize_for`` adds to the other list budgets, and the 80 of the ``_meta`` that asks Claude Code to load
+two tools at the start. A server without a cache never sends them."""
 
 CACHED_TOOL_BUDGET = 3_110
 """The largest tool's bytes where the server has a cache: ``search`` with ``max_age`` is 3,081."""

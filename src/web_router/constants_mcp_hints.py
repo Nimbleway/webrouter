@@ -41,3 +41,17 @@ MCP_TOOL_HINTS: dict[str, tuple[str, bool, bool, bool, bool]] = {
 
 Keyed by the tools' wire names; a test holds the keys to the tools the server lists.
 """
+
+MCP_LOADED_FIRST: frozenset[str] = frozenset({"search", "extract", "fetch_raw"})
+"""The tools Claude Code should show the model from the start, see :data:`MCP_META_LOADED_FIRST`.
+
+``search`` and ``extract`` start most web work and ``fetch_raw`` reads the rest of a cut result; the others wait."""
+
+MCP_LOADED_FIRST_ROUTED: frozenset[str] = frozenset({"web_run", "fetch_raw"})
+"""The same where ``web_run`` chooses between methods, so that agents should send it each thing they need."""
+
+MCP_META_LOADED_FIRST: dict[str, bool] = {"anthropic/alwaysLoad": True}
+"""A tool's ``_meta`` that asks Claude Code to load it at the start; without it the model searches for the tool first.
+
+Other clients ignore the key. Each marked tool's definition is then part of every request, so mark few.
+"""
