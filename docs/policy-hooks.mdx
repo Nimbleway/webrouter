@@ -1,0 +1,225 @@
+---
+title: "Policy hooks"
+description: "Check each call before it runs and its response before it returns, with a policy service of your own or a ready-made one such as Bay."
+icon: "shield"
+---
+
+A policy hook sees each call before WebRouter sends it and each response before
+WebRouter returns it. It can refuse the call, refuse the response, or take items
+out of the response. With no hook passed, nothing runs and nothing is sent
+anywhere.
+
+A hook runs in your process. Whatever service it calls, it calls with your
+credentials, and that service bills you, not WebRouter.
+
+## Pass a hook
+
+Pass hooks when you build the router. They run in the order given, on both
+routers:
+
+```python
+from web_router import WebRouter
+from web_router.hooks_bay import BayHook
+
+with WebRouter(hooks=[BayHook.from_env()]) as router:
+    router.search("latest nvidia earnings")
+```
+
+[Bay](/integrations/bay) is one ready-made hook. The MCP server runs the hooks
+its environment turns on; see [Bay](/integrations/bay) for the variables.
+
+Hooks turn the [response cache](/cache) off: a router or MCP server that runs
+them neither reads nor writes it, and a response's cache block reports status
+`bypass` with reason `governance`.
+
+## Write a hook
+
+A hook is any object with a `fail_open` attribute and two async methods:
+
+```python
+from typing import Any
+
+from web_router import PolicyError, WebRouter
+from web_router.hooks import PolicyCall
+
+
+class NoSecrets:
+    fail_open = False
+
+    async def before_call(self, call: PolicyCall) -> None:
+        if "password" in str(call.data):
+            raise PolicyError("a password in the query")
+
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        results = response.get("results") or []
+        kept = [item for item in results if "password" not in str(item)]
+        return None if kept == results else {**response, "results": kept}
+
+
+with WebRouter(hooks=[NoSecrets()]) as router:
+    router.search("how to reset a password")  # raises PolicyError
+```
+
+- `before_call` runs before each backend is sent anything, a fallback included.
+  Raise `PolicyError` to refuse the call.
+- `after_call` gets the response as a dict, without its `raw` payload. Return a
+  changed copy to drop items, `None` to keep the response as it is, or raise
+  `PolicyError` to refuse it. It has no time limit of its own and can outlast
+  the call's, so give your service's client a timeout.
+- A paid call `after_call` makes on the same router spends from the
+  [shared budget](/budgets#a-budget-for-several-calls) in force. For a job, that
+  is the budget in force for the poll that started the check. A call that does
+  not fit raises `BudgetExceededError` in place of the answer, which is already
+  billed.
+- When a hook changes the response, the response's `raw` is set to `None`. An
+  `extract` whose every page a hook removed raises `PolicyError`.
+- Each hook's `before_call` on a backend runs on a thread and event loop of
+  its own, and gets 2 seconds: a check still running then counts as no answer
+  from that hook. One that outlasts the call's own time limit ends the call
+  with `DeadlineExceededError`. While it runs, the caller waits, an
+  `AsyncWebRouter`'s event loop and the MCP server's too. Don't keep a client
+  tied to one loop, such as an `httpx.AsyncClient`, between calls.
+- At most 64 of these checks run at once in a process. A call that finds no
+  room is refused with `GovernanceUnavailable`, whatever `fail_open` says,
+  since no hook was asked.
+
+Each step gets a `PolicyCall`. It holds:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | One id per call, shared by `before_call` and `after_call` |
+| `method` | `search`, `extract`, `answer`, `research` or `browse`. Over MCP, the tool's name |
+| `data` | In `before_call`, the request as that backend is sent it, with `provider` added. In `after_call`, the call's request as the caller made it. Over MCP, the tool call is checked first as `{"tool": ..., "arguments": ...}` |
+| `urls` | Every URL written anywhere in `data` |
+
+`before_call` sees each backend a call may send to, before a router ranks it
+and again before it is sent, with the options a router or budget set. A request
+already allowed for that backend is not checked again. `plan()` checks each
+backend it may offer the same way, and its prompt as `{"prompt": ...}` under
+each method it may offer, before a router reads it. Each prompt check gets
+2 seconds, or less when the call's time limit leaves less.
+A refusal of any of them stops the call.
+
+## Check a job
+
+Hooks also check a job from `submit_research`, `submit_browse` or the async
+router's `submit_planned`, and one picked up again with `reattach_research` or
+`reattach_browse`. A research answer has no `results`, so this hook reads its
+`answer`. The example needs the key of a
+[research backend](/providers#research), such as `LINKUP_API_KEY`, and
+that backend bills for the run:
+
+```python
+class NoSecretAnswers(NoSecrets):
+    async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
+        if "password" in str(response.get("answer")):
+            raise PolicyError("a password in the answer")
+        return None
+
+
+with WebRouter(hooks=[NoSecretAnswers()]) as router:
+    try:
+        job = router.submit_research("compare the top vector databases")
+        print(job.result().answer)
+    except PolicyError as refused:
+        print(refused)
+```
+
+- `before_call` runs before the backend is asked to start the run, or to look
+  one up. A refusal raises from the submit or reattach method. A reattach is
+  checked with the arguments you repeat; the hook is not shown the job id.
+- `after_call` runs on the first `status()` or `result()` that sees the
+  answer. It can be asked more than once about the same answer, such as when
+  polls from a thread and an event loop overlap; the first decision stands.
+  Until it passes, `job.progress` has no `response`, even when the run finished
+  at once. That poll waits for the hook, past its own `timeout` too.
+  A hook must not poll the job it is checking: it would wait for itself. For
+  `await job.astatus()` or `await job.aresult()` it runs on your event loop, and
+  for `status()` or `result()` on one of its own. Poll with the first two when
+  the hook uses an `AsyncWebRouter`.
+- `submit_planned` checks an answer before it returns it. A refusal raises, and
+  you do not get the job. With no decision, and unless the hook sets `fail_open`,
+  you get the job without its answer, and a warning is logged. So you do when a
+  hook fails with an error of its own. `job.state` is then `completed`, and the
+  job's next poll asks the hooks again.
+- `submit_planned` waits 25 seconds for the check, and the MCP server's job tools
+  25 seconds past their wait for the run, however little time a budget has left.
+  You then get the job, or its handle, without the answer. A hook that blocks
+  the event loop holds up this limit too. The check keeps running. The next poll
+  on the same event loop waits for it; one from a thread or another loop asks the
+  hooks again.
+- A refused answer raises the same `PolicyError` on every later poll. A
+  submitted run is still charged and logged, since the backend did the work.
+- With no decision, and unless the hook sets `fail_open`, the poll raises
+  `PolicyUnavailableError` and the next poll asks the hooks again. The backend is
+  not polled again.
+- A job's `progress.detail`, the backend's own note on a run, is `None` unless
+  the run failed or was cancelled. Hooks do not check the reason it then gives,
+  nor the error `result()` raises with it.
+
+## When the policy service does not answer
+
+Raise `PolicyUnavailableError` when your service gives no decision. WebRouter
+then refuses the call, with a message that says the policy service did not
+answer. When the hook's `fail_open` is `True`, the call goes through instead and
+a warning is logged.
+
+A check that cannot start because too many are already running refuses the call
+either way.
+
+## What the model reads
+
+A refusal raises `PolicyError`, with `kind="policy"` and `retryable=False`:
+
+```text
+Blocked by your organization's policy: <reason>. Don't retry or reword; tell the user.
+```
+
+The MCP server returns this text as a tool error, ending in
+`(kind=policy, retryable=false)`. The LangChain, Claude and OpenAI tools return
+one line instead: `... failed: blocked by your organization's policy: <reason>
+(kind=policy, retryable=false).`
+
+## Over MCP
+
+The MCP server runs its hooks around each whole tool call, not inside the
+router. A hook sees:
+
+- the tool's name and arguments, before the tool runs;
+- the result the model would read, after;
+- a browser tool's page text, as one item of a `page_text` list;
+- a failed tool's error text, as `{"error": ...}`.
+
+The model reads a page and an error as the hook leaves them. A page of
+`fetch_raw` is checked with the whole payload it comes from, so no page boundary
+can split what a hook must see. If a hook changes that payload, the model reads
+the hook's version whole. `web_run` is checked as itself, then the call its plan
+will run is checked again under that call's method, and so are its result and
+its error. Every check of one tool call shares its `id`. Each backend the tool
+sends to is checked too, as in Python, and the server waits for those checks. A tool the server does not
+serve is never sent.
+When a hook refuses or changes a result, its handle is dropped, so neither
+`fetch_raw` nor a status poll brings it back. A result whose check gets no
+decision keeps its handle, and `fetch_raw` checks it before showing it, unless
+fail-open let it through. If a hook refuses or changes the result then,
+`fetch_raw` refuses it and its handle is dropped. While a hook checks
+a result, or the error of a poll of its job, `fetch_raw` refuses that handle and
+keeps it for a retry, even when that check began after `fetch_raw` did. If the hooks changed what
+`fetch_raw` read by then, the model reads the changed version instead.
+
+`WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,
+when the policy service gives no decision. It is `off` by default.
+
+## What is not checked
+
+From Python, hooks run on `search`, `extract`, `answer`, `research`, `browse`,
+`run()`, `plan()` and [jobs](#check-a-job). They do not run on:
+
+- `live_data` and the live data source lookups `live_data_sources` and `live_data_source`, under their older names `templates`, `template` and `run_template` too;
+- data APIs: `call_data_api` and `data_api_request`, under their older names `call_vendor` and `vendor_request` too, and `search(data_apis_only=True)`, which reads the local catalog;
+- browser sessions opened with `open_browser`;
+- `benchmark`, `benchmark_extract`, `evaluate` and `github_read`;
+- the `webrouter` CLI, which builds its router with no hooks.
+
+Methods that send a backend nothing, such as the data API catalog lookups, `estimate` and `warmup`, have nothing
+to check.
