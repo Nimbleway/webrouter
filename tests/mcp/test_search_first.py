@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from tests.mcp.conftest import data_driven, ok_on
+from tests.mcp.conftest import data_driven, ok_on, routed
 from web_router import prices
 from web_router.constants import MCP_TOOL_EXTRACT, MCP_TOOL_RESEARCH, MCP_TOOL_SEARCH
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
@@ -50,6 +50,12 @@ async def _run(tools: WebRouterTools, prompt: str, **arguments: Any) -> dict[str
 async def test_off_by_default_the_router_s_pick_runs() -> None:
     answer = await _run(data_driven(), LOOKUP)
     assert answer["tool"] == MCP_TOOL_RESEARCH and MCP_MSG_SEARCHED_FIRST not in answer.get("note", "")
+
+
+async def test_no_router_ignores_search_first_and_the_research_prefix() -> None:
+    tools = routed(**{ENV_MCP_SEARCH_FIRST: MCP_SEARCH_FIRST_ON})
+    assert (await _run(tools, LOOKUP))["tool"] == MCP_TOOL_SEARCH
+    assert (await _run(tools, f"Research: {LOOKUP}"))["tool"] == MCP_TOOL_SEARCH
 
 
 async def test_a_prompt_the_router_would_research_is_searched_and_ends_by_saying_how_to_get_research(
@@ -122,7 +128,8 @@ async def test_a_limit_no_research_backend_fits_is_said_and_searched(
 
 async def test_a_dry_run_shows_what_would_run(on: WebRouterTools) -> None:
     assert (await _run(on, f"Research: {LOOKUP}", dry_run=True))["tool"] == MCP_TOOL_RESEARCH
-    assert (await _run(on, LOOKUP, dry_run=True))["tool"] == MCP_TOOL_SEARCH
+    answer = await _run(on, LOOKUP, dry_run=True)
+    assert answer["tool"] == MCP_TOOL_SEARCH and answer["note"] == MCP_MSG_SEARCHED_FIRST
 
 
 async def test_a_server_without_search_goes_on_researching(monkeypatch: pytest.MonkeyPatch) -> None:

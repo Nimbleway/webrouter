@@ -110,7 +110,12 @@ async def web_run(tools: WebRouterTools, arguments: Mapping[str, Any]) -> dict[s
         if plan.tool not in served:
             blocked = MCP_MSG_PLAN_NOT_SERVED.format(tool=plan.tool, env_var=ENV_MCP_TOOLS)
         if kwargs.get("dry_run"):
-            return {"dry_run": True, **_plan_payload(tools, plan), **({"not_served": blocked} if blocked else {})}
+            return {
+                "dry_run": True,
+                **_plan_payload(tools, plan),
+                **({"not_served": blocked} if blocked else {}),
+                **({"note": note} if note else {}),
+            }
         if blocked:
             raise ValueError(blocked)
         await check_plan(plan.tool, plan.params)

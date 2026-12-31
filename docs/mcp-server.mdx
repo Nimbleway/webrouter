@@ -601,7 +601,9 @@ environment -- once, when the server starts:
 With a router attached, `WEB_ROUTER_MCP_SEARCH_FIRST=on` keeps `web_run` from starting a
 research run by itself: where the router picks `research`, it searches, and the result ends by
 saying how to ask for the report. A prompt that starts with `Research:` is researched whatever the
-router would pick. Everything else the router decides stays as it is. It is experimental and off by default.
+router would pick. The switch needs both `search` and `research` in `WEB_ROUTER_MCP_TOOLS`; if `search`
+is not served, the router's research pick still runs. With no router attached, the switch does nothing.
+Everything else the router decides stays as it is. It is experimental and off by default.
 
 `WEB_ROUTER_MCP_ROUTER` imports and runs your code when the server starts, so
 set it in the server's own process environment, never in a project's config
@@ -1294,7 +1296,7 @@ the cloud browsers are.
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_PAGE_VIEW` | `start` | What a `web_run` read of one long page shows first: `start` (its first characters) or `relevant` (its opening and the parts that match the prompt, each skipped part with the `offset` that `fetch_raw` with `text=true` reads it from). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router`, `reason` and `ignored` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
-| `WEB_ROUTER_MCP_SEARCH_FIRST` | `off` | `on` runs a search where the attached router picks `research`, and says how to ask for the report: start the prompt with `Research:`. Pages named in a prompt and the order of backends stay the router's. Read once at startup |
+| `WEB_ROUTER_MCP_SEARCH_FIRST` | `off` | `on` runs a search where the attached router picks `research`, and says how to ask for the report: start the prompt with `Research:`. It applies only when both `search` and `research` are served. Pages named in a prompt and the order of backends stay the router's. Read once at startup. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |
 | `WEB_ROUTER_MCP_PRIVATE_URLS` | `off` | `on` lets the browser tools open loopback and private-network addresses. See [Where the browser may go](#where-the-browser-may-go). Read from the real environment only. |
