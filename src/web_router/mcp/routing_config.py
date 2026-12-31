@@ -70,6 +70,7 @@ from web_router.constants_remote import (
     REMOTE_ROUTER_NAME,
 )
 from web_router.constants_routing import RULES_ROUTER_NAME
+from web_router.constants_search_first import ENV_MCP_SEARCH_FIRST, MCP_SEARCH_FIRST_ON
 from web_router.exceptions import ConfigurationError
 from web_router.mcp.env_policy import switch
 from web_router.mcp.routing_named import display_name, hosts_in, imported, read_config
@@ -98,6 +99,8 @@ class McpRouting:
     relevant_view: bool = field(default_factory=lambda: switch(ENV_MCP_PAGE_VIEW) == MCP_PAGE_VIEW_RELEVANT)
     """Whether a ``web_run`` read of one long page shows the parts matching the prompt (``WEB_ROUTER_MCP_PAGE_VIEW``),
     read at startup so a value the switch does not take stops the server."""
+    search_first: bool = field(default_factory=lambda: switch(ENV_MCP_SEARCH_FIRST) == MCP_SEARCH_FIRST_ON)
+    """Whether ``web_run`` searches where its router picks research (``WEB_ROUTER_MCP_SEARCH_FIRST``)."""
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> McpRouting:
