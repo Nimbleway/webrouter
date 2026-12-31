@@ -24,7 +24,7 @@
     ]
   },
   "notes": [
-    "Search, changes and stats default to US. Search returns active jobs. The feed count defaults to CA and US together and includes jobs first collected in the past 31 days even if they have since closed, so totals can differ.",
+    "Search, changes and stats default to US. Search returns only active jobs. The feed count defaults to CA and US together. Only the default 1m window includes jobs that have since closed, provided they were first collected in the past 31 days.",
     "Monthly plans track requests and jobs separately. Check the remaining allowance before a large import."
   ],
   "sources": [
@@ -82,7 +82,7 @@
         "region": {
           "in": "query",
           "type": "string",
-          "description": "UK nations, Australian states or territories, or German states. Use codes such as ENG, NSW or BY for the chosen country. Separate multiple values with commas."
+          "description": "UK nations, Australian states or territories, or German states. Use codes such as ENG, NSW or BY for the chosen country. Separate multiple values with commas. For Western Australia, use country=AU and region=WA. For Washington, use country=US and state=WA."
         },
         "city": {
           "in": "query",
