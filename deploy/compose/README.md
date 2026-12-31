@@ -168,7 +168,14 @@ docker compose up -d --wait
 ## Upgrade
 
 1. Back up the database, as above.
-2. Pull the new version: `git pull`.
+2. Pull the new version: `git pull --autostash`. It sets your edits to files such as `gateway.yaml` aside, then
+   puts them back. A plain `git pull` stops when the new version changes a file you edited.
+   If it prints `Applying autostash resulted in conflicts`, fix that before step 3. `git status` lists each
+   file in conflict as `both modified`. In each, keep the settings you want and delete the `<<<<<<<`, `=======`
+   and `>>>>>>>` lines. Run `git restore --staged <file>` for each file. Then run `git stash drop` once, to
+   delete the spare copy of your edits.
+   If you committed your edits, use `git pull --rebase --autostash`. On a conflict, delete the same lines, then
+   run `git add <file>` for each file and `git rebase --continue`.
 3. Rebuild and restart: `docker compose up -d --build --wait`. Without `--build`, Compose keeps running
    the image it built before, with no error. `migrate` brings the schema up to date before the Gateway
    starts.
