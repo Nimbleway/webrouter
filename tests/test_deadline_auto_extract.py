@@ -136,11 +136,12 @@ async def test_a_call_that_read_nothing_still_raises_the_deadline(provider: str)
 
 async def test_max_names_a_backend_that_failed_by_itself_beside_one_that_hung() -> None:
     """Not a call that only ran out of time: the refusal is the caller's to fix, as the sync race says."""
+    timeout = 1  # a busy runner can spend a short deadline before the race starts
     with pytest.raises(AllProvidersFailedError) as sync:
-        await asyncio.to_thread(_sync, "max", ["refuses", "hang"], URLS[:1], 0.2)
-    with pytest.raises(AllProvidersFailedError, match=r"HTTP 401.*0\.2s deadline") as caught:
+        await asyncio.to_thread(_sync, "max", ["refuses", "hang"], URLS[:1], timeout)
+    with pytest.raises(AllProvidersFailedError, match=r"HTTP 401.*1s deadline") as caught:
         async with AsyncWebRouter(**_options(["refuses", "hang"])) as router:
-            await router.extract(URLS[:1], provider="max", timeout=0.2)
+            await router.extract(URLS[:1], provider="max", timeout=timeout)
 
     assert str(caught.value) == str(sync.value)
     assert caught.value.retryable and sync.value.retryable, "the backend that ran out of time may answer next time"
