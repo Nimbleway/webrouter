@@ -29,11 +29,13 @@ class Record:
     for other calls."""
     text_stamp: int | None = field(default=None, repr=False, compare=False)
     """:func:`~web_router.mcp.masking.configured_stamp` when ``text`` was masked."""
-    unchecked: list[tuple[PolicyCall, dict[str, Any]]] = field(default_factory=list, repr=False, compare=False)
-    """Each result with no policy decision yet, and its call: ``fetch_raw`` checks them before it shows anything."""
     text_unmoved: int | None = field(default=None, repr=False, compare=False)
-    """How much of ``text``'s start a later masking left as it was, until a page is read from there; ``None`` when
-    no offset given out is in doubt."""
+    """How much of ``text``'s start a later masking left as it was; ``None`` while no offset given out is in doubt."""
+    text_offsets: set[int] = field(default_factory=set, repr=False, compare=False)
+    """The offsets past ``text_unmoved`` given out since that masking, which are right again."""
+    unchecked: dict[tuple[str, str], PolicyCall] = field(default_factory=dict, repr=False, compare=False)
+    """The call of each result with no policy decision yet, by its method and the result's JSON: ``fetch_raw`` checks
+    them before it shows the payload."""
 
 
 class HandleStore:

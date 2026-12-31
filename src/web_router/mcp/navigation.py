@@ -60,7 +60,7 @@ from web_router.constants import (
     MCP_MSG_BROWSER_REFUSED_UNVERIFIED,
 )
 from web_router.constants_captcha import EXTENSION_FILE_PREFIX
-from web_router.constants_urls import MSG_URL_AMBIGUOUS
+from web_router.constants_urls import MSG_URL_AMBIGUOUS, MSG_URL_NO_HOST
 from web_router.mcp.navigation_dns import ResolutionCache
 from web_router.mcp.navigation_rules import (
     close,
@@ -152,6 +152,9 @@ class NavigationPolicy:
         return None
 
     def _host_refusal(self, host: str, port: int | None) -> str | None:
+        if not host:
+            # http:///169.254.169.254/ has no host to urlsplit, while a browser takes the address as its host.
+            return MSG_URL_NO_HOST
         if is_metadata(host):
             return MCP_MSG_BROWSER_REFUSED_METADATA
         if not self.allow_private and (reason := private_refusal(host)):

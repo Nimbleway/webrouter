@@ -217,7 +217,7 @@ def shape_progress(progress: ResearchProgress | BrowseProgress, handle: str) -> 
 
 
 def shape_pending(job: ResearchJob | BrowseJob, handle: str, *, wait: float, note: str) -> dict[str, Any]:
-    """A job still going when the tool's wait ran out. ``note`` says which tool polls it."""
+    """A job with no answer to show when the tool's wait ended. ``note`` says why, and which tool polls it."""
     return {
         "handle": handle,
         "job_id": job.job_id,

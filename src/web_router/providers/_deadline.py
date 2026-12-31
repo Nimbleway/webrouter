@@ -112,6 +112,16 @@ def _tightened(deadline: Deadline | None) -> Iterator[None]:
         _DEADLINE.reset(token)
 
 
+@contextmanager
+def no_deadline() -> Iterator[None]:
+    """Lift the deadline for this block, whose work serves more callers than the one that set it."""
+    token = _DEADLINE.set(None)
+    try:
+        yield
+    finally:
+        _DEADLINE.reset(token)
+
+
 def current_deadline() -> Deadline | None:
     """The deadline in force for the call in flight, or ``None`` when it has none."""
     return _DEADLINE.get()

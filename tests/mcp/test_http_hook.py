@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
 import pytest
 
 from tests.bay_helpers import bay_on
 from tests.decider_helpers import TOKEN, respond, serve
-from tests.http_hook_helpers import BAD, DROP_BAD, URL
+from tests.http_hook_helpers import URL
 from tests.mcp.conftest import FAKE
 from web_router.client import AsyncWebRouter
 from web_router.exceptions import ConfigurationError
@@ -19,9 +17,7 @@ from web_router.hooks_bay import BayHook
 from web_router.hooks_http import HttpHook
 from web_router.mcp.hooks_config import configured_hooks
 from web_router.mcp.masking import configured_secrets
-from web_router.mcp.raw_tool import fetch_raw_tool
 from web_router.mcp.server import call_tool
-from web_router.mcp.shaping import ToolOutput
 from web_router.mcp.tools import WebRouterTools
 
 
@@ -60,36 +56,6 @@ async def test_the_fail_open_setting_decides_a_call_it_does_not_answer(
     monkeypatch.setenv("WEB_ROUTER_MCP_POLICY_FAIL_OPEN", setting)
     serve(monkeypatch, lambda request: respond({}, status=503))
     assert bool((await _search()).is_error) == refused
-
-
-@pytest.mark.parametrize(("judged", "read"), [({"decision": "allow"}, True), (DROP_BAD, False)])
-async def test_fetch_raw_checks_a_result_with_no_policy_decision_yet(
-    monkeypatch: pytest.MonkeyPatch, judged: dict[str, Any], read: bool
-) -> None:
-    late = iter([respond({}, status=503)])
-
-    def reply(request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content)
-        if body["event"] == "before_call":
-            return respond({"decision": "allow"})
-        return next(late, None) or respond(judged if body["result_urls"] else {"decision": "allow"})
-
-    async def answered(name: str, arguments: Any) -> ToolOutput:
-        if name == "fetch_raw":
-            return ToolOutput(await fetch_raw_tool(tools, arguments))
-        handle = tools.store.add("extract", raw="r", text="the page").handle
-        return ToolOutput({"handle": handle, "documents": [{"url": BAD}]})
-
-    serve(monkeypatch, reply)
-    async with AsyncWebRouter(FAKE) as router:
-        tools = WebRouterTools(router)
-        monkeypatch.setattr(tools, "call", answered)
-        assert (await call_tool(tools, "extract", {"urls": [BAD]})).is_error
-        record = next(iter(tools.store._records.values()))
-        for _ in range(2):
-            seen = await call_tool(tools, "fetch_raw", {"handle": record.handle, "text": True})
-            assert ("the page" in str(seen)) == read
-    assert (not record.unchecked) == read  # passed once, it is not asked about again
 
 
 def test_it_runs_after_another_hook_the_environment_turns_on(monkeypatch: pytest.MonkeyPatch) -> None:

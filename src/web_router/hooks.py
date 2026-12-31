@@ -10,6 +10,7 @@ is true, when it goes through with a warning.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import threading
 from collections.abc import Coroutine, Iterator, Mapping, Sequence
@@ -137,7 +138,9 @@ def check_response(hooks: Sequence[PolicyHook], call: PolicyCall | None, respons
 
 def apart(check: Coroutine[Any, Any, _T]) -> Future[_T]:
     """``check`` started on a thread and a loop of its own, so it ends in a forked process and inside a running loop
-    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit."""
+    too. No waiter can cancel it, and one still running does not hold up the interpreter's exit, unless it started a
+    thread pool of its own. It runs in a copy of the caller's context, so a paid call a hook makes spends from the
+    shared budget in force here."""
     done: Future[_T] = Future()
     done.set_running_or_notify_cancel()
 
@@ -147,7 +150,7 @@ def apart(check: Coroutine[Any, Any, _T]) -> Future[_T]:
         except BaseException as error:
             done.set_exception(error)
 
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
     return done
 
 

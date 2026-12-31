@@ -68,6 +68,11 @@ with WebRouter(hooks=[NoSecrets()]) as router:
   changed copy to drop items, `None` to keep the response as it is, or raise
   `PolicyError` to refuse it. It has no time limit of its own and can outlast
   the call's, so give your service's client a timeout.
+- A paid call `after_call` makes on the same router spends from the
+  [shared budget](/budgets#a-budget-for-several-calls) in force. For a job, that
+  is the budget in force for the poll that started the check. A call that does
+  not fit raises `BudgetExceededError` in place of the answer, which is already
+  billed.
 - When a hook changes the response, the response's `raw` is set to `None`. An
   `extract` whose every page a hook removed raises `PolicyError`.
 - Each hook's `before_call` on a backend runs on a thread and event loop of
@@ -102,7 +107,9 @@ A refusal of any of them stops the call.
 Hooks also check a job from `submit_research`, `submit_browse` or the async
 router's `submit_planned`, and one picked up again with `reattach_research` or
 `reattach_browse`. A research answer has no `results`, so this hook reads its
-`answer`:
+`answer`. The example needs the key of a
+[research backend](/providers#research), such as `LINKUP_API_KEY`, and
+that backend bills for the run:
 
 ```python
 class NoSecretAnswers(NoSecrets):
@@ -123,19 +130,34 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
 - `before_call` runs before the backend is asked to start the run, or to look
   one up. A refusal raises from the submit or reattach method. A reattach is
   checked with the arguments you repeat; the hook is not shown the job id.
-- `after_call` runs once, on the first `status()` or `result()` that sees the
-  answer. Until it passes, `job.progress` has no `response`, even when the run
-  finished at once. That poll waits for the hook, past its own `timeout` too.
-  A hook must not poll the job it is checking: it would wait for itself.
+- `after_call` runs on the first `status()` or `result()` that sees the
+  answer. It can be asked more than once about the same answer, such as when
+  polls from a thread and an event loop overlap; the first decision stands.
+  Until it passes, `job.progress` has no `response`, even when the run finished
+  at once. That poll waits for the hook, past its own `timeout` too.
+  A hook must not poll the job it is checking: it would wait for itself. For
+  `await job.astatus()` or `await job.aresult()` it runs on your event loop, and
+  for `status()` or `result()` on one of its own. Poll with the first two when
+  the hook uses an `AsyncWebRouter`.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
-  you do not get the job. With no decision, you get the job without its answer:
-  `job.state` is `completed`, and the job's next poll asks the hooks again.
+  you do not get the job. With no decision, and unless the hook sets `fail_open`,
+  you get the job without its answer, and a warning is logged. So you do when a
+  hook fails with an error of its own. `job.state` is then `completed`, and the
+  job's next poll asks the hooks again.
+- `submit_planned` waits 25 seconds for the check, and the MCP server's job tools
+  25 seconds past their wait for the run, however little time a budget has left.
+  You then get the job, or its handle, without the answer. A hook that blocks
+  the event loop holds up this limit too. The check keeps running. The next poll
+  on the same event loop waits for it; one from a thread or another loop asks the
+  hooks again.
 - A refused answer raises the same `PolicyError` on every later poll. A
   submitted run is still charged and logged, since the backend did the work.
-- With no decision, the poll raises `PolicyUnavailableError` and the next poll
-  asks the hooks again. The backend is not polled again.
+- With no decision, and unless the hook sets `fail_open`, the poll raises
+  `PolicyUnavailableError` and the next poll asks the hooks again. The backend is
+  not polled again.
 - A job's `progress.detail`, the backend's own note on a run, is `None` unless
-  the run failed or was cancelled. It may quote a page no hook has seen.
+  the run failed or was cancelled. Hooks do not check the reason it then gives,
+  nor the error `result()` raises with it.
 
 ## Ask a policy service over HTTP
 
@@ -256,8 +278,12 @@ sends to is checked too, as in Python, and the server waits for those checks. A 
 serve is never sent.
 When a hook refuses or changes a result, its handle is dropped, so neither
 `fetch_raw` nor a status poll brings it back. A result whose check gets no
-decision keeps its handle, and `fetch_raw` checks it before showing it, unless fail-open let it through. While a hook checks
-a result, `fetch_raw` refuses that result's handle.
+decision keeps its handle, and `fetch_raw` checks it before showing it, unless
+fail-open let it through. If a hook refuses or changes the result then,
+`fetch_raw` refuses it and its handle is dropped. While a hook checks
+a result, or the error of a poll of its job, `fetch_raw` refuses that handle and
+keeps it for a retry, even when that check began after `fetch_raw` did. If the hooks changed what
+`fetch_raw` read by then, the model reads the changed version instead.
 
 `WEB_ROUTER_MCP_POLICY_FAIL_OPEN=on` lets a tool call through, with a warning,
 when the policy service gives no decision. It is `off` by default.

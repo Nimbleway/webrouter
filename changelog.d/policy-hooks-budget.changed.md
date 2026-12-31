@@ -1,0 +1,1 @@
+A paid call a policy hook makes while it checks an answer now spends from the shared budget in force on the sync router too, and follows its time limit, as it already did on the async router. One that does not fit raises `BudgetExceededError` in place of the answer.

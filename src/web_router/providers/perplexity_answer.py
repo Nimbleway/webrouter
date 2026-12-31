@@ -45,6 +45,7 @@ from web_router.constants_perplexity import (
 from web_router.exceptions import ProviderError
 from web_router.providers._cost import stated_cost
 from web_router.providers._http import HttpAnswerProvider
+from web_router.providers._perplexity_programs import printed_pages
 from web_router.providers._search_text import DOMAIN_LISTS, refused_domains
 from web_router.providers._utils import build_payload, compact, error_detail, mapped
 from web_router.providers.answer import cited_marker
@@ -156,6 +157,9 @@ def output_text(output: list[dict[str, Any]]) -> str:
 def output_citations(output: list[dict[str, Any]], *, cited_in: str | None = None) -> list[Citation]:
     """The sources behind the answer: the pages its searches found, then the ones it opened that none found.
 
+    A run whose tools ran inside programs lists neither; its sources are the
+    pages those programs printed.
+
     With ``cited_in``, a search result whose ``[id]`` marker appears in that
     text carries the marker in ``field``. An opened page has no ``id``, so one
     a search already found adds nothing and is left out.
@@ -164,14 +168,14 @@ def output_citations(output: list[dict[str, Any]], *, cited_in: str | None = Non
         result for item in output if item.get("type") == PERPLEXITY_OUTPUT_SEARCH_RESULTS for result in _pages(item)
     ]
     known = {result.get("url", "") for result in found}
+    fetched = [
+        page for item in output if item.get("type") == PERPLEXITY_OUTPUT_FETCH_URL_RESULTS for page in _pages(item)
+    ]
     opened: list[dict[str, Any]] = []
-    for item in output:
-        if item.get("type") != PERPLEXITY_OUTPUT_FETCH_URL_RESULTS:
-            continue
-        for page in _pages(item):
-            if (url := page.get("url", "")) not in known:
-                known.add(url)
-                opened.append(page)
+    for page in [*fetched, *printed_pages(output)]:
+        if (url := page.get("url", "")) not in known:
+            known.add(url)
+            opened.append(page)
     return [
         Citation(
             url=result.get("url", ""),

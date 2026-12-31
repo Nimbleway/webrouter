@@ -28,7 +28,6 @@ from web_router.constants_mcp_env import (
     MCP_MSG_BROWSER_REFUSED_SITE,
     MCP_PRIVATE_URLS_OFF,
 )
-from web_router.constants_urls import LOCALHOST_SUFFIX
 from web_router.mcp.env_policy import switch
 
 if TYPE_CHECKING:
@@ -52,12 +51,8 @@ def private_allowed() -> bool:
 
 
 def private_refusal(host: str) -> str | None:
-    """Why ``host`` -- a name or a resolved address -- is refused when private addresses are off, or ``None``.
-
-    Any ``*.localhost`` name counts as loopback: Chromium answers it with loopback itself, without asking DNS.
-    """
-    name = host.lower().rstrip(".")
-    if is_loopback(name) or name.endswith(LOCALHOST_SUFFIX) or is_private(host):
+    """Why ``host`` -- a name or a resolved address -- is refused when private addresses are off, or ``None``."""
+    if is_loopback(host.lower().rstrip(".")) or is_private(host):
         return MCP_MSG_BROWSER_REFUSED_PRIVATE.format(env_var=ENV_MCP_PRIVATE_URLS)
     return None
 

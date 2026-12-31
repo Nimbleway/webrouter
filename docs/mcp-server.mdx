@@ -1061,6 +1061,15 @@ from text before your `offset`, the call is refused and names the offset to
 continue from, so nothing is skipped. `text` must be `true` or `false`; without
 it, `fetch_raw` returns the payload as above.
 
+A `web_run` that reads one long page shows its first characters, as `extract`
+does. What a question asks about is often far down the page: set
+`WEB_ROUTER_MCP_PAGE_VIEW=relevant` to show the page's opening and the parts
+that match the prompt instead. Each skipped part is marked with its size
+and the `offset` that `fetch_raw` with `text=true` reads it from, and
+`truncated` is `true`, as for any page not shown whole. When the page's start
+already holds every matching part, it is shown instead. A caller who cannot call
+`fetch_raw` gets the parts and the sizes, without the offsets.
+
 Everything else — parameter names, vendor selection, error messages — is a
 thin projection of the library. A failure comes back as a tool error carrying
 the library's own message, which names the environment variable to set; where
@@ -1278,6 +1287,7 @@ the cloud browsers are.
 | --- | --- | --- |
 | `WEB_ROUTER_ENV_FILE` | unset | The `.env` file to load vendor keys from, looked at before any other; see [Then add whichever keys you have](#then-add-whichever-keys-you-have). Read from the real environment only — no file can set it. |
 | `WEB_ROUTER_MCP_PROFILE` | `slim` | Which tools are served when `WEB_ROUTER_MCP_TOOLS` is unset: `slim` or `full`. See [Serving fewer tools](#serving-fewer-tools-web_router_mcp_tools). A value it does not take stops the server. Read from the real environment only. |
+| `WEB_ROUTER_MCP_PAGE_VIEW` | `start` | What a `web_run` read of one long page shows first: `start` (its first characters) or `relevant` (its opening and the parts that match the prompt, each skipped part with the `offset` that `fetch_raw` with `text=true` reads it from). A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_DECISION` | `brief` | How much of its routing decision a `web_run` result carries: `brief` (`decision_id`, plus `router`, `reason` and `ignored` when a router recorded them) or `full` (the whole [decision record](/smart-routing#the-decision-record)). A `dry_run` plan always carries the whole record. A value it does not take stops the server. Read from the real environment only. |
 | `WEB_ROUTER_MCP_TOOLS` | unset | The tools to serve, comma-separated, a trailing `*` matching a prefix; wins over the profile. |
 | `WEB_ROUTER_MCP_LOAD_ENV`, `WEB_ROUTER_MCP_REMEMBERED_ENV`, `WEB_ROUTER_MCP_CWD_ENV` | `off`, `anywhere`, `on` | Where keys may come from: what `load_env` may do, where a remembered `.env` is read, and whether the working directory's is. See [Using this safely with untrusted pages](#using-this-safely-with-untrusted-pages). |

@@ -10,6 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, overload
 
 from web_router.constants import (
+    MCP_MSG_BROWSE_PENDING,
+    MCP_MSG_RESEARCH_PENDING,
     MCP_TOOL_BROWSE,
     MCP_TOOL_BROWSE_STATUS,
     MCP_TOOL_RESEARCH,
@@ -17,14 +19,20 @@ from web_router.constants import (
     MCP_TOOL_WAITS,
 )
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
-from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
-from web_router.mcp.shaping import shape_progress
+from web_router.constants_policy import MCP_MSG_ANSWER_UNCHECKED
+from web_router.exceptions import ProviderError
+from web_router.hooks_jobs import answered
+from web_router.mcp.shaping import shape_pending, shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.types import ResearchProgress
 from web_router.types_browse import BrowseProgress
 
 if TYPE_CHECKING:
     from web_router.mcp.budget import ConnectionBudget
+    from web_router.mcp.handles import HandleStore
+
+PENDING: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_BROWSE: MCP_MSG_BROWSE_PENDING}
+"""The methods that run as jobs, and the note a handle to one still going carries."""
 
 
 def tool_waits(research_wait: float, browse_wait: float) -> dict[str, float]:
@@ -52,21 +60,34 @@ async def settle(job: ResearchJob | BrowseJob, wait: float) -> ResearchProgress 
     job is still going -- an auth error, an unrecognized status -- is raised as it is, as a single poll's was.
     """
     try:
-        await job.aresult(timeout=wait)
-    except (ResearchTimeoutError, BrowseTimeoutError):
-        pass
+        await answered(job, wait)
     except ProviderError:
         if not job.progress.is_terminal:
             raise
     return job.progress
 
 
+def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob, wait: float) -> dict[str, Any]:
+    """The handle to a ``job`` of ``tool``'s that has no answer to show, and a note that says why it has none."""
+    note = MCP_MSG_ANSWER_UNCHECKED if job.awaits_check else PENDING[tool]
+    handle = store.add(tool, job=job).handle
+    return shape_pending(job, handle, wait=wait, note=note.replace("{tool}", tool))
+
+
 def shape_waited(
-    progress: ResearchProgress | BrowseProgress, handle: str, wait: float, tool: str, budget: ConnectionBudget
+    progress: ResearchProgress | BrowseProgress,
+    handle: str,
+    wait: float,
+    tool: str,
+    budget: ConnectionBudget,
+    *,
+    unchecked: bool = False,
 ) -> dict[str, Any]:
-    """Report progress and tell the caller whether it can keep polling a running job."""
+    """Report progress and tell the caller whether to keep polling: a job still running, or one ``unchecked``."""
     shaped = shape_progress(progress, handle)
-    if not progress.is_terminal:
+    if unchecked:
+        shaped["note"] = MCP_MSG_ANSWER_UNCHECKED.format(tool=tool.removesuffix("_status"), handle=handle)
+    elif not progress.is_terminal:
         note = MCP_STATUS_TIME_UP if budget.time_up() else MCP_STATUS_STILL_RUNNING
         shaped["note"] = note.format(wait=wait, tool=tool, handle=handle)
     return shaped

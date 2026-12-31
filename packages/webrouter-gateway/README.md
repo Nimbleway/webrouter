@@ -249,6 +249,13 @@ whoever runs them.
   other name, owner or member is recorded as typed.
 - A change whose row cannot be written is not made.
 - `up` deletes rows after 365 days.
+- `webrouter-gateway admin audit` and `GET /admin/v1/audit` print the newest 100 rows as JSON, newest first. Both
+  take the same filters: `team`, `actor`, `action`, `since`, `until` and `limit` (at most 1000), as in
+  `admin audit --team growth --since 2026-01-31` or `?team=growth&since=2026-01-31`. `since` includes its moment
+  and `until` does not; a time without a zone is UTC. A filter matches a name as the log shows it, so names shown
+  alike are returned together. For older rows, ask again with `until` set to the last row's `at`; a row written in
+  that same microsecond is skipped. Any admin key can read every team's rows; a virtual key can read none. On
+  SQLite, use the API while `up` runs, because it holds the database.
 
 If the admin key is lost, `webrouter-gateway admin bootstrap --recover` mints another and lists the admin
 key ids that still work; `webrouter-gateway admin revoke KEY_ID` retires the lost one for good. Each data
@@ -263,7 +270,7 @@ this period, and `null` when the team has none. A call can still be refused whil
 estimate is more than the team has left. It shows no other key, no team's spend and no credential.
 A read takes the key's and its team's `limits` permits, as a call does, so it counts against their `rpm`.
 `policy.default.unpriced` says what happens to a backend whose price for a call is not in the price list, such as
-Parallel's default search, or any search with `provider_options`:
+Parallel's default search or an extract on `jina`:
 
 - `deny` (the default) passes it over for the next priced backend, and answers 422 when no backend is priced.
 - `flat:<usd>`, such as `flat:0.05`, runs it at that price. The price is held before each attempt, whatever the
@@ -346,9 +353,10 @@ credential_sets:
   `file:/absolute/path` (a file whose contents are the secret; one final line ending is dropped). A literal value there is refused, and an
   error never repeats it. A secret is used exactly as stored: one that starts or ends with whitespace is
   refused rather than trimmed. A credential's secret is read when a call needs it. As `up` starts, it
-  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway.
-  Each call that uses a credential set holding that credential fails with a 503 until `up` restarts with
-  the variable set.
+  prints a warning naming each unset or empty `env:` variable a credential uses, then serves anyway. Each call
+  that uses a credential set holding that credential fails with a 503 until `up` restarts with the variable set.
+  With `routing.external_routers` on, `up` also warns about a routing profile's unset key, which fails, in the
+  same way, each search, extract or answer that names no `vendor`, or `vendor: auto`, on that profile's teams.
 - **The file is locked.** A section the file sets cannot be changed from the admin API, the admin MCP
   server or the CLI, so a team can keep it in git. Setting any key of a section locks the whole
   section. In `credentials`, `credential_sets`, `lanes` and `teams` each entry the file defines is
@@ -356,6 +364,23 @@ credential_sets:
   any depth, counts as left out, and a section left empty or holding only nulls locks nothing.
 - **Unknown keys are errors**, as are duplicate keys, duplicate ids and references to ids the file
   does not define.
+- **`keyless: true` lets search and extract run on backends that need no key.** It is off by default. Calls
+  still need a credential set, and a set cannot be empty. With no vendor key at all, give it a placeholder:
+
+  ```yaml
+  keyless: true
+  credentials:
+    - { id: placeholder, vendor: steel, values: { api_key: env:PLACEHOLDER_KEY } }
+  credential_sets:
+    - { id: default, members: [placeholder] }
+  ```
+
+  Set `PLACEHOLDER_KEY` to any text, such as `unused`: while it is unset, calls get a 503. The Gateway uses
+  Steel for browser sessions only, so the text is never sent while those are off. Leave `vendor` out of the
+  call: naming most backends, such as `nimble` or `tavily`, still needs their key. An extract can name `jina`,
+  which has no listed price, so it gets a 422 `unpriced_denied` until you set one:
+  `policy: { default: { unpriced: 'flat:0.001' } }`. That price applies to every backend with no listed price,
+  and lets an extract that names no vendor fall back to `jina`, charged at $0.001 a call.
 
 `webrouter-gateway export-config` prints the effective configuration, with secrets still as
 references, or every problem it found, by where it is and why: never by the offending value. A key
@@ -542,7 +567,8 @@ teams:
   - { id: research, profile: cheap }
 ```
 
-- **`options` is the router's `router_config`.** `router` takes any name the library's `router=` takes.
+- **`options` is the router's `router_config`.** `router` takes a name the library's `router=` takes,
+  except `auto` and any router asked about none of the calls a profile can order, as below.
   A call that names its `vendor` is never routed, except `vendor: auto`, which runs on the team's profile.
 - **`auto` takes no mode, for every team.** `auto` in any case, and `search:auto` on a search, run as `auto`.
   `auto` with a mode (`auto:fast`) or another method's prefix (`extract:auto` on a search) is refused with 400
@@ -554,12 +580,20 @@ teams:
   the end of a budget a call can be refused even when its router would have sent something cheaper; what a call
   does not spend is given back when it settles.
 - **gateway.yaml holds only a profile the Gateway can build.** When the file loads, the Gateway builds each
-  profile's router once, with no network call. A misspelled router or option then stops `up` instead of
+  profile's router, with no network call. A misspelled router or option then stops `up` instead of
   failing every call. A profile cannot be named `auto`, and router names cannot have spaces around them.
-- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`),
-  `rules` and `data-driven`, and a `fallback` made only of them, decide on the Gateway's own machine and run
-  whatever the switch. A router name an application registered itself, `fallback` and `auto`
-  included, counts as a network router.
+- **A profile's router must be asked about `search`, `extract` or `answer` calls**, the ones a profile can order.
+  Otherwise gateway.yaml does not load, because the profile would change nothing. The Gateway goes by the methods
+  the router declares. The library asks `rules` and `data-driven` about none of the three, so neither works on its
+  own, and a `fallback` skips them. By default it asks `llm` about none of them either, and `gemini` and
+  `systemone` about `extract` and `answer` but not `search`.
+  To have one of these three asked about searches too, set its `route_tools` option, such as
+  `route_tools: [search, extract, answer]`. That list replaces the default. A call the router is not asked about
+  runs in the library's own `auto` order.
+- **Local routers need no network.** `optimize_for` (and its older names `preferred` and `cheapest_first`), and a
+  `fallback` of them, with or without `rules` and `data-driven` beside them, decide on the Gateway's own machine and
+  run whatever the switch. A router name an application registered itself, `fallback` and `auto` included, counts as
+  a network router.
 - **Every other router asks a service over the network and needs `external_routers: true`.** That covers
   `remote`, `llm`, `gemini` and `systemone`, a self-hosted endpoint on the same host included, any installed
   plugin router, and a `fallback` with any such member. While the switch is off, a routed call on such a profile
@@ -577,9 +611,12 @@ teams:
   `api_key` or `api_key_env`. A profile with `remote`, `llm`, `gemini` or `systemone` needs a `secret`; it
   can hold only one such router, and a `fallback` member cannot itself be a `fallback`. In a `fallback`, only
   that member is given the key. A profile with no such router cannot have a `secret`.
-- **The key is read on every call.** When it cannot be read, the call fails with
-  `credentials_unavailable` (503) before anything is sent. When it changes, new calls run on a router
-  with the new key, and calls already running finish on the old one.
+- **The key is read on every call.** With the switch on, every search, extract or answer that names no `vendor`,
+  or `vendor: auto`, needs the key on a team whose profile has a `secret`, even for a method that the router's
+  `route_tools` leaves out. When the key cannot be read, or a built-in decider's key holds a space or a character
+  that is not visible ASCII, such a call fails with `credentials_unavailable` (503) before anything is sent. The
+  log names the profile. When the key changes, new calls run on a router with the new key, and calls already
+  running finish on the old one.
 
 ### Client addresses
 

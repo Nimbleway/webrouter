@@ -11,7 +11,6 @@ request: see :meth:`~web_router.providers.base.JobProvider.reattachment`.
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Any
 
 from typing_extensions import Unpack
@@ -130,7 +129,7 @@ class AsyncReattach(_ReattachLookup):
             provider_options=provider_options,
         )
         backend = self.get_research_provider(provider)
-        call = await asyncio.to_thread(reattach_call, self._hooks, "research", backend.name, request)
+        call = reattach_call(self._hooks, "research", backend.name, request)
         return gated(await backend.areattach(request, job_id), self._hooks, call)
 
     async def reattach_browse(
@@ -157,5 +156,5 @@ class AsyncReattach(_ReattachLookup):
             provider_options=provider_options,
         )
         backend = self.get_browse_provider(provider)
-        call = await asyncio.to_thread(reattach_call, self._hooks, "browse", backend.name, request)
+        call = reattach_call(self._hooks, "browse", backend.name, request)
         return gated(await backend.areattach(request, job_id), self._hooks, call)

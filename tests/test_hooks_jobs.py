@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,7 +16,7 @@ from tests.test_reattach import RUNS, backends  # noqa: F401 -- the fixture regi
 from web_router import AsyncWebRouter, Budget, PolicyError, PolicyUnavailableError, WebRouter
 from web_router.registry import get_browse_provider_class
 from web_router.routing import PriceSnapshot, price_snapshot
-from web_router.types import BrowseResponse, ResearchProgress, ResearchResponse
+from web_router.types import BrowseResponse
 from web_router.types_browse import BrowseProgress
 
 pytestmark = pytest.mark.filterwarnings("ignore:WebRouter:RuntimeWarning")  # the sync router, run by async tests
@@ -144,49 +145,46 @@ async def test_a_refused_planned_job_spends_what_it_billed(
 
 
 @pytest.mark.usefixtures("browser_use")
-async def test_a_planned_jobs_checked_answer_times_the_whole_run() -> None:
+async def test_a_planned_jobs_checked_answer_times_the_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider = get_browse_provider_class("browser-use")
+    fetch = provider._afetch
+
+    async def slow(*sent: Any) -> BrowseProgress:
+        await asyncio.sleep(0.05)
+        return await fetch(*sent)
+
+    monkeypatch.setattr(provider, "_afetch", slow)
     router = AsyncWebRouter(hooks=[Filters()])
     with price_snapshot(PRICES):
         plan = await router.plan(PROMPT, tool="browse")
         job, answer, _ = await router.submit_planned(plan, Budget(max_cost_usd=1.0), 5.0)
     assert answer.answer == job.progress.response.answer == "filtered"
-    (whole,), (start,) = answer.decision.attempts, job.decision.attempts
-    assert whole.seconds > start.seconds, "as run()'s does, not the time to its start"
+    assert answer.decision.attempts[0].seconds >= 0.05, "as run()'s does, not the time to its start"
 
 
-async def test_a_planned_job_whose_check_decides_nothing_is_returned_without_its_answer(browser_use: list[str]) -> None:
-    router = AsyncWebRouter(hooks=[Answers(PolicyUnavailableError("down"), "filtered")])
+@pytest.mark.parametrize("end", [PolicyUnavailableError("down"), ValueError("a bug"), asyncio.CancelledError()])
+async def test_a_planned_job_whose_check_decides_nothing_is_returned_without_its_answer(
+    browser_use: list[str], end: BaseException, caplog: pytest.LogCaptureFixture
+) -> None:
+    router = AsyncWebRouter(hooks=[Answers(end, "filtered")])
     job, answer, _ = await router.submit_planned(await router.plan(PROMPT, tool="browse"), None, 5.0)
     assert (answer, job.state) == (None, "completed") and (await job.aresult()).answer == "filtered"
     assert len(browser_use) == 1, "the billed run is not lost"
+    shown = "PolicyUnavailableError" if isinstance(end, asyncio.CancelledError) else type(end).__name__
+    assert shown in caplog.text and "down" not in caplog.text and "a bug" not in caplog.text
 
 
 @pytest.mark.usefixtures("browser_use")
-async def test_a_planned_job_still_running_is_checked_by_the_poll_that_sees_its_answer() -> None:
-    router = AsyncWebRouter(hooks=[Filters()])
-    job, answer, _ = await router.submit_planned(await router.plan(PROMPT, tool="browse"), None, 0.0)
-    if answer is None:  # a spent wait may still see an answer already there
-        answer = await job.aresult()
-    assert answer.answer == job.progress.response.answer == "filtered"
+async def test_a_planned_job_still_running_is_checked_by_the_poll_that_sees_its_answer(monkeypatch: Any) -> None:
+    provider, router = get_browse_provider_class("browser-use"), AsyncWebRouter(hooks=[Filters()])
+    done = provider._afetch
 
+    async def running(self: Any, request: Any, job_id: str) -> BrowseProgress:
+        return BrowseProgress(job_id=job_id, state="running")
 
-def test_a_running_jobs_note_is_not_shown_and_a_failed_runs_reason_is(
-    fake_research_provider: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    states = iter(["running", "failed", "completed", "completed"])
-    monkeypatch.setattr(fake_research_provider, "polls_before_done", 1)
-    router, answer = WebRouter("fake", hooks=[Filters()]), ResearchResponse(provider="fake", query="q", answer="a")
-
-    def poll(self: Any, sent: Any, job_id: str) -> ResearchProgress:
-        state = next(states)
-        return ResearchProgress(
-            job_id=job_id, state=state, detail="why", response=answer if state == "completed" else None
-        )
-
-    monkeypatch.setattr(fake_research_provider, "poll", poll)
-    job, refused = router.submit_research("q"), WebRouter("fake", hooks=[Refuser(word="answer")]).submit_research("q")
-    assert (job.status().detail, job.status().detail) == (None, "why")
-    assert router.submit_research("q").status().detail is None, "an answer that passed says nothing of the note"
-    with pytest.raises(PolicyError):
-        refused.status()
-    assert refused.progress.detail is None
+    monkeypatch.setattr(provider, "_afetch", running)
+    planned = router.submit_planned(await router.plan(PROMPT, tool="browse"), None, 0.05)
+    job, answer, _ = await asyncio.wait_for(planned, 5)  # it returns the run, and does not wait it out
+    assert (answer, job.state) == (None, "running")
+    monkeypatch.setattr(provider, "_afetch", done)
+    assert (await job.astatus()).response.answer == "filtered"

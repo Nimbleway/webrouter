@@ -1,1 +1,0 @@
-Gateway: the Compose deployment builds the Gateway image once. Before, `docker compose up` and `docker compose build` ran two builds of the same tag at the same time. To build that image alone, run `docker compose build migrate`: `docker compose build gateway` now builds nothing.
