@@ -306,9 +306,9 @@ renewals or the clock jumped, is corrected to its actual cost when it settles.
 
 ## Usage
 
-`webrouter-gateway team-usage TEAM --from DATE --to DATE` counts the charges that are new, then prints one
-team's days as CSV, by key owner or service account, vendor, method and outcome. Days are UTC and both dates
-are included.
+`up` counts new charges into daily totals every 10 seconds. `webrouter-gateway team-usage TEAM --from DATE --to
+DATE` counts any still left, then prints one team's days as CSV, by key owner or service account, vendor, method
+and outcome. Days are UTC and both dates are included.
 On SQLite, stop the Gateway first: one process owns the database. Charges with no recorded team go to
 stderr, with settled and unconfirmed amounts apart. An owner that a spreadsheet would run as a formula, such as
 one that starts with `=`, is printed with a `'` in front.
