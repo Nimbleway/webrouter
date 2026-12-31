@@ -122,7 +122,7 @@ def holds(hold: Hold, reserved: list[tuple[str, int]]) -> AttemptHolds:
     def record(reservation_id: str, micros: int, now: datetime) -> None:
         reserved.append((reservation_id, micros))
 
-    return AttemptHolds(hold, "rid", record, Grant(SET).admit, record)
+    return AttemptHolds(hold, "rid", record, Grant(SET).admit, lambda _: None, record)
 
 
 @pytest.mark.parametrize(

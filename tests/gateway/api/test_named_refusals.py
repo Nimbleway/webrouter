@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -10,7 +11,11 @@ from tests.gateway.api.conftest import Holding, Rig
 from tests.gateway.api.test_refusals import refusal
 from web_router.exceptions import ProviderNotInstalledError, UnsupportedFormatError
 from web_router_gateway.api.refusals import unserved
-from web_router_gateway.execution import Call
+from web_router_gateway.api.registry import failure_of
+from web_router_gateway.api.routes import error_response
+from web_router_gateway.execution import Call, ExecutionCode, ExecutionError
+from web_router_gateway.execution.constants import DECISION_BILLED
+from web_router_gateway.mcp.results import refusal as refusal_of
 
 SEARCH, PAGE = {"query": "q"}, {"urls": ["https://docs.example/a"]}
 
@@ -99,6 +104,19 @@ async def test_a_page_format_no_vendor_returns_is_named(rig: Rig, holding: Holdi
 def test_a_format_refused_at_run_time_is_named() -> None:
     error = unserved(UnsupportedFormatError("nimble", "text", ["html"]), Call("extract", PAGE, "nimble"))
     assert error.details == {"fields": ["format"], "vendor": "nimble"}
+
+
+def test_an_unsupported_option_refused_after_a_billed_decision_says_so() -> None:
+    (refused := UnsupportedFormatError("nimble", "text", ["html"])).add_note(DECISION_BILLED)
+    told = failure_of(unserved(refused, Call("extract", PAGE, "nimble")))
+    assert told.code == "unsupported_parameter" and "routing decision was billed" in told.message
+    (unstored := ExecutionError(ExecutionCode.BUDGET_STORE_UNAVAILABLE)).add_note(DECISION_BILLED)
+    assert not told.may_retry and not failure_of(unstored).may_retry, (
+        "a billed call is never retryable, whatever its code"
+    )
+    rest = json.loads(error_response(unserved(refused, Call("extract", PAGE, "nimble")), "r1").body)
+    mcp = json.loads(refusal_of(unserved(refused, Call("extract", PAGE, "nimble")), "r1").content[0].text)
+    assert all("routing decision was billed" in body["error"]["message"] for body in (rest, mcp)), "REST and MCP"
 
 
 async def test_an_option_with_no_known_price_or_over_the_cap_is_named(rig: Rig, holding: Holding) -> None:

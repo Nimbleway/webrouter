@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
@@ -31,7 +31,7 @@ from web_router_gateway.auth import errors as auth_errors
 from web_router_gateway.errors import error_body
 from web_router_gateway.execution import ExecutionError
 from web_router_gateway.execution import errors as execution_errors
-from web_router_gateway.execution.constants import UNSUPPORTED_ERRORS
+from web_router_gateway.execution.constants import DECISION_BILLED, UNSUPPORTED_ERRORS
 from web_router_gateway.limits import LimitError
 from web_router_gateway.limits import errors as limit_errors
 from web_router_gateway.requests import ClaimError
@@ -134,7 +134,14 @@ UNSERVED = (UnsupportedParameterError, UnsupportedFormatError, *_NOT_CONFIGURED)
 
 
 def failure_of(error: BaseException) -> Failure:
-    """The :class:`Failure` a transport answers ``error`` with."""
+    """The :class:`Failure` a transport answers ``error`` with; a request billed for its routing decision says so."""
+    failure = _failure(error)
+    if DECISION_BILLED not in getattr(error, "__notes__", ()):
+        return failure
+    return replace(failure, message=f"{failure.message}; {DECISION_BILLED}", retry_after=None, retryable=False)
+
+
+def _failure(error: BaseException) -> Failure:
     if isinstance(error, ApiError):
         return Failure(error.code.value, error.message, error.details)
     if isinstance(error, ExecutionError):  # one refused after an attempt was sent is not retryable, whatever its code

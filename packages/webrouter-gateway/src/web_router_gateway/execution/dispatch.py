@@ -5,9 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import Engine
 
@@ -16,13 +16,14 @@ from web_router.routing import AttemptResult, attempt_hooks
 from web_router.routing.attempts import CallRoute, call_route
 from web_router_gateway.auth import Principal
 from web_router_gateway.execution.attempt_holds import AttemptHolds
-from web_router_gateway.execution.constants import LIVE_DATA, MS_PER_SECOND, UNSENT
-from web_router_gateway.execution.errors import ExecutionError
-from web_router_gateway.execution.settlement import Settled, settle_call
+from web_router_gateway.execution.constants import DECISION_BILLED, LIVE_DATA, MS_PER_SECOND, UNSENT
+from web_router_gateway.execution.errors import ExecutionCode, ExecutionError
+from web_router_gateway.execution.settlement import Settled, decided, settle_call, settle_unsent
 from web_router_gateway.requests import ClaimError, NotSent
+from web_router_gateway.routing import deciding
 from web_router_gateway.storage.events.clean import identifier
 
-HTTP_OK, HTTP_BAD_GATEWAY = 200, 502
+HTTP_OK, HTTP_BAD_REQUEST, HTTP_BAD_GATEWAY = 200, 400, 502
 
 log = logging.getLogger(__name__)
 
@@ -62,12 +63,13 @@ class Dispatched:
 class Sent:
     """Whether a call on ``credential_set`` was handed to its router: one never handed over gives its hold back.
 
-    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing.
+    ``refused`` is set instead when a resumed claim's crashed call was billed, so this call sends nothing, or to
+    the refusal of a request every backend refused unsent after its routing decision was billed.
     """
 
     credential_set: str
     started: bool = False
-    refused: ClaimError | None = None
+    refused: ClaimError | WebRouterError | None = None
 
 
 async def dispatch(
@@ -94,16 +96,19 @@ async def dispatch(
     with (
         attempt_hooks(on_result=results.append),
         call_route(CallRoute(before_attempt=holds.before, could_run=holds.could_run)),
+        deciding(holds.decide),
     ):
         try:
             # a run's cost cap is its attempt hold, and its backend bounds its time
             capped = {} if call.method == LIVE_DATA else {"budget": holds.hold.cap, "timeout": call_seconds}
             response = await getattr(router, call.method)(**call.params, provider=call.provider, **capped)
         except WebRouterError as error:
-            if unsent(results):
-                raise NotSent from error  # the caller's request was refused before any backend: the claim is freed
-            if holds.refused is not None and not holds.sent():
-                raise NotSent from holds.refused  # a hold refused before any attempt was held: nothing was sent
+            # every backend refused the request unsent, or a hold was refused before any attempt or decider ran
+            cause = error if unsent(results) else holds.refused if not holds.sent() else None
+            if cause is not None:
+                done = _settled(call, None, results, holds, started)
+                stored = asyncio.to_thread(settle_unsent, engine, principal, request_id, done, holds)
+                return _unsent(Dispatched(None, done), holds, sent, error, cause, await outliving_cancels(stored))
             response = None  # failed, timed out or stopped by a cap or a hold: settled below
         except BaseException:
             await _settle_anyway(engine, principal, request_id, _settled(call, None, results, holds, started), holds)
@@ -142,6 +147,24 @@ def _label(error: str) -> str:
         return "unknown"
 
 
+def _unsent(
+    done: Dispatched, holds: AttemptHolds, sent: Sent, error: WebRouterError, cause: Exception, stored: bool
+) -> tuple[Dispatched, int]:
+    """A call no backend was sent, its holds settled (``stored``), and its claim's status: its refusal, billed.
+
+    Raises:
+        NotSent: no decision was asked, so nothing reached a backend or a decider; the claim is freed.
+        ExecutionError: ``SETTLEMENT_UNAVAILABLE`` for a billed decision not stored, as on a call that ran.
+    """
+    if not decided(holds):
+        raise NotSent from cause
+    if not stored:
+        raise ExecutionError(ExecutionCode.SETTLEMENT_UNAVAILABLE) from error
+    error.add_note(DECISION_BILLED)  # billed: the claim completes, so a retry with its key is not billed again
+    sent.refused = error
+    return done, HTTP_BAD_REQUEST
+
+
 def unsent(results: list[AttemptResult]) -> bool:
     """Whether the call made attempts and each was refused before reaching its backend."""
     return bool(results) and all(result.error in UNSENT for result in results)
@@ -162,3 +185,14 @@ async def _settle_anyway(
         await asyncio.shield(asyncio.to_thread(settle_call, engine, principal, request_id, settled, holds))
     except ExecutionError:
         log.warning("could not settle a call that raised", exc_info=True)
+
+
+async def outliving_cancels(work: Awaitable[Any]) -> Any:
+    """``work``'s result, however many cancels land meanwhile: a call charged by then keeps its answer at a stop."""
+    running = asyncio.ensure_future(work)
+    while not running.done():
+        try:
+            await asyncio.shield(running)
+        except asyncio.CancelledError:
+            cast(asyncio.Task[Any], asyncio.current_task()).uncancel()
+    return running.result()

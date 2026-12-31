@@ -30,7 +30,7 @@ from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.auth.middleware import Message, Receive, Scope, Send
 from web_router_gateway.body import BodyRefused, read_body
 from web_router_gateway.errors import NO_STORE
-from web_router_gateway.execution.pipeline import outliving_cancels
+from web_router_gateway.execution.dispatch import outliving_cancels
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.tools import GatewayTools
 
