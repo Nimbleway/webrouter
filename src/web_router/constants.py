@@ -2206,23 +2206,23 @@ MSG_AUTO_RESEARCH_UNKNOWN_JOB = (
 # --- auto browser -----------------------------------------------------------
 
 AUTO_BROWSER_PREFERRED: tuple[str, ...] = (
+    PROVIDER_ANCHOR,
     PROVIDER_STEEL,
     PROVIDER_BROWSERBASE,
     PROVIDER_HYPERBROWSER,
-    PROVIDER_ANCHOR,
     PROVIDER_KERNEL,
 )
 """Tried in this order, and only those the caller holds a credential for.
 
 Ordered by how little a caller who never named the backend would be surprised
-by it. The order of the first four rests on each vendor's documentation, not on
-live calls: no account was available for any of them. Steel maps both lifetimes
-and keeps a session across a reconnect, as ``local`` does. Browserbase solves
-CAPTCHAs by default, and it and Hyperbrowser end a session when its CDP client
-disconnects -- Hyperbrowser also when its last page closes. Anchor comes after
-them because it runs headful and records every session by default, which nobody
-who asked for "a browser" expects. Kernel joined later, so it comes last and no
-call the others already served moves.
+by it. Anchor and Steel map both lifetimes and keep a session across a
+reconnect, as ``local`` does. Anchor is first because both were checked against
+live sessions, the reconnect on 2026-12-28, as was every option it maps; for
+Steel they rest on its documentation. Browserbase solves CAPTCHAs by default,
+and it and Hyperbrowser end a session when its CDP client disconnects --
+Hyperbrowser also when its last page closes. Running headful and recording by
+default orders none of the four: ``AnchorBrowserProvider`` says why. Kernel
+joined later, so it comes last and no call the others already served moves.
 """
 
 AUTO_BROWSER_KEYLESS: tuple[tuple[str, dict[str, Any]], ...] = ((PROVIDER_LOCAL, {}),)

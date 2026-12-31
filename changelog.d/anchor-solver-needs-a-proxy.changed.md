@@ -1,0 +1,1 @@
+On Anchor, `solve_captchas=True` now needs `proxy_country` or a `profile` beside it. Anchor refuses its CAPTCHA solver with neither, so the call now raises `MissingParameterError` before a session is asked for, where it raised Anchor's HTTP 400. `auto` passes Anchor over for `solve_captchas=True` unless `proxy_country` is set.

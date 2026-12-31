@@ -68,7 +68,7 @@ when there are none.
 CDP URL the caller drives with Playwright, browser-use or Stagehand, and
 released when the block holding it ends. The handle can also drive the page
 itself — `goto`, `snapshot`, `click`, `type`, `press`, `screenshot`, `read` —
-installed by [browser]. Steel, Browserbase, Hyperbrowser, Anchor, Kernel, the keyless
+installed by [browser]. Anchor, Steel, Browserbase, Hyperbrowser, Kernel, the keyless
 `local`, which launches a Chromium on this machine, and `auto`, which tries the
 vendors you hold keys for and then `local`.
 

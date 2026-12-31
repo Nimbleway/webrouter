@@ -41,8 +41,7 @@
     },
     "solve_captchas": {
       "true": {
-        "body": "<removed>",
-        "body.browser.captcha_solver.active": true
+        "refused": "MissingParameterError"
       },
       "false": {
         "body": "<removed>",
@@ -99,9 +98,9 @@
     "https://docs.anchorbrowser.io/api-reference/browser-sessions/end-browser-session"
   ],
   "verified": {
-    "proxy_country": "docs: https://docs.anchorbrowser.io/advanced/proxy",
-    "stealth": "docs: https://docs.anchorbrowser.io/essentials/stealth",
-    "solve_captchas": "docs: https://docs.anchorbrowser.io/api-reference/browser-sessions/start-browser-session",
+    "proxy_country": "live: tests/providers/test_anchor_browser_live.py::test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy_country",
+    "stealth": "live: tests/providers/test_anchor_browser_live.py::test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy_country",
+    "solve_captchas": "live: tests/providers/test_anchor_browser_live.py::test_live_session_reads_back_stealth_and_the_solver_and_exits_from_its_proxy_country",
     "profile": "live: tests/providers/test_anchor_browser.py::test_live_a_login_saved_to_a_profile_is_there_in_the_next_session",
     "persist_profile": "live: tests/providers/test_anchor_browser.py::test_live_a_login_saved_to_a_profile_is_there_in_the_next_session",
     "timeout": "live: tests/providers/test_anchor_browser_live.py::test_live_session_serves_headless_viewport_and_both_timeouts",

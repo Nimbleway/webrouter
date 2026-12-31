@@ -82,6 +82,28 @@ read back, and its page measured 1024x768. A headless page's outer height
 equals its inner height; a headful one's was 87 pixels taller, its window frame.
 """
 
+ANCHOR_SOLVER_PARTNER: frozenset[str] = frozenset({"proxy_country"})
+"""What ``solve_captchas=True`` is missing when it is set with neither a proxy nor a profile.
+
+Anchor's solver needs an active proxy or a browser profile. Seen live on 2026-12-29: with neither, the session
+call answers 400, "CAPTCHA solving requires an active proxy configuration"; with a profile's name and no proxy,
+the session opens. Either is enough, which a ``co_requirements`` row cannot say, since it reads every partner as
+needed. So the provider checks it, and names the proxy: ``auto`` passes no profile on, which makes the proxy the
+partner that fixes a call through it.
+"""
+
+ANCHOR_SOLVER_SERVED_BY: tuple[FieldPath, ...] = (("session", "proxy", "active"), ("browser", "profile", "name"))
+"""Where ``provider_options`` can give the solver what it needs: a proxy the caller configures, their own
+included, or a profile's name. A true value at either counts as the partner, as the two mapped options do."""
+
+MSG_ANCHOR_SOLVER_ALONE = (
+    "It is needed beside solve_captchas=True unless profile is set: Anchor's solver runs with a proxy or a browser "
+    "profile. Set proxy_country or profile, leave solve_captchas unset, or name a vendor that needs neither."
+)
+"""Follows :data:`~web_router.constants.MSG_MISSING_PARAMETERS` when the solver is the one option a request to
+Anchor set without a partner. The shared advice names the proxy alone, which would have a caller pay for proxy
+traffic when a profile is all the solver needs."""
+
 ANCHOR_CONTROL_URL_FIELD = "live_view_url"
 """Anchor's live view, interactive unless the session was opened with ``session.live_view.read_only``."""
 

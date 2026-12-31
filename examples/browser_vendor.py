@@ -1,8 +1,8 @@
 """The same browser session, on a cloud vendor instead of this machine.
 
 `browser_session.py` drives `local`; this runs the same actions through `auto`,
-which opens the session on the first vendor you hold a key for -- Steel,
-Browserbase, Hyperbrowser, Anchor, then Kernel -- and hands back that vendor's own
+which opens the session on the first vendor you hold a key for -- Anchor,
+Steel, Browserbase, Hyperbrowser, then Kernel -- and hands back that vendor's own
 handle. Nothing in the driving code changes, because the page actions run over
 the session's CDP URL through Playwright rather than through any vendor's API.
 

@@ -251,7 +251,7 @@ def test_stealth_off_needs_no_proxy_country(anchor: _Anchor) -> None:
     ("request_fields", "options"),
     [
         ({"stealth": "off"}, {"browser": {"extra_stealth": {"active": True}}}),
-        ({"solve_captchas": True}, {"browser": {"captcha_solver": {"active": False}}}),
+        ({"solve_captchas": True, "profile": "work"}, {"browser": {"captcha_solver": {"active": False}}}),
         ({"proxy_country": "US"}, {"session": {"proxy": {"active": False}}}),
         ({"headless": True}, {"browser": {"headless": {"active": False}}}),
         ({"viewport": {"width": 1024, "height": 768}}, {"browser": {"viewport": {"width": 800}}}),

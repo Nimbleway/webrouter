@@ -98,12 +98,12 @@ def test_the_default_chain_is_the_keyed_backends_in_order_then_local(monkeypatch
             monkeypatch.delenv(env_var, raising=False)
     # Set in the opposite order to the chain, so the order cannot come from the environment.
     monkeypatch.setenv(BROWSER_ENV_BY_PROVIDER[PROVIDER_KERNEL][0], "kernel-key")
-    monkeypatch.setenv(BROWSER_ENV_BY_PROVIDER[PROVIDER_ANCHOR][0], "anchor-key")
     monkeypatch.setenv(BROWSER_ENV_BY_PROVIDER[PROVIDER_STEEL][0], "steel-key")
+    monkeypatch.setenv(BROWSER_ENV_BY_PROVIDER[PROVIDER_ANCHOR][0], "anchor-key")
 
     assert AutoBrowserProvider.default_chain() == (
-        (PROVIDER_STEEL, {}),
         (PROVIDER_ANCHOR, {}),
+        (PROVIDER_STEEL, {}),
         (PROVIDER_KERNEL, {}),
         (PROVIDER_LOCAL, {}),
     )

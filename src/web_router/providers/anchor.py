@@ -15,7 +15,9 @@ https://docs.anchorbrowser.io/advanced/proxy on 2026-09-24, and checked live on
 opens a session with all three and gets past a Cloudflare challenge page; it
 cannot tell whether stealth or the CAPTCHA solver cleared it, and it does not
 check the exit country. ``proxy_country`` was confirmed by a separate session
-that exited from the requested country on 2026-12-10.
+that exited from the requested country on 2026-12-10. Since 2026-12-28 a live
+test in ``tests/providers/test_anchor_browser_live.py`` reads all three back
+from Anchor as sent and finds a German proxy's session exiting from Germany.
 Anchor's docs describe one stealth tier (``extra_stealth``), not two,
 so ``stealth="low"`` and ``stealth="high"`` send the same field; nothing in the
 docs distinguishes a stronger level. The docs say extra stealth is silently
@@ -47,7 +49,10 @@ from web_router.constants_anchor import (
     ANCHOR_SECONDS_PER_MINUTE,
     ANCHOR_SESSION_PATH,
     ANCHOR_SESSION_STATES,
+    ANCHOR_SOLVER_PARTNER,
+    ANCHOR_SOLVER_SERVED_BY,
     ANCHOR_STEALTH,
+    MSG_ANCHOR_SOLVER_ALONE,
 )
 from web_router.constants_anchor_proxy import ANCHOR_PROXY_COUNTRIES
 from web_router.providers._http import HttpBrowserProvider, ReleaseMethod
@@ -58,6 +63,25 @@ from web_router.types import (
     BrowserState,
     StealthLevel,
 )
+
+
+def _serves_solver(request: BrowserRequest) -> bool:
+    """Whether ``request`` gives Anchor's solver a proxy or a profile: as an option, or in ``provider_options``.
+
+    An empty name is no profile, here as in ``provider_options``.
+    """
+    if request.proxy_country or request.profile:
+        return True
+    return any(_holds(request.provider_options, path) for path in ANCHOR_SOLVER_SERVED_BY)
+
+
+def _holds(options: Any, path: tuple[str, ...]) -> bool:
+    """Whether ``options`` has a true value at ``path``; anything on the way that is not a mapping has none."""
+    for key in path:
+        if not isinstance(options, Mapping):
+            return False
+        options = options.get(key)
+    return bool(options)
 
 
 def _minutes(seconds: float) -> int:
@@ -72,6 +96,14 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     Anchor runs a session headful and records it unless told otherwise. Unset
     means unset, so neither is switched off on the caller's behalf: ``headless``
     changes the first, and ``provider_options`` the second.
+
+    Neither default sets Anchor's place in ``auto``: Steel has both, and
+    Browserbase and Hyperbrowser record too. Steel's ``headless`` defaults to
+    ``false`` and its ``recording`` to ``true``; Browserbase's ``recordSession``
+    and Hyperbrowser's ``enableWebRecording`` default to ``true``. Read on
+    2026-12-28 at https://steel.dev/docs/sessions/configuration,
+    https://docs.browserbase.com/reference/api/create-a-session and
+    https://www.hyperbrowser.ai/docs/sessions/parameters.
     """
 
     name: ClassVar[str] = PROVIDER_ANCHOR
@@ -97,7 +129,8 @@ class AnchorBrowserProvider(HttpBrowserProvider):
         }
     )
     """Anchor turns extra stealth off on its own unless the proxy is active; asking for it without a
-    country would silently get none. Saving a profile needs the profile's name."""
+    country would silently get none. Saving a profile needs the profile's name. The CAPTCHA solver needs a
+    proxy or a profile, either one, which :meth:`unmet_requirements` checks."""
 
     base_url: ClassVar[str] = ANCHOR_BASE_URL
     open_path: ClassVar[str] = ANCHOR_OPEN_PATH
@@ -106,6 +139,20 @@ class AnchorBrowserProvider(HttpBrowserProvider):
     release_method: ClassVar[ReleaseMethod] = "DELETE"
     env_api_key: ClassVar[str] = ENV_ANCHOR_API_KEY
     api_key_header: ClassVar[str] = ANCHOR_API_KEY_HEADER
+
+    @classmethod
+    def unmet_requirements(cls, request: BrowserRequest) -> dict[str, frozenset[str]]:
+        unmet = super().unmet_requirements(request)
+        # Anchor answers 400 for its solver with neither a proxy nor a profile, so the call is stopped before it.
+        if request.solve_captchas and not _serves_solver(request):
+            unmet["solve_captchas"] = ANCHOR_SOLVER_PARTNER
+        return unmet
+
+    def _partner_advice(self, request: BrowserRequest, unmet: Mapping[str, frozenset[str]]) -> str:
+        # The shared advice names the proxy alone. A profile serves the solver too, so the error says both.
+        if set(unmet) == {"solve_captchas"}:
+            return MSG_ANCHOR_SOLVER_ALONE
+        return super()._partner_advice(request, unmet)
 
     def _build_payload(self, request: BrowserRequest) -> dict[str, Any]:
         return build_browser_payload(request, ANCHOR_FIELDS, _minutes)
