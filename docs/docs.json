@@ -160,7 +160,7 @@
               "integrations/deepchat",
               "integrations/links/dify",
               "integrations/raycast",
-              "integrations/links/open-webui",
+              "integrations/open-webui",
               "integrations/links/sam",
               "integrations/librechat",
               "integrations/links/whisplay",
@@ -257,6 +257,10 @@
     {
       "source": "/integrations/links/gpt-researcher",
       "destination": "/integrations/gpt-researcher"
+    },
+    {
+      "source": "/integrations/links/open-webui",
+      "destination": "/integrations/open-webui"
     },
     {
       "source": "/install",
