@@ -29,15 +29,15 @@ Use the line for the client you are running in. If a server named
   `codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp`.
   Codex may ask the user to approve network access and this config change;
   that is expected.
-- **Cursor:** add this entry under `"mcpServers"` in `~/.cursor/mcp.json`,
+- **Grok Build (Cursor):** add this entry under `"mcpServers"` in `~/.cursor/mcp.json`,
   creating the file if it does not exist and keeping every server already in
   it:
   `"web-router": {"command": "uvx", "args": ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]}`.
-  If Cursor cannot find `uvx`, put the output of `which uvx` in `"command"`.
+  If the app cannot find `uvx`, put the output of `which uvx` in `"command"`.
 - **Any other agent:** skip this step and use the command line below.
 
-The server's tools load in the user's next session (after a restart, for
-Cursor), so use the command line for the test below.
+The server's tools load in the user's next session, and Grok Build (Cursor)
+needs a restart first, so use the command line for the test below.
 
 ## Step 3: See what is free
 
