@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -18,6 +18,11 @@ from web_router.constants_urls import URL_BRACKETS, URL_PROSE_STOPS, URL_TRAILIN
 
 _URL = re.compile(rf"https?://[^\s<>\"'`{URL_PROSE_STOPS}]+", re.IGNORECASE)
 _SCHEME = re.compile(r"https?://", re.IGNORECASE)
+# What a URL parser or a trim drops around a URL, and the line breaks and tabs one drops inside it.
+_EDGES = "\ufeff" + "".join(char for char in map(chr, range(0x3001)) if char <= " " or char.isspace())
+_BREAKS = r"[\t\r\n]*"
+_AS_URL = re.compile(_BREAKS.join("http") + rf"{_BREAKS}(?:s{_BREAKS})?:{_BREAKS}[\\/]", re.IGNORECASE)
+_LISTED = re.compile(r"\s+|[,;|](?=https?://)", re.IGNORECASE)
 
 
 def _url_end(text: str, start: int = 0) -> int:
@@ -47,6 +52,23 @@ def urls_in(text: str) -> list[str]:
             found.append(url)
             resume = scheme.start() + len(url)
     return found
+
+
+def urls_sent(texts: Iterable[str]) -> list[str]:
+    """The URLs in a call's values. One that starts as a URL is given whole, as its vendor gets it.
+
+    When it holds more than one word or URL, each URL in it is given on its own too.
+    """
+    found: list[str] = []
+    for text in texts:
+        value = text.strip(_EDGES)
+        parts = _LISTED.split(value)
+        whole = _AS_URL.match(value)
+        if whole:
+            found += [value, *(part for part in parts if _SCHEME.match(part))]
+        if not whole or len(parts) > 1:
+            found += [url for part in parts for url in urls_in(part)]
+    return list(dict.fromkeys(found))
 
 
 def host_of(url: str) -> str:

@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from web_router._urls import host_of, urls_in
+from web_router._urls import host_of, urls_in, urls_sent
 
 
 def test_a_url_ending_a_sentence_loses_its_punctuation() -> None:
@@ -96,3 +96,9 @@ def test_a_long_run_of_cut_url_fragments_is_read_in_one_pass() -> None:
 
 def test_a_url_in_another_urls_query_stays_part_of_it() -> None:
     assert urls_in("go to https://a.test/?next=https://b.test/x now") == ["https://a.test/?next=https://b.test/x"]
+
+
+def test_a_long_run_of_line_breaks_is_read_in_one_pass() -> None:
+    started = time.process_time()
+    assert urls_sent(["http" + "\n" * 100_000 + "x"]) == []
+    assert time.process_time() - started < 1  # reading it once for each break takes several seconds
