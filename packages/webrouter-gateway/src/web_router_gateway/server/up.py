@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import logging
 import signal
 import socket
 import sys
@@ -105,16 +106,26 @@ def _listener(app: ASGIApp, config: GatewayConfig) -> _Listener:
     # the Gateway's print through the same handler at the configured level. Applied again for the second listener,
     # the same setup replaces the handler rather than adding one.
     ours = {PACKAGE_LOGGER: {"handlers": ["default"], "level": config.logging.level}}
+    level = config.logging.level.lower()
     settings = uvicorn.Config(
         app,
         log_config={**LOGGING_CONFIG, "loggers": {**LOGGING_CONFIG["loggers"], **ours}},
         lifespan="off",
         proxy_headers=False,
-        log_level=config.logging.level.lower(),
+        log_level="info" if level == "debug" else level,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         timeout_keep_alive=KEEP_ALIVE_SECONDS,
     )
+    for name in ("uvicorn.access", "uvicorn.error"):  # uvicorn logs WebSocket handshakes under the second
+        logging.getLogger(name).addFilter(_without_query)
     return _Listener(settings)
+
+
+def _without_query(record: logging.LogRecord) -> bool:
+    """Cut the query string from what one of uvicorn's log lines names, whatever form the request's target has."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(arg.partition("?")[0] if isinstance(arg, str) else arg for arg in record.args)
+    return True
 
 
 async def _serve(
