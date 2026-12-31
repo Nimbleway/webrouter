@@ -8,6 +8,7 @@ import httpx
 import pytest
 from mcp_types import TextContent
 
+from tests.mcp.conftest import routed
 from tests.mcp.identity_helpers import (
     ALICE,
     KEY,
@@ -50,15 +51,18 @@ PLANNER = Principal("planner", frozenset({MCP_TOOL_WEB_RUN}))
 DATA_API = Principal("data-api", frozenset({MCP_TOOL_CALL_VENDOR}))
 
 
-async def test_web_run_runs_nothing_the_caller_may_not_use(tools: WebRouterTools) -> None:
+async def test_web_run_runs_nothing_the_caller_may_not_use(members: list[str]) -> None:
+    tools = routed()
     arguments = {"prompt": "latest news on solar panels"}
     planned = await call_tool(tools, MCP_TOOL_WEB_RUN, {**arguments, "dry_run": True}, PLANNER)
     ran = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments, PLANNER)
-    everyone = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments)
-
     assert "not_served" in json.loads(planned.content[0].text)
     assert ran.is_error
+    assert members == []
+
+    everyone = await call_tool(tools, MCP_TOOL_WEB_RUN, arguments)
     assert not everyone.is_error
+    assert members == ["first"]
 
 
 def test_the_capabilities_report_names_no_tool_the_caller_may_not_use() -> None:
