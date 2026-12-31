@@ -1,0 +1,1 @@
+`auto` now also recognizes a PDF file's raw bytes when a backend dropped the first object's dictionary and left `<>stream`, and reads the page with the next backend. Before, those bytes came back as the page's text.
