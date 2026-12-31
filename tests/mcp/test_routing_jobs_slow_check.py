@@ -14,7 +14,7 @@ from tests.mcp.routing_job_helpers import as_research_members, researching
 from tests.spend_helpers import Kept
 from tests.test_hooks_jobs_polls import Answers
 from web_router import AsyncWebRouter, hooks_jobs
-from web_router.constants import MCP_RESEARCH_WAIT, MCP_TOOL_BROWSE, MCP_TOOL_RESEARCH
+from web_router.constants import MCP_TOOL_BROWSE, MCP_TOOL_RESEARCH
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers.base import ResearchJob
@@ -51,7 +51,7 @@ def _tools(tool: str, hook: Answers) -> tuple[WebRouterTools, Kept]:
 
 
 def _limit(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
-    assert hooks_jobs.JOB_CHECK_WAIT == MCP_RESEARCH_WAIT
+    assert hooks_jobs.JOB_CHECK_WAIT == 25, "the seconds docs/policy-hooks.mdx names"
     monkeypatch.setattr(hooks_jobs, "JOB_CHECK_WAIT", seconds)
 
 
