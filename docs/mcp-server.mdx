@@ -49,7 +49,7 @@ version (3.9.6) does not satisfy Python>=3.11`, add `--python ">=3.11"` before
 Pick your client:
 
 <Tabs>
-  <Tab title="Claude Code">
+  <Tab title="Claude Code" id="claude-code">
     ```bash
     claude mcp add --scope user web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
@@ -57,7 +57,7 @@ Pick your client:
     `--scope user` makes it available in every project. Leave it out to add it
     to the current project only.
   </Tab>
-  <Tab title="Codex">
+  <Tab title="Codex" id="codex">
     ```bash
     codex mcp add web-router -- uvx --python ">=3.11" --from "webrouter[mcp]" web-router-mcp
     ```
@@ -70,7 +70,7 @@ Pick your client:
     args = ["--python", ">=3.11", "--from", "webrouter[mcp]", "web-router-mcp"]
     ```
   </Tab>
-  <Tab title="Cursor, Claude Desktop and others">
+  <Tab title="Cursor, Claude Desktop and others" id="cursor">
     Add this block, then restart the client. Cursor keeps it in
     `~/.cursor/mcp.json` (or a project's `.cursor/mcp.json`); Claude Desktop in
     `claude_desktop_config.json` (Settings > Developer > Edit Config).

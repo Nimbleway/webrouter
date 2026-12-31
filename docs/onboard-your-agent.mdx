@@ -1,7 +1,7 @@
 ---
 title: "Onboard your agent"
 sidebarTitle: "Onboard your agent"
-description: "Paste one line into Claude Code, Codex, Cursor or any agent with a shell, and it sets WebRouter up by itself."
+description: "Set up web search and page reading in Claude Code, Codex, Grok Build (Cursor), OpenCode, Hermes Agent or any agent with a shell. No API key needed to start."
 icon: "robot"
 ---
 
@@ -9,23 +9,95 @@ WebRouter gives your agent web search and page reading through one interface,
 across 35+ vendors, plus a catalog of 9,700+ API endpoints from 690+ data APIs, called
 with your own keys where needed. Search and page reading work free, with no key.
 
-Fastest path: paste this into your coding agent and it sets WebRouter up by itself.
+Pick your agent:
+
+<Tabs className="wr-agent-tabs">
+  <Tab title="Claude Code" id="claude-code" icon="/logo/agents/claude-code.svg">
+    Paste this into Claude Code:
+
+    ```text
+    Read and follow https://docs.webrouter.net/agents.md
+    ```
+
+    Then start a new session, so the WebRouter tools load.
+
+    [Claude Code setup guide](/mcp-server#claude-code)
+  </Tab>
+  <Tab title="Codex" id="codex" icon="/logo/agents/codex.svg">
+    Paste this into Codex. It may ask you to approve network access and a
+    change to its configuration; both are expected.
+
+    ```text
+    Read and follow https://docs.webrouter.net/agents.md
+    ```
+
+    Then start a new session, so the WebRouter tools load.
+
+    [Codex setup guide](/mcp-server#codex)
+  </Tab>
+  <Tab title="Grok Build (Cursor)" id="cursor" icon="/logo/agents/cursor.svg">
+    The setup is the same in Grok Build and Cursor. Paste this into the agent:
+
+    ```text
+    Read and follow https://docs.webrouter.net/agents.md
+    ```
+
+    Then restart the app, so the WebRouter tools load.
+
+    [Grok Build (Cursor) setup guide](/mcp-server#cursor)
+  </Tab>
+  <Tab title="OpenCode" id="opencode" icon="/logo/agents/opencode.svg">
+    Paste this into OpenCode, from your project's root:
+
+    ```text wrap
+    Read https://docs.webrouter.net/integrations/opencode.md and add WebRouter to this project. If it already has an OpenCode config, merge the entry and keep the rest.
+    ```
+
+    Then restart OpenCode, so the WebRouter tools load.
+
+    [OpenCode setup guide](/integrations/opencode#set-up-a-project)
+  </Tab>
+  <Tab title="Hermes Agent" id="hermes-agent" icon="/logo/integrations/hermes-agent.png">
+    Run this in your terminal. Hermes warns that the source is custom, since the
+    plugin is not in its catalog yet. Answer `y` when it asks whether to prepare
+    the plugin's dependencies:
+
+    ```bash
+    hermes plugins install yogev-nimble/hermes-webrouter --enable
+    ```
+
+    Then select WebRouter in `~/.hermes/config.yaml`, and start a new session:
+
+    ```yaml
+    web:
+      backend: webrouter
+    ```
+
+    [Hermes Agent setup guide](/integrations/hermes-agent#install)
+  </Tab>
+</Tabs>
+
+## Any other agent with a shell
+
+Paste this, and your agent sets WebRouter up by itself:
 
 ```text
 Read and follow https://docs.webrouter.net/agents.md
 ```
 
-In a minute or two, with no account, your agent installs the MCP server, runs
-a free search and page read, and reports which vendor answered, what it cost
-and how long it took. It then suggests a next step. The one prerequisite,
-[uv](https://docs.astral.sh/uv/getting-started/installation/), it installs
-itself if it is missing.
+It takes a minute or two and needs no account. Your agent sets WebRouter up (the
+MCP server in Claude Code, Codex and Grok Build (Cursor), the command line
+elsewhere), then runs a free search and page read. It reports which vendor
+answered, what it cost and how long it took, and suggests a next step. It
+installs [uv](https://docs.astral.sh/uv/getting-started/installation/), the one
+prerequisite, if it is missing.
 
 To read or tweak the steps it follows, see [Agent setup](/agents).
 
 ## What you should see
 
-A short report like this one, followed by the answer and its source:
+An agent that follows `agents.md` ends with a short report like this one, then the
+answer and its source:
 
 | Call | `provider` | `cost_usd` | `cost_source` | `elapsed_s` |
 | --- | --- | --- | --- | --- |
@@ -58,10 +130,16 @@ vendor. If it uses its built-in search instead, give it the
 [Claude Code skill](https://github.com/Nimbleway/webrouter/tree/main/skills/web-router)
 that tells it when to use each tool.
 
+Two agents name the tool differently. In OpenCode it is `webrouter_search`. In
+Hermes Agent, WebRouter serves the built-in `web_search`.
+
 ## Undo it
 
 Removing the server takes one command per client, and touches nothing else in
-your client's configuration: see [Remove it](/mcp-server#remove-it).
+your client's configuration: see [Remove it](/mcp-server#remove-it). In OpenCode,
+remove the `webrouter` entry from the project's config. In Hermes Agent, find the
+plugin's name with `hermes plugins list`, run `hermes plugins remove <name>`, and
+delete `backend: webrouter` from `~/.hermes/config.yaml`.
 
 ## Next steps
 

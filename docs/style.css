@@ -144,3 +144,6 @@ html.dark .wr-int-kind{color:#a7b59a}
 .wr-int-example{position:relative}
 .wr-int-example>a:first-child{position:relative;z-index:1}
 .wr-int-example .wr-int-name::after{content:"";position:absolute;inset:0;border-radius:.875rem}
+
+/* Onboarding page: five agent tabs do not fit a laptop or phone width. Wrap them, so none hides behind a scroll. */
+.wr-agent-tabs{flex-wrap:wrap}
