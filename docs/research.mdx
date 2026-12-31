@@ -73,6 +73,9 @@ Parallel and Perplexity both *require* an effort (Perplexity calls it a preset),
 so leaving it unset sends `medium` rather than omitting the field, the same deliberate exception to
 "unset means unset" that `extract` makes for `format`, and for the same reason:
 the alternative is a value that depends on a vendor default nobody declared.
+Nimble gets `medium` too, so a run's price is known before it starts: $0.10, and
+1 to 3 minutes by Nimble's docs. Its own default is `high`, $0.50 and 5 to 15 minutes:
+set `effort="high"` for it, with a longer `timeout` or `submit_research()`.
 
 ## Not waiting for it
 
@@ -141,8 +144,9 @@ field. `None` means the backend tied that source to no part of the answer: a
 page it consulted, or one it cites without saying where.
 
 `Citation.snippet` is the passage the backend quoted from the page, and is empty
-when it quoted none. Nimble quotes excerpts only from a run with trust; a run
-without it (the default) cites inline as `[1]` and ends its prose with its own
+when it quoted none. Nimble quotes excerpts only from a run with trust, which
+WebRouter asks for. `vendor_options={"trust_mode": "no_trust"}` turns it off: that
+run cites inline as `[1]` and ends its prose with its own
 `Source index:` list, one `[N] title -- URL` line per source. That list stays in
 `answer` as written; it is read so that each source the prose cites carries its
 marker in `field`, and the paragraphs or list items that cite it in

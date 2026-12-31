@@ -5,7 +5,7 @@ Apart from :mod:`web_router.providers.nimble` so that file stops growing.
 A run with trust attributes each claim -- a path into the structured answer,
 or the callout marker in the prose -- and quotes its sources' excerpts, which
 become :attr:`~web_router.Citation.field` and ``snippet``. A run without trust
-(``trust: null``, the default) attributes nothing in its payload: its prose
+(``trust: null``) attributes nothing in its payload: its prose
 cites inline as ``[2]`` and ends with its own list, ``Source index:``, one
 ``[N] title -- URL`` line per source. That list is read here, so a source the
 prose cites carries its marker in ``field``, and the paragraphs and list items

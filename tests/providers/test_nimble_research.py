@@ -13,7 +13,6 @@ import pytest
 
 from tests.providers._nimble_research_stub import AGENT_ID, RUN_ID, research_run, stub_client
 from web_router.constants import (
-    NIMBLE_RESEARCH_AGENT_NAMES,
     NIMBLE_RESEARCH_SOURCE_GROUP,
     NIMBLE_RESEARCH_USE_CASE_ENRICHMENT,
     NIMBLE_RESEARCH_USE_CASE_RESEARCH,
@@ -97,22 +96,45 @@ def provider(monkeypatch: pytest.MonkeyPatch) -> NimbleResearchProvider:
 # -- What gets sent ----------------------------------------------------------
 
 
-def test_a_bare_question_is_a_research_run_against_the_research_agent(provider: NimbleResearchProvider) -> None:
+def test_a_bare_question_is_a_research_run_that_names_its_level_and_trust(provider: NimbleResearchProvider) -> None:
     assert provider._build_payload(ResearchRequest(query="who founded it")) == {
         "input": "who founded it",
         "use_case": NIMBLE_RESEARCH_USE_CASE_RESEARCH,
-        "agent_name": NIMBLE_RESEARCH_AGENT_NAMES[NIMBLE_RESEARCH_USE_CASE_RESEARCH],
+        "effort": "medium",
+        "trust_mode": "full_trust",
     }
 
 
-def test_records_turn_the_run_into_an_enrichment_under_its_own_agent(provider: NimbleResearchProvider) -> None:
-    """Nimble refuses a run whose use case disagrees with the agent it names, so the two move together."""
+@pytest.mark.parametrize(
+    ("options", "also_sent"),
+    [
+        ({}, set()),
+        ({"output_schema": SCHEMA}, {"output_schema"}),
+        ({"output_schema": SCHEMA, "records": [{"name": "n"}]}, {"output_schema", "input_data"}),
+    ],
+    ids=["prose", "schema", "enrichment"],
+)
+def test_a_second_call_sends_its_own_question_and_options_and_nothing_else(
+    provider: NimbleResearchProvider, options: dict[str, Any], also_sent: set[str]
+) -> None:
+    """Each run gets an agent of its own, so the exact fields are listed: no name or id may join them unseen."""
+    client = stub_client(provider, started=research_run("queued"), result=None)
+
+    provider.submit(ResearchRequest(query="first", **options))
+    provider.submit(ResearchRequest(query="second", **options))
+
+    first, second = client.agents.calls
+    assert set(second) == {"input", "use_case", "effort", "trust_mode"} | also_sent
+    assert {**first, "input": "second"} == second
+
+
+def test_records_turn_the_run_into_an_enrichment(provider: NimbleResearchProvider) -> None:
     records = [{"name": "Nimbleway"}]
     payload = provider._build_payload(ResearchRequest(query="fill these in", records=records, output_schema=SCHEMA))
 
     assert payload["input_data"] == records
     assert payload["use_case"] == NIMBLE_RESEARCH_USE_CASE_ENRICHMENT
-    assert payload["agent_name"] == NIMBLE_RESEARCH_AGENT_NAMES[NIMBLE_RESEARCH_USE_CASE_ENRICHMENT]
+    assert payload["effort"] == "medium", "Nimble refuses an enrichment at low"
 
 
 def test_an_enrichment_sends_the_row_schema_as_the_table_nimble_takes(provider: NimbleResearchProvider) -> None:
@@ -151,6 +173,10 @@ def test_a_question_keeps_its_schema_as_it_is(provider: NimbleResearchProvider) 
     assert provider._build_payload(ResearchRequest(query="q", output_schema=SCHEMA))["output_schema"] == SCHEMA
 
 
+def test_a_question_with_a_schema_names_the_same_level_as_a_bare_one(provider: NimbleResearchProvider) -> None:
+    assert provider._build_payload(ResearchRequest(query="q", output_schema=SCHEMA))["effort"] == "medium"
+
+
 def test_records_without_a_schema_are_refused_before_a_run_is_billed(provider: NimbleResearchProvider) -> None:
     with pytest.raises(MissingParameterError, match="output_schema"):
         provider.validate(ResearchRequest(query="q", records=[{"name": "n"}]))
@@ -163,12 +189,6 @@ def test_an_enrichment_at_low_effort_is_refused_before_a_run_is_billed(provider:
     provider.validate(request.model_copy(update={"effort": "medium"}))
 
 
-def test_the_two_use_cases_do_not_share_an_agent(provider: NimbleResearchProvider) -> None:
-    research = provider._build_payload(ResearchRequest(query="q"))
-    enrichment = provider._build_payload(ResearchRequest(query="q", records=[{"name": "n"}]))
-    assert research["agent_name"] != enrichment["agent_name"]
-
-
 @pytest.mark.parametrize(
     ("effort", "expected"), [("low", "low"), ("medium", "medium"), ("high", "high"), ("max", "x-high")]
 )
@@ -179,7 +199,7 @@ def test_effort_maps_onto_nimbles_own_tiers(provider: NimbleResearchProvider, ef
 
 def test_an_unset_option_is_never_sent(provider: NimbleResearchProvider) -> None:
     payload = provider._build_payload(ResearchRequest(query="q"))
-    assert not {"effort", "output_schema", "input_data", "sources"} & set(payload)
+    assert not {"output_schema", "input_data", "sources"} & set(payload)
 
 
 def test_only_the_half_of_the_source_guidance_that_was_set_is_sent(provider: NimbleResearchProvider) -> None:
@@ -199,6 +219,12 @@ def test_both_domain_filters_become_allow_and_block_groups(provider: NimbleResea
 def test_provider_options_pass_through(provider: NimbleResearchProvider) -> None:
     payload = provider._build_payload(ResearchRequest(query="q", provider_options={"skill": "deep-dive"}))
     assert payload["skill"] == "deep-dive"
+
+
+def test_provider_options_still_name_an_agent_and_turn_trust_off(provider: NimbleResearchProvider) -> None:
+    chosen = {"agent_name": "my-agent", "trust_mode": "no_trust"}
+    payload = provider._build_payload(ResearchRequest(query="q", provider_options=chosen))
+    assert payload.items() >= chosen.items()
 
 
 # -- What comes back ---------------------------------------------------------

@@ -31,12 +31,11 @@ def test_research_without_effort_is_priced_at_the_effort_the_budget_maps(keys: p
     assert one(unbudgeted, "research:parallel").est_cost_usd == 0.025, "no cap: the default, as the call runs"
 
 
-def test_research_with_an_unknown_default_price_is_kept_at_a_priced_effort_the_budget_maps(
+def test_a_nimble_research_candidate_is_priced_at_its_default_and_at_the_effort_the_budget_maps(
     keys: pytest.MonkeyPatch,
 ) -> None:
     set_keys(keys, "nimble")
-    assert estimate("nimble", "research") is None  # priced only per effort
-    assert one(build_candidates(WebRouter(), REQUEST), "research:nimble").est_cost_usd is None
+    assert one(build_candidates(WebRouter(), REQUEST), "research:nimble").est_cost_usd == 0.1  # its default, medium
     cap = Budget(max_cost_usd=10.0)
     mapped = map_effort("nimble", cap).effort
     found = build_candidates(WebRouter(), REQUEST, budget=cap)

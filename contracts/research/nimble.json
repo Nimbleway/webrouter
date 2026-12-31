@@ -10,8 +10,9 @@
   ],
   "keyless": null,
   "always_sent": {
-    "body.agent_name": "web-router-research",
+    "body.effort": "medium",
     "body.input": "probe query",
+    "body.trust_mode": "full_trust",
     "body.use_case": "research"
   },
   "options": {
@@ -23,7 +24,6 @@
     },
     "records": {
       "sample": {
-        "body.agent_name": "web-router-enrichment",
         "body.input_data": [
           {
             "name": "Example"
@@ -41,7 +41,7 @@
         "body.effort": "low"
       },
       "medium": {
-        "body.effort": "medium"
+        "unchanged": "no wire change"
       },
       "high": {
         "body.effort": "high"

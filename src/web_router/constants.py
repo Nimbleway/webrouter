@@ -1941,13 +1941,10 @@ NIMBLE_RESEARCH_USE_CASE_RESEARCH = "research"
 NIMBLE_RESEARCH_USE_CASE_ENRICHMENT = "enrichment"
 
 NIMBLE_RESEARCH_AGENT_NAMES: dict[str, str] = {
-    # A run that names no agent creates one, so every call would leave a new
-    # agent behind. Naming a stable one per use case reuses it instead -- and it
-    # has to be per use case, because Nimble rejects a run whose use_case
-    # differs from the one its agent was created with.
     NIMBLE_RESEARCH_USE_CASE_RESEARCH: "web-router-research",
     NIMBLE_RESEARCH_USE_CASE_ENRICHMENT: "web-router-enrichment",
 }
+"""Unused, and kept because it shipped in 0.20.0: each run now gets an agent of its own."""
 
 JSON_SCHEMA_DEFINITIONS = ("$defs", "definitions")
 """Where a JSON Schema keeps the shared definitions its ``$ref``s resolve against, at the document root."""
