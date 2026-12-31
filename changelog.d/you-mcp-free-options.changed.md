@@ -1,0 +1,1 @@
+Keyless You.com search (`you-mcp`) sends `exclude_domains` as `-site:` in the query, because You.com's new free endpoint ignores it as an option. So a `query` in `vendor_options` replaces the exclusions too. Refused before the call: an excluded domain that is not a plain host name, such as a URL, and a query past 400 characters or 50 words with its exclusions.

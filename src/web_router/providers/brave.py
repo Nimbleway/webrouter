@@ -39,11 +39,10 @@ from web_router.constants_brave import (
 )
 from web_router.constants_mode_parts import BRAVE_FLAGS
 from web_router.constants_search import MSG_SITE_DOMAINS
-from web_router.exceptions import ProviderError
 from web_router.providers._http import HttpSearchProvider
 from web_router.providers._language import language_tag, off_the_lists
 from web_router.providers._safe_search import safe_search_fields
-from web_router.providers._search_text import lite_body, site_operators, unsited_domains
+from web_router.providers._search_text import check_query_size, lite_body, site_operators, unsited_domains
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.brave_answer import BraveAnswerProvider as BraveAnswerProvider
 from web_router.providers.brave_answer import refused_token_kind
@@ -91,14 +90,13 @@ class BraveProvider(HttpSearchProvider):
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
         query = self._query(request)
-        words = len(query.split())
-        if len(query) > BRAVE_QUERY_MAX_CHARS or words > BRAVE_QUERY_MAX_WORDS:
-            raise ProviderError(
-                self.name,
-                MSG_BRAVE_QUERY_TOO_LONG.format(
-                    chars=BRAVE_QUERY_MAX_CHARS, words=BRAVE_QUERY_MAX_WORDS, length=len(query), count=words
-                ),
-            )
+        check_query_size(
+            self.name,
+            query,
+            chars=BRAVE_QUERY_MAX_CHARS,
+            words=BRAVE_QUERY_MAX_WORDS,
+            message=MSG_BRAVE_QUERY_TOO_LONG,
+        )
         language = language_tag(request.locale) if request.locale else None
         return build_payload(
             request,

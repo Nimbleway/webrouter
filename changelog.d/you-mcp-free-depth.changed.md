@@ -1,0 +1,1 @@
+Keyless You.com search (`you-mcp`) now refuses `search_depth="fast"` and `"deep"` with `UnsupportedParameterError`, because You.com's new free endpoint returns only snippets. Leave `search_depth` unset, use `lite`, or name another vendor, such as `exa-mcp`, which serves every depth with no key. `auto` moves on to a vendor that serves the depth.

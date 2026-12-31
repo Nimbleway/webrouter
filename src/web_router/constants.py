@@ -499,21 +499,14 @@ MSG_TAVILY_TOO_LITTLE_TIME = (
 # search payload it returns is the same shape, which is why YouMcpProvider reuses YouProvider's normalization.
 
 YOU_MCP_BASE_URL = "https://api.you.com"
-YOU_MCP_SEARCH_PATH = "/mcp?profile=free"
-"""``profile=free`` is the anonymous tier. Verified live: no key, no handshake."""
+YOU_MCP_SEARCH_PATH = "/mcp/free"
+"""The anonymous tier. Verified live: no key, no handshake."""
 
 YOU_MCP_SEARCH_TOOL = "you-search"
 
-YOU_MCP_EXTRACTION_BY_DEPTH: dict[SearchDepth, str] = {
-    # The MCP tool takes extraction as a bare enum, where the REST API takes an
-    # object -- sending REST's {"extraction_mode": ...} here is rejected as
-    # 'expected one of "none"|"highlights"|"full_page"'. `lite` must say "none"
-    # rather than stay silent, because this endpoint extracts highlights by
-    # default and would otherwise return a full excerpt for the cheapest depth.
-    "lite": "none",
-    "fast": "highlights",
-    "deep": "full_page",
-}
+YOU_MCP_EXTRACTION_BY_DEPTH: dict[SearchDepth, str] = {"lite": "none", "fast": "highlights", "deep": "full_page"}
+"""Deprecated and unused, importable for one more release: the free endpoint ignores ``extraction``."""
+
 MCP_JSONRPC_VERSION = "2.0"
 MCP_ACCEPT = "application/json, text/event-stream"
 """Streamable HTTP lets a server answer either way; Exa and You.com stream, Parallel replies in plain JSON."""

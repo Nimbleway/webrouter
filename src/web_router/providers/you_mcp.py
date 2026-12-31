@@ -2,7 +2,7 @@
 
 This is a different service from :mod:`web_router.providers.you`, not a mode of
 it: the REST search API at ``ydc-index.io`` is paid and returns 402 without a
-key, while ``api.you.com/mcp?profile=free`` is open. The transport differs too
+key, while ``api.you.com/mcp/free`` is open. The transport differs too
 -- JSON-RPC wrapped in server-sent events rather than a plain JSON body, carried
 by :class:`~web_router.providers._mcp.McpSearchMixin`.
 
@@ -24,42 +24,50 @@ from web_router.constants import (
     MSG_MCP_NO_RESULT,
     PROVIDER_YOU_MCP,
     YOU_MCP_BASE_URL,
-    YOU_MCP_EXTRACTION_BY_DEPTH,
     YOU_MCP_SEARCH_PATH,
     YOU_MCP_SEARCH_TOOL,
 )
 from web_router.constants_you import (
+    MSG_YOU_MCP_OPTIONS,
+    MSG_YOU_MCP_QUERY_TOO_LONG,
     MSG_YOU_MCP_SITE_HOST,
     YOU_FRESHNESS_FIELD,
+    YOU_MCP_ARGUMENTS,
     YOU_MCP_COUNTRY,
     YOU_MCP_LANGUAGE,
     YOU_MCP_PARAM_NAMES,
+    YOU_MCP_QUERY_MAX_CHARS,
+    YOU_MCP_QUERY_MAX_WORDS,
+    YOU_MCP_UNCOUNTED,
     YOU_RECENCY,
 )
 from web_router.exceptions import ProviderError
 from web_router.providers._language import language_tag
 from web_router.providers._mcp import McpSearchMixin
-from web_router.providers._search_text import site_operators, unsited_domains
+from web_router.providers._search_text import DOMAIN_LISTS, check_query_size, site_operators, unsited_domains
 from web_router.providers._utils import build_payload, mapped
 from web_router.providers.you import YouProvider
-from web_router.types import SearchRequest
+from web_router.types import SearchDepth, SearchRequest
 
 
 class YouMcpProvider(McpSearchMixin, YouProvider):
     """Routes searches to You.com's anonymous MCP endpoint.
 
-    It maps what the REST provider maps and refuses the same values: ``country``,
-    ``locale`` and ``include_domains`` travel in the query as ``loc:``, ``lang:``
-    and ``site:``, which the tool takes out and applies, and the rest are its
-    arguments.
+    It maps what the REST provider maps: ``country``, ``locale``, ``include_domains``
+    and ``exclude_domains`` travel in the query as ``loc:``, ``lang:``, ``site:``
+    and ``-site:``, and ``max_results`` and ``recency`` are the tool's arguments. It refuses what the REST
+    provider refuses, and every ``search_depth`` but ``lite``, a domain that is not
+    a host name, a query past You.com's limit, and a ``provider_options`` key the tool ignores.
     """
 
     name: ClassVar[str] = PROVIDER_YOU_MCP
     mcp_tool: ClassVar[str] = YOU_MCP_SEARCH_TOOL
-    # include_domains travels as site:, so its refusal names that; exclude's, inherited, covers a path and both lists.
+    # Snippets alone, cut to one for lite: this endpoint extracts no highlights and no pages.
+    depth_levels: ClassVar[frozenset[SearchDepth]] = frozenset({"lite"})
     refusal_reasons: ClassVar[dict[str, str]] = {
         **YouProvider.refusal_reasons,
-        "include_domains": MSG_YOU_MCP_SITE_HOST,
+        **dict.fromkeys(DOMAIN_LISTS, MSG_YOU_MCP_SITE_HOST),
+        "provider_options": MSG_YOU_MCP_OPTIONS,
     }
 
     base_url: ClassVar[str] = YOU_MCP_BASE_URL
@@ -68,18 +76,33 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @classmethod
     def refused_options(cls, request: SearchRequest) -> dict[str, Any]:
-        """The REST API's refusals, and an ``include_domains`` that cannot go in as ``site:``."""
-        return {**super().refused_options(request), **unsited_domains(request, ("include_domains",))}
+        """The REST API's refusals, and a domain that cannot go into the query as ``site:`` or ``-site:``."""
+        return {**super().refused_options(request), **unsited_domains(request)}
+
+    @classmethod
+    def refused_values(cls, request: SearchRequest) -> dict[str, Any]:
+        """The shared refusals, and each ``provider_options`` key the free endpoint would ignore."""
+        ignored = sorted(request.provider_options.keys() - YOU_MCP_ARGUMENTS)
+        return {**super().refused_values(request), **({"provider_options": ignored} if ignored else {})}
 
     def _build_payload(self, request: SearchRequest) -> dict[str, Any]:
-        extraction = mapped(YOU_MCP_EXTRACTION_BY_DEPTH, request.search_depth)
-        return build_payload(
+        payload = build_payload(
             request,
             YOU_MCP_PARAM_NAMES,
             query=self._query(request),
-            extraction=extraction,
             **{YOU_FRESHNESS_FIELD: mapped(YOU_RECENCY, request.recency)},
         )
+        # Measured on the payload, since provider_options may have replaced the query.
+        # You.com strips its operators and counts a run of whitespace as one space, but a quoted phrase as written.
+        counted = YOU_MCP_UNCOUNTED.sub(lambda match: match[1] or " ", str(payload["query"])).strip()
+        check_query_size(
+            self.name,
+            counted,
+            chars=YOU_MCP_QUERY_MAX_CHARS,
+            words=YOU_MCP_QUERY_MAX_WORDS,
+            message=MSG_YOU_MCP_QUERY_TOO_LONG,
+        )
+        return payload
 
     def _unwrap(self, text: str, result: dict[str, Any]) -> dict[str, Any]:
         # A search with no hits answers the JSON object and then a plain-text
@@ -95,7 +118,7 @@ class YouMcpProvider(McpSearchMixin, YouProvider):
 
     @staticmethod
     def _query(request: SearchRequest) -> str:
-        operators = site_operators(request.include_domains, joiner=" ")
+        operators = site_operators(request.include_domains, request.exclude_domains, joiner=" ")
         if request.locale and (language := language_tag(request.locale)):
             operators.append(YOU_MCP_LANGUAGE.format(language=language))
         if request.country:

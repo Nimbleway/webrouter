@@ -158,26 +158,58 @@ MSG_YOU_SEARCH_DOMAINS = (
     f" {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains or {YOU_DOMAIN_LIMITS['exclude_domains']:,}"
     " exclude_domains."
 )
-"""Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit; ``you-mcp`` too."""
+"""Why ``you`` refuses a domain with a path, both domain lists at once, or a list past its limit."""
 
-# The MCP tool `you-search` (tools/list on api.you.com/mcp?profile=free, and
-# keyless calls on 2026-11-09): it has no country, language or include_domains
-# argument; it reads them from `loc:`, `lang:` and `site:` in the query, strips
-# them (metadata.query came back without them), and several `site:` keep each
-# site. An inline site: cannot be combined with its exclude_domains argument.
+# The MCP tool `you-search` (tools/list on api.you.com/mcp/free, and keyless calls
+# on 2026-12-23) takes `query`, `count` and `freshness` alone, and ignores any other
+# argument in silence, as it does the documented `_meta` and X-Search-Exclude-Domains
+# overrides for `exclude_domains`.
+# It reads `loc:`, `lang:` and `site:` in the query and strips them (metadata.query
+# came back without them), and several `site:` keep each site. `-site:` stays in the
+# query and is applied: seven queries excluding 1 to 25 sites returned none of them.
+# A trailing slash on either is the host it follows.
 
 # Checked keyless on 2026-11-20: a site: with a path keeps the host and drops the
-# path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of
-# 10), and exclude_domains=["github.com/python"] dropped every github.com result.
+# path (site:github.com/python returned 0 of 10 results under /python, Exa 10 of 10).
+# On 2026-12-23 a -site: with a path was applied for one path and ignored for another:
+# "coffee" lost en.wikipedia.org/wiki/Coffee to -site:en.wikipedia.org/wiki, and kept
+# it with -site:en.wikipedia.org/wiki/Coffee.
 
 MSG_YOU_MCP_SITE_HOST = (
-    "include_domains goes into the query as site:, which You.com matches on the host alone and not on a path,"
-    " so each must be a host name with no path (github.com, not github.com/python), and at most"
-    f" {YOU_DOMAIN_LIMITS['include_domains']:,} of them."
+    "A domain filter goes into the query as site: or -site:, where You.com does not reliably apply a path, so"
+    " each must be a host name with no path (github.com, not github.com/python). you-mcp takes one of"
+    f" the two lists per call: at most {YOU_DOMAIN_LIMITS['include_domains']:,} include_domains,"
+    " or as many exclude_domains as fit its query limit."
 )
-"""Why ``you-mcp`` refuses an ``include_domains`` value with a path, one that is not a host name, or too many."""
+"""Why ``you-mcp`` refuses a domain that has a path or is not a host name, both lists at once, or too many."""
 
-YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count", "exclude_domains": "exclude_domains"}
+YOU_MCP_QUERY_MAX_CHARS = 400
+YOU_MCP_QUERY_MAX_WORDS = 50
+"""The longest query ``you-search`` takes; a longer one is an error naming the limit. Checked keyless on 2026-12-24:
+it counts characters, not UTF-16 units (400 emoji answered, 401 did not), and each ``-site:`` with them."""
+
+YOU_MCP_UNCOUNTED = re.compile(r'("[^"]*(?:"|\Z))|(?:(?<!\S)(?:site|lang|loc):\S*|\s)+', re.IGNORECASE)
+"""A quoted phrase, in group 1, or what ``you-search`` counts as one space: whitespace and the operators it strips.
+
+A phrase, an unclosed one running to the end, counts with its operators and each space between its words (spaces checked
+keyless on 2026-12-30). So does any operator form it does not strip: ``-site:``, ``+site:`` and ``(site:``."""
+
+YOU_MCP_ARGUMENTS = frozenset({"query", "count", YOU_FRESHNESS_FIELD})
+"""Every argument ``you-search`` takes on the free endpoint, so the only ``provider_options`` that reach it."""
+
+MSG_YOU_MCP_OPTIONS = (
+    "You.com's free endpoint reads only " + ", ".join(sorted(YOU_MCP_ARGUMENTS)) + " in vendor_options, and ignores"
+    " anything else without saying so. Drop it, or name a vendor that takes it."
+)
+"""Why ``you-mcp`` refuses a ``provider_options`` key the free endpoint would drop, such as ``safesearch``."""
+
+MSG_YOU_MCP_QUERY_TOO_LONG = (
+    "You.com's keyless search takes a query of at most {chars} characters and {words} words, and this one would be"
+    " {length} characters and {count} words, any -site: in it counted. Shorten the query, exclude"
+    " fewer domains, or use another vendor."
+)
+
+YOU_MCP_PARAM_NAMES: dict[str, str] = {"max_results": "count"}
 """Normalized parameter -> argument of ``you-search``; the other filters go into the query, below."""
 
 YOU_MCP_LANGUAGE = "lang:{language}"

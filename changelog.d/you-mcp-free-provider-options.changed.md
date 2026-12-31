@@ -1,0 +1,1 @@
+Keyless You.com search (`you-mcp`) takes only `query`, `count` and `freshness` in `vendor_options`. Any other key, such as `safesearch` or `offset`, raises `UnsupportedParameterError` before the call, because You.com's new free endpoint would ignore it without saying so. `auto` passes `you-mcp` over for it.

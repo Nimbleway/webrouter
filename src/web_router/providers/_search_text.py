@@ -1,5 +1,5 @@
-"""What search providers share on text: a body cut to a snippet, a result read from named fields, and domain filters
-as ``site:`` operators."""
+"""What search providers share on text: a body cut to a snippet, a result read from named fields, domain filters
+as ``site:`` operators, and a query's size limit."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from web_router.constants_search import EXCLUDE_SITE_OPERATOR, MSG_NOT_A_DOMAIN, SITE_DOMAIN_PATTERN, SITE_OPERATOR
+from web_router.exceptions import ProviderError
 from web_router.snippet import as_snippet as as_snippet
 from web_router.types import SearchDepth, SearchRequest, SearchResult
 from web_router.types_answer import AnswerRequest
+from web_router.types_errors import ERROR_KIND_BAD_REQUEST
 
 DOMAIN_LISTS = ("include_domains", "exclude_domains")
 """The two domain filters a search or an answer request carries."""
@@ -76,6 +78,19 @@ def site_operators(
     return [*included, *(exclude_format.format(domain=domain) for domain in exclude or ())]
 
 
+def check_query_size(provider: str, query: str, *, chars: int, words: int, message: str) -> None:
+    """Refuse a ``query`` past ``provider``'s limits before it is sent; ``query`` is the text the vendor counts.
+
+    Raises:
+        ProviderError: of kind ``bad_request``, since the same query is refused every time. ``message`` is
+            formatted with ``chars``, ``words``, and the query's own ``length`` and ``count`` of words.
+    """
+    length, count = len(query), len(query.split())
+    if length > chars or count > words:
+        text = message.format(chars=chars, words=words, length=length, count=count)
+        raise ProviderError(provider, text, kind=ERROR_KIND_BAD_REQUEST)
+
+
 def refused_domains(
     request: SearchRequest | AnswerRequest,
     *,
@@ -97,7 +112,7 @@ def refused_domains(
     return refused | over
 
 
-def unsited_domains(request: SearchRequest, names: Sequence[str] = DOMAIN_LISTS) -> dict[str, list[str]]:
-    """Each of ``names`` holding a value :func:`site_operators` would refuse, for a ``refused_options`` to report."""
-    lists = {name: getattr(request, name) or [] for name in names}
+def unsited_domains(request: SearchRequest) -> dict[str, list[str]]:
+    """Each domain list holding a value :func:`site_operators` would refuse, for a ``refused_options`` to report."""
+    lists = {name: getattr(request, name) or [] for name in DOMAIN_LISTS}
     return {name: domains for name, domains in lists.items() if not all(map(_SITE_DOMAIN.fullmatch, domains))}
