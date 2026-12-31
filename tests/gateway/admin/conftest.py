@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 import yaml
+from sqlalchemy import Engine
 from tests.gateway.auth.conftest import bearer, cache, clock, data_auth, engine, postgres_database, target
 from tests.gateway.storage.conftest import Target
 
+from web_router_gateway.admin import members, teams
 from web_router_gateway.cli import main
 from web_router_gateway.storage import Store, open_store
 
@@ -63,3 +65,12 @@ def cli(target: Target, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys:
     run = Cli(target, tmp_path, monkeypatch, capsys)
     assert run("migrate")[0] == 0
     return run
+
+
+@pytest.fixture
+def kid(engine: Engine) -> str:
+    """The credential of ``ana`` of team ``growth``, which allows one key."""
+    teams.create_team(engine, "growth", ())
+    teams.add_member(engine, "growth", "ana", ())
+    _, shown = members.issue(engine, "growth", "ana", period="day", limit_usd="1", max_keys=1)
+    return str(shown["kid"])

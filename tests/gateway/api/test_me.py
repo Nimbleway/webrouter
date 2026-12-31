@@ -47,7 +47,10 @@ async def test_a_key_reads_its_own_identity_and_spend(rig: Rig, vendor: FakeVend
     async with rig.client(rig.app(OWN_TEAM), token) as client:
         assert (await client.post("/v1/search", json=SEARCH)).status_code == 200
     body = await _me(rig, token)
-    assert body["key"] == {"kid": kid, "name": "ci-bot", "team": "default", "owner": "data-team"}
+    named = {"kid": kid, "name": "ci-bot", "team": "default", "owner": "data-team", "service_account": None}
+    assert body["key"] == named
+    bot = create_key(rig.engine, "nightly", service_account="ci").token
+    assert (await _me(rig, bot))["key"]["service_account"] == "ci"
     assert body["budgets"] == [budget_view(one) for one in budgets.read_usage(rig.engine, kid)]
     assert body["budgets"][0]["spent_micros"] == 1000 and body["budgets"][0]["remaining_micros"] == 999_000
 

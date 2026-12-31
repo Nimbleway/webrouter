@@ -1,6 +1,6 @@
-"""The admin REST routes for teams, their members and their service accounts, under ``/admin/v1/teams``.
+"""The admin REST routes for teams, their members, member credentials and service accounts, under ``/admin/v1/teams``.
 
-Each route calls the same operation the CLI runs, so both refuse and answer alike.
+A team or member route calls the same operation the CLI runs, so both refuse and answer alike.
 """
 
 from __future__ import annotations
@@ -14,13 +14,17 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from web_router_gateway.admin import service_accounts, teams
-from web_router_gateway.admin.bodies import as_text, only, read_body, storable
+from web_router_gateway.admin import members, service_accounts, teams
+from web_router_gateway.admin.bodies import as_amount, as_text, as_whole, invalid, only, read_body, storable
 from web_router_gateway.audit.routes import perform_for
+from web_router_gateway.errors import NO_STORE_HEADERS
 
 ADMIN_V1 = "/admin/v1"
 TEAMS = f"{ADMIN_V1}/teams"
 ACCOUNTS = TEAMS + "/{team}/service-accounts"
+CREDENTIAL = TEAMS + "/{team}/member-credentials/{member:path}"
+CREDENTIAL_FIELDS = frozenset({"budget", "max_keys", "expires_in_days"})
+CREDENTIAL_BUDGET_FIELDS = frozenset({"period", "limit_usd"})
 Endpoint = Callable[[Request], Awaitable[Response]]
 
 
@@ -53,6 +57,8 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
         Route(TEAMS + "/{team}", run(teams.read_team), methods=["GET"]),
         Route(TEAMS + "/{team}", run(teams.delete_team, action="team.delete"), methods=["DELETE"]),
         Route(TEAMS + "/{team}/members", run(teams.add_member, "member", action="member.add"), methods=["POST"]),
+        Route(CREDENTIAL, _issue_route(engine, locked), methods=["POST"]),
+        Route(CREDENTIAL, run(members.revoke, action="member_credential.revoke"), methods=["DELETE"]),
         Route(
             TEAMS + "/{team}/members/{member:path}",
             run(teams.remove_member, action="member.remove"),
@@ -68,3 +74,30 @@ def team_routes(engine: Engine, locked: teams.Locked) -> list[Route]:
             ACCOUNTS + "/{name}/revoke", run(service_accounts.revoke, action="service_account.revoke"), methods=["POST"]
         ),
     ]
+
+
+def _issue_route(engine: Engine, locked: teams.Locked) -> Endpoint:
+    """The endpoint that issues a member credential."""
+
+    async def issue(request: Request) -> Response:
+        body = only(await read_body(request), CREDENTIAL_FIELDS)
+        budget = body.get("budget")
+        if not isinstance(budget, dict):
+            raise invalid()
+        only(budget, CREDENTIAL_BUDGET_FIELDS)
+        token, view = await perform_for(
+            request,
+            engine,
+            "member_credential.issue",
+            members.issue,
+            *(storable(str(value)) for value in request.path_params.values()),
+            period=as_text(budget.get("period")),
+            limit_usd=as_amount(budget.get("limit_usd")),
+            max_keys=as_whole(body.get("max_keys", members.DEFAULT_KEYS)),
+            days=as_whole(body.get("expires_in_days", members.DEFAULT_DAYS)),
+            locked=locked,
+        )
+        # The only answer that ever carries the secret.
+        return JSONResponse({"key": token, **view}, status_code=201, headers=NO_STORE_HEADERS)
+
+    return issue

@@ -3,7 +3,7 @@
 Each row is found by its public ``kid`` and holds only ``sha256(secret)``. During a rotation's grace
 period the previous hash still opens it. A virtual key belongs to exactly one team; an admin key
 carries its actor and space-separated scopes. A virtual key may list the address ranges it
-accepts calls from.
+accepts calls from. One a member made with their own credential names them in ``issued_by``.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ virtual_key = Table(
     Column("deleted_at", DateTime(timezone=True), nullable=True),  # soft delete: the kid stays taken
     Column("allowed_cidrs", Text, nullable=True),  # space-separated ranges; NULL lets any address in
     Column("service_account", String(63), nullable=True),  # in this key's team; NULL for a person's key
+    Column("issued_by", String(NAME), nullable=True),  # the member who made it; NULL for a key an admin made
     # A key's name is unique in its team, so the admin can address it by name.
     Index("uq_virtual_key_team_alias", "team", "alias", unique=True),
 )

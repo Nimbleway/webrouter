@@ -1,9 +1,9 @@
 """``team``, ``team_member`` and ``service_account``: who a virtual key's spend and access belong to.
 
 A team is soft deleted, so its id stays taken: its old keys keep their names in it. A team set in
-gateway.yaml gets its row the first time anything is written to it. Membership is a record: it
-grants and limits nothing. A service account belongs to one team and holds keys for it rather than
-for a named person; revoking it disables them.
+gateway.yaml gets its row the first time anything is written to it. Membership alone grants nothing:
+an admin may issue a member a credential (``member_key``). A service account belongs to one team and
+holds keys for it rather than for a named person; revoking it disables them.
 """
 
 from __future__ import annotations

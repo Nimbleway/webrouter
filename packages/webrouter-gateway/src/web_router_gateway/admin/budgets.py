@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from sqlalchemy import Connection, Engine, RowMapping, delete, select, update
 from sqlalchemy.dialects import postgresql, sqlite
@@ -136,12 +137,13 @@ def usage_in(
     rows = connection.execute(select(key_budgets).where(key_budgets.c.kid == kid)).mappings().all()
     zone = budget_timezone(connection, timezone)
     return [
-        _usage(row, *current_window(connection, budget_id(kid, row["period"]), row["period"], moment, zone))
+        usage_of(row, *current_window(connection, budget_id(kid, row["period"]), row["period"], moment, zone))
         for row in sorted(rows, key=lambda r: PERIODS.index(r["period"]))
     ]
 
 
-def _usage(row: RowMapping, start: str, window: Window | None) -> BudgetUsage:
+def usage_of(row: RowMapping | dict[str, Any], start: str, window: Window | None) -> BudgetUsage:
+    """The budget ``row`` sets, with what its current period's ``window``, if open, holds."""
     configured = (row["period"], int(row["limit_micros"]), bool(row["hard"]), start)
     if window is None:
         return BudgetUsage(*configured, None, None, 0, 0, 0)

@@ -25,11 +25,11 @@ from web_router_gateway._version import __version__
 from web_router_gateway.api import constants as c
 from web_router_gateway.api.calls import cut_off_at_stop
 from web_router_gateway.api.registry import ApiCode, ApiError
-from web_router_gateway.api.routes import NO_STORE_HEADERS, error_response
+from web_router_gateway.api.routes import error_response
 from web_router_gateway.auth import AuthCode, AuthError, Principal
 from web_router_gateway.auth.middleware import Message, Receive, Scope, Send
 from web_router_gateway.body import BodyRefused, read_body
-from web_router_gateway.errors import NO_STORE
+from web_router_gateway.errors import NO_STORE, NO_STORE_HEADERS
 from web_router_gateway.execution.pipeline import outliving_cancels
 from web_router_gateway.mcp import constants as m
 from web_router_gateway.mcp.tools import GatewayTools

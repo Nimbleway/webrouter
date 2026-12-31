@@ -1,9 +1,10 @@
 """Turn an ``Authorization`` header into a :class:`Principal`, or refuse it with a typed :class:`AuthError`.
 
-Each listener has its own authenticator: the data listener accepts only ``wrk_`` keys and the admin
-listener only ``wra_`` keys, read from their own tables. A malformed key or a wrong checksum is refused
-without a database read. The secret is compared in constant time before the key's state is looked
-at, so a disabled or expired answer is only ever given to someone who holds the key.
+Each plane has its own authenticator over its own table: the data listener accepts only ``wrk_`` keys, except on
+``/v1/me/keys``, which accepts only ``wrm_`` member credentials, and the admin listener only ``wra_`` keys. A
+malformed key or a wrong checksum is refused without a database read. The secret is compared in constant time
+before the key's state is looked at, so a disabled or expired answer is only ever given to someone who holds
+the key.
 """
 
 from __future__ import annotations
@@ -25,7 +26,8 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Principal:
-    """Who is calling. A data key names its ``team`` and ``owner``; an admin key its ``actor`` and ``scopes``."""
+    """Who is calling. A data key names its ``team`` and ``owner``, and in ``issued_by`` the member who made it, if one
+    did; an admin key its ``actor`` and ``scopes``; a member credential its ``team`` and, as ``actor``, the member."""
 
     plane: Plane
     kid: str
@@ -34,6 +36,7 @@ class Principal:
     actor: str | None
     scopes: frozenset[str]
     allowed_cidrs: tuple[str, ...] = ()  # empty: any client address; otherwise only these ranges
+    issued_by: str | None = None
 
 
 class Authenticator:
@@ -81,7 +84,14 @@ class Authenticator:
         if record.expires_at is not None and self._now() >= record.expires_at:
             raise self._refuse(AuthCode.KEY_EXPIRED, key.kid)
         return Principal(
-            self.plane, record.kid, record.team, record.owner, record.actor, record.scopes, record.allowed_cidrs
+            self.plane,
+            record.kid,
+            record.team,
+            record.owner,
+            record.actor,
+            record.scopes,
+            record.allowed_cidrs,
+            record.issued_by,
         )
 
     def _secret_matches(self, record: KeyRecord, key: ParsedKey) -> bool:

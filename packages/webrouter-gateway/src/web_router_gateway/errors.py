@@ -7,6 +7,7 @@ from __future__ import annotations
 
 REQUEST_ID_HEADER = b"x-webrouter-request-id"  # carries the same id as the body's ``request_id``
 NO_STORE = (b"cache-control", b"no-store")  # an error, like any answer to a keyed call, is never cached
+NO_STORE_HEADERS = {NO_STORE[0].decode(): NO_STORE[1].decode()}  # the same header for a Starlette response
 
 
 def error_body(code: str, message: str, request_id: str, details: dict[str, object] | None = None) -> dict[str, object]:
