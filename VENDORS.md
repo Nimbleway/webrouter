@@ -19,7 +19,7 @@ The tables below are generated from `src/web_router/data/vendors/` by
 `make vendors`; edit the JSON files, never the tables.
 
 <!-- vendors -->
-696 vendors, 9780 endpoints.
+697 vendors, 9782 endpoints.
 
 ### advertising
 
@@ -346,6 +346,7 @@ Markets, crypto, filings and economic statistics.
 | [Benzinga](https://docs.benzinga.com/introduction/introduction) `benzinga` | Benzinga financial news, analyst ratings, consensus price targets, and earnings, guidance and dividend calendars. | 7 read | key in query | `BENZINGA_API_KEY` | docs 2026-11-09 |
 | [Binance](https://developers.binance.com/docs/binance-spot-api-docs/rest-api) `binance` | Binance spot exchange public market data: prices, 24h tickers, order books, trades, candles and symbol rules, keyless. | 8 read | none | none | docs 2026-11-09 |
 | [Birdeye](https://data.birdeye.so/docs/getting-started) `birdeye` | On-chain market data from Birdeye for Solana and other chains: token prices, OHLCV, trades, liquidity, token stats and metadata, holders, security checks, trending and new listings, wallet portfolios, PnL and transfers, wallet identity, raw Solana account data, and Hyperliquid perps. | 115 read | key in header | `BIRDEYE_API_KEY` | docs 2026-12-09 |
+| [Bitpont](https://www.bitpont.com/developers/api-reference/) `bitpont` | Preview Solana token swaps and cross-chain transfers, including native USDC bridges, without connecting a wallet. | 2 read | none | none | live 2026-12-31 |
 | [Blockscout](https://docs.blockscout.com/devs/apis) `blockscout` | Indexed EVM chain data across Blockscout-supported networks: addresses, transactions, blocks, tokens, NFTs, contracts, logs, rollup batches, name services, tags and stats. | 79 read | key in query | `BLOCKSCOUT_API_KEY` | docs 2026-12-09 |
 | [US Bureau of Labor Statistics](https://www.bls.gov/developers/api_signature_v2.htm) `bls` | US labor and price statistics (CPI, PPI, employment, unemployment, wages) as time series from the BLS Public Data API v2. | 5 read | key in query | `BLS_API_KEY` | docs 2026-11-09 |
 | [US CFTC Commitments of Traders](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ExplanatoryNotes/index.htm) `cftc` | Weekly Commitments of Traders futures and options positioning (Legacy, Disaggregated, TFF, Supplemental) from the CFTC Public Reporting Environment. | 4 read | key in header | `CFTC_API_KEY` | docs 2026-11-09 |

@@ -1,0 +1,132 @@
+{
+  "vendor": "bitpont",
+  "name": "Bitpont",
+  "category": "finance",
+  "summary": "Preview Solana token swaps and cross-chain transfers, including native USDC bridges, without connecting a wallet.",
+  "docs_url": "https://www.bitpont.com/developers/api-reference/",
+  "pricing_url": "https://www.bitpont.com/fees/",
+  "base_url": "https://www.bitpont.com",
+  "sites": [
+    "bitpont.com"
+  ],
+  "notes": [
+    "Both calls return a preview. Check state before reading data. No wallet address, transaction preparation or submission is included.",
+    "The amount units differ between swaps and bridges. Check fees and refresh the quote before using a route."
+  ],
+  "sources": [
+    "https://www.bitpont.com/developers/api-reference/",
+    "https://www.bitpont.com/api/v1/openapi.json",
+    "https://www.bitpont.com/developers/swap-networks/"
+  ],
+  "curated": "2026-12-31",
+  "endpoints": [
+    {
+      "id": "bitpont.swap.quote",
+      "name": "Preview a Solana swap",
+      "summary": "Get a same-chain token quote from two Solana mint addresses and a decimal sell amount.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/agent/swap/network-quote",
+      "params": {
+        "network": {
+          "in": "body",
+          "required": true,
+          "description": "This entry covers Solana only.",
+          "example": "solana",
+          "enum": [
+            "solana"
+          ]
+        },
+        "from": {
+          "in": "body",
+          "required": true,
+          "description": "Mint to sell. Use the wrapped SOL mint for SOL.",
+          "example": "So11111111111111111111111111111111111111112"
+        },
+        "to": {
+          "in": "body",
+          "required": true,
+          "description": "Mint to receive.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "amount": {
+          "in": "body",
+          "required": true,
+          "description": "Decimal string in whole token units. For SOL, 0.1 means one tenth of a SOL.",
+          "example": "0.1"
+        },
+        "slippageBps": {
+          "in": "body",
+          "required": true,
+          "description": "Slippage tolerance in basis points, from 1 to 300.",
+          "example": 50,
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "A read over POST. Use data.workspace for the pair path and data.quote for the preview."
+      ],
+      "docs_url": "https://www.bitpont.com/developers/api-reference/",
+      "verified": {
+        "docs": "https://www.bitpont.com/api/v1/openapi.json",
+        "live": "2026-12-31"
+      }
+    },
+    {
+      "id": "bitpont.bridge.quote",
+      "name": "Preview a cross-chain transfer",
+      "summary": "Get the output estimate, minimum, fees and route for sending a token to another network.",
+      "kind": "read",
+      "method": "POST",
+      "path": "/api/v1/agent/bridge/quote",
+      "params": {
+        "sourceChain": {
+          "in": "body",
+          "required": true,
+          "description": "Sending network identifier.",
+          "example": "evm:8453"
+        },
+        "from": {
+          "in": "body",
+          "required": true,
+          "description": "Token address on the sending network.",
+          "example": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "destinationChain": {
+          "in": "body",
+          "required": true,
+          "description": "Receiving network identifier.",
+          "example": "solana:mainnet"
+        },
+        "to": {
+          "in": "body",
+          "required": true,
+          "description": "Token address on the receiving network.",
+          "example": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        },
+        "amount": {
+          "in": "body",
+          "required": true,
+          "description": "Integer string in the source token’s smallest unit. For USDC, 100000000 means 100 USDC.",
+          "example": "100000000"
+        },
+        "slippageBps": {
+          "in": "body",
+          "required": true,
+          "description": "Slippage tolerance in basis points, from 1 to 300.",
+          "example": 50,
+          "type": "integer"
+        }
+      },
+      "notes": [
+        "A read over POST. The preview omits the sender and recipient.",
+        "Check additionalSourceFee separately. It can be denominated in the source network’s native asset. The reviewUrl path opens the pair for a fresh quote."
+      ],
+      "docs_url": "https://www.bitpont.com/developers/api-reference/",
+      "verified": {
+        "docs": "https://www.bitpont.com/api/v1/openapi.json",
+        "live": "2026-12-31"
+      }
+    }
+  ]
+}
