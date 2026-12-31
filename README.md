@@ -101,7 +101,7 @@ from the environment, see [keys from code only](https://docs.webrouter.net/confi
 | --- | --- | --- |
 | **Out of the box** | `search`, `extract`, keyless Data API endpoints and Merchant live data; `open_browser` on your own Chrome or Chromium | Nothing: no key, no account. Some Merchant stores ask for an agent profile URL |
 | **With your keys** | `auto` adds every vendor you hold a key for; `answer`, `research`, `browse` and the vendor `live_data` scrapers open up | Set each vendor's variable ([`.env.example`](https://github.com/Nimbleway/webrouter/blob/main/.env.example)) |
-| **Opt-in, experimental** | A router picks the method, vendor and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
+| **Opt-in** | A router picks the method, vendor and settings per prompt in `plan()`, `run()` and MCP `web_run`. With none attached, they search | `router="data-driven"` or `WEB_ROUTER_MCP_ROUTER` ([Smart routing](https://docs.webrouter.net/smart-routing)) |
 | **Self-hosted Gateway**, in development | One REST and MCP endpoint for your team, with virtual keys, budgets and usage reports | Run it from this repository with [Docker Compose](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) |
 | **Managed** | [Managed WebRouter](https://docs.nimbleway.com/nimble-sdk/web-router/overview) runs WebRouter for you, with one Nimble key | A separate hosted product |
 
@@ -232,8 +232,8 @@ Each attempt is checked against what is left before it starts, so parallel
 calls never overspend together, and a backend that does not fit is skipped
 with the reason recorded. Estimates come from the list prices shipped in
 `web_router.prices`, not your bill. [Cost and budgets](https://docs.webrouter.net/budgets)
-has the $0 backends and the cheapest listed price per method, a fall-back for a batch that runs out, and the spend log. An
-experimental router can also pick the method and vendor for each prompt, and
+has the $0 backends and the cheapest listed price per method, a fall-back for a batch that runs out, and the spend log. A
+router you attach can also pick the method and vendor for each prompt, and
 `url_policy="public_only"` keeps a planned call off private and cloud-metadata
 hosts. See [Smart routing](https://docs.webrouter.net/smart-routing).
 
