@@ -15,12 +15,21 @@ from typing import Any
 import pytest
 
 from tests.conftest import FakeBrowserProvider
-from tests.mcp.conftest import Table, ok_on, outcome, routed
+from tests.mcp.conftest import URL, Table, data_driven, ok_on, outcome, routed
 from web_router import RouteDecision, RouteRequest, prices
-from web_router.constants_budget import SKIP_PRICE_UNKNOWN
+from web_router.constants_budget import SKIP_OVER_COST, SKIP_PRICE_UNKNOWN, SKIP_ROUTE_REFUSED
+from web_router.constants_data_driven import DATA_DRIVEN_ROUTER_NAME
 from web_router.constants_mcp import ENV_MCP_ROUTER, MCP_TOOL_BUDGET_START, MCP_TOOL_BUDGET_STATUS, MCP_TOOL_WEB_RUN
+from web_router.constants_mcp_context import (
+    ENV_MCP_TOOLS,
+    MCP_MSG_NOTHING_FITS,
+    MCP_MSG_PRICE_UNKNOWN,
+    MCP_MSG_READ_OVER_BUDGET,
+)
 from web_router.exceptions_budget import BudgetExceededError
 from web_router.mcp.budget import ConnectionBudget, browser_charged, charged, wait_left
+from web_router.mcp.routing_config import McpRouting
+from web_router.mcp.tools import WebRouterTools
 from web_router.providers._deadline import current_deadline
 from web_router.providers.auto_browser import AutoBrowserProvider
 from web_router.registry import register_browser_provider, unregister_browser_provider
@@ -46,6 +55,202 @@ async def test_budget_start_takes_only_finite_positive_numbers(bad: object) -> N
 async def test_web_run_refuses_a_cap_that_is_not_finite(members: list[str]) -> None:
     failed, message = await outcome(routed(), MCP_TOOL_WEB_RUN, prompt="q", max_cost_usd=math.inf)
     assert failed and "max_cost_usd" in message and members == []
+
+
+# -- a budget that fits no page reader, or nothing at all --------------------------------
+
+
+@pytest.fixture
+def free_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``first`` searches for free; every other method, and every other member, costs a cent."""
+
+    def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace:
+        cost = 0.0 if (provider, method) == ("first", "search") else 0.01
+        return SimpleNamespace(unit="per_1k", default=False, estimate_usd=cost, estimate_is_floor=False, mode=mode)
+
+    monkeypatch.setattr(prices, "price", price)
+    monkeypatch.setattr(prices, "estimate_latency", lambda *args, **kwargs: None)
+
+
+def _spending(max_cost_usd: float) -> WebRouterTools:
+    return routed(Budget(max_cost_usd=max_cost_usd), **{ENV_MCP_ROUTER: DATA_DRIVEN_ROUTER_NAME})
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_page_read_no_reader_fits_is_refused_and_never_searched(members: list[str]) -> None:
+    failed, message = await outcome(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, [])
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_dry_run_says_why_an_unaffordable_page_read_would_not_run(members: list[str]) -> None:
+    plan = await ok_on(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", dry_run=True)
+    assert plan["not_served"] == MCP_MSG_READ_OVER_BUDGET and members == []
+
+
+@pytest.mark.usefixtures("free_search")
+async def test_a_search_that_is_still_free_runs_once_the_money_is_spent(members: list[str]) -> None:
+    tools = _spending(0.015)
+    read = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    searched = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (read["tool"], searched["tool"], members) == ("extract", "search", ["first", "first"])
+
+
+async def test_web_run_reads_the_page_with_a_reader_that_still_fits(members: list[str], priced: Table) -> None:
+    priced.update(first=0.04, second=0.01, third=0.04)
+    shaped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", max_cost_usd=0.02)
+    assert shaped["tool"] == "extract" and members == ["second"]
+
+
+@pytest.mark.parametrize("prompt", [f"read {URL}", "latest on solar"])
+async def test_a_budget_nothing_fits_says_to_answer_now(members: list[str], priced: Table, prompt: str) -> None:
+    priced.update(first=0.04, second=0.01, third=0.01)
+    failed, message = await outcome(_spending(0.001), MCP_TOOL_WEB_RUN, prompt=prompt)
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
+
+
+async def test_a_budget_with_no_time_left_says_to_answer_now(members: list[str], priced: Table) -> None:
+    priced.update(first=0.0)
+    tools = routed(Budget(time_limit_s=0.001), **{ENV_MCP_ROUTER: DATA_DRIVEN_ROUTER_NAME})
+    await asyncio.sleep(0.01)
+    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
+
+
+# -- what the router asked for, and why it cannot run ------------------------------------
+
+
+def route_to_extract(req: RouteRequest) -> RouteDecision:
+    return RouteDecision(tools=["extract"])
+
+
+def route_to_search(req: RouteRequest) -> RouteDecision:
+    return RouteDecision(tools=["search"])
+
+
+def _asking(router: str, max_cost_usd: float) -> WebRouterTools:
+    return routed(Budget(max_cost_usd=max_cost_usd), **{ENV_MCP_ROUTER: f"{__name__}:{router}"})
+
+
+Costs = dict[tuple[str, str], float | None]
+
+
+@pytest.fixture
+def costs(monkeypatch: pytest.MonkeyPatch) -> Costs:
+    """The price of each (method, member) a test sets, ``None`` for unknown; every other one costs a cent."""
+    table: Costs = {}
+
+    def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace | None:
+        cost = table.get((method, provider), 0.01)
+        if cost is None:
+            return None
+        return SimpleNamespace(unit="per_1k", default=False, estimate_usd=cost, estimate_is_floor=False, mode=mode)
+
+    monkeypatch.setattr(prices, "price", price)
+    monkeypatch.setattr(prices, "estimate_latency", lambda *args, **kwargs: None)
+    return table
+
+
+@pytest.fixture
+def dear_readers(monkeypatch: pytest.MonkeyPatch, no_keys: None) -> None:
+    """One key, for a backend the data-driven router has measured, and every page reader at a dollar a call."""
+    monkeypatch.setenv("PARALLEL_API_KEY", "fake")
+    listed = prices.price
+
+    def price(provider: str, method: str, mode: str | None = None) -> Any:
+        if method != "extract":
+            return listed(provider, method, mode)
+        row = {"unit": "per_1k", "default": False, "estimate_usd": 1.0, "estimate_is_floor": False, "mode": mode}
+        return SimpleNamespace(**row, latency_p50_s=None)
+
+    monkeypatch.setattr(prices, "price", price)
+
+
+@pytest.mark.usefixtures("dear_readers")
+@pytest.mark.parametrize(
+    ("prompt", "instead"), [(f"read {URL}", "search"), (f"get all these pages {URL} {URL}/2", "research")]
+)
+async def test_a_page_read_no_reader_fits_never_becomes_a_measured_search_or_research(
+    prompt: str, instead: str
+) -> None:
+    routing = McpRouting.from_environ({ENV_MCP_ROUTER: DATA_DRIVEN_ROUTER_NAME})
+    routing = McpRouting(router=routing.router, router_name=routing.router_name, ceiling=Budget(max_cost_usd=0.5))
+    plan = await ok_on(WebRouterTools(routing.build(), routing=routing), MCP_TOOL_WEB_RUN, prompt=prompt, dry_run=True)
+    assert plan["tool"] == instead and plan["providers"][instead], "it fits the budget and would have run"
+    assert plan["not_served"] == MCP_MSG_READ_OVER_BUDGET
+
+
+@pytest.mark.parametrize("one_reader_fits", [True, False])
+async def test_extract_chosen_with_no_page_to_read_still_searches(
+    members: list[str], costs: Costs, one_reader_fits: bool
+) -> None:
+    costs["search", "first"] = 0.0
+    if one_reader_fits:
+        costs["extract", "first"] = 0.0
+    shaped = await ok_on(_asking("route_to_extract", 0.001), MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert shaped["tool"] == "search" and members == ["first"]
+
+
+async def test_an_address_the_rules_refuse_is_never_blamed_on_the_budget(members: list[str], costs: Costs) -> None:
+    costs["search", "first"] = 0.0
+    tools = _asking("route_to_extract", 0.001)
+    shaped = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="read http://127.0.0.1/report")
+    assert shaped["tool"] == "search" and members == ["first"]
+    for prompt in (f"http://127.0.0.1/report and {URL}", "https://user@8.8.8.8/private and https://8.8.8.8/public"):
+        failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt=f"read {prompt}")
+        assert (failed, message, members) == (True, MCP_MSG_READ_OVER_BUDGET, ["first"]), prompt
+
+
+async def test_a_spent_budget_is_the_reason_where_search_is_not_served(
+    members: list[str], costs: Costs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_MCP_TOOLS, "web_run,extract")
+    failed, message = await outcome(_asking("route_to_extract", 0.001), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
+
+
+async def test_one_sentence_when_only_the_planned_method_is_over_budget(members: list[str], costs: Costs) -> None:
+    costs["extract", "first"] = 0.0
+    tools = _asking("route_to_search", 0.001)
+    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, [])
+    plan = await ok_on(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar", dry_run=True)
+    assert plan["not_served"] == MCP_MSG_NOTHING_FITS
+
+
+@pytest.mark.parametrize(
+    ("method", "prompt", "router"),
+    [("extract", f"read {URL}", "route_to_extract"), ("search", "latest on solar", "route_to_search")],
+)
+async def test_a_refusal_for_an_unknown_price_never_blames_the_money_left(
+    members: list[str], costs: Costs, method: str, prompt: str, router: str
+) -> None:
+    costs.update({(method, member): None for member in ("first", "second", "third")})
+    failed, message = await outcome(_asking(router, 5.0), MCP_TOOL_WEB_RUN, prompt=prompt)
+    assert (failed, message, members) == (True, MCP_MSG_PRICE_UNKNOWN, [])
+    costs[method, "second"] = 6.0
+    _, message = await outcome(_asking(router, 5.0), MCP_TOOL_WEB_RUN, prompt=prompt)
+    assert "a higher max_cost_usd does not help" not in message.lower(), "one of them has a price to raise it to"
+
+
+@pytest.mark.parametrize(
+    ("reason", "says"),
+    [
+        (SKIP_OVER_COST.format(cost="$0.01", left="$0"), MCP_MSG_NOTHING_FITS),
+        (SKIP_PRICE_UNKNOWN, MCP_MSG_PRICE_UNKNOWN),
+        (SKIP_ROUTE_REFUSED, "Nothing fits the budget: search:first skipped: refused by the call's route."),
+    ],
+)
+async def test_a_budget_spent_between_the_plan_and_the_call_reads_the_same(
+    members: list[str], costs: Costs, monkeypatch: pytest.MonkeyPatch, reason: str, says: str
+) -> None:
+    async def refused(*args: Any, **kwargs: Any) -> None:
+        raise BudgetExceededError({"search:first": reason})
+
+    tools = _asking("route_to_search", 1.0)
+    monkeypatch.setattr(tools.router, "run", refused)
+    failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="latest on solar")
+    assert (failed, message, members) == (True, says, [])
 
 
 # -- what a browser costs ------------------------------------------------------------
@@ -173,4 +378,4 @@ route_slowly.timeout_s = 5.0  # type: ignore[attr-defined]
 async def test_web_runs_time_limit_covers_its_planning(members: list[str]) -> None:
     tools = routed(**{ENV_MCP_ROUTER: f"{__name__}:route_slowly"})
     failed, message = await outcome(tools, MCP_TOOL_WEB_RUN, prompt="q", time_limit_s=0.2)
-    assert failed and "deadline" in message.lower() and members == [], "the time went on planning: none is left"
+    assert (failed, message, members) == (True, MCP_MSG_NOTHING_FITS, []), "the time went on planning: none is left"

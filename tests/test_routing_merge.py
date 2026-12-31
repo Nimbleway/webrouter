@@ -198,3 +198,11 @@ def test_rule_1_a_tool_set_aside_for_want_of_a_candidate_is_noted() -> None:
     excluded = merge_with(RouteDecision(tools=["answer"], exclude={"answer:perplexity": "down"}))
     assert excluded.tool == "search" and "answer" in excluded.notes.ignored
     assert "research" not in merge_with(RouteDecision(tools=["research", "answer"])).notes.ignored, "chosen: no note"
+
+
+def test_rule_2_attempts_note_the_methods_ahead_of_theirs_that_have_no_candidate_left() -> None:
+    searches = tuple(Candidate(tool="search", provider=p) for p in ("exa", "brave"))
+    request = RouteRequest(prompt="read https://example.com/", candidates=searches, deadline_s=1.0, urls=("x",))
+    merged = merge(request, RouteDecision(tools=["extract", "search", "research"], attempts=["search:brave"]), STATIC)
+    assert merged.tool == "search" and merged.providers[0] == "brave"
+    assert list(merged.notes.ignored) == ["extract"], "research comes after the method that runs"

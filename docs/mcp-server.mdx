@@ -504,7 +504,12 @@ and the number of backends, and the model re-reads it on every later turn, so a 
 leaves the rest out; set `WEB_ROUTER_MCP_DECISION=full` to return all of it.
 `dry_run=true` returns the plan alone and calls nothing. A plan for a method
 the server does not serve, which a router can fall back to, is still shown with
-`not_served` saying why it would not run; without `dry_run` it is refused. `max_cost_usd` and
+`not_served` saying why it would not run; without `dry_run` it is refused. So is a
+plan whose method the budget left fits no backend of: `web_run` says so in one
+sentence, and says when the reason is an unknown price instead. When the router's first
+choice was to read a page and no reader fits, nothing else runs in its place. That
+needs a router that names `extract` whatever fits, as `data-driven` does; one that picks only
+among the backends that fit, such as `llm`, can still pick a search for the page. `max_cost_usd` and
 `time_limit_s` cap that one call, planning included, within the budget
 below; each must be a positive, finite number. `optimize_for` (`balanced`, `cost`, `speed` or `quality`)
 orders that call's backends, over the router's own goal. When the router picks

@@ -115,9 +115,9 @@ def dropped_for_setup(why: str) -> bool:
     return why in setup or why.startswith(MSG_DROPPED_BUILD_FAILED.partition("{")[0])
 
 
-def budget_dropped(plan: Plan) -> dict[str, str]:
-    """The candidates of the plan's method its record says the budget left out, each with why."""
-    prefix = candidate_id(plan.tool, "")
+def budget_dropped(plan: Plan, tool: str | None = None) -> dict[str, str]:
+    """The candidates of ``tool``, or of the plan's method, its record says the budget left out, each with why."""
+    prefix = candidate_id(tool or plan.tool, "")
     return {
         cid: why
         for cid, why in (plan.decision.dropped or {}).items()

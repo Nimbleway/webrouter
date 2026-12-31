@@ -26,14 +26,18 @@ async def test_a_brief_decision_says_when_the_budget_set_the_routers_method_asid
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def price(provider: str, method: str, mode: str | None = None) -> SimpleNamespace:
-        usd = 1.0 if method == "extract" else 0.001
-        return SimpleNamespace(unit="per_1k", default=False, estimate_usd=usd, estimate_is_floor=False, mode=mode)
+        usd = 1.0 if method == "research" else 0.001
+        speed = {"latency_p50_s": 1.0, "latency_p90_s": 2.0}
+        return SimpleNamespace(
+            unit="per_1k", default=False, estimate_usd=usd, estimate_is_floor=False, mode=mode, **speed
+        )
 
     monkeypatch.setattr("web_router.prices.price", price)
-    fits = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}")
-    assert fits["tool"] == "extract" and "ignored" not in fits["decision"]
-    capped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=f"read {URL}", max_cost_usd=0.02)
-    assert capped["tool"] == "search" and "budget" in capped["decision"]["ignored"]["extract"]
+    prompt = "deep research: how did merger policy change between 2015 and 2025 and why"
+    fits = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=prompt)
+    assert fits["tool"] == "research" and "budget" not in fits["decision"]["reason"]
+    capped = await ok_on(data_driven(), MCP_TOOL_WEB_RUN, prompt=prompt, max_cost_usd=0.02)
+    assert capped["tool"] == "search" and "budget" in capped["decision"]["reason"]
 
 
 @pytest.mark.usefixtures("members")
