@@ -22,6 +22,7 @@ from web_router.exceptions_typed import AllProvidersFailedError
 from web_router.mcp.env_credentials import credential_variables
 from web_router.mcp.identity import Principal
 from web_router.mcp.messages import error_text
+from web_router.mcp.read_limit import ReadLimitError
 from web_router.mcp.server import call_tool
 from web_router.mcp.tools import WebRouterTools
 from web_router.registry import register_extract_provider, unregister_extract_provider
@@ -66,6 +67,16 @@ def test_a_vendors_text_in_a_callers_failed_chain_is_left_whole() -> None:
         shown = error_text(AllProvidersFailedError(PROVIDER_EXA, message, failures))
 
     assert quoted in shown and "TAVILY_API_KEY" not in shown
+    assert shown.count(MCP_MSG_KEY_HINT_CALLER) == 1
+
+
+def test_a_callers_page_read_the_limit_ended_names_no_server_setting_from_the_chain_that_failed() -> None:
+    missing = ConfigurationError("No API key for vendor 'tavily'. Set the TAVILY_API_KEY environment variable.")
+    chain = AllProvidersFailedError(PROVIDER_EXA, f"tavily: {missing}", {"tavily": missing})
+    with environment(False):
+        shown = error_text(ReadLimitError(PROVIDER_EXA, 60, chain))
+
+    assert "No API key for vendor 'tavily'" in shown and "TAVILY_API_KEY" not in shown
     assert shown.count(MCP_MSG_KEY_HINT_CALLER) == 1
 
 

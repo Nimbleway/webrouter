@@ -48,3 +48,13 @@ MCP_MSG_KEY_UNSET = (
     "{env_var}: router {name!r} needs {key_var} set in the server's own process environment at startup; "
     "a .env file or load_env never supplies a router's key."
 )
+
+MCP_READ_LIMIT_S = 60.0
+"""The longest a ``web_run`` page read takes, every backend it tries included. Each vendor call has its own timeout, but
+a document that keeps arriving slowly resets it, and an agent then waits minutes for one page."""
+
+MCP_MSG_READ_LIMIT = (
+    "No text of the page came back within {seconds:g} seconds, counting every backend tried. "
+    "Use another source: this page is likely to be as slow again."
+)
+"""What a page read says at its limit; the library's own error, which names each backend's reason, follows it."""

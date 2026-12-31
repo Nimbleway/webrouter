@@ -1,0 +1,1 @@
+`run()` and the MCP server's `web_run` now keep the router's own protections, as `search()` and `extract()` do: a backend that answered 429 or 402 is left alone for a while by the next runs, `max_concurrency=` counts their calls too, and under a time limit a backend that hangs no longer takes all of the time.

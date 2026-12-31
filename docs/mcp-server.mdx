@@ -1061,6 +1061,11 @@ from text before your `offset`, the call is refused and names the offset to
 continue from, so nothing is skipped. `text` must be `true` or `false`; without
 it, `fetch_raw` returns the payload as above.
 
+A `web_run` that reads a page gives up after 60 seconds, counting every backend
+it tries, so one document that arrives slowly cannot hold an agent for minutes.
+The error tells the agent to use another source. A shorter `time_limit_s` still
+applies. `extract`, which can read many pages in one call, has no such limit.
+
 A `web_run` that reads one long page shows its first characters, as `extract`
 does. What a question asks about is often far down the page: set
 `WEB_ROUTER_MCP_PAGE_VIEW=relevant` to show the page's opening and the parts

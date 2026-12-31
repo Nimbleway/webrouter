@@ -1,0 +1,1 @@
+A `web_run` in the MCP server that reads a page now gives up after 60 seconds, counting every backend it tries, and tells the agent to use another source. Before, a document that kept arriving slowly could hold an agent for more than ten minutes.

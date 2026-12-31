@@ -31,6 +31,7 @@ from web_router.mcp.budget import budget_start, budget_status, positive_limit
 from web_router.mcp.hooks import check_plan
 from web_router.mcp.identity import usable
 from web_router.mcp.page_read import shape_read
+from web_router.mcp.read_limit import read_page
 from web_router.mcp.shaping import redact, result_budget, shape_browse, shape_pending, shape_research, shape_search
 from web_router.mcp.shaping_answer import shape_answer
 from web_router.mcp.shaping_extract import shape_extract
@@ -120,6 +121,8 @@ async def _ran(tools: WebRouterTools, plan: Plan, budget: Budget | None) -> dict
     """``plan`` run, shaped as its method's own tool shapes it; a job still going after its wait, as a handle."""
     if plan.tool in _JOBS:
         return await _job_ran(tools, plan, budget)
+    if plan.tool == MCP_TOOL_EXTRACT:
+        return _shaped(tools, await read_page(tools.router, plan, budget), plan.prompt)
     return _shaped(tools, await tools.router.run(plan, budget=budget), plan.prompt)
 
 
