@@ -2,24 +2,20 @@
 
 Experimental. Each check is one POST of JSON to one URL, with ``Authorization: Bearer <token>`` when a token is set::
 
-    {"schema": 1, "event": "before_call", "tool": "extract",
-     "query": null, "urls": ["https://pastebin.com/raw/x"]}
-
-    {"schema": 1, "event": "after_call", "tool": "search", "query": "...", "urls": [],
-     "result_urls": ["https://a.example/1", "https://b.example/2"]}
+    {"schema": 1, "event": "before_call", "tool": "extract", "query": null, "urls": ["https://pastebin.com/raw/x"]}
+    {"schema": 1, "event": "after_call", "tool": "search", "query": "q", "urls": [], "result_urls": ["https://b.test/"]}
 
 and reads one decision back::
 
     {"decision": "allow"}
     {"decision": "deny", "reason": "pastebin.com is blocked"}
-    {"decision": "filter", "drop_urls": ["https://b.example/2"]}      # after_call only
+    {"decision": "filter", "drop_urls": ["https://b.test/"]}      # after_call only
 
 ``filter`` removes every list entry whose ``url`` is listed, such as a result or a browse step. Text a backend
 wrote -- an answer, a research report -- is not rewritten: a service that must keep a site out of it denies.
 
 The hook fails closed: a timeout, a refused connection, a status other than 200 or a reply it cannot read refuses
-the call, since a policy that cannot be asked cannot be said to allow. ``fail_open=True`` lets such a call through
-instead, but never past a 401, 403 or 404. The MCP server attaches one from ``WEB_ROUTER_MCP_HOOK_URL``.
+the call unless ``fail_open`` is set; a 401, 403 or 404 always does. ``WEB_ROUTER_MCP_HOOK_URL`` sets one over MCP.
 """
 
 from __future__ import annotations
@@ -32,7 +28,12 @@ from typing import Any
 from web_router._urls import host_of, urls_sent
 from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.constants_http_hook import (
+    HOOK_AFTER_CALL,
+    HOOK_ALLOW,
+    HOOK_BEFORE_CALL,
     HOOK_COUNTS,
+    HOOK_DENY,
+    HOOK_FILTER,
     HOOK_FREE_FORM_FIELDS,
     HOOK_KEPT_URL,
     HOOK_QUERY_FIELDS,
@@ -62,8 +63,7 @@ _LOG = logging.getLogger(__name__)
 class HttpHook:
     """Asks the policy service at ``url`` before and after every call; see the module for the wire format.
 
-    ``timeout_s`` is the longest an ``after_call`` check waits. A ``before_call`` check waits that long too, but
-    never more than 2 seconds.
+    A check waits at most ``timeout_s``, and a ``before_call`` check never more than 2 seconds.
 
     Raises:
         ConfigurationError: for a ``url`` that is not ``https``, or plain ``http`` to loopback, or that carries
@@ -80,7 +80,7 @@ class HttpHook:
         except ConfigurationError:
             raise ConfigurationError(MSG_HOOK_URL) from None
         self._token = (token or "").strip()
-        if self._token and not visible_ascii(self._token):
+        if not visible_ascii(self._token):
             raise ConfigurationError(MSG_HOOK_TOKEN)
         try:
             timeout_s = checked_timeout(timeout_s)
@@ -92,7 +92,7 @@ class HttpHook:
 
     async def before_call(self, call: PolicyCall) -> None:
         """Ask about the call: its method or tool, its text and the URLs it opens."""
-        await self._ask(_body("before_call", call), min(self._target.timeout_s, CHECK_TIMEOUT_S), ("allow",))
+        await self._ask(_body(HOOK_BEFORE_CALL, call), min(self._target.timeout_s, CHECK_TIMEOUT_S), (HOOK_ALLOW,))
 
     async def after_call(self, call: PolicyCall, response: dict[str, Any]) -> dict[str, Any] | None:
         """``response`` without the entries whose ``url`` the service drops; ``None`` when it drops none.
@@ -101,9 +101,9 @@ class HttpHook:
             PolicyError: when the service denies the response, or drops a URL that is not in a list's entry, such
                 as the page a browser is on.
         """
-        body = {**_body("after_call", call), "result_urls": list(result_urls(response))}
-        reply = await self._ask(body, self._target.timeout_s, ("allow", "filter"))
-        if reply["decision"] == "allow":
+        body = {**_body(HOOK_AFTER_CALL, call), "result_urls": list(result_urls(response))}
+        reply = await self._ask(body, self._target.timeout_s, (HOOK_ALLOW, HOOK_FILTER))
+        if reply["decision"] == HOOK_ALLOW:
             return None
         drop = reply.get("drop_urls")
         if not isinstance(drop, list) or not all(isinstance(url, str) for url in drop):
@@ -135,7 +135,7 @@ class HttpHook:
         except TimeoutError:
             raise PolicyUnavailableError(CHECK_TIMED_OUT.format(seconds=timeout_s)) from None
         decision = reply.get("decision") if isinstance(reply, dict) else None
-        if decision == "deny":
+        if decision == HOOK_DENY:
             reason = reply.get("reason")
             raise PolicyError(mask(reason, [self._token]) if isinstance(reason, str) else reason)
         if decision not in decisions:

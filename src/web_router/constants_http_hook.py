@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 HOOK_SCHEMA = 1
+HOOK_BEFORE_CALL = "before_call"
+HOOK_AFTER_CALL = "after_call"
+HOOK_ALLOW = "allow"
+HOOK_DENY = "deny"
+HOOK_FILTER = "filter"
 HOOK_TIMEOUT_S = 5.0
 HOOK_STOP_STATUSES = frozenset({401, 403, 404})
 """Statuses that mean the token or the URL is wrong: the call stops, whatever ``fail_open`` says."""
