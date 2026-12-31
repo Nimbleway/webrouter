@@ -38,6 +38,10 @@ def test_it_posts_the_call_and_the_result_urls(monkeypatch: pytest.MonkeyPatch) 
     assert len(response.results) == 2 and response.raw == {"from": "vendor"}
 
 
+BY_LINE = "HTTPS://a.test\nhttps://b.test/'x\nhttps://c.test."
+BY_MARK = "https://a.test/1,https://b.test/1|https://c.test/1;https://d.test/1"
+
+
 @pytest.mark.parametrize(
     ("data", "query", "urls"),
     [
@@ -46,10 +50,46 @@ def test_it_posts_the_call_and_the_result_urls(monkeypatch: pytest.MonkeyPatch) 
         ({"prompt": "find https://a.test"}, "find https://a.test", []),
         ({"tool": "browser_goto", "arguments": {"url": "https://a.test"}}, None, ["https://a.test"]),
         ({"tool": "live_data", "arguments": {"inputs": {"page": "https://a.test"}}}, None, ["https://a.test"]),
-        ({"tool": "call_data_api", "arguments": {"query": {"page": 1}}}, None, []),
+        ({"arguments": {"endpoint": "a.map.urls", "params": {"url": "https://a.test"}}}, None, ["https://a.test"]),
+        ({"arguments": {"vendor": "a", "path": "/x", "body": {"to": ["https://a.test"]}}}, None, ["https://a.test"]),
+        ({"tool": "call_data_api", "arguments": {"path": "/x", "query": {"page": 1}}}, None, []),
+        ({"arguments": {"vendor": "a", "query": "is https://a.test up"}}, "is https://a.test up", []),
+        ({"arguments": {"inputs": {"u": " https://a.test'@b.test/x"}}}, None, ["https://a.test'@b.test/x"]),
+        (
+            {"arguments": {"inputs": {"u": BY_LINE}}},
+            None,
+            [BY_LINE, *BY_LINE.split(), "https://b.test/", "https://c.test"],
+        ),
+        ({"arguments": {"inputs": {"u": BY_MARK}}}, None, [BY_MARK, *(f"https://{h}.test/1" for h in "abcd")]),
+        ({"arguments": {"inputs": {"u": "\x00\ufeffhttps://a.test'@b.test"}}}, None, ["https://a.test'@b.test"]),
+        ({"arguments": {"inputs": {"u": "ht\ntps:\\\\a.test"}}}, None, ["ht\ntps:\\\\a.test"]),
+        (
+            {"arguments": {"path": "/x", "body": "see https://a.test,https://b.test."}},
+            None,
+            ["https://a.test", "https://b.test"],
+        ),
+        ({"urls": ["https://a.test", 7]}, None, ["https://a.test"]),
         ({"query": "half \ud83d", "urls": ["https://a.test/\ud83d"]}, "half ?", ["https://a.test/?"]),
     ],
-    ids=["extract", "browse", "plan", "mcp-tool", "mcp-live-data", "no-text", "half-a-surrogate"],
+    ids=[
+        "extract",
+        "browse",
+        "plan",
+        "mcp-tool",
+        "mcp-live-data",
+        "data-api",
+        "data-api-path",
+        "no-text",
+        "mcp-search-on-a-vendor",
+        "whole-with-a-quote",
+        "list-by-line",
+        "list-by-mark",
+        "hidden-start",
+        "split-scheme",
+        "in-longer-text",
+        "not-text",
+        "half-a-surrogate",
+    ],
 )
 def test_it_sends_the_text_and_the_urls_a_call_opens(
     monkeypatch: pytest.MonkeyPatch, data: dict[str, Any], query: str | None, urls: list[str]
@@ -144,7 +184,7 @@ def test_a_reply_that_trickles_in_does_not_outlast_the_limit(monkeypatch: pytest
         ("https://policy.example.com/hook?k=hidden", {}, "https URL"),
         ("", {}, "https URL"),
         (URL, {"token": "hidden token"}, "visible ASCII"),
-        *[(URL, {"timeout_s": value}, "timeout_s") for value in (float("inf"), float("nan"), 0, -1, True)],
+        *[(URL, {"timeout_s": value}, "HttpHook's timeout_s") for value in (float("inf"), float("nan"), 0, -1, True)],
     ],
 )
 def test_a_setting_it_cannot_use_is_refused_without_echoing_it(url: str, options: dict[str, Any], says: str) -> None:

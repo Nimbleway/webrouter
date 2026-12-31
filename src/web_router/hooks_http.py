@@ -14,9 +14,8 @@ and reads one decision back::
     {"decision": "deny", "reason": "pastebin.com is blocked"}
     {"decision": "filter", "drop_urls": ["https://b.example/2"]}      # after_call only
 
-``filter`` removes every result, document, failure, citation, browse step or other list entry whose ``url`` is
-listed. Text a backend wrote -- an answer, a research report -- is not rewritten: a service that must keep a site
-out of it denies.
+``filter`` removes every list entry whose ``url`` is listed, such as a result or a browse step. Text a backend
+wrote -- an answer, a research report -- is not rewritten: a service that must keep a site out of it denies.
 
 The hook fails closed: a timeout, a refused connection, a status other than 200 or a reply it cannot read refuses
 the call, since a policy that cannot be asked cannot be said to allow. ``fail_open=True`` lets such a call through
@@ -30,10 +29,11 @@ import logging
 from collections.abc import Iterator, Mapping
 from typing import Any
 
-from web_router._urls import host_of
+from web_router._urls import host_of, urls_sent
 from web_router.constants_checks import CHECK_TIMED_OUT, CHECK_TIMEOUT_S
 from web_router.constants_http_hook import (
     HOOK_COUNTS,
+    HOOK_FREE_FORM_FIELDS,
     HOOK_KEPT_URL,
     HOOK_QUERY_FIELDS,
     HOOK_SCHEMA,
@@ -49,7 +49,7 @@ from web_router.constants_http_hook import (
 )
 from web_router.exceptions import ConfigurationError
 from web_router.exceptions_policy import PolicyConfigurationError, PolicyError, PolicyUnavailableError
-from web_router.hooks import PolicyCall
+from web_router.hooks import PolicyCall, strings_in
 from web_router.routing.decider_http import Endpoint, post_json
 from web_router.routing.remote_config import checked_timeout, load_httpx, request_headers, visible_ascii
 from web_router.routing.remote_errors import RemoteRouterError
@@ -156,7 +156,7 @@ def asked(call: PolicyCall) -> tuple[str | None, list[str]]:
     """
     sent = call.data.get("arguments", call.data)
     query = next((text for name in HOOK_QUERY_FIELDS if isinstance(text := sent.get(name), str)), None)
-    urls = list(call.urls) if "inputs" in sent else []  # a live data run: each source names its inputs its own way
+    urls = [] if HOOK_FREE_FORM_FIELDS.isdisjoint(sent) else urls_sent(strings_in(sent))
     for name in HOOK_URL_FIELDS:
         value = sent.get(name)
         listed = value if isinstance(value, list | tuple) else [value]

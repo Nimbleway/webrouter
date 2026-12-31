@@ -58,15 +58,15 @@ class PolicyHook(Protocol):
 
 def policy_call(method: str, data: dict[str, Any], call_id: str | None = None) -> PolicyCall:
     """A :class:`PolicyCall` for ``data``, with the URLs found in its strings as written; a new id unless given."""
-    text = "\n".join(_strings(data))
+    text = "\n".join(strings_in(data))
     return PolicyCall(call_id or uuid4().hex, method, data, tuple(dict.fromkeys(urls_in(text))))
 
 
-def _strings(value: Any) -> Iterator[str]:
+def strings_in(value: Any) -> Iterator[str]:
     """Every string in ``value``, keys and items included; anything else as ``str`` gives it."""
     if isinstance(value, Mapping | list | tuple | set):
         for item in value.items() if isinstance(value, Mapping) else value:
-            yield from _strings(item)
+            yield from strings_in(item)
     else:
         yield str(value)
 

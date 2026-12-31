@@ -11,6 +11,8 @@ HOOK_QUERY_FIELDS = ("query", "task", "prompt")
 """Where a request holds the text it sends a backend."""
 HOOK_URL_FIELDS = ("urls", "url", "start_url")
 """Where a request holds the URLs it opens."""
+HOOK_FREE_FORM_FIELDS = frozenset({"inputs", "endpoint", "path"})
+"""What marks a live data run or a data API call, which can hold a URL under any name: all of its URLs are sent."""
 HOOK_COUNTS = {
     "results": "result_count",
     "documents": "document_count",

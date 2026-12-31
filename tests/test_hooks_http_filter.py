@@ -53,10 +53,10 @@ def test_filter_reaches_nested_entries_and_lowers_the_count_shown(monkeypatch: p
             "record_count": 3,
             "records": None,
             "result_count": 9,
-            "results": [{"url": BAD}, {"url": "https://ok.test", "more": [{"url": BAD}]}],
+            "results": [{"url": BAD}, {"url": "https://ok.test", "more": {"rows": [{"url": BAD}]}}],
         }
     )
-    left = [{"url": "https://ok.test", "more": []}]
+    left = [{"url": "https://ok.test", "more": {"rows": []}}]
     assert kept == {"record_count": 3, "records": None, "result_count": 8, "results": left}
 
 
