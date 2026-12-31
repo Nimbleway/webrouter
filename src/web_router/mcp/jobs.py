@@ -7,8 +7,6 @@ stops, and otherwise says it is still going once its wait runs out.
 
 from __future__ import annotations
 
-import asyncio
-import logging
 from typing import TYPE_CHECKING, Any, overload
 
 from web_router.constants import (
@@ -21,19 +19,17 @@ from web_router.constants import (
     MCP_TOOL_WAITS,
 )
 from web_router.constants_mcp_context import MCP_STATUS_STILL_RUNNING, MCP_STATUS_TIME_UP
-from web_router.constants_policy import JOB_CHECK_WAIT, LOG_POLICY_ANSWER_UNCHECKED, MCP_MSG_ANSWER_UNCHECKED
-from web_router.exceptions import BrowseTimeoutError, ProviderError, ResearchTimeoutError
-from web_router.exceptions_policy import PolicyError
+from web_router.constants_policy import MCP_MSG_ANSWER_UNCHECKED
+from web_router.exceptions import ProviderError
+from web_router.hooks_jobs import answered
 from web_router.mcp.shaping import shape_pending, shape_progress
 from web_router.providers.base import BrowseJob, ResearchJob
-from web_router.types import BrowseResponse, ResearchProgress, ResearchResponse
+from web_router.types import ResearchProgress
 from web_router.types_browse import BrowseProgress
 
 if TYPE_CHECKING:
     from web_router.mcp.budget import ConnectionBudget
     from web_router.mcp.handles import HandleStore
-
-_LOG = logging.getLogger(__name__)
 
 PENDING: dict[str, str] = {MCP_TOOL_RESEARCH: MCP_MSG_RESEARCH_PENDING, MCP_TOOL_BROWSE: MCP_MSG_BROWSE_PENDING}
 """The methods that run as jobs, and the note a handle to one still going carries."""
@@ -69,32 +65,6 @@ async def settle(job: ResearchJob | BrowseJob, wait: float) -> ResearchProgress 
         if not job.progress.is_terminal:
             raise
     return job.progress
-
-
-@overload
-async def answered(job: ResearchJob, wait: float) -> ResearchResponse | None: ...
-@overload
-async def answered(job: BrowseJob, wait: float) -> BrowseResponse | None: ...
-
-
-async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchResponse | BrowseResponse | None:
-    """``job``'s answer, or ``None`` when its handle is what there is to show.
-
-    That is one still going after ``wait`` seconds, and one that finished with an answer the router's own policy
-    hooks could not decide on, or are still checking ``JOB_CHECK_WAIT`` seconds after that wait: it is billed, so an
-    error in place of its handle would have the model pay for another. The check goes on, and the next poll joins it.
-    """
-    limit = None if job.gate is None else wait + JOB_CHECK_WAIT
-    try:
-        return await asyncio.wait_for(job.aresult(timeout=wait), limit)
-    except PolicyError:
-        raise
-    except Exception as error:
-        if job.awaits_check:  # a timeout too: the run is over, so it is the check's
-            _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
-        elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError, TimeoutError)):
-            raise
-        return None
 
 
 def shape_unanswered(store: HandleStore, tool: str, job: ResearchJob | BrowseJob, wait: float) -> dict[str, Any]:

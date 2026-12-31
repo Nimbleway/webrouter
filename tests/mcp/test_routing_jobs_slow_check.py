@@ -13,10 +13,9 @@ from tests.mcp.conftest import ok_on
 from tests.mcp.routing_job_helpers import as_research_members, researching
 from tests.spend_helpers import Kept
 from tests.test_hooks_jobs_polls import Answers
-from web_router import AsyncWebRouter, client_plan_jobs
+from web_router import AsyncWebRouter, hooks_jobs
 from web_router.constants import MCP_RESEARCH_WAIT, MCP_TOOL_BROWSE, MCP_TOOL_RESEARCH
 from web_router.constants_mcp import MCP_TOOL_WEB_RUN
-from web_router.mcp import jobs
 from web_router.mcp.tools import WebRouterTools
 from web_router.providers.base import ResearchJob
 from web_router.registry import (
@@ -52,9 +51,8 @@ def _tools(tool: str, hook: Answers) -> tuple[WebRouterTools, Kept]:
 
 
 def _limit(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
-    for module in (jobs, client_plan_jobs):
-        assert module.JOB_CHECK_WAIT == MCP_RESEARCH_WAIT
-        monkeypatch.setattr(module, "JOB_CHECK_WAIT", seconds)
+    assert hooks_jobs.JOB_CHECK_WAIT == MCP_RESEARCH_WAIT
+    monkeypatch.setattr(hooks_jobs, "JOB_CHECK_WAIT", seconds)
 
 
 @pytest.mark.parametrize("tool", _ASKS)
@@ -73,8 +71,7 @@ async def test_a_check_that_does_not_end_leaves_the_handle_and_the_next_poll_wai
     for shown in (ran, polled):
         assert shown["state"] == "completed" and "answer" not in shown
         assert f"{status} with handle {ran['handle']!r}" in shown["note"]
-    for module in (jobs, client_plan_jobs):
-        monkeypatch.setattr(module, "JOB_CHECK_WAIT", 5)
+    monkeypatch.setattr(hooks_jobs, "JOB_CHECK_WAIT", 5)
     hook.go.set()
     assert (await ok_on(tools, status, handle=ran["handle"]))["answer"] == "filtered"
     assert (hook.checks, len(kept.entries)) == (1, 1)

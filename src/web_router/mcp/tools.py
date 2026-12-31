@@ -57,6 +57,7 @@ from web_router.constants_mcp_args import MCP_ARG_VENDOR
 from web_router.constants_mcp_context import MCP_OUTPUT_SCHEMAS
 from web_router.constants_mcp_hints import MCP_TOOL_HINTS
 from web_router.constants_mcp_profiles import MSG_PROFILE_ALIAS_DESCRIPTION, PROFILE_ALIAS
+from web_router.hooks_jobs import answered
 from web_router.mcp import allowlist, key_maps, methods, profile_report, schema, web_run_text
 from web_router.mcp.answer_tool import answer_tool
 from web_router.mcp.browser_actions import BrowserActions
@@ -66,7 +67,7 @@ from web_router.mcp.budget import ConnectionBudget, wait_left
 from web_router.mcp.env import EnvSources, user_config_dir
 from web_router.mcp.env_tool import load_env_entry
 from web_router.mcp.handles import HandleStore, Record
-from web_router.mcp.jobs import answered, settle, shape_unanswered, shape_waited, tool_waits
+from web_router.mcp.jobs import settle, shape_unanswered, shape_waited, tool_waits
 from web_router.mcp.key_text import env_hint, no_backend_hint, nothing_configured, server_instructions
 from web_router.mcp.live_data_tools import live_data_source_tool, live_data_sources_tool, live_data_tool
 from web_router.mcp.methods import METHODS

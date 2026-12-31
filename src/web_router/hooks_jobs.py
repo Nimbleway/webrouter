@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from collections.abc import Sequence
 from concurrent.futures import Future
-from typing import Any, TypeVar
+from typing import Any, TypeVar, overload
 
-from web_router.constants_policy import POLICY_CHECK_CANCELLED
+from web_router.constants_policy import JOB_CHECK_WAIT, LOG_POLICY_ANSWER_UNCHECKED, POLICY_CHECK_CANCELLED
+from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_policy import PolicyError, PolicyUnavailableError
 from web_router.hooks import PolicyCall, PolicyHook, acheck_response, apart, policy_call
 from web_router.hooks_attempts import check_attempt
 from web_router.providers._deadline import no_deadline
-from web_router.providers.base import Job
+from web_router.providers.base import BrowseJob, Job, ResearchJob
 from web_router.routing.attempts import Attempt
 from web_router.routing.contract import ToolName
-from web_router.types import NormalizedRequest
+from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
 
+_LOG = logging.getLogger(__name__)
 _JobT = TypeVar("_JobT", bound="Job[Any, Any, Any]")
 _Outcome = tuple[Any, BaseException | None]
 """A check's end: the answer as the hooks leave it, or what the check raised."""
@@ -132,3 +135,29 @@ def reattach_call(
     call = policy_call(tool, request.model_dump(exclude_unset=True))
     check_attempt(hooks, call, Attempt(tool=tool, provider=provider, request=request))
     return call
+
+
+@overload
+async def answered(job: ResearchJob, wait: float) -> ResearchResponse | None: ...
+@overload
+async def answered(job: BrowseJob, wait: float) -> BrowseResponse | None: ...
+
+
+async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchResponse | BrowseResponse | None:
+    """``job``'s answer, or ``None`` when its handle is what there is to show.
+
+    That is one still going after ``wait`` seconds, and one that finished with an answer the router's own policy
+    hooks could not decide on, or are still checking ``JOB_CHECK_WAIT`` seconds after that wait: it is billed, so an
+    error in place of its handle would have the model pay for another. The check goes on, and the next poll joins it.
+    """
+    limit = None if job.gate is None else wait + JOB_CHECK_WAIT
+    try:
+        return await asyncio.wait_for(job.aresult(timeout=wait), limit)
+    except PolicyError:
+        raise
+    except Exception as error:
+        if job.awaits_check:  # a timeout too: the run is over, so it is the check's
+            _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
+        elif not isinstance(error, (ResearchTimeoutError, BrowseTimeoutError, TimeoutError)):
+            raise
+        return None

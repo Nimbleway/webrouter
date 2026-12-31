@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import logging
 from contextlib import ExitStack
 from functools import partial
 from time import monotonic
@@ -11,12 +9,10 @@ from typing import Any
 
 from web_router.constants import PROVIDER_AUTO
 from web_router.constants_candidates import AUTO_GETTERS
-from web_router.constants_policy import JOB_CHECK_WAIT, LOG_POLICY_ANSWER_UNCHECKED
 from web_router.exceptions import BrowseTimeoutError, ResearchTimeoutError
 from web_router.exceptions_budget import BudgetExceededError
-from web_router.exceptions_policy import PolicyError
 from web_router.hooks_attempts import policed
-from web_router.hooks_jobs import gated
+from web_router.hooks_jobs import answered, gated
 from web_router.providers._deadline import current_deadline
 from web_router.providers.base import BrowseJob, ResearchJob
 from web_router.routing.attempts import CallRoute, in_route
@@ -34,8 +30,6 @@ from web_router.routing.router_setup import RouterSetup
 from web_router.routing.submitted import answered_job, charged
 from web_router.types import BrowseResponse, NormalizedRequest, ResearchResponse
 from web_router.types_decision import DecisionRecord
-
-_LOG = logging.getLogger(__name__)
 
 
 class PlanRun(RouterSetup):
@@ -110,13 +104,7 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
             job.decision = answer.decision  # what it settled at, for the hooks to see
         gated(job, self._hooks, checked)  # after the settlement: a refused answer was still billed
         if answer is not None and checked is not None:
-            try:
-                answer = await asyncio.wait_for(job.aresult(), JOB_CHECK_WAIT)  # the check goes on after it
-            except PolicyError:
-                raise
-            except Exception as error:  # no decision (in time), or a hook's bug: the billed run's job must not be lost
-                _LOG.warning(LOG_POLICY_ANSWER_UNCHECKED, type(error).__name__)  # not its text: it may quote the answer
-                answer = None
+            answer = await answered(job, 0)  # no decision: the billed run's job must not be lost
         return job, answer, waited
 
 
