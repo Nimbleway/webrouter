@@ -21,19 +21,21 @@ MASTER_KEY = base64.b64encode(b"k" * 32).decode()
 """A well-formed master key, made up for these tests."""
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port: int = probe.getsockname()[1]
-        return port
+def _free_ports() -> tuple[int, int]:
+    """Two ports held at once, so they differ: a probe closed before the next one binds can hand out its port again."""
+    with socket.socket() as data, socket.socket() as admin:
+        data.bind(("127.0.0.1", 0))
+        admin.bind(("127.0.0.1", 0))
+        return data.getsockname()[1], admin.getsockname()[1]
 
 
 def _env(data_dir: Path, **extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("WEB_ROUTER_GATEWAY_")}
     env["WEB_ROUTER_GATEWAY_DATA_DIR"] = str(data_dir)
     env["WEB_ROUTER_GATEWAY_MASTER_KEY"] = MASTER_KEY
-    env["WEB_ROUTER_GATEWAY_PORT"] = str(_free_port())
-    env["WEB_ROUTER_GATEWAY_ADMIN_PORT"] = str(_free_port())
+    data_port, admin_port = _free_ports()
+    env["WEB_ROUTER_GATEWAY_PORT"] = str(data_port)
+    env["WEB_ROUTER_GATEWAY_ADMIN_PORT"] = str(admin_port)
     return {**env, **extra}
 
 
