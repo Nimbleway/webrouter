@@ -70,8 +70,8 @@ class AsyncPlanJobs(PlanRun, AsyncRouted):
         settles the estimate. A pending job's decision includes the start's charge, and its answer is metered and
         logged once when first seen. The policy hooks check the start as :meth:`run` does, and the answer before it
         is returned or a poll shows it. An answer they gave no decision on, failed on, or are still checking after
-        ``JOB_CHECK_WAIT`` is not returned: the job is then ``completed``, and its next poll asks them again, or waits
-        for the check still running.
+        ``JOB_CHECK_WAIT`` is not returned: the job is then ``completed``, and its next poll asks them again, or, on
+        this event loop, waits for the check still running.
         """
         started = monotonic()
         # The router's costs, as run() has them: its plan priced the start, so the start's admission must too.

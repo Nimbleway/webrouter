@@ -28,5 +28,5 @@ JOB_CHECK_WAIT: Final = MCP_RESEARCH_WAIT
 """Seconds an MCP job tool, and ``submit_planned``, wait for the hooks to check a finished run's answer.
 
 As long as the tools wait for the run itself, so the two together leave about 10 of the 60 seconds many MCP clients
-give a call to start it. The check goes on after it, and the job's next poll waits for that same check.
+give a call to start it. The check goes on after it, and the job's next poll on the same event loop waits for it.
 """

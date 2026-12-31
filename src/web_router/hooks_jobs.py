@@ -148,7 +148,8 @@ async def answered(job: ResearchJob | BrowseJob, wait: float) -> ResearchRespons
 
     That is one still going after ``wait`` seconds, and one that finished with an answer the router's own policy
     hooks could not decide on, or are still checking ``JOB_CHECK_WAIT`` seconds after that wait: it is billed, so an
-    error in place of its handle would have the model pay for another. The check goes on, and the next poll joins it.
+    error in place of its handle would have the model pay for another. The check goes on, and the next poll on this
+    event loop joins it.
     """
     limit = None if job.gate is None else wait + JOB_CHECK_WAIT
     try:

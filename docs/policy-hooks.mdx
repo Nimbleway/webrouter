@@ -136,17 +136,21 @@ with WebRouter(hooks=[NoSecretAnswers()]) as router:
   for `status()` or `result()` on one of its own. Poll with the first two when
   the hook uses an `AsyncWebRouter`.
 - `submit_planned` checks an answer before it returns it. A refusal raises, and
-  you do not get the job. With no decision, or a hook that fails with an error of
-  its own, you get the job without its answer, and a warning is logged.
-  `job.state` is then `completed`, and the job's next poll asks the hooks again.
+  you do not get the job. With no decision, and unless the hook sets `fail_open`,
+  you get the job without its answer, and a warning is logged. So you do when a
+  hook fails with an error of its own. `job.state` is then `completed`, and the
+  job's next poll asks the hooks again.
 - `submit_planned` waits 25 seconds for the check, and the MCP server's job tools
   25 seconds past their wait for the run, however little time a budget has left.
-  You then get the job, or its handle, without the answer. The check keeps
-  running, and the next poll waits for it.
+  You then get the job, or its handle, without the answer. A hook that blocks
+  the event loop holds up this limit too. The check keeps running. The next poll
+  on the same event loop waits for it; one from a thread or another loop asks the
+  hooks again.
 - A refused answer raises the same `PolicyError` on every later poll. A
   submitted run is still charged and logged, since the backend did the work.
-- With no decision, the poll raises `PolicyUnavailableError` and the next poll
-  asks the hooks again. The backend is not polled again.
+- With no decision, and unless the hook sets `fail_open`, the poll raises
+  `PolicyUnavailableError` and the next poll asks the hooks again. The backend is
+  not polled again.
 - A job's `progress.detail`, the backend's own note on a run, is `None` unless
   the run failed or was cancelled. Hooks do not check the reason it then gives,
   nor the error `result()` raises with it.
