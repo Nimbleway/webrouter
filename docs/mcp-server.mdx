@@ -1061,6 +1061,12 @@ from text before your `offset`, the call is refused and names the offset to
 continue from, so nothing is skipped. `text` must be `true` or `false`; without
 it, `fetch_raw` returns the payload as above.
 
+An `extract` too long to fit leaves out the addresses of links and images and
+keeps their words: on a page with long menus the addresses are most of its
+characters. The note says so, `fetch_raw` with `text=true` pages the same
+text, and `fetch_raw` without `text` has the addresses. A page that fits, and
+one read as HTML or plain text, is shown as it came.
+
 A `web_run` that reads one long page shows its first characters, as `extract`
 does. What a question asks about is often far down the page: set
 `WEB_ROUTER_MCP_PAGE_VIEW=relevant` to show the page's opening and the parts

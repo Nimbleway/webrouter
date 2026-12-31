@@ -32,6 +32,9 @@ MCP_MSG_RAW_HINT_VIEW = " Each skipped part gives the offset fetch_raw with this
 MCP_MSG_RAW_HINT_GAP = "; fetch_raw with this handle, text=true and offset={offset} reads from here"
 """Where each skipped part of such a page is: in its text, so a result carries one per gap."""
 
+MCP_MSG_RAW_HINT_ADDRESSES = " fetch_raw with this handle and without text has them."
+"""Where a page shown without its link addresses says they are."""
+
 MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT,
     MCP_MSG_RAW_HINT_OVERSIZED,
@@ -40,6 +43,7 @@ MCP_MSG_RAW_HINTS = (
     MCP_MSG_RAW_HINT_CONTINUE_TEXT,
     MCP_MSG_RAW_HINT_TEXT_PAGES,
     MCP_MSG_RAW_HINT_VIEW,
+    MCP_MSG_RAW_HINT_ADDRESSES,
 )
 """Every pointer to fetch_raw that is the only way to the rest of a result."""
 

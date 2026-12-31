@@ -128,3 +128,6 @@ MCP_VIEW_STOP_WORDS = frozenset(
 
 MCP_MSG_RELEVANT_VIEW = "The page was long: this is its opening and the parts that match the request."
 """The note on a ``web_run`` read that carries a long page's relevant parts in place of only its start."""
+
+MCP_MSG_NO_ADDRESSES = " Link and image addresses are left out."
+"""The note on a long page shown without them; where they are is said by the hint that follows it."""

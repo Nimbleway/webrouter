@@ -10,10 +10,16 @@ from collections.abc import Callable
 from typing import Any
 
 from web_router.constants import MCP_TOOL_EXTRACT
-from web_router.constants_fetch_raw import MCP_MSG_RELEVANT_VIEW, MCP_VIEW_CHUNK_CHARS, MCP_VIEW_OVERHEAD_CHARS
-from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_VIEW
+from web_router.constants_fetch_raw import (
+    MCP_MSG_NO_ADDRESSES,
+    MCP_MSG_RELEVANT_VIEW,
+    MCP_VIEW_CHUNK_CHARS,
+    MCP_VIEW_OVERHEAD_CHARS,
+)
+from web_router.constants_mcp_raw import MCP_MSG_RAW_HINT_ADDRESSES, MCP_MSG_RAW_HINT_VIEW
 from web_router.mcp.handles import Record
 from web_router.mcp.masking import configured_stamp, mask_configured
+from web_router.mcp.page_links import pages_without_addresses
 from web_router.mcp.passages import relevant_view
 from web_router.mcp.shaping import result_budget
 from web_router.mcp.shaping_cache import whole_of
@@ -29,12 +35,14 @@ def shape_read(
     raw: Any = None,
     request: str | None = None,
     text_pages: bool = True,
+    addresses: bool = True,
 ) -> dict[str, Any]:
     """``response`` shaped to fit, its page text and its payload (``raw`` when given) stored by ``keep``.
 
     With ``request``, one page too long to fit shows its opening and the parts that match it, not only its start.
     ``text_pages`` off keeps ``text=true`` out of a cut result, for a server whose ``fetch_raw`` has none: such a
     page shows its start, since every part skipped would point there.
+    Without ``addresses``, pages too long to fit are shown and paged without link and image addresses.
     """
     documents = [
         document.model_copy(update={"url": mask_configured(document.url), "content": mask_configured(document.content)})
@@ -47,7 +55,11 @@ def shape_read(
     start = shape_extract(masked, record.handle, budget=budget, text_pages=text_pages)
     if request and text_pages and len(documents) == 1 and start["truncated"]:
         return _shape_view(masked, record.handle, request, budget, shown_chars(start["documents"][0])) or start
-    return start
+    if addresses or not start["truncated"] or (plain := pages_without_addresses(masked)) == masked:
+        return start
+    record.text = document_text(plain)
+    note = MCP_MSG_NO_ADDRESSES + MCP_MSG_RAW_HINT_ADDRESSES
+    return shape_extract(plain, record.handle, budget=budget, note=note, text_pages=text_pages)
 
 
 def _shape_view(response: ExtractResponse, handle: str, request: str, budget: int, shown: int) -> dict[str, Any] | None:
