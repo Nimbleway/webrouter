@@ -99,6 +99,14 @@
             ]
           },
           {
+            "group": "Gateway",
+            "pages": [
+              "gateway/overview",
+              "gateway/quickstart",
+              "gateway/compose"
+            ]
+          },
+          {
             "group": "Reference",
             "pages": [
               "configuration",

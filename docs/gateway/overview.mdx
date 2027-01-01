@@ -1,0 +1,75 @@
+---
+title: "WebRouter Gateway"
+description: "A self-hosted server in front of WebRouter: one REST and MCP endpoint for a team, with its own virtual keys, budgets and configuration, calling vendors with the operator's keys. In development."
+sidebarTitle: "Overview"
+icon: "building"
+---
+
+The WebRouter Gateway is a server you run yourself in front of the WebRouter library. It gives a
+team one endpoint and its own virtual keys, each of which can carry a budget. Vendors are called with the
+operator's keys, which callers never see.
+
+The Gateway is in development. It is not on PyPI and has no released version: you run it from the
+WebRouter repository, and its behavior can still change.
+
+## Library or Gateway
+
+You do not need the Gateway to use WebRouter. `pip install webrouter` is the whole install for
+calling vendors from your own code or agent, with no database, server or migration.
+
+| | Library | Gateway |
+| --- | --- | --- |
+| Runs | in your process | as a server, on one machine or behind HTTPS |
+| Vendor keys | your environment | variables or files that the operator's `gateway.yaml` names, or its encrypted database |
+| Callers | your code | anyone holding a virtual key |
+| Spend control | per process, see [budgets](/budgets) | an optional budget on each virtual key, with a hold before each metered attempt and settlement after |
+| State | none | SQLite on one machine, or PostgreSQL |
+
+Pick the Gateway when several people or agents share vendor keys, and you want each of them to have
+a key of their own that you can cap and disable.
+
+## What it serves
+
+`webrouter-gateway up` serves two listeners:
+
+- The data listener, on `127.0.0.1:4000` by default, serves the REST API under `/v1` and MCP at
+  `/mcp` to callers with a virtual key. `GET /v1/openapi.json` lists the routes.
+- The admin listener, on `127.0.0.1:4001`, serves the key and team API under `/admin/v1`, and
+  `/metrics` only if `telemetry.prometheus` is enabled (the default) and a scrape token is set. It binds loopback only.
+
+Every change made through the admin API or the `admin` commands is recorded in the database's audit
+log.
+
+The Gateway does not terminate TLS and requires a trusted proxy configuration for non-loopback data binds.
+Trusting forwarded addresses does not enforce HTTPS. Operators must terminate TLS at the proxy and restrict access to non-loopback data ports so only that trusted proxy can reach them. The Compose setup uses Caddy.
+
+## Who pays for a call
+
+Vendors bill paid calls to the operator's key. [Free keyless routes](/free-web-access) incur no vendor charges. For metered attempts, the Gateway
+records the vendor-reported or estimated cost against the caller's virtual key. If the operator allows
+attempts with no listed price to run unmetered, each still requires a minimum hold of one microdollar
+($0.000001), so an exhausted hard budget can refuse the attempt. The hold is not a charge. Any
+vendor-reported cost still counts, but an unmetered attempt may have no recorded cost.
+
+The Gateway holds the estimated cost before each metered attempt, including a fallback. If the
+remaining hard budget cannot cover the hold, the Gateway refuses that attempt before contacting its
+vendor. The hard budget is checked against the hold, not a ceiling on settlement. Vendor-reported
+charges can put settled spend over the budget. A soft budget tracks spend but does not block attempts when its limit is exceeded. An earlier
+attempt can still incur a charge even if the Gateway refuses the fallback.
+
+## Set it up
+
+- [Quickstart](/gateway/quickstart): run it on one machine with `uv` and SQLite, and make a first
+  charged search. The listeners stay on loopback.
+- [Docker Compose with HTTPS](/gateway/compose): Caddy, the Gateway and PostgreSQL on one host,
+  with backups and encrypted credentials.
+- OpenTofu or Terraform examples for
+  [Google Cloud Run](https://github.com/Nimbleway/webrouter/tree/main/deploy/terraform/examples/google-cloud-run)
+  and [AWS ECS Fargate](https://github.com/Nimbleway/webrouter/tree/main/deploy/terraform/examples/aws-ecs),
+  each with managed PostgreSQL. Neither has been run in its cloud yet.
+
+The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md)
+is the full reference: every `gateway.yaml` section, limits, timeouts, MCP, metrics and the master key.
+
+To send the library's calls to a Gateway, pass its URL and a virtual key, as
+[Calling a Gateway](/configuration#calling-a-gateway) shows.
