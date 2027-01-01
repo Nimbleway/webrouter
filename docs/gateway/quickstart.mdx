@@ -26,19 +26,19 @@ The Gateway is not on PyPI yet, so `uv` installs it from the WebRouter repositor
 installing anything, `uvx` runs it once:
 
 ```bash
-uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@16540fa713672e9f66f13043415497662c43ceac#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
+uvx --python ">=3.11" --from "git+https://github.com/Nimbleway/webrouter@v0.21.0#subdirectory=packages/webrouter-gateway" webrouter-gateway --version
 ```
 
-It prints the Gateway's version, built from the commit named after `@` in about 20 seconds.
+It prints the Gateway's version in about 20 seconds, using the release tag after `@`.
 For the steps below, install it as a command instead, so each step starts at once:
 
 ```bash
-uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@16540fa713672e9f66f13043415497662c43ceac#subdirectory=packages/webrouter-gateway"
+uv tool install --python ">=3.11" "git+https://github.com/Nimbleway/webrouter@v0.21.0#subdirectory=packages/webrouter-gateway"
 webrouter-gateway --version
 ```
 
 If the shell then cannot find `webrouter-gateway`, run `uv tool update-shell` and open a new terminal. To
-update, put a newer commit of `main` after `@` and install again with `--force`; `uv tool uninstall` removes it.
+update, put a newer release tag after `@` and install again with `--force`; `uv tool uninstall` removes it.
 
 ## 2. Set the environment
 
@@ -196,5 +196,5 @@ trusted proxy it exits with code 2. [Docker Compose with HTTPS](/gateway/compose
 
 - [Docker Compose with HTTPS](/gateway/compose): PostgreSQL, Caddy, backups and encrypted credentials.
 - The [Gateway README](https://github.com/Nimbleway/webrouter/blob/main/packages/webrouter-gateway/README.md),
-  which describes `main` and can be ahead of the commit installed above: more vendors in `credentials`,
+  which describes `main` and can be ahead of the release installed above: more vendors in `credentials`,
   per-key grants, limits, timeouts and the MCP tools in depth.
