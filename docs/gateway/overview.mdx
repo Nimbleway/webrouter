@@ -45,7 +45,7 @@ a TLS proxy it trusts, which the Compose setup provides.
 
 ## Who pays for a call
 
-Each vendor bills the operator's key for the calls the Gateway makes. For metered attempts, the Gateway
+Vendors bill paid calls to the operator's key. [Free keyless routes](/free-web-access) incur no vendor charges. For metered attempts, the Gateway
 records the vendor-reported or estimated cost against the caller's virtual key. If the operator allows
 attempts with no listed price to run unmetered, each still requires a minimum hold of one microdollar
 ($0.000001), so an exhausted hard budget can refuse the attempt. The hold is not a charge. Any
@@ -53,7 +53,8 @@ vendor-reported cost still counts, but an unmetered attempt may have no recorded
 
 The Gateway holds the estimated cost before each metered attempt, including a fallback. If the
 remaining hard budget cannot cover the hold, the Gateway refuses that attempt before contacting its
-vendor. A soft budget tracks spend but does not block attempts when its limit is exceeded. An earlier
+vendor. The hard budget is checked against the hold, not a ceiling on settlement. Vendor-reported
+charges can put settled spend over the budget. A soft budget tracks spend but does not block attempts when its limit is exceeded. An earlier
 attempt can still incur a charge even if the Gateway refuses the fallback.
 
 ## Set it up

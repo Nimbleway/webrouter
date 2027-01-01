@@ -38,10 +38,10 @@ update, put a newer release tag after `@` and install again with `--force`; `uv 
 
 ## 2. Set the environment
 
-Run every remaining step in one terminal, so the variables carry over.
+Open a new Bash terminal just for the remaining steps. If directory setup fails, that shell closes. Retry in a new terminal.
 
 ```bash
-mkdir gateway-quickstart && cd gateway-quickstart
+dir=$(mktemp -d "$PWD/gateway-quickstart.XXXXXX") && cd "$dir" || exit 1
 export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
 export WEB_ROUTER_GATEWAY_DATA_DIR="$PWD/data"
 printf 'Exa key: '; read -rs EXA_API_KEY; echo; export EXA_API_KEY
@@ -78,8 +78,9 @@ webrouter-gateway admin keys create first-key --limit 1 --period day
 
 - `migrate` creates `data/gateway.sqlite3` and prints its schema version. `admin` commands need it first.
 - `admin bootstrap` prints the admin key, which opens the admin listener only.
-- `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. Without
-  `--limit`, a key has no cap, but metered costs are still recorded, as [the last step](#stop-and-clean-up) shows.
+- `admin keys create` prints a virtual key for callers, with a hard budget of $1.00 a day. It must cover each hold before
+  the vendor call, but vendor-reported charges can settle above the budget. Without `--limit`, there is no
+  budget check, but metered costs are still recorded, as [the last step](#stop-and-clean-up) shows.
 
 Each key is printed once and only its hash is kept, so copy both now. Paste the virtual key at a prompt:
 
@@ -94,7 +95,7 @@ printf 'Virtual key: '; read -rs KEY; echo
 ```bash
 webrouter-gateway up > gateway.log 2>&1 &
 gateway_pid=$!
-until curl -sf -o /dev/null http://127.0.0.1:4000/readyz; do kill -0 "$gateway_pid" 2>/dev/null || { cat gateway.log; break; }; sleep 1; done
+until curl --noproxy '*' -sf -o /dev/null http://127.0.0.1:4000/readyz; do kill -0 "$gateway_pid" 2>/dev/null || { cat gateway.log; break; }; sleep 1; done
 grep serving gateway.log
 ```
 
@@ -106,7 +107,7 @@ that a credential names is warned about here, and calls through its set fail unt
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$KEY" |
-  curl -si http://127.0.0.1:4000/v1/search -H @- \
+  curl --noproxy '*' -si http://127.0.0.1:4000/v1/search -H @- \
   -H 'content-type: application/json' \
   -d '{"query": "WebRouter"}'
 ```
@@ -123,7 +124,7 @@ The caller can read its own key and budget:
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$KEY" |
-  curl -s http://127.0.0.1:4000/v1/me -H @-
+  curl --noproxy '*' -s http://127.0.0.1:4000/v1/me -H @-
 ```
 
 The `day` budget shows `spent_usd` at the cost of that search, and `remaining_usd` lower by the same
@@ -135,12 +136,11 @@ printf 'Admin key: '; read -rs ADMIN_KEY; echo
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$ADMIN_KEY" |
-  curl -s http://127.0.0.1:4001/admin/v1/keys/first-key/usage -H @-
+  curl --noproxy '*' -s http://127.0.0.1:4001/admin/v1/keys/first-key/usage -H @-
 ```
 
-If a hard budget like the one above can't cover a hold, the Gateway refuses the attempt before calling its
-vendor. A soft budget tracks spend without blocking over-limit attempts. An earlier attempt may still incur
-a charge even if the Gateway refuses a fallback.
+A soft budget tracks spend without blocking over-limit attempts. An earlier attempt can still incur a charge
+if the Gateway refuses to make a fallback attempt.
 While `up` runs, it owns the SQLite database, so read usage as above, not with `webrouter-gateway admin keys usage`.
 
 ## Connect an MCP client
@@ -150,7 +150,7 @@ The same key works over MCP, at `http://127.0.0.1:4000/mcp`, with the header `Au
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$KEY" |
-  curl -s http://127.0.0.1:4000/mcp -H @- \
+  curl --noproxy '*' -s http://127.0.0.1:4000/mcp -H @- \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'
@@ -162,7 +162,7 @@ With Exa, `extract` works with `{"format": "text"}`. Call `search`:
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$KEY" |
-  curl -s http://127.0.0.1:4000/mcp -H @- \
+  curl --noproxy '*' -s http://127.0.0.1:4000/mcp -H @- \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "search", "arguments": {"query": "WebRouter"}}}'

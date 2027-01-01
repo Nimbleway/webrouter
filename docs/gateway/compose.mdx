@@ -5,16 +5,12 @@ sidebarTitle: "Docker Compose"
 icon: "docker"
 ---
 
-Run WebRouter Gateway and PostgreSQL on one host with Docker Compose and Caddy HTTPS. Make a charged HTTPS search,
-store encrypted vendor keys and restore a backup. The first `up` builds the image in minutes; later starts take seconds.
+Run the Gateway and PostgreSQL with Caddy HTTPS, make a charged search, encrypt vendor keys and restore a backup. The first `up` takes minutes to build the image. Later starts take seconds.
 
-**Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each call
-the Gateway makes. With `keyless: true` in `gateway.yaml`, search and extract also run on the
-[free backends](/free-web-access) with no key; a credential set is still required, but it can hold a placeholder.
-The stack calls no other service, except Let's Encrypt when you give it a domain.
+**Cost and keys.** Exa bills calls to its paid backend through `EXA_API_KEY`. With `keyless: true`, search and extract can use [free backends](/free-web-access) without vendor keys or charges.
+A credential set is required but can hold a placeholder. The stack calls no other service except Let's Encrypt when you configure a domain.
 
-The [Compose README](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) is
-the full reference for this stack: every service, port, volume and upgrade step.
+See the [Compose README](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) for all services, ports, volumes and upgrade steps.
 
 ## Before you start
 
@@ -25,11 +21,15 @@ the full reference for this stack: every service, port, volume and upgrade step.
 
 ## 1. Get the stack and its secrets
 
+Run this setup in a fresh shell. If any command fails, stop there and retry from a fresh shell. Do not run the later blocks.
+
 ```bash
-git clone https://github.com/Nimbleway/webrouter.git
-cd webrouter/deploy/compose
-./init-secrets.sh
-export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
+stack_dir=$(mktemp -d ./webrouter-compose.XXXXXX) &&
+  git clone https://github.com/Nimbleway/webrouter.git "$stack_dir/webrouter" &&
+  cd "$stack_dir/webrouter/deploy/compose" &&
+  ./init-secrets.sh &&
+  WEB_ROUTER_GATEWAY_MASTER_KEY=$(openssl rand -base64 32) &&
+  export WEB_ROUTER_GATEWAY_MASTER_KEY
 ```
 
 `init-secrets.sh` prints where `secrets/` holds the PostgreSQL password and Gateway database URL.
@@ -66,17 +66,23 @@ Git ignores `gateway.env` and `secrets/`; `gateway.yaml` can stay in git because
 
 ```bash
 docker compose up -d --build --wait
-docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > root.crt
-curl https://localhost/readyz --cacert root.crt
 ```
 
-`up` reports each service `Healthy`; the last command prints `{"status": "ready"}`. For the default `localhost`,
-Caddy signs the certificate with its local CA. Give that CA's `root.crt` to every client of this stack.
+`--wait` does not wait for Caddy HTTPS or the CA file. On `localhost`, retry this export block until it succeeds:
 
-For a real host, point DNS at it, open ports 80 and 443, and export `WEB_ROUTER_GATEWAY_DOMAIN` before `up`.
-Caddy gets a Let's Encrypt certificate. Export the domain in every Compose shell or put it in `.env`;
-otherwise the next `up` recreates Caddy for `localhost`. Skip the `root.crt` line and replace each
-`https://localhost` with `https://` plus your domain, omitting `--cacert root.crt` in every command.
+```bash
+(
+  tmp=$(mktemp ./root.crt.XXXXXX) || exit 1
+  trap 'rm -f -- "$tmp"' EXIT
+  docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > "$tmp" &&
+    openssl x509 -in "$tmp" -noout && chmod 644 "$tmp" && mv -- "$tmp" root.crt
+)
+```
+
+Retry `curl --noproxy localhost -fsS https://localhost/readyz --cacert root.crt` until it prints `{"status": "ready"}` before continuing. Give `root.crt` to every local client.
+
+For a real domain, point DNS at the host, open 80 and 443, and set `WEB_ROUTER_GATEWAY_DOMAIN` before `up` for Let's Encrypt. Export it in every Compose shell or put it in `.env` so `up` does not revert to `localhost`.
+Skip the CA export. Replace `https://localhost` with your HTTPS domain and omit `--cacert root.crt` and `--noproxy localhost` in every command. Retry the HTTPS probe until ready.
 
 ## 4. Create the keys
 
@@ -84,8 +90,8 @@ otherwise the next `up` recreates Caddy for `localhost`. Skip the `root.crt` lin
 docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day
 ```
 
-It prints the caller's virtual key once (only its hash is kept), with a hard $1.00 daily budget. In-container
-`admin` commands need no admin key. For tools calling `/admin/v1/keys`, get one with `admin bootstrap`:
+It prints the virtual key once (only its hash is kept). The hard $1.00 daily budget is checked against a hold before the call, not an absolute ceiling at settlement. Vendor-reported charges may push spend over budget.
+In-container `admin` commands need no admin key. For tools calling `/admin/v1/keys`, get one with `admin bootstrap`:
 
 ```bash
 docker compose exec -T gateway webrouter-gateway admin bootstrap
@@ -103,7 +109,7 @@ printf 'Virtual key: '; read -rs KEY; echo
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$KEY" |
-  curl -si https://localhost/v1/search --cacert root.crt -H @- \
+  curl --noproxy localhost -si https://localhost/v1/search --cacert root.crt -H @- \
   -H 'content-type: application/json' \
   -d '{"query": "WebRouter"}'
 ```
@@ -114,7 +120,7 @@ A 200 response includes Exa results and the call cost in `x-webrouter-cost-usd`.
 docker compose exec -T gateway webrouter-gateway admin keys usage first-key
 ```
 
-The `day` line shows the same amount as `spent` and $1.00 less that amount as `left`.
+The `day` line shows the settled amount as `spent` and the remaining budget as `left`.
 
 ## Store vendor keys encrypted
 
@@ -175,13 +181,8 @@ variable from it. On a new host, copy those files over before the restore.
 
 A restore onto new volumes, such as after `docker compose down -v` or on a new host, also gets a new
 `caddy-data` volume. Caddy then makes a new local CA, and clients holding the old `root.crt` fail
-with a certificate error. Fetch the new one and give it to them:
-
-```bash
-docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > root.crt
-```
-
-With your own domain, there is nothing to redistribute.
+with a certificate error. Repeat step 3's local CA export and HTTPS probe, then give clients the new `root.crt`.
+With your own domain, repeat only the HTTPS probe. There is no CA file to redistribute.
 
 ## Stop it
 
