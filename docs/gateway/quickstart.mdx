@@ -38,17 +38,17 @@ update, put a newer release tag after `@` and install again with `--force`; `uv 
 
 ## 2. Set the environment
 
-Open a new Bash terminal just for the remaining steps. If directory setup fails, that shell closes. Retry in a new terminal.
+Open a fresh Bash terminal dedicated to these steps. If setup fails and the shell exits, retry this step in a fresh Bash terminal.
 
 ```bash
+unset WEB_ROUTER_GATEWAY_DATABASE_URL EXA_API_KEY || exit 1
 dir=$(mktemp -d "$PWD/gateway-quickstart.XXXXXX") && cd "$dir" || exit 1
-export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
-export WEB_ROUTER_GATEWAY_DATA_DIR="$PWD/data"
-printf 'Exa key: '; read -rs EXA_API_KEY; echo; export EXA_API_KEY
+if ! IFS= read -rsp 'Exa key: ' EXA_API_KEY || [[ ! $EXA_API_KEY =~ [^[:space:]] ]]; then printf '\nExa key required; retry in a fresh Bash terminal.\n' >&2; exit 1; else
+  printf '\n'; export EXA_API_KEY WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)" WEB_ROUTER_GATEWAY_DATA_DIR="$PWD/data"; fi
 ```
 
-The last line asks for your Exa key at a hidden prompt, so it stays out of your shell history. The master
-key encrypts stored credentials and signs request records. Keep a copy: the Gateway has none.
+Unsetting the database URL selects the new SQLite store. The hidden prompt keeps the Exa key out of shell history.
+Keep a copy of the master key: it encrypts stored credentials and signs request records, and the Gateway has none.
 
 ## 3. Name the vendor key
 
@@ -190,7 +190,7 @@ To start over, delete `data/`: it holds every key, budget and charge.
 ## Run it with Docker
 
 In Docker, `up` binds loopback (unreachable via published ports) and exits 2 on `WEB_ROUTER_GATEWAY_HOST=0.0.0.0`
-without a trusted proxy. Serve via a TLS proxy: Caddy in [Docker Compose with HTTPS](/gateway/compose).
+without a trusted proxy. Trusting forwarded addresses does not enforce HTTPS: you must terminate TLS at the proxy and make non-loopback data ports reachable only by that trusted proxy. See [Docker Compose with HTTPS](/gateway/compose) for Caddy.
 
 ## Next steps
 

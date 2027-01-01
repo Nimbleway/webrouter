@@ -8,7 +8,7 @@ icon: "docker"
 Run the Gateway and PostgreSQL with Caddy HTTPS, make a charged search, encrypt vendor keys and restore a backup. The first `up` takes minutes to build the image. Later starts take seconds.
 
 **Cost and keys.** Exa bills calls to its paid backend through `EXA_API_KEY`. With `keyless: true`, search and extract can use [free backends](/free-web-access) without vendor keys or charges.
-A credential set is required but can hold a placeholder. The stack calls no other service except Let's Encrypt when you configure a domain.
+A credential set is required but can hold a placeholder. At runtime, the stack serves clients and contacts the backends selected for each call and, for a real domain, Let's Encrypt. Initial setup also needs network access to clone the repository, pull images and download build dependencies.
 
 See the [Compose README](https://github.com/Nimbleway/webrouter/blob/main/deploy/compose/README.md) for all services, ports, volumes and upgrade steps.
 
@@ -21,7 +21,7 @@ See the [Compose README](https://github.com/Nimbleway/webrouter/blob/main/deploy
 
 ## 1. Get the stack and its secrets
 
-Run this setup in a fresh shell. If any command fails, stop there and retry from a fresh shell. Do not run the later blocks.
+Run this setup in a fresh Bash shell dedicated to this guide. If any command fails, stop there and retry from a fresh shell. Do not run the later blocks.
 
 ```bash
 stack_dir=$(mktemp -d ./webrouter-compose.XXXXXX) &&
@@ -42,22 +42,23 @@ port to each `https://localhost` URL below. This only works on `localhost`; a re
 
 ## 2. Add the vendor key
 
-Type the key at a hidden prompt, so it stays out of your shell history:
+This block reads the key at a hidden prompt, writes it to private `gateway.env`, and references it in `gateway.yaml`. If it fails, stop and retry this block before continuing.
 
 ```bash
-printf 'Exa key: '; read -rs K; echo
-```
-
-Then write it into `gateway.env`, readable only by you, and name it in `gateway.yaml`:
-
-```bash
-(umask 077 && printf 'EXA_API_KEY=%s\n' "$K" > gateway.env); unset K
+(
+  unset K
+  if ! IFS= read -rsp 'Exa key: ' K || [[ $K != *[![:space:]]* ]]; then
+    printf '\nExa input failed or was blank. Retry this block.\n' >&2; exit 1
+  fi
+  printf '\n'
+  (umask 077 && printf 'EXA_API_KEY=%s\n' "$K" > gateway.env) || exit 1
 cat >> gateway.yaml <<'EOF'
 credentials:
   - { id: exa-main, vendor: exa, values: { api_key: env:EXA_API_KEY } }
 credential_sets:
   - { id: default, members: [exa-main] }
 EOF
+)
 ```
 
 Git ignores `gateway.env` and `secrets/`; `gateway.yaml` can stay in git because it only references `env:EXA_API_KEY`.
@@ -139,9 +140,8 @@ and recreates the containers only after storage and the credential check succeed
 (
   set -o pipefail
   unset K
-  printf 'Exa key: '
-  if ! IFS= read -rs K || [[ -z $K ]]; then
-    printf '\nNo Exa key entered.\n' >&2
+  if ! IFS= read -rsp 'Exa key: ' K || [[ $K != *[![:space:]]* ]]; then
+    printf '\nExa input failed or was blank. Stop and retry this block.\n' >&2
     exit 1
   fi
   printf '\n'

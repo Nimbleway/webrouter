@@ -40,8 +40,8 @@ a key of their own that you can cap and disable.
 Every change made through the admin API or the `admin` commands is recorded in the database's audit
 log.
 
-The Gateway does not terminate TLS. It binds the data listener to anything but loopback only behind
-a TLS proxy it trusts, which the Compose setup provides.
+The Gateway does not terminate TLS and requires a trusted proxy configuration for non-loopback data binds.
+Trusting forwarded addresses does not enforce HTTPS. Operators must terminate TLS at the proxy and restrict access to non-loopback data ports so only that trusted proxy can reach them. The Compose setup uses Caddy.
 
 ## Who pays for a call
 
