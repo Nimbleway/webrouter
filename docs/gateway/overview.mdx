@@ -22,7 +22,7 @@ calling vendors from your own code or agent, with no database, server or migrati
 | Runs | in your process | as a server, on one machine or behind HTTPS |
 | Vendor keys | your environment | variables or files that the operator's `gateway.yaml` names, or its encrypted database |
 | Callers | your code | anyone holding a virtual key |
-| Spend control | per process, see [budgets](/budgets) | an optional budget on each virtual key, held before each call and charged after |
+| Spend control | per process, see [budgets](/budgets) | an optional budget on each virtual key, with a hold before each metered attempt and settlement after |
 | State | none | SQLite on one machine, or PostgreSQL |
 
 Pick the Gateway when several people or agents share vendor keys, and you want each of them to have
@@ -35,7 +35,7 @@ a key of their own that you can cap and disable.
 - The data listener, on `127.0.0.1:4000` by default, serves the REST API under `/v1` and MCP at
   `/mcp` to callers with a virtual key. `GET /v1/openapi.json` lists the routes.
 - The admin listener, on `127.0.0.1:4001`, serves the key and team API under `/admin/v1`, and
-  `/metrics` once a scrape token is set. It binds loopback only.
+  `/metrics` only if `telemetry.prometheus` is enabled (the default) and a scrape token is set. It binds loopback only.
 
 Every change made through the admin API or the `admin` commands is recorded in the database's audit
 log.
@@ -45,10 +45,16 @@ a TLS proxy it trusts, which the Compose setup provides.
 
 ## Who pays for a call
 
-Each vendor bills the operator's key for the calls the Gateway makes. The Gateway records the cost
-of each call against the caller's virtual key, as the vendor reports it or from WebRouter's price
-list. A call over a key's hard budget is refused before any vendor is contacted, unless the operator lets
-calls with no listed price run unmetered.
+Each vendor bills the operator's key for the calls the Gateway makes. For metered attempts, the Gateway
+records the vendor-reported or estimated cost against the caller's virtual key. If the operator allows
+attempts with no listed price to run unmetered, each still requires a minimum hold of one microdollar
+($0.000001), so an exhausted hard budget can refuse the attempt. The hold is not a charge. Any
+vendor-reported cost still counts, but an unmetered attempt may have no recorded cost.
+
+The Gateway holds the estimated cost before each metered attempt, including a fallback. If the
+remaining hard budget cannot cover the hold, the Gateway refuses that attempt before contacting its
+vendor. A soft budget tracks spend but does not block attempts when its limit is exceeded. An earlier
+attempt can still incur a charge even if the Gateway refuses the fallback.
 
 ## Set it up
 

@@ -5,9 +5,8 @@ sidebarTitle: "Docker Compose"
 icon: "docker"
 ---
 
-This page runs the WebRouter Gateway on one host with Docker Compose: Caddy for HTTPS, the Gateway and
-PostgreSQL. It ends with a charged search over HTTPS, then covers encrypted vendor keys and a restore.
-The first `up` builds the Gateway's image, which takes a few minutes; later starts take seconds.
+Run WebRouter Gateway and PostgreSQL on one host with Docker Compose and Caddy HTTPS. Make a charged HTTPS search,
+store encrypted vendor keys and restore a backup. The first `up` builds the image in minutes; later starts take seconds.
 
 **Cost and keys.** You need one vendor key; this page uses `EXA_API_KEY`. Exa bills that key for each call
 the Gateway makes. With `keyless: true` in `gateway.yaml`, search and extract also run on the
@@ -33,14 +32,13 @@ cd webrouter/deploy/compose
 export WEB_ROUTER_GATEWAY_MASTER_KEY="$(openssl rand -base64 32)"
 ```
 
-`init-secrets.sh` prints where it wrote `secrets/`: the PostgreSQL password and the Gateway's database
-URL. Save the master key in your secret manager now: `printf '%s\n' "$WEB_ROUTER_GATEWAY_MASTER_KEY"`
-prints it, and your shell history keeps only the variable's name. Every shell that runs `docker compose`
-needs it exported, and the stored credentials and backups below are useless without the same key.
+`init-secrets.sh` prints where `secrets/` holds the PostgreSQL password and Gateway database URL.
+Save the master key in your secret manager now: print it with `printf '%s\n' "$WEB_ROUTER_GATEWAY_MASTER_KEY"`.
+Shell history keeps only the variable name. Export it in every Compose shell.
+Without the same key, stored credentials cannot be opened, even from a restored backup.
 
-To use ports other than 80 and 443, export `WEB_ROUTER_GATEWAY_HTTP_PORT` and
-`WEB_ROUTER_GATEWAY_HTTPS_PORT` too, and add the HTTPS port to each `https://localhost` address below.
-This is for `localhost` only: a real domain, below, needs ports 80 and 443 open.
+For other ports, export `WEB_ROUTER_GATEWAY_HTTP_PORT` and `WEB_ROUTER_GATEWAY_HTTPS_PORT` and append the HTTPS
+port to each `https://localhost` URL below. This only works on `localhost`; a real domain needs 80 and 443 open.
 
 ## 2. Add the vendor key
 
@@ -62,8 +60,7 @@ credential_sets:
 EOF
 ```
 
-Both `gateway.env` and `secrets/` are in `.gitignore`. `gateway.yaml` holds only the reference
-`env:EXA_API_KEY`, so it can stay in git.
+Git ignores `gateway.env` and `secrets/`; `gateway.yaml` can stay in git because it only references `env:EXA_API_KEY`.
 
 ## 3. Start the stack
 
@@ -73,15 +70,13 @@ docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > ro
 curl https://localhost/readyz --cacert root.crt
 ```
 
-`up` reports each service `Healthy`, and the last line prints
-`{"status": "ready"}`. With the default domain, `localhost`, Caddy signs the certificate with its own
-local CA, and `root.crt` is that CA: give it to every client of this stack.
+`up` reports each service `Healthy`; the last command prints `{"status": "ready"}`. For the default `localhost`,
+Caddy signs the certificate with its local CA. Give that CA's `root.crt` to every client of this stack.
 
-On a real host, point a DNS name at it, open ports 80 and 443, and export `WEB_ROUTER_GATEWAY_DOMAIN`
-before `up`. Caddy then gets a certificate from Let's Encrypt. Export the domain in every shell that
-runs `docker compose`, or put it in `.env`: without it, the next `up` recreates Caddy for `localhost`.
-Skip the `root.crt` line, and in every command on this page call `https://` and your domain in place
-of `https://localhost`, without `--cacert root.crt`.
+For a real host, point DNS at it, open ports 80 and 443, and export `WEB_ROUTER_GATEWAY_DOMAIN` before `up`.
+Caddy gets a Let's Encrypt certificate. Export the domain in every Compose shell or put it in `.env`;
+otherwise the next `up` recreates Caddy for `localhost`. Skip the `root.crt` line and replace each
+`https://localhost` with `https://` plus your domain, omitting `--cacert root.crt` in every command.
 
 ## 4. Create the keys
 
@@ -89,9 +84,8 @@ of `https://localhost`, without `--cacert root.crt`.
 docker compose exec -T gateway webrouter-gateway admin keys create first-key --limit 1 --period day
 ```
 
-It prints a virtual key for callers, with a hard budget of $1.00 a day, once: only its hash is kept. The
-`admin` commands run in the container and need no admin key. For a tool that calls the admin API at
-`/admin/v1/keys`, `admin bootstrap` prints one:
+It prints the caller's virtual key once (only its hash is kept), with a hard $1.00 daily budget. In-container
+`admin` commands need no admin key. For tools calling `/admin/v1/keys`, get one with `admin bootstrap`:
 
 ```bash
 docker compose exec -T gateway webrouter-gateway admin bootstrap
@@ -108,14 +102,13 @@ printf 'Virtual key: '; read -rs KEY; echo
 ```
 
 ```bash
-curl -si https://localhost/v1/search --cacert root.crt \
-  -H "Authorization: Bearer $KEY" \
+printf 'Authorization: Bearer %s\n' "$KEY" |
+  curl -si https://localhost/v1/search --cacert root.crt -H @- \
   -H 'content-type: application/json' \
   -d '{"query": "WebRouter"}'
 ```
 
-The response has status 200 and the results from Exa, and the header `x-webrouter-cost-usd` says what
-the call cost. Check what the key has spent:
+A 200 response includes Exa results and the call cost in `x-webrouter-cost-usd`. Check the key's spend:
 
 ```bash
 docker compose exec -T gateway webrouter-gateway admin keys usage first-key
@@ -126,34 +119,40 @@ The `day` line shows the same amount as `spent` and $1.00 less that amount as `l
 ## Store vendor keys encrypted
 
 A vendor key can live in the database, encrypted with the master key, instead of in `gateway.env`.
-Give the credential `stored: true` in `gateway.yaml` in place of `values`:
+In `gateway.yaml`, replace `values` with `stored: true` on the existing `exa-main` entry. Leave the rest of the file unchanged:
 
 ```yaml
 credentials:
   - { id: exa-main, vendor: exa, stored: true }
 ```
 
-Type the key at a hidden prompt, then store it and check the credential:
+Run this block and enter the key at the hidden prompt. It removes `EXA_API_KEY` from `gateway.env`
+and recreates the containers only after storage and the credential check succeed.
 
 ```bash
-printf 'Exa key: '; read -rs K; echo
+(
+  set -o pipefail
+  unset K
+  printf 'Exa key: '
+  if ! IFS= read -rs K || [[ -z $K ]]; then
+    printf '\nNo Exa key entered.\n' >&2
+    exit 1
+  fi
+  printf '\n'
+  printf '%s\n' "$K" | docker compose run --rm -T gateway set-credential exa-main api_key || exit
+  unset K
+  docker compose run --rm -T gateway check-credentials || exit
+
+  umask 077
+  env_tmp=$(mktemp ./gateway.env.XXXXXX) || exit
+  trap 'rm -f -- "$env_tmp"' EXIT
+  sed '/^EXA_API_KEY=/d' gateway.env > "$env_tmp" || exit
+  mv -- "$env_tmp" gateway.env || exit
+  docker compose up -d --wait
+)
 ```
 
-```bash
-printf '%s\n' "$K" | docker compose run --rm -T gateway set-credential exa-main api_key; unset K
-docker compose run --rm -T gateway check-credentials
-```
-
-The running containers still hold the key from `gateway.env` in their environment. Delete its line
-from the file, then recreate the containers and wait until they are healthy:
-
-```bash
-(umask 077 && grep -v '^EXA_API_KEY=' gateway.env > gateway.env.new; mv gateway.env.new gateway.env)
-docker compose up -d --wait
-```
-
-The Gateway and its migration step start again without the variable, and the key is kept only
-encrypted in the database.
+The Gateway and its migration step restart without the variable; the key remains encrypted in the database only.
 
 Three things to know:
 
